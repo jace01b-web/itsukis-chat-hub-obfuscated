@@ -495,46 +495,58 @@ function closeDrawers(){closeNav();closeMembersDrawer()}
 /* ======================================================================
  * 5. ADD A SERVER  (create / join, same two-step flow as Discord)
  * ====================================================================== */
+/* v54.11: Discord's "Create Your Server" - Create My Own, four real templates, and Join.
+   A template is not cosmetic: after the server is made, its extra channels are created with the
+   same DModel.createChannel() the channel menu uses, so each one has a working message key, a
+   channelServer mapping and access for the owner. Nothing here is a placeholder button. */
+const SERVER_TEMPLATES={
+  gaming:{label:'Gaming',ic:'\u{1F3AE}',text:['clips-and-highlights','looking-for-group'],voice:['Lobby','Gaming']},
+  friends:{label:'Friends',ic:'\u{1F49C}',text:['games','music'],voice:['Lounge','Stream Room']},
+  study:{label:'Study Group',ic:'\u{1F34E}',text:['welcome-and-rules','notes-resources','homework-help','session-planning'],voice:['Study Room 1','Study Room 2']},
+  club:{label:'School Club',ic:'\u{1F3EB}',text:['welcome-and-rules','announcements','resources','meeting-plans','off-topic'],voice:['Meeting Room']}
+};
 function openAddServer(){
   const L=DModel.limitInfo();
-  const fmt=n=>n===Infinity?'\u221E':n;
+  const fmt=n=>n===Infinity?'∞':n;
   const atOwn=L.owned>=L.ownMax,atJoin=L.joined>=L.joinMax;
+  const CHEV='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const opt=(k,ic,label,dis)=>'<button type="button" class="cs-opt" data-tpl="'+k+'"'+(dis?' disabled':'')+'><span class="cs-opt-ic" aria-hidden="true">'+ic+'</span><span class="cs-opt-t">'+esc(label)+'</span>'+CHEV+'</button>';
   const m=dmodal({
-    title:'Add a Server',
-    sub:'A server you make is its own place \u2014 its own channels, roles and members. '+
-        'It has nothing to do with ICH, which stays exactly as it was.',
+    title:'Create Your Server',
+    sub:'Your server is where you and your friends hang out. Make yours and start talking.',
     center:true,
-    body:'<button type="button" class="dbtn block" data-create '+(atOwn||atJoin?'disabled':'')+' style="margin-bottom:6px">Create My Own</button>'+
-         '<div class="dhint" style="text-align:center;margin-bottom:14px">'+
-           (atOwn?'You have used all '+fmt(L.ownMax)+' of your servers.':'You have made '+L.owned+' of '+fmt(L.ownMax)+'.')+
-         '</div>'+
-         '<div class="dsep"></div>'+
-         '<div class="dlabel">Have an invite code?</div>'+
-         '<button type="button" class="dbtn grey block" data-join '+(atJoin?'disabled':'')+'>Join a Server</button>'+
-         '<div class="dhint" style="text-align:center;margin-top:8px">In '+L.joined+' of '+fmt(L.joinMax)+' servers.'+
-           (L.joinMax!==Infinity&&!isMvp(ME.id)?' VIP raises this to '+CFG.MAX_SERVERS_JOINED_VIP+', MVP to '+CFG.MAX_SERVERS_JOINED_MVP+'.':'')+
-         '</div>'+
-         '<div class="dsep"></div>'+
-         '<button type="button" class="dbtn sec block" data-discover>Browse public servers</button>',
-    footer:'<button type="button" class="dbtn sec" data-x>Close</button>'
+    body:'<div class="cs-wrap">'+
+         opt('own','\u{1F6E0}️','Create My Own',atOwn||atJoin)+
+         '<div class="cs-h">Start from a template</div>'+
+         Object.keys(SERVER_TEMPLATES).map(k=>opt(k,SERVER_TEMPLATES[k].ic,SERVER_TEMPLATES[k].label,atOwn||atJoin)).join('')+
+         '<div class="dhint cs-lim">'+(atOwn?'You have used all '+fmt(L.ownMax)+' of your servers.':'You have made '+L.owned+' of '+fmt(L.ownMax)+'.')+'</div>'+
+         '</div>',
+    footer:'<div class="cs-foot"><div class="cs-foot-h">Have an invite already?</div>'+
+           '<button type="button" class="dbtn grey block" data-join '+(atJoin?'disabled':'')+'>Join a Server</button>'+
+           '<button type="button" class="cs-link" data-discover>or browse public servers</button></div>'
   });
-  m.foot.querySelector('[data-x]').onclick=m.close;
-  m.body.querySelector('[data-create]').onclick=()=>{m.close();openCreateServer()};
-  m.body.querySelector('[data-join]').onclick=()=>{m.close();openJoinServer()};
-  m.body.querySelector('[data-discover]').onclick=()=>{m.close();openDiscover()};
+  if(m.root)m.root.classList.add('cs-modal');
+  m.body.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{m.close();openCreateServer(b.dataset.tpl==='own'?null:b.dataset.tpl)});
+  m.foot.querySelector('[data-join]').onclick=()=>{m.close();openJoinServer()};
+  m.foot.querySelector('[data-discover]').onclick=()=>{m.close();openDiscover()};
 }
 
-function openCreateServer(){
+function openCreateServer(tplKey){
+  const tpl=tplKey&&SERVER_TEMPLATES[tplKey]?SERVER_TEMPLATES[tplKey]:null;
+  const def=(ME&&ME.username?dispName(ME)+'’s server':'My Server').slice(0,40);
   const m=dmodal({
-    title:'Customise Your Server',
+    title:'Customize Your Server',
     sub:'Give your new server a personality with a name and an icon. You can always change it later.',
     center:true,
-    body:'<div class="dfield"><label class="dlabel">Server Name<span class="req">*</span></label>'+
-         '<input class="dinput" id="csName" maxlength="40" placeholder="My Server"></div>'+
-         '<div class="dfield"><label class="dlabel">Icon</label>'+
-         '<div id="csPick"></div>'+
-         '<input class="dinput" id="csIcon" maxlength="8" placeholder="…or just an emoji, e.g. 🎮" style="margin-top:10px">'+
-         '<div class="dhint">An uploaded picture wins; an emoji is the fallback; with neither you get your server’s initials.</div></div>'+
+    body:'<div class="cs-iconpick" id="csPick"></div>'+
+         '<div class="dfield"><label class="dlabel">Server Name<span class="req">*</span></label>'+
+         '<input class="dinput" id="csName" maxlength="40" value="'+esc(def)+'"></div>'+
+         '<div class="dfield"><label class="dlabel">Description <span class="dl-opt">(optional)</span></label>'+
+         '<textarea class="dinput" id="csDesc" maxlength="300" rows="2" placeholder="What is this server about?"></textarea></div>'+
+         '<div class="dfield"><label class="dlabel">Emoji icon <span class="dl-opt">(optional)</span></label>'+
+         '<input class="dinput" id="csIcon" maxlength="8" placeholder="'+(tpl?esc(tpl.ic):'e.g. \u{1F3AE}')+'"></div>'+
+         (tpl?'<div class="dhint">The <b>'+esc(tpl.label)+'</b> template adds: '+tpl.text.map(t=>'#'+esc(t)).join(', ')+' and '+tpl.voice.map(esc).join(', ')+'.</div>':'')+
+         '<div class="dhint">By creating a server, you agree to ICH’s rules.</div>'+
          '<div class="derr" id="csErr"></div>',
     footer:'<button type="button" class="dbtn sec" data-x>Back</button>'+
            '<button type="button" class="dbtn" data-go>Create</button>'
@@ -545,24 +557,39 @@ function openCreateServer(){
   const go=m.foot.querySelector('[data-go]');
   go.onclick=async()=>{
     const name=m.body.querySelector('#csName').value.trim();
-    const icon=m.body.querySelector('#csIcon').value.trim();
+    const icon=m.body.querySelector('#csIcon').value.trim()||(tpl?tpl.ic:'');
+    const desc=m.body.querySelector('#csDesc').value.trim();
     const img=pick.value();
     const err=m.body.querySelector('#csErr');
-    err.textContent='';go.disabled=true;
+    err.textContent='';go.disabled=true;go.textContent='Creating…';
     try{
       const sid=await DModel.createServer(name,icon);
-      if(img){try{await DModel.updateServer(sid,{img})}catch(e){console.warn('icon save failed',e)}}
+      /* v54.11.1: updateServer() and createChannel() both check permissions against the local
+         model, which only learns that I own the new server when its listener delivers it. A
+         fixed 350 ms wait was a guess - on a slow connection the picture, the description and
+         every template channel failed (silently, for the first two). Wait for the model to
+         actually know, up to 8 s. */
+      for(let t=0;t<40&&!DModel.can(sid,'manageSrv');t++)await new Promise(r=>setTimeout(r,200));
+      const extra={};
+      if(img)extra.img=img;
+      if(desc)extra.desc=desc;
+      if(Object.keys(extra).length){try{await DModel.updateServer(sid,extra)}catch(e){console.warn('server details save failed',e);toast('The server was created, but its '+(img?'picture':'description')+' could not be saved - set it in Server Settings.','bad')}}
+      if(tpl){
+        let failed=0;
+        for(const t of tpl.text){try{await DModel.createChannel(sid,{name:t,type:'text',cat:'text'})}catch(e){failed++;console.warn('template channel',t,e)}}
+        for(const v of tpl.voice){try{await DModel.createChannel(sid,{name:v,type:'voice',cat:'voice'})}catch(e){failed++;console.warn('template channel',v,e)}}
+        if(failed)toast(failed+' template channel'+(failed===1?'':'s')+' could not be created - add them from the channel list.','bad');
+      }
       m.close();
       toast('Server created.','good');
       view.mode='global';view.sid=sid;view.section=null;
-      try{localStorage.setItem('ich.sid',sid)}catch(_){}
-      // the listener needs a beat to deliver the new channels
+      try{localStorage.setItem(sidKey(),sid)}catch(_){}
       setTimeout(()=>{
         const c=DModel.channels(sid).find(c=>c.type!=='voice');
         if(c)selectRoom(c.key);else renderChat();
         if(typeof DiscordShell!=='undefined')DiscordShell.refresh();
       },450);
-    }catch(e){err.textContent=e.message||'Could not create that server.';go.disabled=false}
+    }catch(e){err.textContent=e.message||'Could not create that server.';go.disabled=false;go.textContent='Create'}
   };
   m.body.querySelector('#csName').addEventListener('keydown',e=>{if(e.key==='Enter')go.click()});
 }
@@ -591,7 +618,7 @@ function openJoinServer(){
       const sid=await DModel.joinByInvite(code);
       m.close();toast('Joined.','good');
       view.mode='global';view.sid=sid;view.section=null;
-      try{localStorage.setItem('ich.sid',sid)}catch(_){}
+      try{localStorage.setItem(sidKey(),sid)}catch(_){}
       setTimeout(()=>{
         const c=DModel.channels(sid).find(c=>c.type!=='voice');
         if(c)selectRoom(c.key);else renderChat();
@@ -643,7 +670,7 @@ async function openServerMenu(anchor,sid,ev){
   if(items.length)items.push({sep:true});
   const goHomeAfter=()=>{
     view.sid=DModel.ICH_ID;
-    try{localStorage.setItem('ich.sid',DModel.ICH_ID)}catch(_){}
+    try{localStorage.setItem(sidKey(),DModel.ICH_ID)}catch(_){}
     selectRoom('global');
   };
   const leaveItem=()=>({label:'Leave Server',icon:DI.leave,danger:true,onClick:()=>{
@@ -714,7 +741,7 @@ function openInvite(sid){
   if(DModel.isSystem(sid)){
     // Everyone with an account is already in ICH, so an invite code would be meaningless.
     // Share the site instead.
-    const url=pageIsAddressable()?(location.origin+location.pathname):String((CFG&&CFG.SITE_URL)||'');
+    const url=(function(){try{return ICHUrl.site()}catch(_){return ''}})();   // v54.11: never the launcher's address
     dmodal({
       title:'Invite people to ICH',
       sub:'Everyone with an account is already in <b>Itsukis Chat Hub</b> — share the site and they’ll land here when they sign up.',

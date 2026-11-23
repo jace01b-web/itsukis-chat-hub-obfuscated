@@ -665,8 +665,17 @@ const DModel=(()=>{
     let srv=null;
     try{srv=(await get(R('servers/'+sid))).val()}catch(_){}
     if(!srv)return{ok:false,why:'gone',msg:'That server no longer exists.',sid};
-    let members=0;
-    try{members=countMembership((await get(R('serverMembers/'+sid))).val())}catch(_){}
+    let members=0,online=0;
+    try{
+      const live=(await get(R('serverMembers/'+sid))).val();
+      members=countMembership(live);
+      /* v54.11: the invite card's green "N Online" - members whose presence is live right now,
+         judged the same way the member list judges it (Invisible counts as offline). */
+      try{
+        const on=new Set(DB.onlineIds().map(Number));
+        online=Object.keys(live||{}).map(Number).filter(id=>on.has(id)&&(!DB.statusOf||DB.statusOf(id)!=='offline')).length;
+      }catch(_){}
+    }catch(_){}
     let inviter=null;
     if(rec.by!=null){try{inviter=DB.getUser(rec.by)||null}catch(_){}}
     const out={
@@ -675,7 +684,9 @@ const DModel=(()=>{
       icon:String(srv.icon||'').slice(0,8),
       img:isSafeServerImg(srv.img)?srv.img:'',
       desc:String(srv.desc||'').slice(0,200),
-      members,
+      members,online,
+      createdAt:Number(srv.createdAt)||0,
+      banner:isSafeServerImg(srv.banner)?srv.banner:'',
       isPublic:isPublic(sid),
       ownerId:srv.ownerId,
       by:rec.by,inviter,
@@ -773,37 +784,77 @@ const DModel=(()=>{
     let chans;
     try{chans=(await get(R('serverChannels/'+sid))).val()||{}}catch(_){chans={}}
 
-    /* Spend the use BEFORE joining, atomically - see reserveInviteUse() for why this order and
-       what it costs. Expiry and the usage limit are enforced inside the transaction, so these
-       are the authoritative checks; the ones in previewInvite() only choose the wording. */
-    let reserved=null;
-    try{reserved=await reserveInviteUse(sid,code)}
-    catch(e){
-      throw new Error(isDenied(e)
-        ? 'The database refused the invite. The published rules are out of date — tell an owner to publish the current firebase-rules.json.'
-        : 'Could not check that invite. Check your connection and try again.');
+    /* v54.11.1: JOIN AND SPEND THE USE IN ONE WRITE.
+       v54.11 spent the use with a transaction and then wrote the membership separately, and the
+       rules only checked that the named invite existed and had not expired - so a hand-made
+       write could join through an invite that had run out of uses. The rules now accept a
+       self-made membership with `via` only when the SAME multi-path write raises that invite's
+       `uses` by exactly one and not past `max`. If two people use the last slot at once, the
+       database commits one write and refuses the other (its `uses` is no longer current+1);
+       the loser re-reads and either retries or is told the invite is used up. */
+    const readInvite=async()=>{try{return (await get(R('invites/'+sid+'/'+code))).val()}catch(_){return null}};
+    const explainDead=cur=>{
+      if(!cur)return 'That invite has been revoked.';
+      const uses=Number(cur.uses)||0,max=Number(cur.max)||0,exp=Number(cur.exp)||0;
+      if(exp&&exp<Date.now()+SKEW)return 'That invite has expired.';
+      if(max&&uses>=max)return 'That invite has run out of uses.';
+      return '';
+    };
+    let joined=false,legacy=false,lastErr=null;
+    let cur=rec;
+    for(let attempt=0;attempt<4&&!joined;attempt++){
+      const dead=explainDead(cur);if(dead)throw new Error(dead);
+      const uses=Number(cur.uses)||0;
+      try{
+        await update(ref(rtdb),{
+          ['serverMembers/'+sid+'/'+myId]:{at:Date.now()+SKEW,roles:{},via:code},
+          ['userServers/'+myId+'/'+sid]:true,
+          ['invites/'+sid+'/'+code+'/uses']:uses+1
+        });
+        joined=true;
+      }catch(e){
+        lastErr=e;
+        if(!isDenied(e))throw new Error('Joining failed. Check your connection and try again.');
+        const again=await readInvite();
+        if(explainDead(again))throw new Error(explainDead(again));
+        /* uses moved: somebody else joined at the same moment - try again with the new count.
+           uses did NOT move: nothing about the invite explains the refusal, so the rules that
+           are published are probably the pre-v54.11.1 ones (they reject `via`). */
+        if(again&&(Number(again.uses)||0)===uses){legacy=true;break}
+        cur=again;
+        await new Promise(r=>setTimeout(r,120*(attempt+1)));
+      }
     }
-    if(!reserved.ok){
-      if(reserved.why==='expired')throw new Error('That invite has expired.');
-      if(reserved.why==='used-up')throw new Error('That invite has run out of uses.');
-      throw new Error('That invite has been revoked.');
+    if(!joined&&legacy){
+      /* DEPLOYMENT WINDOW ONLY (site updated, rules not yet published): the old two-step - spend
+         the use in a transaction, then write the membership without `via`. Under the current
+         rules this path is refused at the second step, which is the correct answer. */
+      let reserved=null;
+      try{reserved=await reserveInviteUse(sid,code)}
+      catch(e){throw new Error(isDenied(e)
+        ? 'The database refused the invite. The published rules are out of date \u2014 tell an owner to publish the current firebase-rules.json.'
+        : 'Could not check that invite. Check your connection and try again.')}
+      if(!reserved.ok){
+        if(reserved.why==='expired')throw new Error('That invite has expired.');
+        if(reserved.why==='used-up')throw new Error('That invite has run out of uses.');
+        throw new Error('That invite has been revoked.');
+      }
+      try{
+        await dWrite('join server',()=>update(ref(rtdb),{
+          ['serverMembers/'+sid+'/'+myId]:{at:Date.now()+SKEW,roles:{}},
+          ['userServers/'+myId+'/'+sid]:true
+        }));
+        joined=true;
+      }catch(e){
+        console.warn('[DModel] invite use spent but join failed',code,e&&e.code);
+        throw new Error(isDenied(e)
+          ? 'The database refused to add you to that server. The published rules are out of date \u2014 tell an owner to publish the current firebase-rules.json.'
+          : 'Joining failed. Check your connection and try again.');
+      }
     }
-
-    // Staged for the same reason as createServer: roomMembers only accepts me once my
-    // serverMembers record already exists in the committed data.
-    try{
-      await dWrite('join server',()=>update(ref(rtdb),{
-        ['serverMembers/'+sid+'/'+myId]:{at:Date.now()+SKEW,roles:{}},
-        ['userServers/'+myId+'/'+sid]:true
-      }));
-    }catch(e){
-      /* The use is already spent. Say so rather than letting the inviter wonder why the count
-         moved without anybody arriving - and do not pretend it can be given back: the rules
-         allow a member to increment `uses` and nothing else. */
-      console.warn('[DModel] invite use spent but join failed',code,e&&e.code);
-      throw new Error(isDenied(e)
-        ? 'The database refused to add you to that server. The published rules are out of date — tell an owner to publish the current firebase-rules.json.'
-        : 'Joining failed. Check your connection and try again.');
+    if(!joined){
+      console.warn('[DModel] join refused',code,lastErr&&lastErr.code);
+      throw new Error('Too many people used that invite at once. Try again.');
     }
     const access={};
     Object.keys(chans).forEach(cid=>{const k=chans[cid]&&chans[cid].key;if(k)access['roomMembers/'+k+'/'+myId]=true});
@@ -833,12 +884,48 @@ const DModel=(()=>{
     });
     return base.sort((a,b)=>a.pos-b.pos||a.name.localeCompare(b.name));
   }
+  /* v54.11 - THE ACCIDENTAL #general-2 ON ICH.
+     Root cause: an older build let owners add channels to ICH. Such a channel is stored at
+     serverChannels/ich/<pushId> with its own fresh message key, and channels() below merged
+     every record under serverChannels/ich into ICH's list. But nothing about ICH is in the
+     database the rules can use - there is no servers/ich and no serverMembers/ich - so the
+     roomMembers grant that lets people post in a server channel can never be written for
+     ordinary members. The result is a channel that is listed, opens, and refuses every message.
+     createChannel() has refused ICH since v54.6 (assertNotICH), so no new ones are made; the
+     old record simply stayed in the database and kept being shown.
+
+     isIchStray() picks out exactly those records: on ICH, a non-builtin record whose name
+     duplicates a builtin channel's name, either exactly or with a numeric suffix
+     (general-2, announcements-3, vip-lounge-2 ...), or whose key is not a builtin key but whose
+     name is a builtin's. They are hidden from every list, never opened, and never re-granted.
+     Nothing is deleted from the browser automatically: the Owner Control Center's "Repair ICH
+     channels" (and scripts/cleanup_ich_stray_channels.js) remove the RECORD and its mapping,
+     with a dry run and a JSON backup first, and never touch messages/<key>. */
+  const ICH_BUILTIN_NAMES=ICH_CHANNELS.map(c=>c.name.toLowerCase());
+  const ICH_BUILTIN_KEYS=ICH_CHANNELS.map(c=>c.key);
+  function isIchStray(sid,cid,v){
+    if(sid!==ICH_ID||!v)return false;
+    if(ICH_CHANNELS.some(c=>c.id===cid))return false;          // a builtin's own override record
+    const n=String(v.name||'').toLowerCase().trim();
+    const base=n.replace(/-\d+$/,'');
+    if(ICH_BUILTIN_NAMES.indexOf(n)>=0)return true;
+    if(base!==n&&ICH_BUILTIN_NAMES.indexOf(base)>=0)return true;
+    if(v.key&&ICH_BUILTIN_KEYS.indexOf(String(v.key))>=0)return true;   // pointing at a builtin's history
+    return false;
+  }
+  /* For the repair tool: every stray record on ICH, as {cid,name,key}. */
+  function ichStrayChannels(){
+    const raw=S.channels[ICH_ID]||{};
+    return Object.keys(raw).filter(cid=>isIchStray(ICH_ID,cid,raw[cid]))
+      .map(cid=>({cid,name:String(raw[cid].name||''),key:String(raw[cid].key||''),record:raw[cid]}));
+  }
   function channels(sid){
     const out=sid===ICH_ID?ICH_CHANNELS.map(c=>({...c,sid,builtin:true})):[];
     const extra=S.channels[sid]||{};
     Object.keys(extra).forEach(cid=>{
       const v=extra[cid];if(!v||!v.key)return;
       if(out.some(c=>c.id===cid))return;             // never let the database shadow a builtin
+      if(isIchStray(sid,cid,v))return;               // v54.11: the accidental #general-2 and its kind
       out.push({
         id:cid,sid,
         name:String(v.name||'channel').slice(0,40),
@@ -1335,20 +1422,34 @@ const DModel=(()=>{
       if(chan.readOnlyFor==='owner'&&!isOwner(uid))return false;
       if(chan.readOnlyFor==='staff'&&!isStaff(uid))return false;
     }
-    let allowed=basePerms(sid,uid)[perm]===true;
-    if(basePerms(sid,uid).admin)return true;
-    const ov=chan.ov;
-    if(ov){
-      const mine=rolesOf(sid,uid).map(r=>r.id);
-      let allow=false,deny=false;
-      mine.forEach(rid=>{
-        const o=ov[rid];if(!o)return;
-        if(o.deny&&o.deny[perm])deny=true;
-        if(o.allow&&o.allow[perm])allow=true;
-      });
-      if(deny&&!allow)return false;
-      if(allow)allowed=true;
+    const bp=basePerms(sid,uid);
+    if(bp.admin)return true;
+    return resolveOverride(bp[perm]===true,chan.ov,rolesOf(sid,uid).map(r=>r.id),perm);
+  }
+  /* v54.11: Discord's channel-override order, in two layers.
+       1. the @everyone override:   deny removes, allow adds
+       2. the member's other roles: all their denies are applied, then all their allows
+          (so between two of your roles, allow wins - exactly as Discord does it)
+     The old code collapsed both layers into one, so a ROLE deny could never beat an @everyone
+     ALLOW: "@everyone can send, Muted cannot" let Muted members keep sending. Administrator and
+     the server owner never reach here (they short-circuit above). Pure, so it is unit-tested. */
+  function resolveOverride(base,ov,roleIds,perm){
+    let allowed=!!base;
+    if(!ov)return allowed;
+    const ev=ov.everyone;
+    if(ev){
+      if(ev.deny&&ev.deny[perm])allowed=false;
+      if(ev.allow&&ev.allow[perm])allowed=true;
     }
+    let rDeny=false,rAllow=false;
+    (roleIds||[]).forEach(rid=>{
+      if(rid==='everyone')return;
+      const o=ov[rid];if(!o)return;
+      if(o.deny&&o.deny[perm])rDeny=true;
+      if(o.allow&&o.allow[perm])rAllow=true;
+    });
+    if(rDeny)allowed=false;
+    if(rAllow)allowed=true;
     return allowed;
   }
   function assertPerm(sid,perm){
@@ -1409,7 +1510,14 @@ const DModel=(()=>{
     assertPerm(sid,'manageRoles');
     const rid=push(R('serverRoles/'+sid)).key;
     const top=storedRoles(sid).filter(r=>!r.everyone);
-    const pos=Math.min(900,(top.length?Math.max(...top.map(r=>r.pos)):0)+1);
+    let pos=Math.min(900,(top.length?Math.max(...top.map(r=>r.pos)):0)+1);
+    /* v54.11: a new role lands directly BELOW your own highest role, never above it, or a
+       member with Manage Roles could create a role they would then be unable to manage (or,
+       worse, out-rank themselves by assigning it). Owners keep "top of the list". */
+    if(!isOwner(myId)&&!isServerOwner(sid,myId)){
+      const mine=highestPos(sid,myId);
+      pos=Math.max(1,Math.min(pos,mine-1));
+    }
     await set(R('serverRoles/'+sid+'/'+rid),{
       name:String(name||'new role').slice(0,40),color:'',pos,
       perms:{view:true,send:true,files:true,react:true,history:true},hoist:false,mentionable:false
@@ -1425,7 +1533,13 @@ const DModel=(()=>{
     if(fields.color!=null)patch[p+'color']=HEX.test(fields.color)?fields.color:'';
     if(fields.hoist!=null)patch[p+'hoist']=!!fields.hoist;
     if(fields.mentionable!=null)patch[p+'mentionable']=!!fields.mentionable;
-    if(fields.pos!=null&&rid!=='everyone')patch[p+'pos']=Math.min(900,Math.max(1,Number(fields.pos)));
+    if(fields.pos!=null&&rid!=='everyone'){
+      let np=Math.min(900,Math.max(1,Number(fields.pos)));
+      /* v54.11: you cannot lift a role to (or above) your own highest. */
+      if(!isOwner(myId)&&!isServerOwner(sid,myId)&&np>=highestPos(sid,myId))
+        throw new Error('You can only move roles below your own highest role.');
+      patch[p+'pos']=np;
+    }
     if(fields.perms){
       // you cannot grant a permission you do not hold yourself
       const mine=basePerms(sid,myId);
@@ -1461,15 +1575,34 @@ const DModel=(()=>{
     affected.forEach(uid=>{const m=S.members[sid]&&S.members[sid][uid];if(m&&m.roles)delete m.roles[rid]});
     await syncPerms(sid,affected);
   }
+  /* v54.11: hierarchy-aware. The old version rewrote EVERY role's position from the drag order,
+     including roles above the person dragging - so anyone with Manage Roles could drag their own
+     role to the top. Now: owners reorder freely; everybody else may only rearrange roles that sit
+     below their highest role, and only into positions below it. The roles above them keep the
+     positions they had. */
   async function reorderRoles(sid,orderedIds){
     assertPerm(sid,'manageRoles');
     const patch={};
-    const n=orderedIds.length;
-    orderedIds.forEach((rid,i)=>{
-      if(rid==='everyone')return;
-      const r=role(sid,rid);if(!r||r.virtual)return;
-      patch['serverRoles/'+sid+'/'+rid+'/pos']=Math.min(900,Math.max(1,n-i));
-    });
+    const ids=orderedIds.filter(rid=>{if(rid==='everyone')return false;const r=role(sid,rid);return !!r&&!r.virtual});
+    const boss=isOwner(myId)||isServerOwner(sid,myId);
+    if(boss){
+      const n=ids.length;
+      ids.forEach((rid,i)=>{patch['serverRoles/'+sid+'/'+rid+'/pos']=Math.min(900,Math.max(1,n-i))});
+    }else{
+      const mine=highestPos(sid,myId);
+      const movable=ids.filter(rid=>role(sid,rid).pos<mine);
+      const above=ids.filter(rid=>role(sid,rid).pos>=mine);
+      if(!movable.length)throw new Error('There are no roles below yours to rearrange.');
+      // the movable roles must keep the same relative order they were dropped in, and all stay
+      // below `mine`: spread them over 1..mine-1
+      const ceiling=Math.max(1,Math.min(900,mine-1));
+      const n=movable.length;
+      movable.forEach((rid,i)=>{
+        const np=Math.max(1,Math.round(ceiling-(i*(ceiling-1)/Math.max(1,n-1||1))));
+        patch['serverRoles/'+sid+'/'+rid+'/pos']=n===1?Math.min(role(sid,rid).pos,ceiling):np;
+      });
+      void above;
+    }
     if(Object.keys(patch).length)await update(ref(rtdb),patch);
   }
   async function setMemberRole(sid,uid,rid,on){
@@ -1477,6 +1610,11 @@ const DModel=(()=>{
     uid=Number(uid);
     if(!canManageRole(sid,rid))throw new Error('That role is higher than yours.');
     if(!canManageMember(sid,uid)&&uid!==Number(myId))throw new Error('That member is higher than you.');
+    /* v54.11: matches the rules. Handing out a role that carries Administrator needs
+       Administrator (or ownership) yourself; Manage Roles alone is not enough. */
+    {const r=role(sid,rid);
+     if(on&&r&&r.perms&&r.perms.admin&&!isOwner(myId)&&!isServerOwner(sid,myId)&&!basePerms(sid,myId).admin)
+       throw new Error('Only an Administrator can give out a role that has Administrator.');}
     await set(R('serverMembers/'+sid+'/'+uid+'/roles/'+rid),on?true:null);
     // the rules read the flattened cache, not the role list, so refresh it now
     if(S.members[sid]&&S.members[sid][uid]){
@@ -1488,7 +1626,13 @@ const DModel=(()=>{
 
   /* ---------- per-channel overrides ---------- */
   async function setChannelOverride(sid,cid,rid,perm,value){
+    /* v54.11: ICH's channels are gated by the database rules directly (owners/, mods/, vip/,
+       mvp/), which never read a channel override - so an override written there would LOOK
+       enforced in the UI and do nothing at the database. Refused instead of faked. */
+    assertNotICH(sid,'channel permissions');
     assertPerm(sid,'manageRoles');
+    if(!PERM_BY_KEY[perm])throw new Error('Unknown permission.');
+    if(rid!=='everyone'&&!canManageRole(sid,rid))throw new Error('That role is higher than yours.');
     const base='serverChannels/'+sid+'/'+cid+'/ov/'+rid+'/';
     const c=channel(sid,cid);
     if(c&&c.builtin){
@@ -1894,7 +2038,7 @@ const DModel=(()=>{
     myServers,server,isSystem,isServerOwner,inServer,
     createServer,updateServer,deleteServer,leaveServer,setServerOrder,
     createInvite,listInvites,revokeInvite,joinByInvite,
-    cats,channels,channel,channelByKey,serverOfChannel,visibleChannels,
+    cats,channels,channel,channelByKey,serverOfChannel,visibleChannels,isIchStray,ichStrayChannels,resolveOverride,
     discoveryState,retryDiscovery,
     createChannel,updateChannel,deleteChannel,
     createCategory,updateCategory,deleteCategory,

@@ -53,7 +53,12 @@ pre.needMajor('targaryen', 3);
    same commit as any case you remove. */
 const EXPECTED_MIN = 200;
 
-const OLD = process.argv[2] || path.join(__dirname, '..', '..', 'firebase-rules.v54-original.json');
+/* v54.11: the v54 original is not in every checkout; the rules that were PUBLISHED when v54.11
+   was made (firebase-rules.v54.10-published.json) are the more useful baseline anyway - they are
+   what a regression would be measured against on the live site. */
+const OLD = process.argv[2] || (fs.existsSync(path.join(__dirname, '..', '..', 'firebase-rules.v54-original.json'))
+  ? path.join(__dirname, '..', '..', 'firebase-rules.v54-original.json')
+  : path.join(__dirname, '..', '..', 'firebase-rules.v54.10-published.json'));
 const NEW = process.argv[3] || path.join(__dirname, '..', '..', 'firebase-rules.json');
 const SUITE = path.join(__dirname, 'attack-suite.js');
 

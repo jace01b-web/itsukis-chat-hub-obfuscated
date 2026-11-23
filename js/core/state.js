@@ -8,6 +8,21 @@
 
 /* ---------- 3. Auth helpers ---------- */
 let ME=null;
+/* v54.11.1: the last server you had open is remembered PER ACCOUNT. It used to be one device-wide
+   'ich.sid', so a second account signing in on the same browser was sent to the first account's
+   last server (and learned its id). */
+/* v54.11.1: reload that also works in a launcher window. In an about:blank window the launcher
+   wrote this page into, location.reload() loads a BLANK page (or the launcher itself). There the
+   raw-link bootstrap in index.html can fetch a fresh copy instead (ICHBoot.retry). */
+function safeReload(){
+  try{
+    const B=window.ICHBoot;
+    if(!B||!B.canReload||B.canReload()){location.reload();return}
+    if(window.__ICH_RAW&&B.retry){try{toast('Reloading\u2026')}catch(_){}B.retry();return}
+    try{toast('This window can\u2019t reload itself. Close it and open Itsukis Chat Hub again from your launcher.','bad')}catch(_){}
+  }catch(_){try{location.reload()}catch(__){}}
+}
+function sidKey(){try{return (typeof ME!=='undefined'&&ME&&ME.id!=null)?'ich.sid.'+ME.id:'ich.sid'}catch(_){return 'ich.sid'}}
 let view={page:'loadingPage',mode:null,section:null,roomKey:null,pending:[],pendingFiles:[],mentionSel:0,replyingTo:null,editingId:null};
 
 /* ---------- Toasts ---------- */

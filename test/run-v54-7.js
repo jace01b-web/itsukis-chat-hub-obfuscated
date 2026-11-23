@@ -233,7 +233,11 @@ const clearModals=page=>page.evaluate(()=>{
   group('joining with an invite actually joins, and counts the use');
   const join=await A.page.evaluate(async()=>{
     const o={usesBefore:window.__FAKE.at('invites/srvA/GOODCODE/uses')};
+    /* v54.11.1: record the write that creates the membership - it must carry `via` AND the use */
+    o.joinWrite=null;
+    window.__FAKE.guard(patch=>{if(patch['serverMembers/srvA/1']&&!o.joinWrite)o.joinWrite=JSON.parse(JSON.stringify(patch))});
     try{o.sid=await __T.DModel.joinByInvite('GOODCODE')}catch(e){o.err=e.message}
+    window.__FAKE.guard(null);
     await new Promise(s=>setTimeout(s,900));
     o.member=!!window.__FAKE.at('serverMembers/srvA/1');
     o.userServers=!!window.__FAKE.at('userServers/1/srvA');
@@ -248,6 +252,8 @@ const clearModals=page=>page.evaluate(()=>{
   ok('and default channel access',        join.channelAccess===true,join);
   ok('the model agrees',                  join.inModel===true,join);
   ok('the use count went 2 -> 3',         join.usesBefore===2&&join.usesAfter===3,join);
+  ok('the membership names the invite (via)',join.joinWrite&&join.joinWrite['serverMembers/srvA/1'].via==='GOODCODE',join.joinWrite);
+  ok('and the use is spent IN THAT SAME write (what the rules require)',join.joinWrite&&join.joinWrite['invites/srvA/GOODCODE/uses']===3,join.joinWrite);
 
   group('an expired or revoked invite is refused at redemption, not just in the preview');
   /* On a FRESH page, because joinByInvite() returns early for somebody who is already in the
@@ -274,10 +280,22 @@ const clearModals=page=>page.evaluate(()=>{
   ok('and none of them made the account a member', refusals.member===false,refusals);
   await refPage.page.close();
 
-  /* The case the old counter could not survive. reserveInviteUse() re-reads and re-checks the
-     record inside a transaction, so the limit and the increment are one indivisible step. */
+  /* The case the old counter could not survive. v54.11.1: the membership and the use are ONE
+     multi-path write, and the database rules (proven in test/security/attack-suite.js) accept it
+     only if it raises `uses` by exactly one from the committed value and not past `max`. The
+     fake has no rules engine, so that one rule is switched on here with __FAKE.guard - the
+     point of this case is that the CLIENT handles the refusal correctly (re-reads, retries or
+     says "run out"), which is the part only a browser test can show. */
   group('simultaneous redemption cannot beat the usage limit');
   const race=await boot(browser,'ghost@itsuki.local',seedFor());
+  await race.page.evaluate(()=>window.__FAKE.guard((patch,at)=>{
+    for(const k of Object.keys(patch)){
+      const m=/^invites\/([^/]+)\/([^/]+)\/uses$/.exec(k);if(!m)continue;
+      const cur=Number(at('invites/'+m[1]+'/'+m[2]+'/uses'))||0,max=Number(at('invites/'+m[1]+'/'+m[2]+'/max'))||0;
+      if(patch[k]!==cur+1)return 'uses must be current+1';
+      if(max&&patch[k]>max)return 'past max';
+    }
+  }));
   const raced=await race.page.evaluate(async()=>{
     const r=await Promise.allSettled([1,2,3,4,5].map(()=>__T.DModel.joinByInvite('ONEUSE')));
     await new Promise(s=>setTimeout(s,900));
@@ -579,8 +597,9 @@ const clearModals=page=>page.evaluate(()=>{
      It is updated rather than deleted, and it still pins the exact set and ORDER (Ownership
      second, because an orphaned grant is the thing somebody opening this panel most needs to
      find), so a section vanishing or being reordered still fails here. */
-  ok('it has all six sections, in order',
-     JSON.stringify(oc.sections)===JSON.stringify(['Overview','Ownership','Users','Servers','Global Roles','Diagnostics']),oc.sections);
+  /* v54.11 adds a seventh, Repair ICH Channels (the #general-2 cleanup), before Diagnostics. */
+  ok('it has all seven sections, in order',
+     JSON.stringify(oc.sections)===JSON.stringify(['Overview','Ownership','Users','Servers','Global Roles','Repair ICH Channels','Diagnostics']),oc.sections);
   ok('it counts both seeded servers',        oc.stats['Custom servers']==='2',oc.stats);
   ok('it counts both as listed on Discover', oc.stats['Listed on Discover']==='2',oc.stats);
   /* srvA: vlad(2), jace(3), mina(4), plus suki(1) who joined with GOODCODE above = 4.

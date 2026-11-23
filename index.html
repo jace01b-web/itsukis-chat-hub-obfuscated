@@ -6,7 +6,7 @@
 <!-- Bump this string every time you edit and re-publish this file. Connected
      clients poll for a change here and auto-refresh once a new version is live,
      so nobody stays on stale code after a deploy. -->
-<meta name="build-version" content="2026-11-15.01">
+<meta name="build-version" content="2026-11-22.01">
 
 
 <title>Itsukis Chat Hub</title>
@@ -14,7 +14,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap">
+<!-- v54.11.1: the web font is loaded WITHOUT blocking. A plain stylesheet link here is a
+     "script-blocking" stylesheet: every inline script below - the loading screen and the whole
+     loader - waits until it has downloaded. Where fonts.googleapis.com is filtered by dropping the
+     connection (common on school networks) that wait lasts until the browser gives up on it, and
+     the page sits blank. media="print" makes the browser fetch it without waiting for it; onload
+     switches it on. The loading screen falls back to system-ui until it arrives. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <link rel="icon" type="image/png" href="https://aniitsukicoded.github.io/backups/icon.png">
 
 <!-- ============================================================================
@@ -98,8 +104,32 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
   function phase(txt){if(txt)curPhase=txt;var p=el("loadingHint");if(p&&curPhase)p.textContent=curPhase}
   function step(name){if(FLOOR[name]!==undefined)prog(FLOOR[name])}
   function repaint(){prog(pct);phase(curPhase)}
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",repaint);else repaint();
-  function fail(){var p=el("loadingPage");if(p)p.classList.add("ld-failed")}
+  var failed=false;
+  /* v54.11.1: the Reload button. It used to be wired only by js/core/boot.js - the LAST file to
+     load - so whenever startup failed before that (a missing script, Firebase blocked, GitHub
+     down) the button was shown and did nothing. It is wired here, first, instead.
+     location.reload() is only safe in a window that has a real address. An about:blank window
+     the launcher wrote the page into reloads to a BLANK page, so there the raw-link bootstrap
+     below replaces retry() with one that fetches a fresh copy instead. */
+  function canReload(){
+    try{
+      if(!/^(https?|file|blob):$/.test(location.protocol))return false;
+      /* A window the launcher opened as about:blank and WROTE this page into reports the
+         launcher's own address (document.open adopts the caller's URL), so reloading it would
+         load the launcher. Its navigation entry still says about:blank - that is the tell. */
+      var n=performance.getEntriesByType&&performance.getEntriesByType("navigation");
+      if(n&&n.length&&String(n[0].name).split("#")[0]!==location.href.split("#")[0])return false;
+      return true;
+    }catch(_){return false}
+  }
+  function retry(){
+    if(canReload()){location.reload();return}
+    phase("This window can’t reload itself. Close it and open Itsukis Chat Hub again from your launcher.");
+  }
+  function wireRetry(){var r=el("loadingRetry");if(r&&!r._ich){r._ich=1;r.addEventListener("click",function(){window.ICHBoot.retry()})}}
+  function repaintAll(){repaint();wireRetry()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",repaintAll);else repaintAll();
+  function fail(){failed=true;var p=el("loadingPage");if(p)p.classList.add("ld-failed")}
   function done(){
     if(gone)return;gone=true;prog(100);
     var p=el("loadingPage");if(!p)return;
@@ -109,46 +139,208 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
     p.classList.remove("hidden");p.classList.add("ld-gone");
     setTimeout(function(){p.classList.add("hidden");p.classList.remove("ld-gone")},340);
   }
-  window.ICHBoot={prog:prog,phase:phase,step:step,done:done,fail:fail,
+  window.ICHBoot={prog:prog,phase:phase,step:step,done:done,fail:fail,retry:retry,canReload:canReload,
+    failed:function(){return failed},
     reveal:function(){document.documentElement.classList.remove("booting")}};
-  /* Safety net: never leave anyone staring at the loading screen because one file hung. */
+  /* Safety net: never leave anyone staring at the loading screen because one file hung.
+     (Not when startup has already FAILED: the failure message is the useful one, and this used
+     to overwrite it with "this connection looks slow".) */
   setTimeout(function(){
-    if(gone)return;
+    if(gone||failed)return;
     window.ICHBoot.reveal();phase("Still loading \u2014 this connection looks slow.");
     var r=el("loadingRetry");if(r)r.classList.remove("hidden");
   },12000);
 })();
 </script>
-<!-- RAW-BOOTSTRAP:START — everything (css + js) is loaded from raw.githubusercontent.com.
+<!-- RAW-BOOTSTRAP:START — everything (css + js) is loaded from the GitHub repo at runtime.
      raw links are served as text/plain, which browsers refuse to run/apply through
      <script src> / <link rel=stylesheet>, so each file is fetched as text and handed to the
-     page as a blob: URL instead. Relative "js/..." and "css/..." URLs (set by loader.js and
-     friends via script.src, setAttribute or fetch) are redirected to the raw repo too.
-     All files are prefetched in parallel; the app stays hidden behind the loading screen until
-     the styles are in (12s safety timeout).
+     page as a blob: URL (scripts) or a <style> block (stylesheets). Relative "js/..." and
+     "css/..." URLs (set by loader.js and friends via script.src, setAttribute or fetch) are
+     redirected to the repo too, so the page works in an about:blank / blob: launcher window
+     where relative paths mean nothing.
+     v54.11.1 VERSION SAFETY: build.json (written by `npm run build:integrity`) lists a checksum for
+     every file of THIS build. A copy of a file is only used if it matches, so a CDN mirror that
+     is still serving last week's file can never be mixed into a new release. See the comment on
+     fetchRel() below for the exact rules.
      build-single.js replaces this whole block (up to RAW-BOOTSTRAP:END) with the inlined site. -->
 <script>
 (function(){
-  var RAW="https://raw.githubusercontent.com/jace01b-web/itsukis-chat-hub-obfuscated/main/";
-  /* Mirrors of the same repo, tried in order. raw.githubusercontent is the freshest but it is
-     also the one that rate-limits and that lags for a minute or two after a push, so a miss
-     there falls through to the CDNs instead of dropping the file on the floor. */
-  var JSD="https://cdn.jsdelivr.net/gh/jace01b-web/itsukis-chat-hub-obfuscated@main/";
-  var STC="https://cdn.statically.io/gh/jace01b-web/itsukis-chat-hub-obfuscated/main/";
-  function mirrors(rel){return [RAW+rel,JSD+rel,STC+rel];}
+  /* ---- where the files come from ------------------------------------------------------------
+     REPO/REF are the only two things to change if the repository moves. raw.githubusercontent
+     is first: it is the freshest (5-minute cache) and serves the exact commit build.json came
+     from. The two CDNs are fall-backs for when raw rate-limits or is unreachable; they can be
+     HOURS behind a push (jsDelivr caches a branch for up to 12h), which is exactly why nothing
+     from them is used unless its checksum matches this build. */
+  var REPO="jace01b-web/itsukis-chat-hub-obfuscated",REF="main";
+  var RAW="https://raw.githubusercontent.com/"+REPO+"/"+REF+"/";
+  var JSD="https://cdn.jsdelivr.net/gh/"+REPO+"@"+REF+"/";
+  var STC="https://cdn.statically.io/gh/"+REPO+"/"+REF+"/";
+  var SOURCES=[RAW,JSD,STC],SRC_NAME=["raw.githubusercontent.com","cdn.jsdelivr.net","cdn.statically.io"];
   var m=document.querySelector('meta[name="build-version"]');
-  var Q=m&&m.content?"?v="+encodeURIComponent(m.content):"";
+  var BUILD=m&&m.content?m.content:"";
+  var Q=BUILD?"?v="+encodeURIComponent(BUILD):"";
   var BOOT=window.ICHBoot;
-  /* Stylesheets, in order. KEEP IN SYNC with js/manifest.js (css:[]) — this list is the one
-     that actually loads; the manifest copy is only documentation. Never list a file that does
-     not exist in /css: a missing one costs 6 failed requests (2 CDNs x 3 rounds) before it gives up. */
-  var CSS=["00-discord-theme","01-base","02-now-playing","03-form-controls","04-layout-background","05-auth-home-basics","06-chat","07-modals-pickers","08-overlays-friends","09-game-hubs","10-profile-cropper-composer","12-vip-spin","13-auth-page","14-extras-menu","15-anti-lag","16-rules-modal","17-halloween","18-music-profile-cosmetics","19-mobile-sidebar","20-voice-channel","22-discord-look","24-file-attachments","25-custom-roles","26-trick-or-treat","99-discord-shell","27-discord-exact","28-discord-plus","29-v54","30-v547","31-v548","32-v549"];
-  var JS=["js/loader.js","js/manifest.js","js/auth/auth.js","js/chat/attachments.js","js/chat/chat-header.js","js/chat/chat-view.js","js/chat/composer.js","js/ui/keyboard-shortcuts.js","js/chat/emoji-data.js","js/chat/emoji-picker.js","js/chat/live-sync.js","js/chat/messages.js","js/chat/pings.js","js/discord/markdown.js","js/chat/text-and-media.js","js/chat/typing-indicator.js","js/core/auto-update.js","js/core/boot.js","js/core/config.js","js/core/perf.js","js/core/idle.js","js/core/crash-catcher.js","js/core/database.js","js/core/diagnostics.js","js/core/firebase-imports.js","js/core/firebase-init.js","js/chat/file-upload.js","js/core/helpers.js","js/core/name-styles.js","js/core/sound.js","js/core/state.js","js/early/anti-lag-boot.js","js/features/gift-promo.js","js/features/halloween.js","js/features/vip-and-spin.js","js/features/trick-or-treat-games.js","js/features/trick-or-treat.js","js/games/game-hubs.js","js/moderation/bans.js","js/moderation/content-filter.js","js/moderation/nsfw-filter.js","js/moderation/roles.js","js/settings/account.js","js/settings/discord-settings.js","js/settings/anti-lag.js","js/settings/appearance.js","js/settings/rules.js","js/settings/rules-check.js","js/moderation/tos-gate.js","js/settings/settings-page.js","js/social/friends.js","js/discord/model.js","js/discord/ui.js","js/discord/server-settings.js","js/discord/boosts.js","js/discord/shop.js","js/discord/moderation.js","js/social/user-profile.js","js/tools/music-player.js","js/tools/now-playing.js","js/ui/auth-card-motion.js","js/ui/context-menu.js","js/ui/controls.js","js/ui/extras-menu.js","js/ui/extras-download-launcher.js","js/ui/home.js","js/ui/liquid-glass.js","js/ui/discord-shell.js","js/ui/modals.js","js/ui/navigation.js","js/ui/sidebar-toggle.js","js/ui/mobile-sidebar.js","js/features/voice-channel.js","js/core/prefs.js","js/social/profile-data.js","js/social/profile-card.js","js/settings/notif-prefs.js","js/settings/settings-plus.js","js/discord/audit.js","js/discord/emoji.js","js/discord/server-plus.js","js/discord/owner-center.js","js/chat/chat-plus.js","js/chat/polls.js","js/ui/quick-switcher.js"];
+  var STATE=window.__ICH_RAW={build:BUILD,repo:REPO,ref:REF,verified:false,integrity:"pending",
+    mismatched:[],failed:[],sources:{}};
+  var TIMEOUT_MS=15000;          /* per request; a hung connection must not hang startup forever */
+  /* Stylesheets, in order. KEEP IN SYNC with js/manifest.js (css:[]) — npm test fails if they
+     differ. Never list a file that does not exist in /css. */
+  var CSS=["00-discord-theme","01-base","02-now-playing","03-form-controls","04-layout-background","05-auth-home-basics","06-chat","07-modals-pickers","08-overlays-friends","09-game-hubs","10-profile-cropper-composer","12-vip-spin","13-auth-page","14-extras-menu","15-anti-lag","16-rules-modal","17-halloween","18-music-profile-cosmetics","19-mobile-sidebar","20-voice-channel","22-discord-look","24-file-attachments","25-custom-roles","26-trick-or-treat","99-discord-shell","27-discord-exact","28-discord-plus","29-v54","30-v547","31-v548","32-v549","33-v5411"];
+  var JS=["js/loader.js","js/manifest.js","js/auth/auth.js","js/chat/attachments.js","js/chat/chat-header.js","js/chat/chat-view.js","js/chat/composer.js","js/ui/keyboard-shortcuts.js","js/chat/emoji-data.js","js/chat/emoji-picker.js","js/chat/live-sync.js","js/chat/messages.js","js/chat/pings.js","js/discord/markdown.js","js/chat/text-and-media.js","js/chat/typing-indicator.js","js/core/auto-update.js","js/core/boot.js","js/core/config.js","js/core/perf.js","js/core/idle.js","js/core/crash-catcher.js","js/core/database.js","js/core/diagnostics.js","js/core/firebase-imports.js","js/core/firebase-init.js","js/chat/file-upload.js","js/core/helpers.js","js/core/name-styles.js","js/core/sound.js","js/core/state.js","js/early/anti-lag-boot.js","js/features/gift-promo.js","js/features/halloween.js","js/features/vip-and-spin.js","js/features/trick-or-treat-games.js","js/features/trick-or-treat.js","js/games/game-hubs.js","js/moderation/bans.js","js/moderation/content-filter.js","js/moderation/nsfw-filter.js","js/moderation/roles.js","js/settings/account.js","js/settings/discord-settings.js","js/settings/anti-lag.js","js/settings/appearance.js","js/settings/rules.js","js/settings/rules-check.js","js/moderation/tos-gate.js","js/settings/settings-page.js","js/social/friends.js","js/discord/model.js","js/discord/ui.js","js/discord/server-settings.js","js/discord/boosts.js","js/discord/shop.js","js/discord/moderation.js","js/social/user-profile.js","js/tools/music-player.js","js/tools/now-playing.js","js/ui/auth-card-motion.js","js/ui/context-menu.js","js/ui/controls.js","js/ui/extras-menu.js","js/ui/extras-download-launcher.js","js/ui/home.js","js/ui/liquid-glass.js","js/ui/discord-shell.js","js/ui/modals.js","js/ui/navigation.js","js/ui/sidebar-toggle.js","js/ui/mobile-sidebar.js","js/features/voice-channel.js","js/core/prefs.js","js/social/profile-data.js","js/social/profile-card.js","js/settings/notif-prefs.js","js/settings/settings-plus.js","js/discord/audit.js","js/discord/emoji.js","js/discord/server-plus.js","js/discord/owner-center.js","js/chat/chat-plus.js","js/chat/polls.js","js/ui/v5411-ui.js","js/ui/quick-switcher.js"];
   var STATIC_LATE=["js/ui/auth-card-motion.js","js/core/crash-catcher.js","js/loader.js","js/ui/extras-download-launcher.js","js/ui/mobile-sidebar.js","js/features/voice-channel.js"];
-
-  function reveal(){BOOT.reveal()}
+  /* Without these two nothing can start; their failure is reported instead of hanging. */
+  var CRITICAL={"js/manifest.js":1,"js/loader.js":1};
 
   var origFetch=window.fetch;
+  function delay(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+  /* fetch with a timeout (AbortController where the browser has it). */
+  function get(url,opts){
+    var ctl=null,t=null;
+    try{ctl=new AbortController()}catch(_){}
+    opts=opts||{};if(ctl)opts.signal=ctl.signal;
+    var p=origFetch.call(window,url,opts);
+    if(!ctl)return p;
+    t=setTimeout(function(){try{ctl.abort()}catch(_){}},TIMEOUT_MS);
+    return p.then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e});
+  }
+  function url(i,rel,round){
+    var q=Q;
+    /* every retry round gets a fresh query string, so a cached bad answer cannot be served twice */
+    if(round)q+=(q?"&":"?")+"r="+round+"."+Date.now().toString(36);
+    return SOURCES[i]+rel+q;
+  }
+  /* The same 53-bit checksum tools/build-integrity.js writes into build.json. Carriage returns
+     and a leading BOM are ignored on both sides, so a file re-saved with Windows line endings
+     still matches. It detects a different VERSION of a file; it is not a security signature. */
+  function norm(t){return String(t).replace(/^﻿/,"").replace(/\r/g,"")}
+  function sig(t){
+    t=norm(t);
+    var h1=0xdeadbeef,h2=0x41c6ce57,ch,i;
+    for(i=0;i<t.length;i++){ch=t.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);
+    var a=(h2>>>0).toString(16),b=(h1>>>0).toString(16);
+    return "00000000".slice(a.length)+a+"00000000".slice(b.length)+b+":"+t.length;
+  }
+  /* A "200 OK" can still be the wrong thing: a captive portal, a proxy's block page, a CDN's
+     HTML error page. Our files are never HTML documents and never empty. */
+  function sane(rel,t){
+    if(!t||!/\S/.test(t))return false;
+    var head=String(t).slice(0,200).replace(/^﻿/,"").replace(/^\s+/,"").toLowerCase();
+    if(head.indexOf("<!doctype")===0||head.indexOf("<html")===0||head.indexOf("<head")===0)return false;
+    if(/^(404|400|403|500)\b|^not found|^package size exceeded/.test(head))return false;
+    return true;
+  }
+
+  /* ---- build.json: which version of every file belongs to this page -------------------------
+     EXPECT = {"css/01-base.css":"<sig>", ...} for THIS page's build label, or null when no
+     build.json for this build could be found (then files are only sanity-checked - the old
+     behaviour - and that is recorded in __ICH_RAW.integrity). */
+  var EXPECT=null;
+  var integrity=(function(){
+    if(!BUILD){STATE.integrity="unverified (no build label)";return Promise.resolve()}
+    var other=null,rawAbsent=false;
+    function at(i,round){
+      return get(url(i,"build.json",round),round?{cache:"reload"}:undefined).then(function(r){
+        if(!r.ok){if(i===0&&r.status===404)rawAbsent=true;throw new Error("HTTP "+r.status)}
+        return r.json();
+      }).then(function(j){
+        if(!j||typeof j!=="object"||!j.files)throw new Error("not a build.json");
+        if(String(j.build)!==BUILD){other=String(j.build);throw new Error("build "+j.build)}
+        EXPECT=j.files;STATE.verified=true;STATE.integrity="verified";STATE.sources["build.json"]=SRC_NAME[i];
+      }).catch(function(){
+        if(i+1<SOURCES.length)return at(i+1,round);
+        if(round<1)return delay(500).then(function(){return at(0,round+1)});
+        if(other)return holdBoot("mismatch (page "+BUILD+", repository "+other+")",
+          "This page ("+BUILD+") and the files on GitHub ("+other+") are different versions. "+
+          "Press Reload to get the current version. If this keeps happening, the repository is mid-update - try again in a few minutes.");
+        if(rawAbsent){
+          /* raw.githubusercontent ANSWERED and has no build.json: a repository from before
+             v54.11.1. Nothing to check against, so fall back to the old behaviour. */
+          STATE.integrity="unverified (build.json not in the repository)";
+          console.warn("[raw] the repository has no build.json - files will not be version-checked");
+          return;
+        }
+        /* raw could not be reached, and the mirrors - which may be hours behind - have no
+           build.json for this build either. Their files cannot be told apart from an older
+           release's, so do not quietly start on them. */
+        return holdBoot("unverifiable (GitHub raw unreachable, mirrors have no build.json for "+BUILD+")",
+          "Could not reach GitHub to check which version of the files to load, and the backup mirrors may be out of date. "+
+          "Check your connection and press Reload.");
+      });
+    }
+    return at(0,0);
+  })();
+  /* Stop before mixing releases, and say why. Reload fetches a fresh page; "Start anyway" exists
+     for an owner who knows what they are doing (it loads without the version check). */
+  function holdBoot(why,msg){
+    STATE.integrity=why;
+    console.error("[raw] startup held: "+why);
+    return new Promise(function(resume){
+      BOOT.fail();BOOT.reveal();
+      BOOT.phase(msg);
+      onDom(function(){
+        var r=document.getElementById("loadingRetry");if(r)r.classList.remove("hidden");
+        var shell=document.querySelector("#loadingPage .ld-shell");
+        if(shell&&!document.getElementById("loadingAnyway")){
+          var b=document.createElement("button");b.type="button";b.id="loadingAnyway";b.className="ld-retry";
+          b.textContent="Start anyway";
+          b.onclick=function(){
+            b.remove();STATE.integrity="override: "+why;
+            var p=document.getElementById("loadingPage");if(p)p.classList.remove("ld-failed");
+            if(r)r.classList.add("hidden");
+            BOOT.phase("Starting anyway…");resume();
+          };
+          shell.appendChild(b);
+        }
+      });
+    });
+  }
+
+  /* ---- fetching one file --------------------------------------------------------------------
+     Walk the sources in order; on a complete miss wait and start over (3 rounds, the later ones
+     with cache:"reload" and a fresh query string). A copy is ACCEPTED only when:
+       - the HTTP status is OK and the body is plausibly the file (sane()), and
+       - with build.json loaded, its checksum matches this build.
+     One exception, so a hand edit pushed without re-running `npm run build:integrity` does not
+     take the whole site down: if raw.githubusercontent - same commit as build.json - keeps
+     returning a non-matching copy through every round, that copy is used and the file is listed
+     in __ICH_RAW.mismatched (shown in Owner Control Center -> Diagnostics and the console).
+     A non-matching copy from a CDN is NEVER used: that is the stale-release case. */
+  function fetchRel(rel){
+    return integrity.then(function(){
+      var want=EXPECT?EXPECT[rel]:null,rawCopy=null,last=null;
+      if(EXPECT&&!want)console.warn("[raw] "+rel+" is not listed in build.json");
+      function at(i,round){
+        return get(url(i,rel,round),round?{cache:"reload"}:undefined).then(function(r){
+          if(!r.ok)throw new Error(rel+": HTTP "+r.status+" from "+SRC_NAME[i]);
+          return r.text();
+        }).then(function(t){
+          if(!sane(rel,t))throw new Error(rel+": "+SRC_NAME[i]+" returned something that is not the file");
+          if(want&&sig(t)!==want){
+            if(i===0)rawCopy=t;
+            throw new Error(rel+": "+SRC_NAME[i]+" has a different version of this file");
+          }
+          STATE.sources[rel]=SRC_NAME[i];
+          return t;
+        }).catch(function(e){
+          last=e;
+          if(i+1<SOURCES.length)return at(i+1,round);
+          if(round<2)return delay(400*(round+1)).then(function(){return at(0,round+1)});
+          if(rawCopy!==null){
+            STATE.mismatched.push(rel);STATE.sources[rel]=SRC_NAME[0]+" (unverified)";
+            console.warn("[raw] "+rel+" does not match build.json for "+BUILD+" - using the copy on "+SRC_NAME[0]+". Re-run `npm run build:integrity` before pushing.");
+            return rawCopy;
+          }
+          STATE.failed.push(rel);
+          throw last||e;
+        });
+      }
+      return at(0,0);
+    });
+  }
+
   function keyOf(u){return u.split("#")[0].split("?")[0];}
   function toRaw(u){
     u=String(u);
@@ -163,29 +355,14 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
     return null;
   }
   var texts={},blobs={};
-  /* Fetch one repo file, walking the mirror list and then backing off and starting over.
-     This used to be a single un-retried request: one hiccup on raw.githubusercontent and that
-     script never loaded, which is how the app ended up half-wired - some features present,
-     others silently missing, with nothing on screen to say so. */
-  function fetchRel(rel,label){
-    var urls=mirrors(rel);
-    function at(i,round){
-      return origFetch.call(window,urls[i]+Q,round?{cache:"reload"}:undefined).then(function(r){
-        if(!r.ok)throw new Error(label+" HTTP "+r.status);return r.text();
-      }).catch(function(e){
-        if(i+1<urls.length)return at(i+1,round);
-        if(round<2)return new Promise(function(ok){setTimeout(ok,400*(round+1))}).then(function(){return at(0,round+1)});
-        throw e;
-      });
-    }
-    return at(0,0);
-  }
-  function relOf(key){return key.indexOf(RAW)===0?key.slice(RAW.length):key;}
+  function relOf(key){return keyOf(key.indexOf(RAW)===0?key.slice(RAW.length):key);}
   function text(key){
-    return texts[key]||(texts[key]=fetchRel(relOf(key),relOf(key)));
+    var rel=relOf(key);
+    return texts[rel]||(texts[rel]=fetchRel(rel));
   }
   function blob(key){
-    return blobs[key]||(blobs[key]=text(key).then(function(t){
+    var rel=relOf(key);
+    return blobs[rel]||(blobs[rel]=text(key).then(function(t){
       return URL.createObjectURL(new Blob([t],{type:"text/javascript"}));}));
   }
 
@@ -198,7 +375,11 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
     var key=keyOf(raw);
     chain=chain.then(function(){return blob(key);}).then(
       function(b){srcDesc.set.call(el,b);},
-      function(e){console.error("[raw]",e);srcDesc.set.call(el,raw);});
+      /* Could not get a usable copy from any source: report it as a failed script (the element's
+         onerror runs, so js/loader.js shows "Could not load js/..." instead of starting a
+         half-loaded app). It used to fall back to the raw URL, which browsers refuse to run
+         anyway (text/plain + nosniff) - one more request to a host that had just failed. */
+      function(e){console.error("[raw]",e);try{el.dispatchEvent(new Event("error"))}catch(_){}});
     return true;
   }
   Object.defineProperty(HTMLScriptElement.prototype,"src",{configurable:true,enumerable:true,get:srcDesc.get,
@@ -210,23 +391,46 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
     if(typeof i==="string"){var r=toRaw(i);if(r!==null)i=r;}
     return origFetch.call(this,i,o);};
 
+  function onDom(fn){if(document.readyState!=="loading")fn();else document.addEventListener("DOMContentLoaded",fn);}
+  /* Reload, for a window that cannot reload itself (about:blank written by the launcher): fetch a
+     FRESH index.html and open it as a blob: page - a brand-new document, so nothing from the
+     failed attempt is left behind. Windows with a real address simply reload. */
+  BOOT.retry=function(){
+    if(BOOT.canReload()){location.reload();return}
+    BOOT.phase("Getting a fresh copy…");
+    (function at(i){
+      if(i>=SOURCES.length){BOOT.phase("Could not reach GitHub. Check your connection, then close this window and open Itsukis Chat Hub again from your launcher.");return}
+      get(SOURCES[i]+"index.html?r="+Date.now().toString(36),{cache:"reload"}).then(function(r){
+        if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
+      }).then(function(t){
+        if(t.indexOf("RAW-BOOTSTRAP:START")<0)throw new Error("not the ICH page");
+        location.replace(URL.createObjectURL(new Blob([t],{type:"text/html"})));
+      }).catch(function(){at(i+1)});
+    })(0);
+  };
+  function fatal(msg){
+    console.error("[raw]",msg);
+    BOOT.fail();BOOT.reveal();BOOT.phase("Failed to start: "+msg);
+    onDom(function(){var r=document.getElementById("loadingRetry");if(r)r.classList.remove("hidden")});
+  }
+
   /* prefetch everything in parallel. CSS and JS download at the same time, so the bar is one
      weighted figure across both rather than two counters fighting over it. */
   var cssGot=0,jsGot=0;
   function paintProg(){BOOT.prog(4+Math.round(86*(cssGot/CSS.length*.45+jsGot/JS.length*.55)));}
   JS.forEach(function(p){blob(RAW+p).then(tickJs,tickJs);});
   function tickJs(){jsGot++;paintProg();}
-  function cssText(f){return fetchRel("css/"+f+".css",f);}
+  function cssText(f){return fetchRel("css/"+f+".css");}
   BOOT.step("css");BOOT.phase("Loading styles — 0 of "+CSS.length);
   function tickCss(){
     cssGot++;
-    BOOT.phase("Loading styles — "+cssGot+" of "+CSS.length);
+    if(!BOOT.failed())BOOT.phase("Loading styles — "+cssGot+" of "+CSS.length);
     paintProg();
   }
   /* Every stylesheet gets its <style> slot up front, in manifest order, whether or not its text
-     arrived. Order is load-bearing here - 27-discord-exact has to stay last so it can correct the
-     layers above it - so a stylesheet that shows up late is poured into the slot it already owns
-     rather than appended to the end of <head>, where it would override everything after it. */
+     arrived. Order is load-bearing here - later layers correct earlier ones - so a stylesheet
+     that shows up late is poured into the slot it already owns rather than appended to the end
+     of <head>, where it would override everything after it. */
   var cssSlots={};
   function cssSlot(f){
     var el=cssSlots[f];
@@ -252,7 +456,8 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
     window.__cssMissing=cssFailed.slice();
     /* Keep trying in the background. The app is already usable by now (the safety net in
        <head> keeps the layout sane), so this just quietly restores the missing layer when the
-       mirror catches up, instead of leaving everyone on a broken-looking page until they reload. */
+       source catches up, instead of leaving everyone on a broken-looking page until they reload.
+       Bounded: 5 attempts, backing off. */
     if(cssFailed.length){
       console.warn("[css] missing after first pass:",cssFailed.join(", "));
       var tries=0;
@@ -276,27 +481,47 @@ html.discord-look #loadingPage .ld-phase{color:#949ba4}
   });
 
   function run(path){
-    return new Promise(function(done){
+    return new Promise(function(done,fail){
       var s=document.createElement("script");
-      s.onload=s.onerror=function(){done();};
+      s.onload=function(){done();};
+      s.onerror=function(){if(CRITICAL[path])fail(new Error("Could not load "+path+" from GitHub ("+SRC_NAME.join(", ")+")."));else{console.warn("[raw] optional script failed:",path);done();}};
       s.src=path;
       document.head.appendChild(s);
     });
   }
-  var dom=new Promise(function(r){
-    if(document.readyState!=="loading")r();else document.addEventListener("DOMContentLoaded",r);});
+  var dom=new Promise(function(r){onDom(r);});
 
   BOOT.step("boot");BOOT.prog(4);
   run("js/early/anti-lag-boot.js")
     .then(function(){return run("js/manifest.js");})
-    .then(function(){return cssDone;})
-    .then(reveal)
+    .then(function(){
+      var M=window.APP_MANIFEST;
+      if(!M||!M.js)throw new Error("js/manifest.js loaded but did not define the file list.");
+      /* The scripts that actually run are the ones the REPOSITORY's manifest lists. If that list
+         is not the one this page was released with, the repository holds another release - the
+         one check that still works when there is no build.json to compare against. */
+      var mine={},theirs={},diff=[];
+      JS.forEach(function(f){if(f!=="js/loader.js"&&f!=="js/manifest.js"&&f!=="js/early/anti-lag-boot.js"&&STATIC_LATE.indexOf(f)<0)mine[f]=1});
+      M.js.forEach(function(f){theirs["js/"+f]=1});
+      Object.keys(mine).forEach(function(f){if(!theirs[f])diff.push("+"+f)});
+      Object.keys(theirs).forEach(function(f){if(!mine[f])diff.push("-"+f)});
+      if(diff.length){
+        console.error("[raw] js/manifest.js in the repository lists different files than this page:",diff.join(" "));
+        return holdBoot("mismatch (repository js/manifest.js differs: "+diff.slice(0,4).join(" ")+(diff.length>4?" ...":"")+")",
+          "This page"+(BUILD?" ("+BUILD+")":"")+" and the files on GitHub are different versions (their file lists differ). "+
+          "Press Reload to get the current version. If this keeps happening, the repository has not been updated to this release yet.")
+          .then(function(){return cssDone});
+      }
+      return cssDone;
+    })
+    .then(function(){BOOT.reveal()})
     .then(function(){return dom;})
     .then(function(){
-      BOOT.step("js");BOOT.phase("Starting the app…");
+      BOOT.step("js");if(!BOOT.failed())BOOT.phase("Starting the app…");
       return STATIC_LATE.reduce(function(p,f){return p.then(function(){return run(f);});},Promise.resolve());
     })
-    .then(function(){BOOT.step("net");BOOT.prog(92);BOOT.phase("Connecting…")});
+    .then(function(){if(!BOOT.failed()){BOOT.step("net");BOOT.prog(92);BOOT.phase("Connecting…")}})
+    .catch(function(e){fatal((e&&e.message)||String(e));});
 })();
 </script>
 <!-- RAW-BOOTSTRAP:END -->

@@ -21,6 +21,15 @@ try{
 /* ---------- Boot ---------- */
 const BOOTUI=window.ICHBoot||{prog(){},phase(){},step(){},done(){},fail(){},reveal(){}};
 (async function init(){
+  window.__ICH_LOADING=false;     // every file before this one has run (js/loader.js)
+  /* v54.11.1: a file listed before this one failed to load (js/loader.js records which). Every
+     later file still ran, so the app would look normal while missing that piece. Stay on the
+     loading screen's error instead - it already names the file and offers Reload. */
+  if(window.__ICH_LOAD_FAILED){
+    console.error('[boot] not starting: '+window.__ICH_LOAD_FAILED+' did not load');
+    try{BOOTUI.fail();BOOTUI.reveal()}catch(_){}
+    return;
+  }
   let settled=false;
   BOOTUI.step('net');BOOTUI.prog(96);BOOTUI.phase('Connecting…');
   DB.settle().then(()=>settled=true);
@@ -35,7 +44,10 @@ const BOOTUI=window.ICHBoot||{prog(){},phase(){},step(){},done(){},fail(){},reve
     $('#loadingHint').textContent="This is taking longer than expected. ["+dx.join(', ')+"]";
     $('#loadingRetry').classList.remove('hidden');
   },10000);
-  $('#loadingRetry').onclick=()=>location.reload();
+  /* v54.11.1: index.html wires the Reload button itself (window.ICHBoot.retry), because in an
+     about:blank launcher window location.reload() lands on a BLANK page. Only fall back to a
+     plain reload if that driver is somehow missing. */
+  if(!(window.ICHBoot&&window.ICHBoot.retry))$('#loadingRetry').onclick=()=>location.reload();
   await DB.settle();
   /* settle() stops waiting after 12s. On a slow connection that used to land here with nobody
      "signed in yet" and show the sign-in page - which looked exactly like being logged out on
@@ -54,7 +66,7 @@ const BOOTUI=window.ICHBoot||{prog(){},phase(){},step(){},done(){},fail(){},reve
     try{
       DModel.start(ME.id);
       try{DBoost.start(ME.id)}catch(e){console.warn('[boot] boost model failed to start',e)}
-      const last=localStorage.getItem('ich.sid');
+      const last=localStorage.getItem(sidKey());
       view.sid=last||DModel.ICH_ID;
     }catch(e){console.warn('[boot] server model failed to start',e);view.sid=DModel.ICH_ID}
     applyStyle(document.documentElement,ME.settings);goHome();

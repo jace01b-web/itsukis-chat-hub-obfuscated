@@ -54,7 +54,10 @@ const SUITES = [
   ['spin-failures.js',     'the Daily Spin: interruption, recovery and reconciliation (v54.3)'],
   ['migration-logic.js',   'the privacy migration: decisions'],
   ['migration-rollback.js','the privacy migration: backup and rollback round trip'],
-  ['rollback-exit.js',     'the rollback: exit codes (v54.3)']
+  ['rollback-exit.js',     'the rollback: exit codes (v54.3)'],
+  ['ich-stray.js',         'v54.11: the accidental #general-2 on ICH, and channel-override layering'],
+  ['site-url.js',          'v54.11: invite links and API bases never come from the launcher window'],
+  ['integrity.js',         'v54.11.1: build.json, load lists, rules copies, syntax, single-file freshness']
 ];
 
 /* Each suite prints a block from preflight.tally(). Parse it rather than guessing from the

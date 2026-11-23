@@ -345,7 +345,7 @@ const DB=(()=>{
      This is the ONLY place a password leaves the page for anywhere other than Google, which is
      why it is opt-in: LOGIN_API is empty unless you set it. See the security notes in package.json ("comments" -> "security"). */
   async function serverLogin(username,password){
-    const base=String(CFG.LOGIN_API||'').replace(/\/$/,'');
+    const base=CFG.LOGIN_API?(function(){try{return ICHUrl.api('LOGIN_API')}catch(_){return ''}})():'';   // v54.11: absolute only
     if(!base)return null;
     let j;
     try{
@@ -1894,18 +1894,23 @@ const DB=(()=>{
       const u=C.users[from];if(u&&u.deleted)return false;
       if((C.blocked[me]||[]).includes(from)||(C.blockedBy[me]||[]).includes(from))return false;
       return true;
-    }).map(from=>({from,to:me,status:'pending',at:(C.friendReqIn[from]||{}).at})),
+    }).map(from=>({from,to:me,status:'pending',at:(C.friendReqIn[from]||{}).at,
+                   /* v54.11: the optional note sent with the request (<=120 chars, validated by the rules) */
+                   msg:typeof (C.friendReqIn[from]||{}).msg==='string'?String(C.friendReqIn[from].msg).slice(0,120):''})),
     outgoing:me=>(C.friendReqOut[me]||[]),
-    async friendReq(from,toUsername){
+    async friendReq(from,toUsername,msg){
+      toUsername=String(toUsername||'').trim().replace(/^@/,'');
+      if(!toUsername)throw new Error('Enter a username.');
       let to=C.usernames[toUsername.toLowerCase()];
       if(to===undefined){
         // cache may be stale; ask the server directly
         const s=await get(R('usernames/'+toUsername.toLowerCase()));
         if(s.exists())to=s.val();
       }
-      return this.friendReqById(from,to);
+      if(to===undefined)throw new Error('Hm, that didn\u2019t work. Double check that the username is correct.');
+      return this.friendReqById(from,to,msg);
     },
-    async friendReqById(from,to){
+    async friendReqById(from,to,msg){
       to=Number(to);
       if(!to||Number.isNaN(to))throw new Error('No user with that username.');
       if(to===from)throw new Error("You can't add yourself.");
@@ -1915,7 +1920,17 @@ const DB=(()=>{
       if(C.friendReqIn[to]){await this.acceptFriend(from,to);return 'accepted'}
       if((C.friendReqOut[from]||[]).some(r=>r.to===to))throw new Error('Request already sent.');
       try{
-        await set(R(`friendRequests/${to}/${from}`),{at:Date.now()});
+        const rec={at:Date.now()};
+        const note=String(msg||'').trim().slice(0,120);
+        if(note)rec.msg=note;
+        try{await set(R(`friendRequests/${to}/${from}`),rec)}
+        catch(e1){
+          /* Until the v54.11 rules are published the old rules refuse the `msg` field. Send the
+             request without the note rather than not at all, and say so. */
+          if(!note||!/PERMISSION/i.test(String(e1&&(e1.code||e1.message))))throw e1;
+          await set(R(`friendRequests/${to}/${from}`),{at:Date.now()});
+          try{toast('Request sent, but your note could not be attached yet (the site\u2019s database rules need updating).','bad')}catch(_){}
+        }
         await set(R(`sentRequests/${from}/${to}`),true);
       }catch(e){
         await remove(R(`friendRequests/${to}/${from}`)).catch(()=>{});

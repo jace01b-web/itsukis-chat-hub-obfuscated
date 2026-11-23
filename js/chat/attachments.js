@@ -31,6 +31,15 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&plusMenu&&!plusMenu.classList.contains('hidden')){e.preventDefault();e.stopPropagation();closePlusMenu()}
 },true);
 $('#plusUpload').onclick=()=>{closePlusMenu();$('#fileIn').click()};
+/* v54.11: with non-image uploads off, the picker only offers what will actually work. */
+(function(){
+  try{
+    const fi=$('#fileIn');
+    if(fi&&!CFG.FILE_UPLOADS_ENABLED)fi.setAttribute('accept','image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp');
+    const lb=document.querySelector('#plusUpload span');
+    if(lb&&!CFG.FILE_UPLOADS_ENABLED)lb.textContent='Upload an Image';
+  }catch(_){}
+})();
 
 $('#emojiBtn').onclick=()=>{
   openEmojiPicker($('#emojiBtn'),emoji=>{
@@ -43,14 +52,34 @@ $('#emojiBtn').onclick=()=>{
 };
 // Everything picked / pasted / dropped lands here. Normal pictures are compressed into the message itself
 // (old path); GIFs, videos, audio, text files and everything else go to Firebase Storage (file-upload.js).
+/* v54.11: regular pictures are the priority and never touch an external API.
+   JPG / JPEG / PNG / WEBP are checked by their actual bytes (not just the name), compressed to a
+   JPEG data URL under CFG.MAX_IMG_DATAURL_CHARS (the database rule allows < 900,000 chars and
+   only data:image/jpeg), previewed, removable, and sent inside the message itself.
+   Everything else needs CFG.FILE_UPLOADS_ENABLED, which is off until uploads are confirmed. */
+function imageUploadsAllowedHere(){
+  try{
+    const ch=DModel.channelByKey(view.roomKey);
+    if(ch&&ch.type!=='voice'&&!DModel.canIn(ch.sid,ch,'files',ME.id))return false;
+  }catch(_){}
+  return true;
+}
 async function addPickedFiles(files){
   for(const f of files){
     const kind=FILES.kindOf(f);
     if(kind==='image'){
+      if(!imageUploadsAllowedHere()){toast('You do not have permission to attach files in this channel.','bad');return}
       if(view.pending.length>=CFG.MAX_IMAGES){toast(`Max ${CFG.MAX_IMAGES} images per message.`,'bad');continue}
       if(f.size>CFG.MAX_IMG_BYTES){toast(`${f.name} is too large (max 8MB).`,'bad');continue}
+      if(!f.size){toast(`${f.name} is empty.`,'bad');continue}
       try{view.pending.push(await compressImage(f))}
       catch(err){toast(err.message||`${f.name} could not be processed.`,'bad')}
+    }else if(kind==='badimage'){
+      toast(`${f.name}: only JPG, PNG and WEBP pictures can be attached.`,'bad');
+    }else if(!CFG.FILE_UPLOADS_ENABLED){
+      toast(kind==='gif'
+        ?`${f.name}: GIF uploads are switched off for now. JPG, PNG and WEBP pictures work.`
+        :`${f.name}: only pictures (JPG, PNG, WEBP) can be attached right now.`,'bad');
     }else{
       view.pendingFiles=view.pendingFiles||[];
       FILES.add(f,view.pendingFiles,renderPreviews);
@@ -83,17 +112,44 @@ function shrinkCanvasToLimit(c,q){
   }
   return out.length>CFG.MAX_IMG_DATAURL_CHARS?null:out;
 }
-function compressImage(file,max=1280,q=.82){
+/* Reads the first bytes and names the real format, whatever the file is called. */
+function sniffImageType(file){
+  return new Promise(res=>{
+    try{
+      const r=new FileReader();
+      r.onload=()=>{
+        const b=new Uint8Array(r.result||new ArrayBuffer(0));
+        const at=(i,...v)=>v.every((x,j)=>b[i+j]===x);
+        if(at(0,0xFF,0xD8,0xFF))return res('jpeg');
+        if(at(0,0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A))return res('png');
+        if(at(0,0x52,0x49,0x46,0x46)&&at(8,0x57,0x45,0x42,0x50))return res('webp');
+        if(at(0,0x47,0x49,0x46,0x38))return res('gif');
+        res('');
+      };
+      r.onerror=()=>res('');
+      r.readAsArrayBuffer(file.slice(0,16));
+    }catch(_){res('')}
+  });
+}
+async function compressImage(file,max=1280,q=.82){
+  const real=await sniffImageType(file);
+  if(real==='gif')throw new Error(`${file.name||'That file'} is really a GIF - GIF uploads are switched off for now.`);
+  if(!real)throw new Error(`${file.name||'That file'} is not a JPG, PNG or WEBP picture.`);
   return new Promise((res,rej)=>{
     const r=new FileReader();
     r.onload=()=>{
       const img=new Image();
       img.onload=()=>{
+        if(!img.width||!img.height){rej(new Error('That image has no size.'));return}
         const s=Math.min(1,max/Math.max(img.width,img.height));
         const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        const cx=c.getContext('2d');
+        /* JPEG has no transparency: without a fill, a transparent PNG/WEBP turns black. */
+        if(real!=='jpeg'){cx.fillStyle='#ffffff';cx.fillRect(0,0,c.width,c.height)}
+        cx.drawImage(img,0,0,c.width,c.height);
         const out=shrinkCanvasToLimit(c,q);
         if(!out){rej(new Error('Image is still too large after compression — try a smaller photo.'));return}
+        if(out.indexOf('data:image/jpeg;base64,')!==0){rej(new Error('This browser could not convert that picture.'));return}
         res(out);
       };
       img.onerror=()=>rej(new Error('Could not read that image file.'));
@@ -190,8 +246,9 @@ function renderPreviews(){
   const p=$('#previews');p.innerHTML='';
   view.pending.forEach((s,i)=>{
     const d=document.createElement('div');d.className='pv';
-    d.innerHTML=`<img src="${s}"><button>✕</button>`;
+    d.innerHTML=`<img src="${s}" alt="Attachment ${i+1}"><button type="button" aria-label="Remove attachment" title="Remove">✕</button>`;
     d.querySelector('button').onclick=()=>{view.pending.splice(i,1);renderPreviews()};
+    d.querySelector('img').onclick=()=>{try{if(typeof openLightbox==='function')openLightbox([s],0)}catch(_){}};
     p.appendChild(d);
   });
   FILES.renderChips(p,view.pendingFiles||[],renderPreviews);   // uploaded / uploading files (gif, video, text, ...)

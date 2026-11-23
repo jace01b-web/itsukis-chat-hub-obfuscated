@@ -9,6 +9,9 @@
 /* ---------- Friends ---------- */
 let friendTab='friends';
 function modalAddFriend(){
+  /* v54.11: Discord has an Add Friend PAGE, not a search popup. Every "+ Add friend" entry
+     point now lands there; the old modal stays as the fallback if the shell is unavailable. */
+  try{if(typeof DiscordShell!=='undefined'&&DiscordShell.openAddFriendPage){DiscordShell.openAddFriendPage();return}}catch(_){}
   ME=DB.currentUser();
   $('#modalRoot').innerHTML=`<div class="modal-bg"><div class="modal"><h2>Find people</h2>
     <div class="field"><label>Search by username or user ID</label><input id="afQ" placeholder="e.g. alex or 42" autocomplete="off"></div>

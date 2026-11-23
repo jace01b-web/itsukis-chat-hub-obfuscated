@@ -8,6 +8,10 @@
 
 /* ---------- Navigation ---------- */
 function show(p){
+  /* v54.11.1: a script failed to load (js/loader.js sets this). Whatever else asks for a page -
+     boot.js, the auth listener in live-sync.js - the loading screen with the error stays up, so
+     nobody signs in to a half-loaded app. */
+  if((window.__ICH_LOAD_FAILED||window.__ICH_LOADING)&&p!=='loadingPage')return;
   ['loadingPage','authPage','homePage','chatPage'].forEach(id=>{const el=$('#'+id);if(el)el.classList.toggle('hidden',id!==p)});
   view.page=p;
 }
@@ -42,12 +46,15 @@ function goHome(forceMenu){
     try{DSaved.ensureStarted(ME.id)}catch(e){console.warn('[goHome] saved messages',e)}
     try{Prefs.apply()}catch(e){console.warn('[goHome] prefs',e)}
     try{setTimeout(()=>{try{PAch.sweep()}catch(_){}},4000)}catch(_){}
-    if(!view.sid)view.sid=localStorage.getItem('ich.sid')||DModel.ICH_ID;
+    if(!view.sid)view.sid=localStorage.getItem(sidKey())||DModel.ICH_ID;
     // Don't try to open a server that was left, deleted, or that this account was banned from.
     const mine=DModel.myServers().map(s=>s.id);
     if(mine.indexOf(view.sid)<0)view.sid=DModel.ICH_ID;
   }catch(e){console.warn('[goHome] server model',e);view.sid=DModel.ICH_ID}
-  openChat('global');
+  /* v54.11: come back to where you were. Someone who reloads inside a DM lands in that DM
+     (openChat('dms') restores the conversation), not in a server. Per account. */
+  let area='server';try{area=localStorage.getItem('ich.area.'+ME.id)||'server'}catch(_){}
+  openChat(area==='dms'?'dms':'global');
 }
 function refreshBadge(){
   if(!ME)return;const n=DB.unreadDMs(ME.id);

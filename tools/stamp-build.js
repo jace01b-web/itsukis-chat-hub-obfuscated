@@ -16,3 +16,7 @@ if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(label)) { console.error('Label must look li
 const token = crypto.createHmac('sha256', secret).update('build:' + label).digest('hex').slice(0, 32);
 h = h.replace(/<meta name="build-version" content="[^"]*">/, '<meta name="build-version" content="' + label + '">\n<meta name="build-token" content="' + token + '">').replace(/(<meta name="build-token" content="[^"]*">\n)<meta name="build-token" content="[^"]*">/, '$1');
 fs.writeFileSync(f, h); console.log('stamped', label);
+/* v54.11.1: build.json is keyed by the build label, so it must be rewritten with it - otherwise
+   every visitor's page would see "different versions" and refuse to mix them. */
+try { const I = require('./build-integrity.js'); fs.writeFileSync(__dirname + '/../build.json', I.serialize(I.compute())); console.log('rewrote build.json for', label); }
+catch (e) { console.error('could not rewrite build.json:', e.message); process.exit(1); }

@@ -48,10 +48,12 @@ function openChat(mode,section){
       }catch(_){}
     }
   }else{
-    // Always land on Friends & Requests first when opening DMs — jumping
-    // straight into whichever friend's chat used to be first felt random,
-    // and buried the friend-request/add-friend flows people actually want.
-    view.roomKey=null;view.dmView='friends';
+    /* v54.11: Discord behaviour - entering Direct Messages reopens the conversation you were
+       last in (remembered per account), or the most recently active one if something newer
+       arrived since. Friends is one click away in the sidebar. No DMs at all -> Friends. */
+    let pick=null;try{pick=pickRecentDm()}catch(_){pick=null}
+    if(pick){view.roomKey=pick;view.dmView='chat'}
+    else{view.roomKey=null;view.dmView='friends'}
   }
   DB.watchMessages(view.roomKey);
   show('chatPage');renderChat();bumpRoomSwitch();

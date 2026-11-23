@@ -103,5 +103,101 @@ const CFG={
   NSFW_API:'',
   NSFW_MIN_CONFIDENCE:0.6,   // flag when the NSFW label's confidence is at least this
   NSFW_LABEL_REGEX:/nsfw|explicit|porn|adult|unsafe|sexual|nude/i,   // labels that count as NSFW
-  NSFW_SAFE_REGEX:/^(sfw|safe|not|non|no\b|clean)/i                 // labels that are explicitly safe (wins over the regex above)
+  NSFW_SAFE_REGEX:/^(sfw|safe|not|non|no\b|clean)/i,                // labels that are explicitly safe (wins over the regex above)
+  /* v54.11 ---------------------------------------------------------------------------------
+     NON-IMAGE UPLOADS (GIF / video / audio / text / other files). OFF by default.
+     Regular pictures (JPG, JPEG, PNG, WEBP) never need this: they are compressed in the browser
+     and stored in the message itself, exactly as the database rules expect, with no external
+     API involved. The other kinds go to Cloudinary or Firebase Storage (js/chat/file-upload.js),
+     which was not working reliably, so the composer no longer offers them unless this is true.
+     Turn it back on once uploads have been confirmed working end to end. */
+  FILE_UPLOADS_ENABLED:false,
+  /* Optional GIF search for the GIF picker. EMPTY = off: the GIFs tab says it is not set up and
+     the Emoji tab works as normal. KLIPY_API_KEY is Klipy's public, per-app key (it identifies
+     the app to Klipy; it is not a secret in the way a server credential is). A picked GIF still
+     has to be stored somewhere the database rules accept, so GIF sending ALSO needs
+     FILE_UPLOADS_ENABLED (it is re-uploaded through the same Cloudinary/Storage path). */
+  KLIPY_API_KEY:'',
+  /* Optional launcher handshake. The launcher is a SEPARATE website that opens ICH inside an
+     about:blank window. If (and only if) its exact origin is listed here, ICH will accept an
+     {type:'ich:open', invite:'CODE'} postMessage from window.opener so an invite clicked in the
+     launcher still opens. EMPTY = ignore every cross-window message. See V54.11-AUDIT.md. */
+  /* v54.11.1: on - the launcher at this address hands invite links (…vercel.app/#invite=CODE) to
+     the hub. Exact origin only; a downloaded launcher (origin "null") is deliberately not listed. */
+  LAUNCHER_ORIGINS:['https://itsukis-chat-hub.vercel.app']
 };
+
+/* ==========================================================================
+ * v54.11 - ICHUrl: the ONE place that decides what "the ICH website" and "the ICH API" are.
+ *
+ * ICH is very often running inside a window that is not the ICH website:
+ *   - an about:blank window opened by the separate launcher site (location.href "about:blank",
+ *     location.origin the string "null" - or, in Chromium, the LAUNCHER's origin, inherited
+ *     from the opener),
+ *   - a blob: URL (protocol "blob:", origin = whoever created the blob),
+ *   - or the launcher page itself, with the app written into it (a real http(s) address that
+ *     belongs to the launcher, not to ICH).
+ * The last case is the one that produced launcher links: the old code trusted any http(s)
+ * page as "the site". So: CFG.SITE_URL is canonical whenever it is configured, and the page's
+ * own address is used ONLY when it is the same host as SITE_URL, or when SITE_URL is empty.
+ *
+ * API bases come from CFG only and must be ABSOLUTE http(s) URLs. A relative '/api/...' would
+ * resolve against whatever window ICH happens to be in - the launcher's domain - so it is
+ * refused rather than silently sent to the wrong server.
+ * ========================================================================== */
+const ICHUrl=(()=>{
+  function absUrl(u){
+    try{const s=String(u||'').trim();if(!s)return null;const x=new URL(s);return /^https?:$/.test(x.protocol)?x:null}
+    catch(_){return null}
+  }
+  function pageIsReal(){
+    try{return (location.protocol==='http:'||location.protocol==='https:')&&!!location.host&&location.origin!=='null'}
+    catch(_){return false}
+  }
+  function configuredSite(){
+    const x=absUrl(CFG.SITE_URL);if(!x)return null;
+    x.hash='';x.search='';return x;
+  }
+  /* true when this window IS the ICH website (same host as SITE_URL). */
+  function pageIsCanonical(){
+    const s=configuredSite();
+    if(!pageIsReal())return false;
+    if(!s)return true;                      // nothing configured: the page is the best we have
+    try{return location.host.toLowerCase()===s.host.toLowerCase()}catch(_){return false}
+  }
+  /* The public ICH address, always ending in '/' or a file name, never with a hash/query. */
+  function site(){
+    const s=configuredSite();
+    if(s)return s.href;
+    if(pageIsReal())return location.origin+location.pathname;
+    return '';
+  }
+  function invite(code){
+    const base=site();
+    if(!base||!code)return '';
+    return base.replace(/#.*$/,'')+'#invite='+encodeURIComponent(String(code));
+  }
+  /* Base URL (no trailing slash) for an API family. `key` is a CFG field name; empty falls back
+     to TOS_API, which is where api/ is deployed. Returns '' when nothing absolute is configured. */
+  function api(key){
+    const raw=String((key&&CFG[key])||CFG.TOS_API||'').trim();
+    const x=absUrl(raw);
+    if(!x)return '';
+    return (x.origin+x.pathname).replace(/\/+$/,'');
+  }
+  /* Turns a failed fetch (or a non-OK Response) into a cause a person can act on. */
+  function explain(err,res,base){
+    const where=base||'(no API configured)';
+    if(!base)return {kind:'unconfigured',msg:'No API address is configured (CFG.TOS_API is empty), so this feature is off.'};
+    if(res){
+      if(res.status===404)return {kind:'missing',msg:'The API at '+where+' has no such endpoint (HTTP 404). The api/ folder is probably not deployed on that project.'};
+      if(res.status===503)return {kind:'unconfigured',msg:'The API at '+where+' is deployed but not configured (HTTP 503) - an environment variable is missing on the server.'};
+      if(res.status===401||res.status===403)return {kind:'refused',msg:'The API refused the request (HTTP '+res.status+').'};
+      if(res.status>=500)return {kind:'server',msg:'The API at '+where+' failed (HTTP '+res.status+'). Try again shortly.'};
+      return {kind:'http',msg:'The API answered HTTP '+res.status+'.'};
+    }
+    if(err&&err.name==='AbortError')return {kind:'timeout',msg:'The API at '+where+' did not answer in time.'};
+    return {kind:'network',msg:'Could not reach '+where+'. Either it is down, the address is wrong, or the browser blocked it (CORS). Run the diagnostics in Owner Control Center -> Health.'};
+  }
+  return {absUrl,pageIsReal,pageIsCanonical,site,invite,api,explain};
+})();

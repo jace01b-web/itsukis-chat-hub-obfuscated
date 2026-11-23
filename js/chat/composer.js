@@ -197,6 +197,8 @@ async function send(){
       // Refused for ANY reason (cooldown, mute, ban, rules): don't make the message vanish — restore the
       // draft so it isn't silently lost, as long as they haven't already started typing something else.
       if(text&&msgIn&&!msgIn.value){msgIn.value=text;$('#cc').textContent=text.length}
+      /* v54.11: put the pictures back too, so a refused send never silently loses them. */
+      if(_draftImgs.length&&!view.pending.length){view.pending=_draftImgs.slice(0,CFG.MAX_IMAGES);renderPreviews()}
     });
   cancelCompose();
   msgIn.value='';msgIn.style.height='auto';$('#cc').textContent=0;

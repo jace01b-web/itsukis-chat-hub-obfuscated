@@ -52,7 +52,8 @@ const TOS_SECTIONS=[
 
 
 /* ---------- state ---------- */
-function tosApiBase(){return String(CFG.TOS_API||'').replace(/\/$/,'')}
+/* v54.11: absolute http(s) only (ICHUrl.api). A relative value would resolve against the launcher. */
+function tosApiBase(){try{return ICHUrl.api('TOS_API')}catch(_){return String(CFG.TOS_API||'').replace(/\/$/,'')}}
 function ipBanActive(){return !!TOS_GATE.ipBanned&&typeof ME!=='undefined'&&!!ME&&ownersKnown()&&!isOwner(ME.id)}
 // Returns a short message when the current user may NOT send chat messages, or null when they may. Owners are exempt.
 function chatBlockReason(){

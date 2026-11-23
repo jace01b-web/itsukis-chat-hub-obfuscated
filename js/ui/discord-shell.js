@@ -208,7 +208,7 @@ const DiscordShell=(function(){
       const s=id.slice(4);
       closeExtras();
       view.mode='global';view.sid=s;view.section=null;
-      try{localStorage.setItem('ich.sid',s)}catch(_){}
+      try{localStorage.setItem(sidKey(),s)}catch(_){}
       /* Re-assert that I can actually read and write in this server's channels. It is a no-op
          unless the channel list changed, and it is what repairs a join (or a channel creation)
          whose second write didn't land - the "I'm in the server but can't talk" complaint. */
@@ -433,80 +433,180 @@ const DiscordShell=(function(){
     stPop.querySelector('[data-go="settings"]').onclick=()=>{closeStatusMenu();openSettings(false)};
   }
 
-  /* ---------- Friends page ---------- */
+  /* ---------- Friends page (v54.11: rebuilt to match Discord's) ----------
+     Online / All / Pending / Blocked tabs, an Add Friend PAGE (not a modal) with the optional
+     personal note, Discord's row layout (avatar + status, name, activity line, round Message and
+     More buttons) and an Active Now column built only from real ICH data: friends who are
+     online right now and have a live activity row (activity/$id, which goes stale after 15
+     minutes on its own). Nothing here is invented - an empty Active Now says so. */
+  let addNote='',addName='',addMsg={t:'',bad:false};
+  function activityLine(uid){
+    let a=null;try{a=PActivity.of(uid)}catch(_){a=null}
+    if(!a)return '';
+    const verb={playing:'Playing',listening:'Listening to',watching:'Watching',streaming:'Streaming'}[a.kind]||'';
+    return (verb?verb+' ':'')+a.name+(a.detail?' • '+a.detail:'');
+  }
+  function statusLine(uid,isOn){
+    const act=activityLine(uid);if(act)return act;
+    let cs='';try{const u=DB.peekUser?DB.peekUser(uid):DB.getUser(uid);cs=String((u&&u.style&&u.style.customStatus)||(u&&u.customStatus)||'')}catch(_){}
+    if(cs&&isOn)return cs;
+    if(!isOn)return 'Offline';
+    let st='online';try{st=DB.statusOf?DB.statusOf(uid):'online'}catch(_){}
+    return STATUS_LABEL[st]||'Online';
+  }
+  function friendMoreMenu(ev,uid){
+    const u=DB.getUser(uid)||{username:'User '+uid};
+    const items=[
+      {label:'View Profile',onClick:()=>openUserProfile(uid)},
+      {label:'Message',onClick:()=>{view.dmView='chat';selectRoom(DB.dmKey(ME.id,uid))}},
+      {sep:true},
+      {label:'Remove Friend',danger:true,onClick:()=>modalUnfriendConfirm(uid,u.username,async()=>{await DB.removeFriend(ME.id,uid);ME=DB.currentUser();renderChat()})},
+      {label:'Block',danger:true,onClick:()=>dconfirm({title:'Block '+dispName(u),sub:'They will not be able to message you, and you will stop seeing their messages.',confirm:'Block',danger:true,
+        onConfirm:()=>DB.blockUser(ME.id,uid).then(()=>{toast('Blocked.');renderChat()}).catch(e=>toast(e.message,'bad'))})},
+      {sep:true},
+      {label:'Copy User ID',onClick:()=>copyText(String(uid)).then(ok=>toast(ok?'User ID copied':'Could not copy',ok?'good':'bad'))}
+    ];
+    openCtx(ev,items,{label:'Friend options'});
+  }
+  function renderActiveNow(host){
+    if(!host)return;
+    const onl=new Set(DB.onlineIds());
+    const cards=[];
+    (ME.friends||[]).forEach(fid=>{
+      if(!onl.has(fid))return;
+      try{if(DB.statusOf&&DB.statusOf(fid)==='offline')return}catch(_){}
+      let a=null;try{a=PActivity.of(fid)}catch(_){}
+      if(!a)return;
+      cards.push({fid,a});
+    });
+    cards.sort((x,y)=>(y.a.at||0)-(x.a.at||0));
+    const ICON={playing:'\u{1F3AE}',listening:'\u{1F3B5}',watching:'\u{1F4FA}',streaming:'\u{1F4E1}'};
+    const VERB={playing:'Playing',listening:'Listening to',watching:'Watching',streaming:'Streaming'};
+    host.innerHTML='<div class="an-h">Active Now</div>'+(cards.length?cards.map(({fid,a})=>{
+      const u=DB.getUser(fid)||{username:'User '+fid};
+      return '<div class="an-card" data-an="'+fid+'">'+
+        '<div class="an-top"><span class="an-av" data-open-profile="'+fid+'">'+avatarHtml(u,u.username,'width:32px;height:32px;font-size:13px')+'<i class="dl-dot '+dotClass(fid,false)+'"></i></span>'+
+        '<div class="an-who"><b>'+esc(dispName(u))+'</b><small>'+esc((VERB[a.kind]||'')+' '+a.name)+'</small></div>'+
+        '<span class="an-app" aria-hidden="true">'+(ICON[a.kind]||'⭐')+'</span></div>'+
+        '<div class="an-detail"><span class="an-app-lg" aria-hidden="true">'+(ICON[a.kind]||'⭐')+'</span><div><b>'+esc(a.name)+'</b>'+
+        (a.detail?'<small>'+esc(a.detail)+'</small>':'')+'</div></div></div>';
+    }).join(''):'<div class="an-empty"><b>It’s quiet for now...</b><span>When a friend starts an activity—like playing a game or listening to music—we’ll show it here!</span></div>');
+    host.querySelectorAll('[data-open-profile]').forEach(n=>n.onclick=e=>{e.stopPropagation();openUserProfile(Number(n.dataset.openProfile))});
+    host.querySelectorAll('[data-an]').forEach(n=>n.onclick=()=>openUserProfile(Number(n.dataset.an)));
+  }
+  function renderAddFriend(body){
+    body.innerHTML=`<div class="af-page">
+      <div class="af-head"><h2>Add Friend</h2><p>You can add friends with their ICH username.</p></div>
+      <form class="af-box${addMsg.t?(addMsg.bad?' bad':' good'):''}" id="afForm" autocomplete="off">
+        <div class="af-row"><input id="afName" maxlength="20" placeholder="Enter a username" spellcheck="false" value="${esc(addName)}" aria-label="Username">
+        <button type="submit" class="af-send" id="afSend"${addName.trim()?'':' disabled'}>Send Friend Request</button></div>
+        <div class="af-note-wrap"><textarea id="afNote" maxlength="120" rows="2" placeholder="Personalize your request (Optional)" aria-label="Personal note">${esc(addNote)}</textarea><span class="af-count" id="afCount">${120-addNote.length}</span></div>
+      </form>
+      <div class="af-msg${addMsg.bad?' bad':' good'}" id="afMsg">${esc(addMsg.t||'')}</div>
+      <div class="af-hint">They’ll see your note with the request.</div>
+      <div class="af-sep"></div>
+      <div class="af-other"><h3>Other Places to Make Friends</h3>
+        <p>Don’t have a username on hand? Check out the list of public servers that includes everything from gaming to music and more.</p>
+        <button type="button" class="af-disc" id="afDisc"><span class="af-disc-ic">\u{1F9ED}</span><span>Explore Discoverable Servers</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div></div>`;
+    const nm=body.querySelector('#afName'),nt=body.querySelector('#afNote'),send=body.querySelector('#afSend'),cnt=body.querySelector('#afCount');
+    nm.addEventListener('input',()=>{addName=nm.value;send.disabled=!nm.value.trim();if(addMsg.t){addMsg={t:'',bad:false};body.querySelector('#afMsg').textContent='';body.querySelector('#afForm').classList.remove('bad','good')}});
+    nt.addEventListener('input',()=>{addNote=nt.value.slice(0,120);cnt.textContent=String(120-addNote.length)});
+    body.querySelector('#afDisc').onclick=()=>{try{openDiscover()}catch(_){}};
+    body.querySelector('#afForm').onsubmit=async e=>{
+      e.preventDefault();
+      const name=nm.value.trim();if(!name)return;
+      send.disabled=true;send.textContent='Sending…';
+      try{
+        const r=await DB.friendReq(ME.id,name,nt.value);
+        addMsg={t:r==='accepted'?'You and '+name+' are now friends!':'Success! Your friend request to '+name+' was sent.',bad:false};
+        addName='';addNote='';
+      }catch(err){
+        addMsg={t:(err&&err.message)||'Could not send that request.',bad:true};
+      }
+      ME=DB.currentUser();renderFriends();
+      setTimeout(()=>{const n=document.getElementById('afName');if(n&&!addMsg.bad)n.focus()},0);
+    };
+    if(!addMsg.t)setTimeout(()=>{try{nm.focus({preventScroll:true})}catch(_){}},0);
+  }
   function renderFriends(){
     const box=$('#messages');ME=DB.currentUser();
     const inc=DB.incoming(ME.id),out=DB.outgoing(ME.id),blk=DB.blockedList(ME.id);
-    const pend=inc.length+out.length;
+    const pend=inc.length;
     const tabs=[['online','Online'],['all','All'],['pending','Pending'+(pend?` <span class="dl-fr-n">${pend}</span>`:'')],['blocked','Blocked']];
-    box.innerHTML=`<div class="dl-fr" id="frWrap">
+    box.innerHTML=`<div class="dl-fr v5411" id="frWrap">
       <div class="dl-fr-tabs">
         <span class="dl-fr-title"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M13 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21v-1c0-3.3 4-5 10-5s10 1.7 10 5v1z" transform="translate(-1 1)"/></svg>Friends</span>
         <i class="dl-fr-dot"></i>
-        <!-- The four tabs are wrapped so the row can become its own scrolling strip on a phone.
-             Unwrapped, they were siblings in one nowrap flex row with the title and the button,
-             which needs ~520px - on a 390px screen that pushed Add Friend right off the edge of
-             the display, where it could not be reached at all. -->
         <div class="dl-fr-tabrow">
           ${tabs.map(([k,l])=>`<button type="button" class="dl-fr-tab${tab===k?' active':''}" data-dltab="${k}">${l}</button>`).join('')}
+          <button type="button" class="dl-fr-add${tab==='add'?' active':''}" id="frAdd">Add Friend</button>
         </div>
-        <button type="button" class="dl-fr-add" id="frAdd">Add Friend</button>
       </div>
-      <div class="dl-fr-search"><input id="dlFrQ" type="text" placeholder="Search" autocomplete="off" spellcheck="false" value="${esc(q)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></div>
-      <div id="dlFrBody"></div>
+      <div class="dl-fr-cols"><div class="dl-fr-main">
+        ${tab==='add'?'':`<div class="dl-fr-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><input id="dlFrQ" type="text" placeholder="Search" autocomplete="off" spellcheck="false" value="${esc(q)}" aria-label="Search friends"></div>`}
+        <div id="dlFrBody"></div>
+      </div><aside class="dl-fr-active" id="dlFrActive" aria-label="Active Now"></aside></div>
     </div>`;
+    box.scrollTop=0;
     box.querySelectorAll('[data-dltab]').forEach(b=>b.onclick=()=>{tab=b.dataset.dltab;renderFriends()});
-    $('#frAdd').onclick=modalAddFriend;
-    const qi=$('#dlFrQ');qi.addEventListener('input',()=>{q=qi.value;paint()});
+    $('#frAdd').onclick=()=>{tab='add';renderFriends()};
+    const qi=$('#dlFrQ');if(qi)qi.addEventListener('input',()=>{q=qi.value;paint()});
+    renderActiveNow(document.getElementById('dlFrActive'));
+    if(tab==='add'){renderAddFriend($('#dlFrBody'));return}
     paint();
 
     function paint(){
       const body=$('#dlFrBody');if(!body)return;
-      // same rule as the member list: Invisible reads as offline to everybody else
       const t=q.trim().toLowerCase();
       const onl=new Set(DB.onlineIds().filter(id=>{
         if(ME&&id===ME.id)return true;
         try{return DB.statusOf?DB.statusOf(id)!=='offline':true}catch(_){return true}
       }));
-      const match=id=>{if(!t)return true;const u=DB.getUser(id);return !!u&&String(u.username).toLowerCase().includes(t)};
+      const match=id=>{if(!t)return true;const u=DB.getUser(id);return !!u&&(String(u.username).toLowerCase().includes(t)||String(dispName(u)).toLowerCase().includes(t))};
       body.innerHTML='';
       const head=txt=>{const h=document.createElement('div');h.className='dl-fr-h';h.textContent=txt;body.appendChild(h)};
-      const empty=txt=>{const e=document.createElement('div');e.className='dl-fr-empty';e.textContent=txt;body.appendChild(e)};
-      const icb=(ic,title,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='dl-fr-act'+(cls?' '+cls:'');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ic;b.onclick=e=>{e.stopPropagation();fn()};return b};
-      const MSG='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>';
+      const empty=txt=>{const e=document.createElement('div');e.className='dl-fr-empty';e.innerHTML='<div class="dl-fr-empty-art" aria-hidden="true">\u{1F47B}</div><div>'+esc(txt)+'</div>';body.appendChild(e)};
+      const icb=(ic,title,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='dl-fr-act'+(cls?' '+cls:'');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=ic;b.onclick=e=>{e.stopPropagation();fn(e)};return b};
+      const MSG='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 22a10 10 0 1 0-8.45-4.64c.13.19.11.44-.04.61l-2.06 2.37A1 1 0 0 0 2.2 22H12Z"/></svg>';
+      const MORE='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19.5" r="2.2"/></svg>';
       const YES='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l4.8 4.8L19.5 7"/></svg>';
       const NO='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-      const row=(uid,sub,acts)=>{
+      const row=(uid,sub,acts,note)=>{
         const u=DB.getUser(uid)||{id:uid,username:'User '+uid};
-        const d=document.createElement('div');d.className='dl-fr-row';
+        const d=document.createElement('div');d.className='dl-fr-row';d.tabIndex=0;
         const isOn=onl.has(uid);
-        d.innerHTML=`<span class="dl-fr-av" data-open-profile="${uid}">${avatarHtml(u,u.username,'width:32px;height:32px;font-size:13px')}<i class="dl-dot ${dotClass(uid,!isOn)}"></i></span><div class="dl-fr-who"><b>${esc(dispName(u))}</b><small>${esc(sub||(isOn?'Online':'Offline'))}</small></div><div class="dl-fr-acts"></div>`;
+        const tag=(()=>{try{return u.username&&dispName(u)!==u.username?'<span class="dl-fr-un">'+esc(u.username)+'</span>':''}catch(_){return ''}})();
+        d.innerHTML=`<span class="dl-fr-av" data-open-profile="${uid}">${avatarHtml(u,u.username,'width:32px;height:32px;font-size:13px')}<i class="dl-dot ${dotClass(uid,!isOn)}"></i></span><div class="dl-fr-who"><b>${esc(dispName(u))}${tag}</b><small>${esc(sub||statusLine(uid,isOn))}</small>${note?'<small class="dl-fr-note">“'+esc(note)+'”</small>':''}</div><div class="dl-fr-acts"></div>`;
         d.querySelector('[data-open-profile]').onclick=e=>{e.stopPropagation();openUserProfile(uid)};
         const a=d.querySelector('.dl-fr-acts');acts.forEach(x=>a.appendChild(x));
-        d.onclick=()=>{if(tab==='online'||tab==='all'){view.dmView='chat';selectRoom(DB.dmKey(ME.id,uid))}else openUserProfile(uid)};
+        const open=()=>{if(tab==='online'||tab==='all'){view.dmView='chat';selectRoom(DB.dmKey(ME.id,uid))}else openUserProfile(uid)};
+        d.onclick=open;d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();open()}};
+        d.oncontextmenu=e=>{if(tab==='online'||tab==='all'){e.preventDefault();friendMoreMenu(e,uid)}};
         body.appendChild(d);
       };
       const dmActs=f=>[
         icb(MSG,'Message',()=>{view.dmView='chat';selectRoom(DB.dmKey(ME.id,f))}),
-        icb(NO,'Remove friend',()=>{const fu=DB.getUser(f)||{username:'User '+f};modalUnfriendConfirm(f,fu.username,async()=>{await DB.removeFriend(ME.id,f);ME=DB.currentUser();renderChat()})},'danger')
+        icb(MORE,'More',e=>friendMoreMenu(e,f))
       ];
       if(tab==='online'||tab==='all'){
         let list=ME.friends.filter(match);
         if(tab==='online')list=list.filter(f=>onl.has(f));
-        if(!list.length){empty(ME.friends.length?(t?'No friends match your search.':'Nobody is online right now.'):'No friends yet. Hit Add Friend to find someone by username!');return}
+        list.sort((a,b)=>String(dispName(DB.getUser(a)||{})).localeCompare(String(dispName(DB.getUser(b)||{}))));
+        if(!list.length){empty(ME.friends.length?(t?'No one matches that search.':'None of your friends are online right now.'):'You don’t have any friends yet. Add someone by their username!');return}
         head((tab==='online'?'Online':'All friends')+' — '+list.length);
         list.forEach(f=>row(f,null,dmActs(f)));
       }else if(tab==='pending'){
         const i2=inc.filter(r=>match(r.from)),o2=out.filter(r=>match(r.to));
         if(!i2.length&&!o2.length){empty('There are no pending friend requests.');return}
-        if(i2.length){head('Incoming — '+i2.length);i2.forEach(r=>row(r.from,'Incoming Friend Request',[
-          icb(YES,'Accept',()=>{DB.acceptFriend(ME.id,r.from).then(()=>{ME=DB.currentUser();renderChat()}).catch(e=>toast(e.message||'Failed','bad'))},'ok'),
-          icb(NO,'Decline',()=>{DB.declineFriend(ME.id,r.from).then(renderChat).catch(e=>toast(e.message||'Failed','bad'))},'danger')]))}
+        if(i2.length){head('Received — '+i2.length);i2.forEach(r=>row(r.from,'Incoming Friend Request',[
+          icb(YES,'Accept',()=>{DB.acceptFriend(ME.id,r.from).then(()=>{ME=DB.currentUser();toast('Friend request accepted.','good');renderChat()}).catch(e=>toast(e.message||'Failed','bad'))},'ok'),
+          icb(NO,'Ignore',()=>{DB.declineFriend(ME.id,r.from).then(renderChat).catch(e=>toast(e.message||'Failed','bad'))},'danger')],r.msg))}
         if(o2.length){head('Sent — '+o2.length);o2.forEach(r=>row(r.to,'Outgoing Friend Request',[
-          icb(NO,'Cancel request',()=>{DB.cancelReq(ME.id,r.to).then(renderChat).catch(e=>toast(e.message||'Failed','bad'))},'danger')]))}
+          icb(NO,'Cancel',()=>{DB.cancelReq(ME.id,r.to).then(renderChat).catch(e=>toast(e.message||'Failed','bad'))},'danger')]))}
       }else{
         const b2=blk.filter(match);
-        if(!b2.length){empty(blk.length?'No blocked users match your search.':"You haven't blocked anyone.");return}
+        if(!b2.length){empty(blk.length?'No blocked users match your search.':'You haven’t blocked anyone.');return}
         head('Blocked — '+b2.length);
         b2.forEach(id=>row(id,'Blocked',[icb(NO,'Unblock',()=>{DB.unblockUser(ME.id,id).then(()=>{toast('Unblocked.');renderChat()}).catch(e=>toast(e.message,'bad'))},'danger')]));
       }
@@ -544,7 +644,7 @@ const DiscordShell=(function(){
     if(!c)return;
     if(c.type==='voice'){
       view.sid=s;
-      try{localStorage.setItem('ich.sid',s)}catch(_){}
+      try{localStorage.setItem(sidKey(),s)}catch(_){}
       /* Discord joins a voice channel the moment you click it, and shows the call in the main
          area. js/features/voice-channel.js owns all of that; it just needs to be told WHICH
          channel, because every voice channel on every server is now its own call. */
@@ -572,7 +672,7 @@ const DiscordShell=(function(){
     // leaving a voice view for a text channel just hides the call; it does not disconnect you
     if(typeof window.voiceCloseStage==='function')window.voiceCloseStage();
     view.mode='global';view.sid=s;view.section=null;view.dmView='chat';
-    try{localStorage.setItem('ich.sid',s);localStorage.setItem('ich.ch.'+s,c.id)}catch(_){}
+    try{localStorage.setItem(sidKey(),s);localStorage.setItem('ich.ch.'+s,c.id)}catch(_){}
     selectRoom(c.key);
     closeNav();
   }
@@ -1136,7 +1236,7 @@ const DiscordShell=(function(){
                just no longer mine. Say which. */
             const deleted=!DModel.server(was);
             view.sid=DModel.ICH_ID;
-            try{localStorage.setItem('ich.sid',DModel.ICH_ID)}catch(_){}
+            try{localStorage.setItem(sidKey(),DModel.ICH_ID)}catch(_){}
             if(view.roomKey&&DModel.channels(DModel.ICH_ID).every(c=>c.key!==view.roomKey))selectRoom(CFG.GLOBAL_ROOM);
             if(was)toast(deleted?'That server was deleted.':'You are no longer in that server.');
           }
@@ -1168,7 +1268,7 @@ const DiscordShell=(function(){
         const c=DModel.channels(srv.id).find(x=>x.key===key);
         if(c){
           view.mode='global';view.sid=srv.id;view.section=null;
-          try{localStorage.setItem('ich.sid',srv.id)}catch(_){}
+          try{localStorage.setItem(sidKey(),srv.id)}catch(_){}
           if(typeof window.voiceOpen==='function')window.voiceOpen(key,{name:c.name,server:srv.name,sid:srv.id},false);
           renderChat();
           return;
@@ -1190,7 +1290,7 @@ const DiscordShell=(function(){
     if(!exists)return false;
     closeExtras();
     view.mode='global';view.sid=s;view.section=null;view.dmView='chat';
-    try{localStorage.setItem('ich.sid',s)}catch(_){}
+    try{localStorage.setItem(sidKey(),s)}catch(_){}
     try{DModel.grantAccess(s).catch(()=>{})}catch(_){}
     const c=lastChannelOf(s);
     if(c)openChannel(s,c);
@@ -1210,5 +1310,5 @@ const DiscordShell=(function(){
     try{renderMembers()}catch(_){}
   }
 
-  return{refresh,refreshPresence,renderFriends,on,serverMode,renderChannels,openServer,openChannel,lastChannelOf};
+  return{refresh,refreshPresence,renderFriends,openAddFriendPage:()=>{tab='add';view.dmView='friends';view.roomKey=null;if(view.mode!=='dms')openChat('dms');renderChat()},openFriendsTab:t=>{tab=t||'online'},on,serverMode,renderChannels,openServer,openChannel,lastChannelOf};
 })();

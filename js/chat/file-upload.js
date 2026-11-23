@@ -53,7 +53,12 @@ FILES.kindOf=function(f){
   const t=(f.type||'').toLowerCase(),e=fileExt(f.name);
   if(FILES.BLOCKED_EXT.includes(e))return null;
   if(t==='image/gif'||e==='gif')return 'gif';
-  if(t.startsWith('image/'))return 'image';
+  /* v54.11: 'image' means the in-message picture path, which re-encodes to JPEG in a canvas.
+     Only formats every browser decodes reliably qualify. Anything else that calls itself an
+     image (HEIC, SVG, TIFF, ICO...) is 'badimage' and is refused with a clear message rather
+     than producing a black square or a silent failure. */
+  if(t==='image/jpeg'||t==='image/jpg'||t==='image/png'||t==='image/webp'||['jpg','jpeg','png','webp'].includes(e))return 'image';
+  if(t.startsWith('image/'))return 'badimage';
   if(FILES.VIDEO_MIME[e]||t==='video/mp4'||t==='video/webm'||t==='video/quicktime')return 'video';
   if(FILES.AUDIO_MIME[e]||t.startsWith('audio/'))return 'audio';
   if(t.startsWith('text/')||FILES.TEXT_EXT.includes(e)||t==='application/json'||t==='application/xml'||t==='application/javascript')return 'text';

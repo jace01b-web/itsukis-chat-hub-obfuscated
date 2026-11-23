@@ -573,7 +573,7 @@ function openSettings(fromChat,startTab){
     if(!cur)hintEl.textContent='';
     else if(cur===MY_BUILD)hintEl.textContent="You're up to date.";
     else hintEl.innerHTML=(isOwner(ME.id)?'Your build doesn\'t match the pinned version. You\'re an owner, so you\'re not locked out — ':'You\'re on a different version than what\'s live — ')+'you can <a href="#" id="aboutRefreshNow">refresh now</a>, or try relaunching the website, or <a href="'+OLD_VER_DISCORD+'" target="_blank" rel="noopener noreferrer">join the Discord</a>.';
-    $$('#aboutRefreshNow')&&($$('#aboutRefreshNow').onclick=e=>{e.preventDefault();location.reload();});
+    $$('#aboutRefreshNow')&&($$('#aboutRefreshNow').onclick=e=>{e.preventDefault();safeReload();});
   }
   renderAboutTab();
   let renderVerHistory=null;
@@ -1231,14 +1231,16 @@ function openSettings(fromChat,startTab){
     root.querySelectorAll('#sTabs button[data-t]').forEach(b=>{b.style.display=(!q||b.textContent.toLowerCase().includes(q))?'':'none'});
     root.querySelectorAll('#sTabs .dl-set-h,#sTabs .dl-set-sep').forEach(h=>{h.style.display=q?'none':''});
   });
-  $$('#sReset').onclick=()=>{
+  $$('#sReset').onclick=async()=>{
     /* Keep this list in step with defaultSettings() in js/core/database.js - "Reset" has to
        land on the same values a new account gets, and filterLocal/music.enabled are off there
        as of v54.5. */
     Object.assign(s,{meBubble:'#7c6cff',meText:'#ffffff',radius:16,font:'system',customFont:'',size:15,bold:false,italic:false,bgType:'gradient',bgColor:'#2a1f5c',bgColor2:'#7c2f66',bgImage:'',bgFit:'cover',bgBlur:0,bgDim:30,uiOpacity:50,uiBlur:18,autoScrollBottom:true,filterLocal:false,pings:{everyone:true,sound:true,desktop:true},music:{enabled:false,volume:15,shuffle:true}});
     if(musicUnsub)musicUnsub();if(musicTimeUnsub)musicTimeUnsub();if(banListStop){banListStop();banListStop=null}if(muteListTimer){clearInterval(muteListTimer);muteListTimer=null}
     MusicPlayer.setBackground(false);
-    DB.updateSettings(ME.id,s).catch(()=>{});
+    /* v54.11: only say it was reset once the database has actually taken it. */
+    try{await DB.updateSettings(ME.id,s)}
+    catch(e){$$('#sErr').textContent='Could not reset: '+((e&&(e.code||e.message))||'unknown error');return}
     ME=DB.currentUser();
     closeModalAnimated(root,()=>{applyStyle(document.documentElement,s);refitAllAvatars();MusicPlayer.applyPrefs(s.music);toast('Settings reset.')});
   };

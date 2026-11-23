@@ -67,7 +67,7 @@
       list.push({sep:true});
     }
     list.push({label:fsOn?'Exit Fullscreen':'Fullscreen',onClick:toggleFullscreen});
-    list.push({label:'Reload',onClick:()=>location.reload()});
+    list.push({label:'Reload',onClick:()=>safeReload()});
     if(ME){
       list.push({sep:true});
       list.push({label:'Home',onClick:()=>{

@@ -233,7 +233,7 @@ function openAccountLegacy(){
       $('#modalRoot').innerHTML=`<div class="modal-bg"><div class="modal" style="max-width:380px;text-align:center">
         <div style="font-size:42px;margin-bottom:6px">✅</div><h2>Username changed</h2>
         <div class="hint">You're now <b style="color:var(--text)">${esc(ME.username)}</b>. Refreshing in 1 second...</div></div></div>`;
-      setTimeout(()=>location.reload(),1000);
+      setTimeout(()=>safeReload(),1000);
     }catch(e){b.disabled=false;$('#acErr').textContent=e.message}
   };
   if($('#acPwSave'))$('#acPwSave').onclick=async()=>{

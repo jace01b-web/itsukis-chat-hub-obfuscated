@@ -820,16 +820,27 @@ async function deleteMyAccount(me){
       'not be removed ('+((e&&e.code)||'failed')+'). Tell an owner so they can finish it.');
   }
   toast('Your account has been deleted.');
-  try{location.reload()}catch(_){}
+  try{safeReload()}catch(_){}
 }
 
 /* ======================================================================
  *  Ignored users (a lighter block, kept on this device)
  * ====================================================================== */
 const Ignored=(function(){
-  const K='ich.ignored';
-  function load(){try{return JSON.parse(localStorage.getItem(K)||'[]').map(Number).filter(Boolean)}catch(_){return []}}
-  function save(a){try{localStorage.setItem(K,JSON.stringify([...new Set(a)].slice(0,500)))}catch(_){}}
+  /* v54.11: per ACCOUNT. It used to be one device-wide list, so a second account signing in on
+     the same browser silently inherited the first account's ignores. The old shared list is
+     adopted by the first account that reads it, then removed. */
+  const OLD='ich.ignored';
+  function key(){try{return (typeof ME!=='undefined'&&ME)?'ich.ignored.'+ME.id:null}catch(_){return null}}
+  function load(){
+    const K=key();if(!K)return [];
+    try{
+      let raw=localStorage.getItem(K);
+      if(raw===null){const old=localStorage.getItem(OLD);if(old!==null){localStorage.setItem(K,old);localStorage.removeItem(OLD);raw=old}}
+      return JSON.parse(raw||'[]').map(Number).filter(Boolean);
+    }catch(_){return []}
+  }
+  function save(a){const K=key();if(!K)return;try{localStorage.setItem(K,JSON.stringify([...new Set(a)].slice(0,500)))}catch(_){}}
   function list(){return load()}
   function has(id){return load().indexOf(Number(id))>=0}
   function add(id){const a=load();a.push(Number(id));save(a);repaint()}
@@ -1163,17 +1174,17 @@ function wireAdvanced(root,me){
           const kill=[];
           for(let i=0;i<localStorage.length;i++){
             const k=localStorage.key(i);
-            if(k&&k.indexOf('ich.')===0&&k!=='ich.sid')kill.push(k);
+            if(k&&k.indexOf('ich.')===0&&k!=='ich.sid'&&k.indexOf('ich.sid.')!==0)kill.push(k);
           }
           kill.forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});
           toast('Cleared '+kill.length+' item'+(kill.length===1?'':'s')+'. Reloading…');
-          setTimeout(()=>location.reload(),700);
+          setTimeout(()=>safeReload(),700);
         }catch(e){toast('Could not clear it ('+((e&&e.message)||'failed')+')','bad')}
       }
     });
   };
   const cr=root.querySelector('#sxCacheReload');
-  if(cr)cr.onclick=()=>location.reload();
+  if(cr)cr.onclick=()=>safeReload();
 
   const rl=root.querySelector('#sxResetLook');
   if(rl)rl.onclick=()=>{

@@ -109,7 +109,7 @@ DB.onChange(topics=>{
   if(!topics||topics.has('friendRequests'))checkFriendRequestNotifications();
 
   if(view.page==='chatPage'){
-    const keepFriends=view.mode==='dms'&&view.dmView==='friends';
+    const keepFriends=view.mode==='dms'&&(view.dmView==='friends'||view.dmView==='nitro');
     if(presenceOnly)refreshPresenceLight();
     else renderChatLight(keepFriends);     // avoid rebuilding modal/inputs; refresh lists and messages
   }else if(presenceOnly){

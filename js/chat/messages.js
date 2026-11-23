@@ -150,11 +150,20 @@ function smoothScrollToBottom(box){
    list, and the first snapshot for a room can be replaced by the full one a moment later.
    So we re-pin for a short window, and stop the instant the user scrolls up themselves. */
 let _pinToken=0;
-function pinToBottom(box){
+function pinToBottom(box,key){
   const token=++_pinToken;
   let userMoved=false;
   const stop=()=>{userMoved=true};
-  const jump=()=>{if(token===_pinToken&&!userMoved)box.scrollTop=box.scrollHeight};
+  /* v54.11.1: the late passes (up to 800 ms) used to keep firing after the person had already
+     moved on to the Friends page, Add Friend or Nitro Home, which share this same #messages box -
+     so those pages opened scrolled to the bottom. Stop as soon as the box shows something else.
+     (renderedKey is set to `key` right after this is called, so the first pass is never skipped.) */
+  let started=false;
+  const jump=()=>{
+    if(started&&key!==undefined&&renderedKey!==key)return;
+    started=true;
+    if(token===_pinToken&&!userMoved)box.scrollTop=box.scrollHeight;
+  };
   jump();
   requestAnimationFrame(()=>{jump();requestAnimationFrame(jump)});
   box.addEventListener('wheel',stop,{once:true,passive:true});
@@ -207,7 +216,7 @@ function renderMessages(key){
     if(keepPlace){
       // history can grow above the viewport (preview -> full list), so offset by the growth
       box.scrollTop=prevTop+Math.max(0,box.scrollHeight-prevH);
-    }else pinToBottom(box);
+    }else pinToBottom(box,key);
   }else{
     // Trim any aged-out messages off the top first — without touching anything
     // still on screen, and without yanking a reader who's scrolled up into

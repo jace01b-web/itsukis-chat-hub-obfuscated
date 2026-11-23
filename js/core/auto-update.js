@@ -34,7 +34,7 @@ async function checkForUpdate(){
   if(latest&&latest!==MY_BUILD){
     updatePending=true;
     toast('A new version is available — refreshing…');
-    setTimeout(()=>location.reload(),1800);
+    setTimeout(()=>safeReload(),1800);
   }
 }
 setInterval(checkForUpdate,120000);                 // poll every 2 minutes
@@ -104,7 +104,7 @@ function checkForcedVersion(){
   if(attempts>=3)return;
   try{sessionStorage.setItem(FORCED_VER_KEY,JSON.stringify({v:cur,n:attempts+1}));}catch(_){}
   forcedUpdatePending=true;
-  setTimeout(()=>location.reload(),1800);
+  setTimeout(()=>safeReload(),1800);
 }
 let versionLockEl=null,versionLockPrevOverflow=null;
 // Full-screen, non-dismissable block for a non-owner whose build doesn't match the
@@ -131,7 +131,7 @@ function lockForVersionMismatch(cur){
   if(document.activeElement&&!overlay.contains(document.activeElement))document.activeElement.blur();
   document.addEventListener('keydown',trapKeyIfLocked,true);
   document.addEventListener('focusin',trapFocusIfLocked,true);
-  overlay.querySelector('#verLockRetry').onclick=()=>{try{sessionStorage.removeItem(FORCED_VER_KEY)}catch(_){}location.reload()};
+  overlay.querySelector('#verLockRetry').onclick=()=>{try{sessionStorage.removeItem(FORCED_VER_KEY)}catch(_){}safeReload()};
 }
 function unlockVersionMismatch(){
   if(!versionLockEl)return;

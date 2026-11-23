@@ -16,7 +16,7 @@
   let watchKey=null,unsub=null,typers={},lastPush=0,myKey=null,lastSig=null,clearT=null;
   const now=()=>Date.now()+(SKEW||0);
   // The room that is actually on screen right now (null on the Friends list, home, settings, ...).
-  const currentKey=()=>(ME&&view.page==='chatPage'&&!(view.mode==='dms'&&view.dmView==='friends'))?(view.roomKey||null):null;
+  const currentKey=()=>(ME&&view.page==='chatPage'&&!(view.mode==='dms'&&(view.dmView==='friends'||view.dmView==='nitro')))?(view.roomKey||null):null;
   function tick(){
     const k=currentKey();
     if(k!==watchKey){

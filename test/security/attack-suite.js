@@ -569,10 +569,11 @@ attack('create a channel in a server I am not in',  'mal', W(UID.mal, 'serverCha
 attack('delete a channel in a server I am not in',  'mal', W(UID.mal, 'serverChannels/srvA/chGen', null), 'HIGH');
 attack('rename a server I am not in',               'mal', W(UID.mal, 'servers/srvA/name', 'Mal Guild'), 'HIGH');
 attack('create a role in a server I am not in',     'mal', W(UID.mal, 'serverRoles/srvA/evil', { name: 'evil', pos: 99, perms: { admin: true } }), 'CRITICAL');
-expected('join a server by its id, with no invite', 'mal', W(UID.mal, 'serverMembers/srvA/6', { at: NOW }),
-  'A rule cannot see that an invite code was used - nothing binds a code to the person redeeming '
-  + 'it. Server ids are Firebase push keys, so this needs the id, and private servers are not '
-  + 'listed. A real fix needs server-side invite claims.');
+/* v54.11: no longer an accepted risk. channelServer/ is readable by every signed-in account and
+   maps each channel key to its server id, so "needs the id" was no protection at all. Creating
+   your own membership now needs a reason the rules can check: you own the server, it is listed
+   publicly, or `via` names a live (unexpired) invite of that server. */
+attack('join a server by its id, with no invite', 'mal', W(UID.mal, 'serverMembers/srvA/6', { at: NOW }), 'HIGH');
 attack('add somebody ELSE to a server',             'mal', W(UID.mal, 'serverMembers/srvA/7', { at: NOW }), 'HIGH');
 attack('upload an emoji to a server I am not in',   'mal', W(UID.mal, 'serverEmoji/srvA/evil', { name: 'evil', img: 'data:image/png;base64,AAAA' }), 'MEDIUM');
 attack('create an event in a server I am not in',   'mal', W(UID.mal, 'serverEvents/srvA/evil', { name: 'evil', at: NOW + DAY, by: 6 }), 'MEDIUM');
@@ -840,6 +841,103 @@ allow('site moderator deletes a member’s message', 'mod', W(UID.mod, 'messages
    here. An owner may use any. */
 allow('site moderator times a user out (5 min)', 'mod', W(UID.mod, 'muted/5', NOW + 300000));
 allow('site owner times a user out for any duration', 'owner', W(UID.owner, 'muted/5', NOW + 9 * DAY));
+
+/* ======================================================================
+ * v54.11 - joins need a reason; Administrator needs Administrator
+ * ====================================================================== */
+head('v54.11 joins and Administrator');
+{
+  const inv = { invites: { srvA: { GOODCODE: { by: 3, at: NOW - DAY, uses: 0 },
+                                   OLDCODE: { by: 3, at: NOW - 9 * DAY, uses: 0, exp: NOW - DAY } } },
+                inviteCodes: { GOODCODE: 'srvA', OLDCODE: 'srvA' } };
+  allow('join a private server with a live invite (spending one use)', 'mal',
+    U(UID.mal, '/', { 'serverMembers/srvA/6': { at: NOW, via: 'GOODCODE' }, 'invites/srvA/GOODCODE/uses': 1 }, inv));
+  attack('join a private server naming an EXPIRED invite', 'mal',
+    W(UID.mal, 'serverMembers/srvA/6', { at: NOW, via: 'OLDCODE' }, inv), 'HIGH');
+  attack('join a private server naming an invite that does not exist', 'mal',
+    W(UID.mal, 'serverMembers/srvA/6', { at: NOW, via: 'MADEUP12' }, inv), 'HIGH');
+  allow('join a PUBLIC (Discover) server with no invite', 'vic', W(UID.vic, 'serverMembers/srvB/7', { at: NOW }));
+
+  /* v54.11.1: the invite's usage LIMIT. v54.11 checked only that the invite existed and had not
+     expired, and the use was spent by a separate transaction the client chose to run - so a
+     direct write could join through a 1-use invite that was already used, any number of times,
+     by anyone who had seen the code. Now the membership must be created in the SAME write that
+     spends one use, and that use must not take it past `max`. */
+  const lim = { invites: { srvA: { ONEUSE12: { by: 3, at: NOW - DAY, uses: 1, max: 1 },
+                                   TWOUSE12: { by: 3, at: NOW - DAY, uses: 1, max: 2 },
+                                   OPEN1234: { by: 3, at: NOW - DAY, uses: 7 } } },
+                inviteCodes: { ONEUSE12: 'srvA', TWOUSE12: 'srvA', OPEN1234: 'srvA' } };
+  attack('join through a 1-use invite that is already used up', 'mal',
+    W(UID.mal, 'serverMembers/srvA/6', { at: NOW, via: 'ONEUSE12' }, lim), 'HIGH');
+  attack('join through a used-up invite while "spending" a use past the limit', 'mal',
+    U(UID.mal, '/', { 'serverMembers/srvA/6': { at: NOW, via: 'ONEUSE12' }, 'invites/srvA/ONEUSE12/uses': 2 }, lim), 'HIGH');
+  attack('join through a live invite WITHOUT spending a use', 'mal',
+    W(UID.mal, 'serverMembers/srvA/6', { at: NOW, via: 'TWOUSE12' }, lim), 'MEDIUM');
+  attack('join through a live invite claiming to spend two uses at once', 'mal',
+    U(UID.mal, '/', { 'serverMembers/srvA/6': { at: NOW, via: 'OPEN1234' }, 'invites/srvA/OPEN1234/uses': 9 }, lim), 'LOW');
+  allow('join through a live invite, spending exactly one use in the same write', 'mal',
+    U(UID.mal, '/', { 'serverMembers/srvA/6': { at: NOW, roles: {}, via: 'TWOUSE12' }, 'userServers/6/srvA': true, 'invites/srvA/TWOUSE12/uses': 2 }, lim));
+  allow('join through an unlimited invite, spending one use', 'mal',
+    U(UID.mal, '/', { 'serverMembers/srvA/6': { at: NOW, via: 'OPEN1234' }, 'invites/srvA/OPEN1234/uses': 8 }, lim));
+  /* v54.11.1: FORCED JOINS. Anybody can make a server, and its owner could write
+     serverMembers/<srv>/<anyone> and userServers/<anyone>/<srv> = true - adding every account on
+     the site to their server, where it then appears in each victim's server list. In a PUBLIC
+     server any member with Kick/Manage Roles could do the same. Nothing in the client ever adds
+     another account; a membership is created only by the account itself (with a reason) or by a
+     site owner. Server staff can still REMOVE members (kick) - that is unchanged. */
+  attack('a server owner force-adds another account to their server', 'mal',
+    U(UID.mal, '/', { 'serverMembers/srvB/5': { at: NOW, roles: {} }, 'userServers/5/srvB': true }), 'MEDIUM');
+  attack('a server owner force-adds another account (membership row only)', 'mal',
+    W(UID.mal, 'serverMembers/srvB/5', { at: NOW }), 'MEDIUM');
+  attack('a server owner puts their server into another account’s server list', 'mal',
+    W(UID.mal, 'userServers/5/srvB', true), 'MEDIUM');
+  attack('a member with Kick force-adds someone to a PUBLIC server', 'alice',
+    W(UID.alice, 'serverMembers/srvB/5', { at: NOW }, { serverMembers: { srvB: { 6: { at: NOW - DAY, p: { kick: true } }, 3: { at: NOW - DAY, p: { kick: true, manageRoles: true } } } } }), 'MEDIUM');
+  allow('a server owner still kicks a member (removes the row and the list entry)', 'alice',
+    U(UID.alice, '/', { 'serverMembers/srvA/5': null, 'userServers/5/srvA': null }));
+  allow('a site owner can still repair someone’s membership', 'owner',
+    U(UID.owner, '/', { 'serverMembers/srvA/6': { at: NOW }, 'userServers/6/srvA': true }));
+  allow('a server owner re-joins their own (private) server after leaving it', 'alice',
+    U(UID.alice, '/', { 'serverMembers/srvA/3': { at: NOW, roles: {} }, 'userServers/3/srvA': true }, { serverMembers: { srvA: { 4: { at: NOW, roles: {} } } }, userServers: { 3: {} } }));
+  attack('push an invite’s use count past its limit (griefing it into uselessness is fine; past max is not)', 'mal',
+    W(UID.mal, 'invites/srvA/ONEUSE12/uses', 2, lim), 'LOW');
+  allow('a member updates their own nickname', 'eve', W(UID.eve, 'serverMembers/srvA/5/nick', 'evie'));
+  allow('a server owner re-joins their own server', 'alice',
+    W(UID.alice, 'serverMembers/srvA/3', { at: NOW }, { serverMembers: { srvA: { 4: { at: NOW, roles: { rMod: true }, p: { manageMsg: true, kick: true } } } } }));
+
+  /* bob gets Manage Roles but not Administrator */
+  const mgr = {
+    serverRoles: { srvA: {
+      everyone: { name: 'everyone', pos: 0, perms: { view: true, send: true } },
+      rMod: { name: 'Mod', pos: 5, perms: { manageRoles: true } },
+      rAdm: { name: 'Admin', pos: 3, perms: { admin: true } }
+    } },
+    serverMembers: { srvA: {
+      3: { at: NOW - 100 * DAY, p: { admin: true, manageRoles: true } },
+      4: { at: NOW - 40 * DAY, roles: { rMod: true }, p: { manageRoles: true, view: true } },
+      5: { at: NOW - 10 * DAY, p: { view: true } }
+    } }
+  };
+  attack('Manage Roles (no Administrator) hands out a role that has Administrator', 'bob',
+    W(UID.bob, 'serverMembers/srvA/5/roles/rAdm', true, mgr), 'CRITICAL');
+  attack('Manage Roles (no Administrator) turns Administrator on for a role', 'bob',
+    W(UID.bob, 'serverRoles/srvA/rMod/perms/admin', true, mgr), 'CRITICAL');
+  attack('Manage Roles (no Administrator) writes Administrator into the permission cache', 'bob',
+    W(UID.bob, 'serverMembers/srvA/5/p/admin', true, mgr), 'CRITICAL');
+  allow('Manage Roles hands out an ordinary role', 'bob',
+    W(UID.bob, 'serverMembers/srvA/5/roles/rMod', true, mgr));
+  allow('the server owner hands out the Administrator role', 'alice',
+    W(UID.alice, 'serverMembers/srvA/5/roles/rAdm', true, mgr));
+  allow('the server owner turns Administrator on for a role', 'alice',
+    W(UID.alice, 'serverRoles/srvA/rMod/perms/admin', true, mgr));
+  allow('a manager re-syncs a cache row whose Administrator value is unchanged', 'bob',
+    W(UID.bob, 'serverMembers/srvA/3/p/admin', true, mgr));
+
+  allow('send a friend request with a short message', 'eve',
+    W(UID.eve, 'friendRequests/4/5', { at: NOW, msg: 'hey, it\u2019s eve from the server' }));
+  attack('send a friend request with a 500-character message', 'eve',
+    W(UID.eve, 'friendRequests/4/5', { at: NOW, msg: 'x'.repeat(500) }), 'LOW');
+}
 
 /* ======================================================================
  * SUMMARY

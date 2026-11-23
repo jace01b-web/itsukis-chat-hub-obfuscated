@@ -200,7 +200,7 @@ if (require.main === module) {
   console.log('  playwright  : ' + (p || 'missing (only the browser suites need it)'));
 
   const fs = require('fs');
-  ['firebase-rules.json', 'firebase-rules.v54-original.json',
+  ['firebase-rules.json', 'firebase-rules.v54.10-published.json',
    'test/security/fixture.js', 'test/security/attack-suite.js'].forEach(f => {
     console.log('  ' + f.padEnd(38) + (fs.existsSync(path.join(ROOT, f)) ? 'ok' : 'MISSING'));
   });

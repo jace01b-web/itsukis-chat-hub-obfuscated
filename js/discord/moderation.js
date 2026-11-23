@@ -156,12 +156,13 @@ function pageIsAddressable(){
   try{return (location.protocol==='http:'||location.protocol==='https:')&&!!location.host}
   catch(_){return false}
 }
+/* v54.11: invite links ALWAYS point at the canonical ICH site (CFG.SITE_URL via ICHUrl).
+   The old version used the current page whenever it was http(s), and that page is frequently
+   the separate LAUNCHER website - so links opened the launcher instead of ICH. The page's own
+   address is now only used when it is the same host as SITE_URL or SITE_URL is unset. */
 function inviteUrl(code){
-  code=encodeURIComponent(code);
-  if(pageIsAddressable())return location.origin+location.pathname+location.search+'#invite='+code;
-  const site=String((typeof CFG!=='undefined'&&CFG.SITE_URL)||'').trim();
-  if(/^https?:\/\//i.test(site))return site.replace(/#.*$/,'')+'#invite='+code;
-  return '';
+  if(!code)return '';
+  try{return ICHUrl.invite(code)}catch(_){return ''}
 }
 function readInviteFromUrl(){
   let code='';
@@ -308,12 +309,64 @@ async function openInvitePreview(code){
   foot.querySelector('[data-no]').onclick=m.close;
 }
 
+/* ---------- v54.11: optional launcher handshake ----------
+   The launcher is a separate website that opens ICH in an about:blank window, so an invite link
+   clicked inside the launcher has no address bar to put #invite=CODE in. When - and only when -
+   CFG.LAUNCHER_ORIGINS lists the launcher's exact origin, ICH accepts ONE message shape from it:
+       window.opener -> {type:'ich:open', invite:'ABCD1234'}
+   Every other message is ignored: wrong origin, wrong source window, wrong shape, or a code that
+   is not 4-32 letters/digits. The invite then goes through the normal read-only preview; nothing
+   is joined without the person pressing Accept. With the list empty (the default) no listener
+   is even installed. */
+const LauncherBridge=(function(){
+  function allowed(origin){
+    try{
+      const list=(CFG&&Array.isArray(CFG.LAUNCHER_ORIGINS))?CFG.LAUNCHER_ORIGINS:[];
+      return list.some(o=>String(o||'').replace(/\/+$/,'').toLowerCase()===String(origin||'').toLowerCase());
+    }catch(_){return false}
+  }
+  /* v54.11.1: the real launcher (AniItsukiCoded/backups launcher.html) does not run ICH in the
+     about:blank window itself: it puts ICH in an <iframe srcdoc> - inside its own page ("viewer")
+     or inside the about:blank window ("new tab"). ICH's window.opener is then null and the window
+     that can talk to it is window.parent. Both are accepted; nothing else is. */
+  function launcherWindows(){
+    const w=[];
+    try{if(window.opener)w.push(window.opener)}catch(_){}
+    try{if(window.parent&&window.parent!==window)w.push(window.parent)}catch(_){}
+    return w;
+  }
+  function accept(ev){
+    if(!ev||!allowed(ev.origin))return false;
+    const ws=launcherWindows();
+    if(ws.length&&ws.indexOf(ev.source)<0)return false;
+    const d=ev.data;
+    if(!d||typeof d!=='object'||d.type!=='ich:open')return false;
+    const code=String(d.invite||'');
+    if(!/^[A-Za-z0-9]{4,32}$/.test(code))return false;
+    stashInvite(code.toUpperCase());
+    try{if(typeof ME!=='undefined'&&ME)handleInviteLink()}catch(_){}
+    return true;
+  }
+  function start(){
+    try{
+      if(!(CFG&&Array.isArray(CFG.LAUNCHER_ORIGINS)&&CFG.LAUNCHER_ORIGINS.length))return false;
+      window.addEventListener('message',accept);
+      /* Tell the launcher we are ready. Only a fixed string goes out, never account data, and
+         only to the listed origins. */
+      launcherWindows().forEach(w=>CFG.LAUNCHER_ORIGINS.forEach(o=>{try{w.postMessage({type:'ich:ready'},String(o))}catch(_){}}));
+      return true;
+    }catch(_){return false}
+  }
+  return {start,accept,allowed};
+})();
+try{LauncherBridge.start()}catch(_){}
+
 /* Move the app into a server and open a channel in it. The channel list for a server joined a
    moment ago may not have arrived yet, so this waits for it rather than landing on a blank
    chat. Shared by the invite flow and Discover so the two cannot drift apart. */
 function gotoServer(sid){
   view.mode='global';view.sid=sid;
-  try{localStorage.setItem('ich.sid',sid)}catch(_){}
+  try{localStorage.setItem(sidKey(),sid)}catch(_){}
   let tries=0;
   (function go(){
     const c=DModel.channels(sid).find(x=>x.type!=='voice');

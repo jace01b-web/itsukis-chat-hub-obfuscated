@@ -142,8 +142,18 @@
     const p=pathOf(r);setAt(p,null);prune(p);fire(p);
   });
 
+  /* Optional write guard, for a test that needs ONE rule of the real ruleset to be in force
+     (window.__FAKE.guard(fn)). fn(fullPatch, getAt) returns a string to refuse the write with
+     PERMISSION_DENIED, or nothing to let it through. The whole ruleset is still NOT emulated. */
+  let guard=null;
+  function guarded(patch){
+    if(!guard)return;
+    const why=guard(patch,getAt);
+    if(why){const e=new Error('PERMISSION_DENIED: '+why);e.code='PERMISSION_DENIED';throw e}
+  }
   api.update=(r,patch)=>Promise.resolve().then(()=>{
     const base=pathOf(r);
+    {const full={};Object.keys(patch).forEach(k=>{full[(base?base+'/':'')+k]=patch[k]});guarded(full)}
     Object.keys(patch).forEach(k=>{
       const full=(base?base+'/':'')+k;
       setAt(full,resolveSentinels(patch[k]));
@@ -256,6 +266,7 @@
   /* ---------------- test helpers ---------------- */
   window.__FAKE={
     seed(tree){DATA=JSON.parse(JSON.stringify(tree||{}));fire('')},
+    guard(fn){guard=typeof fn==='function'?fn:null},
     dump(){return JSON.parse(JSON.stringify(DATA))},
     at(p){return getAt(p)},
     /* Write straight into the fake database, bypassing the app. Used by tests that need to

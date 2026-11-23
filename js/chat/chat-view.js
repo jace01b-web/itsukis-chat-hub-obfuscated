@@ -133,8 +133,13 @@ function bumpRoomSwitch(){
    the call and accumulates its duration; Perf.report() turns that into a per-call average.
    The name is unchanged because roughly thirty call sites use it. */
 function renderChat(){return Perf.time('renderChat',renderChatBody)}
+let _lastAreaSaved='';
 function renderChatBody(){
   ME=DB.currentUser();if(!ME)return;
+  /* v54.11: remember DMs-vs-server per account so a reload returns to the same place. Every
+     navigation path ends in a render, so this is the one spot that sees them all. */
+  {const a=ME.id+':'+(view.mode==='dms'?'dms':'server');
+   if(a!==_lastAreaSaved){_lastAreaSaved=a;try{localStorage.setItem('ich.area.'+ME.id,view.mode==='dms'?'dms':'server')}catch(_){}}}
   applyStyle();
   const banned=DB.isBanned(ME.id);
   const banner=$('#bannedBanner');
@@ -182,7 +187,19 @@ function renderChatBody(){
     // just exits straight to the main menu.
   }else{
     const inc=DB.incoming(ME.id);
-    list.appendChild(sbItem('👥',(typeof DiscordLook!=='undefined'&&DiscordLook.on())?'Friends':'Friends & Requests',view.dmView==='friends',()=>{view.dmView='friends';view.roomKey=null;renderChat()},inc.length));
+    /* v54.11: Discord's DM sidebar - a "Find or start a conversation" bar on top (opens the quick
+       switcher, Ctrl+K), then Friends / Nitro Home / Shop, then the conversations. */
+    {
+      const fb=document.createElement('button');fb.type='button';fb.className='sb-find';fb.id='sbFind';
+      fb.textContent='Find or start a conversation';
+      fb.onclick=()=>{try{QuickSwitch.open()}catch(_){const q=document.getElementById('sbFriendQ');if(q)q.focus()}};
+      list.appendChild(fb);
+    }
+    const FR_IC='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M13 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21v-1c0-3.3 4-5 10-5s10 1.7 10 5v1z" transform="translate(-1 1)"/></svg>';
+    const NITRO_IC='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6Zm0 2.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8ZM2 9h4v2H2zm-1 4h5v2H1z"/></svg>';
+    const SHOP_IC='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-1.5 5.5A3 3 0 0 1 16.6 12a3 3 0 0 1-2.3-1.1A3 3 0 0 1 12 12a3 3 0 0 1-2.3-1.1A3 3 0 0 1 7.4 12a3 3 0 0 1-2.9-2.5zM5 13.6V20h5v-4h4v4h5v-6.4a4.6 4.6 0 0 1-2.4.4 4.8 4.8 0 0 1-2.3-.6 4.8 4.8 0 0 1-4.6 0 4.8 4.8 0 0 1-2.3.6A4.6 4.6 0 0 1 5 13.6Z"/></svg>';
+    {const fr=sbItem(FR_IC,'Friends',view.dmView==='friends',()=>{view.dmView='friends';view.roomKey=null;renderChat()},inc.length);fr.classList.add('sb-nav');list.appendChild(fr)}
+    {const ni=sbItem(NITRO_IC,'Nitro Home',view.dmView==='nitro',()=>{view.dmView='nitro';view.roomKey=null;DB.watchMessages(null);renderChat()});ni.classList.add('sb-nav','sb-nitro');list.appendChild(ni)}
     /* Message requests get their own row, above the conversations, and only when there are
        any - an always-present empty inbox is one more thing to scan past every day. */
     {
@@ -203,8 +220,8 @@ function renderChatBody(){
        feature rather than a server, so it has no business on the server rail. It is also listed
        inside ICH, for anyone who looks there first. */
     {
-      const shop=sbItem('💎','Shop',false,()=>{if(typeof closeExtras==='function')closeExtras();openShop()});
-      shop.classList.add('sb-shop');
+      const shop=sbItem(SHOP_IC,'Shop',false,()=>{if(typeof closeExtras==='function')closeExtras();openShop()});
+      shop.classList.add('sb-shop','sb-nav');
       list.appendChild(shop);
     }
     addHTML(list,`<div class="sb-section">Direct Messages<button type="button" class="sb-plus" id="sbPlus" title="Add a friend" aria-label="Add a friend">+</button></div>`);
@@ -214,7 +231,7 @@ function renderChatBody(){
     if(_dmRows.length){
       const sr=document.createElement('div');sr.className='sb-search';
       sr.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><input id="sbFriendQ" type="text" placeholder="Search friends" autocomplete="off" spellcheck="false" aria-label="Search friends"><button type="button" class="sb-search-x" id="sbFriendX" aria-label="Clear search" hidden>✕</button>';
-      if(typeof DiscordLook!=='undefined'&&DiscordLook.on()){const si=sr.querySelector('input');si.placeholder='Find or start a conversation';si.setAttribute('aria-label','Find or start a conversation')}
+      if(typeof DiscordLook!=='undefined'&&DiscordLook.on()){const si=sr.querySelector('input');si.placeholder='Search conversations';si.setAttribute('aria-label','Search conversations')}
       list.appendChild(sr);
     }
     /* Most recently active conversation first, the way Discord orders its DM list: whoever
@@ -226,6 +243,15 @@ function renderChatBody(){
       const unread=DB.unreadIn(k,ME.id);
       const it=sbItem(null,f.username,view.roomKey===k,()=>{view.dmView='chat';selectRoom(k)},unread,f,null,k);
       it.classList.add('sb-friend');it.dataset.fname=String(f.username).toLowerCase();
+      /* v54.11: Discord's second line under the name - live activity, else custom status. */
+      try{
+        let sub='';
+        const a=(typeof PActivity!=='undefined')?PActivity.of(fid):null;
+        if(a)sub=({playing:'Playing ',listening:'Listening to ',watching:'Watching ',streaming:'Streaming '}[a.kind]||'')+a.name;
+        else{const cs=String((f.style&&f.style.customStatus)||f.customStatus||'');if(cs&&DB.onlineIds().indexOf(fid)>-1)sub=cs}
+        const nm=it.querySelector('.nm');
+        if(nm){nm.textContent=dispName(f);if(sub){const sm=document.createElement('small');sm.className='sb-sub';sm.textContent=sub;nm.appendChild(sm);it.classList.add('has-sub')}}
+      }catch(_){}
       /* A conversation they have not accepted is marked, so an unanswered message reads as
          "not accepted yet" rather than "ignoring me". */
       if(pending){it.classList.add('sb-dm-pending');it.title='Waiting for them to accept your message request'}
@@ -388,7 +414,44 @@ function sbItem(ic,name,active,fn,badge,profileUser,leaveFn,roomKey){
   }
   return d;
 }
-function selectRoom(k){view.roomKey=k;view.pending=[];clearPendingFiles();view.replyingTo=null;view.editingId=null;renderPreviews();DB.watchMessages(k);renderChat();bumpRoomSwitch()}
+/* ---- v54.11: the recent-DM memory -----------------------------------------------------
+   Stored per ACCOUNT (ich.lastDm.<id>) so switching accounts can never open - or reveal the
+   existence of - the previous account's conversation. Only a key this account can actually
+   use is ever returned: dm_<a>_<b> with my id in it, and the other person still one of my DM
+   partners (a friend, or a conversation that was accepted/started). */
+function rememberDm(k){
+  try{
+    if(!ME||!/^dm_\d+_\d+$/.test(String(k||'')))return;
+    localStorage.setItem('ich.lastDm.'+ME.id,JSON.stringify({k:String(k),at:Date.now()}));
+  }catch(_){}
+}
+function validDmKey(k){
+  if(!ME||!/^dm_\d+_\d+$/.test(String(k||'')))return false;
+  const parts=String(k).slice(3).split('_').map(Number);
+  if(parts.indexOf(Number(ME.id))<0)return false;
+  const other=parts[0]===Number(ME.id)?parts[1]:parts[0];
+  if(other===Number(ME.id))return false;
+  let partners=[];try{partners=DB.dmPartners(ME.id)}catch(_){partners=(ME.friends||[]).slice()}
+  if(partners.map(Number).indexOf(other)<0)return false;
+  try{if(DB.isBlocked&&DB.isBlocked(ME.id,other))return false}catch(_){}
+  return DB.dmKey(ME.id,other)===String(k);    // the canonical key, so no duplicate conversation
+}
+function pickRecentDm(){
+  if(!ME)return null;
+  let mem=null;try{mem=JSON.parse(localStorage.getItem('ich.lastDm.'+ME.id)||'null')}catch(_){mem=null}
+  let rows=[];try{rows=dmSortedFriends()}catch(_){rows=[]}
+  const newest=rows.find(r=>r.at&&validDmKey(r.k))||null;
+  if(mem&&validDmKey(mem.k)){
+    /* Something newer than the moment you left it? Open that instead, like an unread jump. */
+    if(newest&&newest.k!==mem.k&&newest.at>Number(mem.at||0)){
+      let unread=0;try{unread=DB.unreadIn(newest.k,ME.id)}catch(_){}
+      if(unread)return newest.k;
+    }
+    return mem.k;
+  }
+  return newest?newest.k:null;
+}
+function selectRoom(k){if(String(k||'').indexOf('dm_')===0)rememberDm(k);view.roomKey=k;view.pending=[];clearPendingFiles();view.replyingTo=null;view.editingId=null;renderPreviews();DB.watchMessages(k);renderChat();bumpRoomSwitch()}
 
 /* ==========================================================================
  * v54.8 — the cheap path for a presence change

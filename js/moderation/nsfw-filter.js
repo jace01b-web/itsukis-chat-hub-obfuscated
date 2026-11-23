@@ -20,10 +20,14 @@ const NSFW={
      this file asks POST /api/nsfw for a verdict. It never sees a credential.
      (The old secret is compromised and has to be rotated; see the security notes in package.json ("comments" -> "security").) */
   api(){
-    const base=String(CFG.NSFW_API||CFG.TOS_API||'').replace(/\/$/,'');
+    let base='';try{base=ICHUrl.api('NSFW_API')}catch(_){base=String(CFG.NSFW_API||CFG.TOS_API||'').replace(/\/$/,'')}
     return base?base+'/api/nsfw':'';
   },
-  on(){return !!(CFG.NSFW_ENABLED&&NSFW.api())},
+  /* v54.11: when the scanner is unreachable (not deployed, CORS, 404/503) it is marked down for
+     ten minutes, so sending an image does not sit on a dead endpoint every time. Scanning still
+     fails OPEN exactly as before - this only removes the wait. */
+  _downUntil:0,
+  on(){return !!(CFG.NSFW_ENABLED&&NSFW.api())&&Date.now()>=NSFW._downUntil},
   // -> {flagged,label,conf} or null if the scan couldn't run
   async scan(dataUrl){
     if(!NSFW.on())return null;
@@ -33,12 +37,12 @@ const NSFW={
       const idToken=await (auth.currentUser&&auth.currentUser.getIdToken());
       if(!idToken)return null;
       const c=typeof AbortController!=='undefined'?new AbortController():null;
-      const tm=setTimeout(()=>{try{c&&c.abort()}catch(_){}},20000);
+      const tm=setTimeout(()=>{try{c&&c.abort()}catch(_){}},8000);
       let j;
       try{
         const r=await fetch(NSFW.api(),{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({idToken,image:dataUrl}),signal:c?c.signal:undefined});
-        if(!r.ok)throw new Error('scan '+r.status);
+        if(!r.ok){if(r.status===404||r.status===503||r.status>=500)NSFW._downUntil=Date.now()+600000;throw new Error('scan '+r.status)}
         j=await r.json();
       }finally{clearTimeout(tm)}
       // The server fails open and says so, so "could not check" never reads as "clean".
@@ -47,6 +51,7 @@ const NSFW={
       console.debug('[nsfw]',label,conf,!!j.flagged);
       return{flagged:!!j.flagged,label,conf};
     }catch(e){
+      if(e&&(e.name==='AbortError'||e.name==='TypeError'))NSFW._downUntil=Date.now()+600000;
       if(!NSFW._warned){NSFW._warned=true;console.warn('NSFW scan unavailable (images allowed through):',e.message)}
       return null;
     }

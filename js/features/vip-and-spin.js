@@ -64,7 +64,7 @@ function newSpinNonce(){
   return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 }
 function spinServer(){
-  try{const u=String((CFG&&CFG.SPIN_API)||'').trim().replace(/\/+$/,'');return u||''}
+  try{return (CFG&&CFG.SPIN_API)?ICHUrl.api('SPIN_API'):''}   /* v54.11: absolute only, never relative to the launcher */
   catch(_){return ''}
 }
 const JACKPOTS=['vipperm','mvp'];

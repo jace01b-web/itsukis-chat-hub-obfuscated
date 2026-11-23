@@ -171,14 +171,29 @@ const Prefs=(function(){
       if(l!==undefined)return clamp(k,l);
     }
     try{
-      const l=localStorage.getItem(LS+k);
-      if(l!==null)return clamp(k,s.t==='b'?(l==='1'):l);
+      /* v54.11: the browser copy belongs to whichever account wrote it. A different account
+         signing in on this device must not inherit it - it gets its own value or the default. */
+      const me=(typeof ME!=='undefined'&&ME)?ME:null;
+      const owner=localStorage.getItem(LS+'__owner');
+      if(!(me&&owner&&owner!==String(me.id))){
+        const l=localStorage.getItem(LS+k);
+        if(l!==null)return clamp(k,s.t==='b'?(l==='1'):l);
+      }
     }catch(_){}
     return s.d;
   }
 
   function cache(k,v){
-    try{localStorage.setItem(LS+k,SCHEMA[k].t==='b'?(v?'1':'0'):String(v))}catch(_){}
+    try{
+      const me=(typeof ME!=='undefined'&&ME)?ME:null;
+      if(me){
+        const owner=localStorage.getItem(LS+'__owner');
+        /* first write by a different account: drop the previous account's copies */
+        if(owner&&owner!==String(me.id))Object.keys(SCHEMA).forEach(x=>{try{localStorage.removeItem(LS+x)}catch(_){}});
+        localStorage.setItem(LS+'__owner',String(me.id));
+      }
+      localStorage.setItem(LS+k,SCHEMA[k].t==='b'?(v?'1':'0'):String(v));
+    }catch(_){}
   }
 
   /* Writes the value, repaints if the key touches the DOM, and never throws at the caller:

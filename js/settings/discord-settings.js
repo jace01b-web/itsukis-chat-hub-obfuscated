@@ -440,7 +440,7 @@ function wireDiscordSettings(root,me,s,reopen){
       ME=DB.currentUser();
       if(ME.username===before){b.disabled=false;return}
       toast('Username changed. Reloading…');
-      setTimeout(()=>location.reload(),900);
+      setTimeout(()=>safeReload(),900);
     }catch(e){b.disabled=false;q('#saNameErr').textContent=e.message}
   };
   if(q('#saPwSave'))q('#saPwSave').onclick=async()=>{

@@ -55,7 +55,11 @@ window.APP_MANIFEST={
        consolidated context-menu system, the rebuilt profile popout and full profile, status
        indicators, the settings navigation, density and the responsive corrections. */
     "31-v548.css",
-    "32-v549.css"
+    "32-v549.css",
+    /* v54.11. Last: the Discord-accurate Friends / Add Friend / Active Now, the DM sidebar,
+       Nitro Home, Create Your Server, invite cards, the expression picker and the responsive
+       corrections for them. */
+    "33-v5411.css"
   ],
   /* Not loaded on purpose: 23-lockdown.css belongs to js/features/lockdown.js, which is kept in the
      repo but left out of the load list (its master switch is ON, so loading it would lock the site). */
@@ -155,6 +159,9 @@ window.APP_MANIFEST={
     "discord/emoji.js",
     "discord/server-plus.js",
     "discord/owner-center.js",
+    /* v54.11: Nitro Home, invite cards in messages, the GIF/Sticker/Emoji picker. AFTER
+       chat-plus.js and polls.js (it wraps msgEl last) and after discord/model.js. */
+    "ui/v5411-ui.js",
     /* v54: Ctrl+K. After the shell (it calls DiscordShell.openServer) and after the settings
        files (it lists every settings pane by reading SET_NAV). */
     "ui/quick-switcher.js",

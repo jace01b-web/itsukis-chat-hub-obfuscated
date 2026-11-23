@@ -8,6 +8,8 @@
 
 function renderMain(){
   const composer=document.querySelector('.composer'),msgs=$('#messages');
+  /* v54.11: Friends / Nitro Home are full pages with their own header (see 33-v5411.css). */
+  try{document.documentElement.classList.toggle('v5411-page',view.mode==='dms'&&(view.dmView==='friends'||view.dmView==='nitro'))}catch(_){}
   /* applyVipLock() is what clears the lounge chrome — the VIP/MVP banner, the vip-mode and
      mvp-mode classes on the page, and the members-only lock screen. It used to be called only
      at the very bottom of this function, after two early returns, so leaving a lounge for the
@@ -20,6 +22,16 @@ function renderMain(){
     $('#chatTitle').textContent='Friends';
     $('#settingsBtn').classList.add('hidden');$('#dmFriendBtn').classList.add('hidden');
     renderedKey=null;renderFriends();return;
+  }
+  /* v54.11: Nitro Home - a page, like Friends: no composer, no room key. */
+  if(view.mode==='dms'&&view.dmView==='nitro'){
+    applyVipLock();
+    composer.classList.add('hidden');
+    $('#chatTitle').textContent='Nitro Home';
+    $('#settingsBtn').classList.add('hidden');$('#dmFriendBtn').classList.add('hidden');
+    renderedKey=null;
+    try{NitroHome.render()}catch(e){console.warn('[nitro home]',e);$('#messages').innerHTML='<div class="empty">Could not draw this page.</div>'}
+    return;
   }
   /* v54.5: the message-request inbox. Same shape as the Friends page above - no composer,
      no room key, its own renderer. */

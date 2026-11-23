@@ -232,6 +232,7 @@ const DOwner=(function(){
     ['users','Users'],
     ['servers','Servers'],
     ['roles','Global Roles'],
+    ['repair','Repair ICH Channels'],
     ['diag','Diagnostics']
   ];
 
@@ -307,6 +308,7 @@ const DOwner=(function(){
     else if(sec==='users')drawUsers(m);
     else if(sec==='servers')drawServers(m);
     else if(sec==='roles')drawRoles(m);
+    else if(sec==='repair')drawRepair(m);
     else drawDiag(m);
   }
 
@@ -870,6 +872,96 @@ const DOwner=(function(){
     return out;
   }
 
+  /* ==================================================================
+   *  REPAIR ICH CHANNELS  (v54.11)
+   *
+   *  The accidental #general-2 (and anything like it): a record under serverChannels/ich that
+   *  an older build let an owner create. DModel.isIchStray() already hides it everywhere; this
+   *  removes the RECORD so it is gone for good. Narrow on purpose:
+   *    - only records DModel.isIchStray() identifies - never a builtin, never anything else;
+   *    - deletes serverChannels/ich/<cid>, and channelServer/<key> + roomMembers/<key> ONLY when
+   *      channelServer/<key> actually maps to 'ich' (so a key reused elsewhere is left alone);
+   *    - never touches messages/<key>: whatever history exists stays in the database;
+   *    - a dry run lists every exact path first, and a JSON backup must be downloaded before
+   *      the Remove button unlocks.
+   * ================================================================== */
+  let rep={loading:false,rows:null,err:'',backedUp:false,done:''};
+  async function loadRepair(){
+    rep.loading=true;rep.err='';rep.rows=null;rep.backedUp=false;rep.done='';
+    try{
+      const raw=(await get(R('serverChannels/'+DModel.ICH_ID))).val()||{};
+      const rows=[];
+      for(const cid of Object.keys(raw)){
+        const v=raw[cid];
+        if(!DModel.isIchStray(DModel.ICH_ID,cid,v))continue;
+        let mapped=null;
+        if(v&&v.key){try{mapped=(await get(R('channelServer/'+v.key))).val()}catch(_){mapped='(unreadable)'}}
+        const paths=['serverChannels/'+DModel.ICH_ID+'/'+cid];
+        if(v&&v.key&&mapped===DModel.ICH_ID&&['global','announcements','shitpost','vip','mvp','voice'].indexOf(String(v.key))<0){paths.push('channelServer/'+v.key,'roomMembers/'+v.key)}
+        rows.push({cid,name:String((v&&v.name)||''),key:String((v&&v.key)||''),mapped,record:v,paths});
+      }
+      rep.rows=rows;
+    }catch(e){rep.err=(e&&(e.code||e.message))||'Could not read serverChannels/ich.'}
+    rep.loading=false;
+  }
+  function drawRepair(m){
+    if(!rep.rows&&!rep.loading&&!rep.err){
+      m.innerHTML='<div class="dset-h1">Repair ICH Channels</div><div class="dempty">Checking…</div>';
+      loadRepair().then(()=>{if(main()&&sec==='repair')drawRepair(main())});
+      return;
+    }
+    const rows=rep.rows||[];
+    m.innerHTML='<div class="dset-h1">Repair ICH Channels</div>'+
+      '<div class="oc-note">Finds channel records under <code>serverChannels/ich</code> that duplicate one of ICH\u2019s '+
+      'built-in channels (for example the accidental <b>#general-2</b>). They cannot work - ICH is not a stored server, so '+
+      'nobody can be granted access to post in them - and this build already hides them. Removing the record makes the fix '+
+      'permanent. <b>Messages are never deleted</b>: whatever was written under the channel\u2019s message key stays in the database.</div>'+
+      (rep.err?'<div class="dnote bad">'+esc(rep.err)+'</div>':'')+
+      (rep.done?'<div class="dnote">'+esc(rep.done)+'</div>':'')+
+      '<div class="dset-h2">Dry run</div>'+
+      (rows.length?rows.map(r=>'<div class="oc-diag"><div class="oc-diag-l"><b>#'+esc(r.name)+'</b> <span class="oc-tag warn">stray</span><br>'+
+          '<small>record '+esc(r.cid)+' · key '+esc(r.key||'(none)')+' · channelServer → '+esc(String(r.mapped))+'</small><br>'+
+          '<small>Would delete: '+r.paths.map(x=>'<code>'+esc(x)+'</code>').join(', ')+'</small></div></div>').join('')
+        :'<div class="dempty">No stray channels on ICH. Nothing to do.</div>')+
+      '<div class="rm-bar">'+
+        '<button type="button" class="dbtn grey" id="rpRe">Check again</button>'+
+        (rows.length?'<button type="button" class="dbtn grey" id="rpBk">Download backup (JSON)</button>'+
+          '<button type="button" class="dbtn red" id="rpGo"'+(rep.backedUp?'':' disabled title="Download the backup first"')+'>Remove '+rows.length+' record'+(rows.length===1?'':'s')+'</button>':'')+
+      '</div>';
+    m.querySelector('#rpRe').onclick=async()=>{rep={loading:false,rows:null,err:'',backedUp:false,done:''};drawRepair(main())};
+    const bk=m.querySelector('#rpBk');
+    if(bk)bk.onclick=()=>{
+      const data={kind:'ich-stray-channel-backup',at:new Date().toISOString(),by:ME&&ME.id,
+        note:'Restore by writing each `record` back to serverChannels/ich/<cid> and channelServer/<key> = "ich". Messages were not touched.',
+        rows:rows.map(r=>({cid:r.cid,key:r.key,channelServer:r.mapped,record:r.record,paths:r.paths}))};
+      try{
+        const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+        a.download='ich-stray-channels-backup-'+Date.now()+'.json';document.body.appendChild(a);a.click();
+        setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+        rep.backedUp=true;drawRepair(main());
+      }catch(e){toast('Could not create the backup file.','bad')}
+    };
+    const go=m.querySelector('#rpGo');
+    if(go)go.onclick=()=>{
+      if(!rep.backedUp){toast('Download the backup first.','bad');return}
+      dconfirm({title:'Remove stray ICH channels',
+        sub:'This deletes exactly the '+rows.reduce((n,r)=>n+r.paths.length,0)+' path(s) listed in the dry run. Messages are kept.',
+        confirm:'Remove',danger:true,onConfirm:async()=>{
+          try{
+            assertOwner();
+            const patch={};rows.forEach(r=>r.paths.forEach(x=>{patch[x]=null}));
+            await update(ref(rtdb),patch);
+            const n=rows.length;
+            rep={loading:false,rows:null,err:'',backedUp:false,done:'Removed '+n+' stray channel record'+(n===1?'':'s')+'.'};
+            toast('ICH channels repaired.','good');
+            await loadRepair();rep.done='Removed '+n+' stray channel record'+(n===1?'':'s')+'.';
+            if(main())drawRepair(main());
+          }catch(e){toast('Repair failed: '+((e&&(e.code||e.message))||'unknown error'),'bad')}
+        }});
+    };
+  }
+
   function drawDiag(m){
     const build=(document.querySelector('meta[name="build-version"]')||{}).content||'(none)';
     let ver='';try{ver=(APP_VERSION_CACHE&&APP_VERSION_CACHE.current)||''}catch(_){}
@@ -891,6 +983,10 @@ const DOwner=(function(){
       row('Build label',build)+
       row('Required build',ver||'(not set)')+
       row('Page address',(function(){try{return location.protocol+'//'+(location.host||'(no host)')}catch(_){return '(unknown)'}})())+
+      row('Canonical site (CFG.SITE_URL)',(function(){try{return ICHUrl.site()||'(not set)'}catch(_){return '(unknown)'}})())+
+      row('This window is the ICH site',(function(){try{return ICHUrl.pageIsCanonical()?'yes':'no — launcher / about:blank window; links use SITE_URL'}catch(_){return 'unknown'}})(),
+          (function(){try{return ICHUrl.pageIsCanonical()?'ok':'warn'}catch(_){return 'off'}})())+
+      row('API base used',(function(){try{return ICHUrl.api('TOS_API')||'(none — not an absolute http(s) URL)'}catch(_){return '(unknown)'}})())+
       row('Shareable invite links',(typeof inviteUrl==='function'&&inviteUrl('TEST'))?'yes':'no — codes only',
           (typeof inviteUrl==='function'&&inviteUrl('TEST'))?'ok':'warn')+
       '<div class="dset-h2">Account and database</div>'+

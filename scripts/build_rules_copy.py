@@ -20,6 +20,8 @@ import json, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PAGE = os.path.join(ROOT, "rules-copy.html")
 
+if not os.path.exists(PAGE):
+    print("rules-copy.html is not in this project - nothing to refresh"); sys.exit(0)
 with open(PAGE, encoding="utf-8") as f:
     html = f.read()
 
@@ -52,6 +54,8 @@ with open(PAGE, "w", encoding="utf-8") as f:
 
 # Read it back and prove both blocks parse to exactly the rules on disk, so a bad escape or a
 # truncated write cannot ship looking fine.
+if not os.path.exists(PAGE):
+    print("rules-copy.html is not in this project - nothing to refresh"); sys.exit(0)
 with open(PAGE, encoding="utf-8") as f:
     check = f.read()
 for block_id in ("rules-min", "rules-full"):

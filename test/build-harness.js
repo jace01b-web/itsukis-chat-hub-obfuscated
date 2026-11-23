@@ -78,6 +78,9 @@ const inlined=
   'chipifyHTML,push,R,set,get,remove,update,updateMentionPop,extractPings,'+
   /* v54.1 security patch */
   'NSFW,'+
+  /* v54.11 */
+  'ICHUrl,LauncherBridge,NitroHome,InviteEmbeds,ExprPicker,pickRecentDm,rememberDm,validDmKey,'+
+  'addPickedFiles,compressImage,sniffImageType,renderPreviews,SERVER_TEMPLATES,'+
   /* v54.4: the profile-status suite needs the status resolver. dispName is already exported
      above, for the member-list-at-scale suite. */
   'pfStatus,'+

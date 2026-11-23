@@ -929,8 +929,7 @@ function messageMenuItems(key,m){
    the same reasoning inviteUrl() in js/discord/moderation.js already uses. */
 function messageLink(key,id){
   let base='';
-  try{base=(typeof pageIsAddressable==='function'&&pageIsAddressable())
-    ?(location.origin+location.pathname):String((CFG&&CFG.SITE_URL)||'')}catch(_){}
+  try{base=ICHUrl.site()}catch(_){}      // v54.11: canonical site, never the launcher window
   base=String(base||'').replace(/[?#].*$/,'').replace(/\/$/,'');
   return base?(base+'/#/c/'+encodeURIComponent(key)+'/'+encodeURIComponent(id)):(key+'/'+id);
 }
