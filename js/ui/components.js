@@ -1,0 +1,57 @@
+/* js/ui/components.js - reusable HTML builders: avatar+decoration, status, names, badges, chips */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH;
+const ui=ICH.ui={};
+/* avatar with optional decoration + status dot. size in px. */
+ui.avatar=(u,size,o)=>{o=o||{};if(!u)return '<span class="av" style="--s:'+(size||40)+'px"></span>';
+  const st=o.status?'<span class="st st-'+ICH.Store.presence(u)+'" aria-label="'+ICH.Store.presence(u)+'">'+ICH.statusSvg(ICH.Store.presence(u))+'</span>':'';
+  const dsvg=(o.deco!==false&&u.deco&&u.deco!=='none'&&ICH.Decos)?ICH.Decos.svg(u.deco):'';const deco=dsvg?'<span class="deco svgd deco-'+u.deco+'">'+dsvg+'</span>':'';
+  return '<span class="av'+(o.cls?' '+o.cls:'')+'" style="--s:'+(size||40)+'px"><img src="'+ICH.Art.avatarUri(u)+'" alt="" draggable="false">'+deco+st+'</span>'};
+/* v1.9.2 Display Name Styles (Nitro): font, effect and colours are picked separately, like Discord */
+const NFX=ICH.NameFX={
+  FONTS:[['','Default',''],['bangers','Bangers',"'Bangers',cursive"],['biorhyme','BioRhyme',"'BioRhyme',serif"],['cherry','Cherry Bomb',"'Cherry Bomb One',cursive"],['chicle','Chicle',"'Chicle',cursive"],
+    ['museo','Museo Moderno',"'MuseoModerno',sans-serif"],['pixel','Pixelify',"'Pixelify Sans',monospace"],['zilla','Zilla Slab',"'Zilla Slab',serif"],['pacifico','Pacifico',"'Pacifico',cursive"],['orbitron','Orbitron',"'Orbitron',sans-serif"],['creepster','Creepster',"'Creepster',cursive"]],
+  EFFECTS:[['solid','Solid'],['gradient','Gradient'],['neon','Neon'],['toon','Toon'],['pop','Pop']],
+  SWATCHES:['#ffffff','#ff5c5c','#ff9f43','#feca57','#1dd1a1','#48dbfb','#5865f2','#a55eea','#ff6bcb','#2e2e2e'],
+  has:u=>!!(u&&(u.nameFont||u.nameEffect||(u.nameColors&&u.nameColors.length))),
+  css(u){if(!NFX.has(u))return '';const f=NFX.FONTS.find(x=>x[0]===u.nameFont),c=(u.nameColors||[]).filter(x=>/^#[0-9a-f]{3,8}$/i.test(x)),c1=c[0]||null,c2=c[1]||c1,e=u.nameEffect||'solid';let st='';
+    if(f&&f[2])st+='font-family:'+f[2]+';';
+    if(c1){if(e==='gradient')st+='background:linear-gradient(90deg,'+c1+','+c2+');-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;';
+      else if(e==='neon')st+='color:'+c1+';text-shadow:0 0 4px '+c1+',0 0 10px '+c2+'aa,0 0 18px '+c2+'66;';
+      else if(e==='toon')st+='color:'+c1+';-webkit-text-stroke:1px rgba(0,0,0,.55);text-shadow:2px 2px 0 '+c2+';';
+      else if(e==='pop')st+='color:'+c1+';text-shadow:0 2px 0 '+c2+',0 3px 6px rgba(0,0,0,.4);';
+      else st+='color:'+c1+';'}
+    return st}};
+ui.name=(u,o)=>{o=o||{};if(!u)return '';const fx=NFX.css(u),ns=!fx&&u.nameStyle&&u.nameStyle!=='default'?' ns-'+u.nameStyle:'';return '<span class="nm'+ns+(fx?' ns-styled':'')+'"'+(fx?' style="'+esc(fx)+'"':'')+'>'+esc(o.nick||ICH.Store.displayName(u.id))+'</span>'};
+ui.badge=(k)=>{const b=ICH.Catalog.BADGES[k];return b?'<span class="bdg" data-tip="'+esc(b.name)+'" style="color:'+b.color+'">'+ICH.icon(b.icon,14)+'</span>':''};
+ui.planBadge=u=>{const E=ICH.Entitlements,p=u&&E&&E.plan(u.id);if(!p||!E.has(u.id,'badge'))return '';const r=E.row(u.id),since=r&&r.since?' since '+(ICH.dateLong?ICH.dateLong(r.since):ICH.dateShort(r.since)):'';
+  return '<span class="bdg plan-bdg plan-'+p.tier+'" data-tip="'+esc((p.tier==='nitro'?'Subscriber':p.name+' subscriber')+since+(r&&r.source==='orbs'?' (3 days with Orbs)':''))+'" style="color:'+p.color+'">'+ICH.icon('nitro',14)+'</span>'};
+ui.badges=u=>{if(!u)return '';const l=(u.badges||[]).filter(b=>b!=='nitro').map(ui.badge).join('')+ui.planBadge(u);return l?'<span class="bdgs">'+l+'</span>':''};
+/* server icon: the server's picture if it has one, else Discord-style initials sized to fit */
+const EMO1=/\p{Extended_Pictographic}/u;
+ui.srvIcon=(s,size)=>{const i=s&&s.icon||{},sz=size||48;
+  if(i.img)return '<span class="sicon img" style="--s:'+sz+'px;background-image:url(\''+esc(String(i.img).replace(/['\\)]/g,''))+'\')" role="img" aria-label="'+esc(s.name||'')+'"></span>';
+  let t=String(i.text||'').trim();const nm=String(s&&s.name||'?');
+  if(!t||(!EMO1.test(t)&&(t.length>4||/\s/.test(t))))t=nm.replace(/['’]s\b/gi,'').split(/\s+/).filter(Boolean).map(w=>Array.from(w)[0]).join('').slice(0,5)||'?';
+  const n=Array.from(t).length,f=EMO1.test(t)?.5:n<=2?.4:n===3?.33:n===4?.27:.22;
+  return '<span class="sicon" style="--s:'+sz+'px;font-size:'+Math.round(sz*f)+'px;background:linear-gradient(135deg,'+(i.c1||'#5865f2')+','+(i.c2||'#7289da')+')">'+esc(t)+'</span>'};
+ui.activityText=u=>{const a=u&&u.activity;if(!a)return '';if(a.type==='playing')return a.name+(a.detail?' \u2022 '+a.detail:'');if(a.type==='listening')return 'Listening to '+a.name;return a.name};
+ui.statusText=u=>{const s=ICH.Store.presence(u);return {online:'Online',idle:'Idle',dnd:'Do Not Disturb',offline:'Offline'}[s]};
+ui.sub=u=>{if(u.activity&&ICH.Store.presence(u)!=='offline')return (u.activity.type==='playing'?'<span class="ic-inline">'+ICH.icon('gamepad',14)+'</span>':u.activity.type==='listening'?'<span class="ic-inline">'+ICH.icon('music',14)+'</span>':'')+esc(ui.activityText(u));
+  return esc(u.customStatus||ui.statusText(u))};
+ui.btn=(label,act,o)=>'<button class="btn '+(o&&o.cls||'')+'" data-act="'+act+'"'+(o&&o.id?' data-id="'+esc(o.id)+'"':'')+'>'+label+'</button>';
+ui.iconBtn=(ic,act,id,tip,extra)=>'<button class="ibtn" data-act="'+act+'" data-id="'+esc(id||'')+'" '+(tip?'data-tip="'+esc(tip)+'" ':'')+'aria-label="'+esc(tip||act)+'" '+(extra||'')+'>'+ICH.icon(ic,20)+'</button>';
+ui.empty=(art,title,text)=>'<div class="empty"><div class="empty-art">'+ICH.icon(art,48)+'</div><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p></div>';
+ui.toggle=(on,act,id,dis)=>'<button class="switch'+(on?' on':'')+(dis?' dis':'')+'" role="switch" aria-checked="'+(!!on)+'" data-act="'+act+'" data-id="'+esc(id||'')+'"'+(dis?' disabled':'')+'><span></span></button>';
+ui.orb=(n,sz)=>'<img class="orb" src="'+ICH.Art.ORB+'" width="'+(sz||16)+'" height="'+(sz||16)+'" alt="">'+(n!=null?esc(Number(n).toLocaleString()):'');
+/* v1.2 helpers */
+ui.tagChip=u=>{const t=u&&u.tag;if(!t||!t.text)return '';return '<span class="tagchip" data-tip="Server Tag: '+esc(t.server||t.text)+'"><i style="background:'+esc(t.color||'#5865f2')+'"></i>'+esc(String(t.text).slice(0,4).toUpperCase())+'</span>'};
+ui.groupColor=id=>'hsl('+(ICH.hash(id)%360)+',55%,48%)';
+ui.gameColor=n=>'linear-gradient(135deg,hsl('+(ICH.hash(n||'g')%360)+',70%,55%),hsl('+((ICH.hash(n||'g')+60)%360)+',70%,40%))';
+ui.nameplateBg=id=>'<span class="npbg npbg-'+esc(id)+'" aria-hidden="true"><i></i></span>';
+ui.fxLayer=id=>id&&id!=='none'?'<span class="fx fx-'+esc(id)+'" aria-hidden="true"></span>':'';
+/* nameplate preview row: avatar + name over the patterned bar (editor, shop, settings) */
+ui.npSample=(u,id,wide)=>'<div class="np-sample'+(wide?' wide':'')+(id&&id!=='none'?' np np-'+esc(id):'')+'">'+(id&&id!=='none'?ui.nameplateBg(id):'')+ui.avatar(u,24,{deco:false})+'<b class="nps-n">'+esc(ICH.Store.displayName(u.id))+'</b></div>';
+ui.coverStyle=(o)=>'background-image:url('+ICH.Art.promo(o)+')';
+})();

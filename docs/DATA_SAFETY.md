@@ -1,0 +1,7 @@
+# DATA_SAFETY.md — why your existing data cannot be corrupted by this app
+1. **No Firebase code.** There is no Firebase SDK, config, auth or REST call anywhere in this project. `grep -ri firebase js/ index.html` finds only comments/docs. The e2e suite asserts ZERO network requests other than loading the app itself, in both `file://` and subpath-http mode.
+2. **Separate storage.** The app uses only IndexedDB `ich-rebuild-db`. The old site used Firebase's own storage plus `ich.*` localStorage keys; this app never reads or writes them. No service worker is registered (stale ones/caches are removed on boot, which never touches IndexedDB or localStorage).
+3. **Import is read-only and local.** `js/db/legacy-import.js` reads a JSON file you pick. It uses an allowlist, shows a dry run, makes a backup, and writes only to this browser. Secrets (emails, tokens, IPs) are skipped; a test proves they don't appear in the browser database.
+4. **Lossless.** Original raw style/fields are kept under `legacy` on imported rows so a later Firebase adapter can round-trip them.
+5. **Legacy-deleted accounts are not touched.** They import as flagged. Restoring wrongly-disabled accounts is a separate reviewed, dry-run-first migration (REMOVALS_AND_MIGRATIONS.md), not part of Phase 1.
+6. **Future production steps** (adapter, rules rewrite, migrations) are NOT implemented and must be tested against the Firebase emulator first.

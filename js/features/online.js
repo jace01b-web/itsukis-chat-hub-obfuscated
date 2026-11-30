@@ -1,0 +1,328 @@
+/* js/features/online.js - everything that only exists when the site runs against Firebase (v1.5):
+ *  - sign in / register with the SAME accounts as v54 (Firebase Auth, username -> usernameLogin alias)
+ *  - first visit on the new site: your ich2 profile is created from your v54 profile, you join the
+ *    official server, and you are asked for your date of birth once (13+)
+ *  - suspended (owner-deleted) accounts get a "suspended" screen with Log Out
+ *  - Owner Tools: grant decorations / effects / nameplates / Nitro, suspend users, clean up retired v54 nodes
+ *  - everything else runs straight on the v54 data (see js/db/remote.js), so both sites show the same chats
+ *  - store tweaks: official-server bans only stop chatting, invite LINKS only, Orbs purchases off.
+ * Nothing here runs in ?mode=local. */
+(function(){
+'use strict';
+const ICH=window.ICH;if(ICH.MODE!=='online')return;
+const {$,esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,R=ICH.Remote,C=()=>ICH.CONFIG,A=ICH.actions;
+const OFFICIAL=()=>C().OFFICIAL_SERVER;
+const authMsg=e=>{const c=String(e&&(e.code||e.message)||'');if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return 'Login or password is invalid.';if(/too-many-requests/.test(c))return 'Too many attempts. Wait a minute and try again.';if(/email-already-in-use/.test(c))return 'Username is unavailable. Try adding numbers, letters, underscores _, or periods.';if(/network/.test(c))return 'Network error. Check your connection.';return 'Something went wrong ('+c.replace(/^auth\//,'')+').'};
+/* ---------------- auth (replaces the local PBKDF2 auth) ---------------- */
+const Auth=ICH.Auth;
+Auth.validateUsername=u=>{u=String(u||'').trim();if(!u)return 'This field is required';if(!C().USERNAME_RE.test(u))return 'Use 1-20 letters, numbers, ".", "_" or "-"';return null};
+Auth.validatePassword=p=>{if(!p)return 'This field is required';if(p.length<6)return 'Must be at least 6 characters';if(p.length>128)return 'Must be 128 or fewer in length';return null};
+Auth.login=async function(username,password){
+  username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
+  await R.loadSdk();const FB=R.FB;let email=username;
+  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.get('usernameLogin/'+key)}catch(_){}
+    if(!rec)return {ok:false,errors:{form:'Login or password is invalid.'}};
+    if(typeof rec.email==='string'&&rec.email)email=rec.email;else if(typeof rec.alias==='string'&&rec.alias)email=rec.alias.toLowerCase()+C().ALIAS_DOMAIN;
+    else if(rec.server===true)return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}};else email=key+C().ALIAS_DOMAIN}
+  try{await FB.signInWithEmailAndPassword(R.auth,email,password);return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
+};
+Auth.register=async function({username,display,password,dob}){
+  username=String(username||'').trim();const e={};
+  if(display&&display.length>32)e.display='Must be 32 or fewer in length';
+  const eu=Auth.validateUsername(username);if(eu)e.username=eu;const ep=Auth.validatePassword(password);if(ep)e.password=ep;const ed=Auth.validateDob(dob);if(ed)e.dob=ed;
+  if(Object.keys(e).length)return {ok:false,errors:e};
+  await R.loadSdk();const FB=R.FB,key=username.toLowerCase();
+  try{if(await R.get('usernameLogin/'+key))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(_){}
+  let cred;R.registering={display:(display||'').trim(),dob,username};
+  try{cred=await FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password)}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
+  try{
+    /* same id claim + account plumbing as v54 (counters / idToUid / uidToId, then usernames + users + usernameLogin) */
+    let id=await R.get('uidToId/'+cred.user.uid);
+    for(let i=0;i<8&&id==null;i++){const n=((await R.get('counters/userId'))||0)+1;try{await R.update({'counters/userId':n,['idToUid/'+n]:cred.user.uid,['uidToId/'+cred.user.uid]:n});id=n}catch(_){await new Promise(r=>setTimeout(r,200+Math.random()*300))}}
+    if(id==null)throw new Error('Could not reserve a user ID. Try again.');
+    await R.update({['usernames/'+key]:id,['users/'+id]:{username,createdAt:Date.now(),lastNameChange:0,provider:'password'},['usernameLogin/'+key]:{alias:key}});
+    R.newProfile={id:String(id)};return {ok:true,id:String(id)};
+  }catch(err){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}return {ok:false,errors:{username:/permission/i.test(err.message)?'That username was just taken. Try another.':err.message}}}
+};
+Auth.enter=async function(){/* onAuthStateChanged does the rest */};
+Auth.logout=async function(){ICH.ready=false;R._dob=null;R._dobAsk=0;try{R.stop();await R.FB.signOut(R.auth)}catch(_){}ICH.setHash('');Auth.show('login')};
+/* ---------------- boot ---------------- */
+ICH.onlineBoot=async function(){
+  const loading=$('#boot');const say=t=>{const p=loading&&loading.querySelector('p');if(p)p.textContent=t};
+  try{say('Connecting…');await R.loadSdk()}catch(e){if(loading)loading.innerHTML='<div class="boot-err"><h2>Couldn’t connect</h2><p>'+esc(e.message)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>';return}
+  ICH.IDB.onChange(store=>{if(ICH.ready)ICH.refresh([store])});
+  window.addEventListener('hashchange',()=>{if(!/^#\/(settings|serversettings)/.test(location.hash))ICH.lastMain=location.hash});
+  R.FB.onAuthStateChanged(R.auth,async user=>{
+    if(!user){R.stop();if(loading)loading.remove();Auth.show('login');return}
+    try{say('Loading your account…');
+      let id=null;for(let i=0;i<20&&id==null;i++){id=await R.get('uidToId/'+user.uid);if(id==null)await new Promise(r=>setTimeout(r,250))}
+      if(id==null){await R.FB.signOut(R.auth);return Auth.show('login')}
+      id=String(id);
+      await R.start(id,user.uid);ICH.IDB.meta.set('me',id);ICH.IDB.meta.set('session',id);ICH.initMeta();
+      await waitFor(()=>S().user(id),10000);
+      if(loading)loading.remove();
+      const me=S().user(id);
+      if(me&&me.deleted)return suspended(me);
+      {const sp=await checkSusp(id);if(sp)return suspended(me||{username:''},sp)}
+      const dob=R.registering&&R.registering.dob;R.registering=null;
+      if(dob)await R.update({['ich2/private/'+id+'/dob']:fmtDob(dob)}).catch(()=>{});
+      else if(!(await R.get('ich2/private/'+id+'/dob').catch(()=>null))){const ok=await dobGate(id);if(!ok)return}
+      ICH.IDB.put('accounts',{id});ICH.startApp();
+    }catch(e){console.error(e);if(loading)loading.innerHTML='<div class="boot-err"><h2>Couldn’t load your account</h2><p>'+esc(e.message)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>'}
+  });
+};
+const waitFor=(fn,ms)=>new Promise(res=>{const t0=Date.now();(function tick(){if(fn()||Date.now()-t0>ms)return res();setTimeout(tick,60)})()});
+const fmtDob=d=>d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0');
+/* ---------------- date of birth (asked once, for everyone) ---------------- */
+function dobGate(id){return new Promise(res=>{
+  const y=new Date().getFullYear(),opt=(v,t)=>'<option value="'+v+'">'+t+'</option>';
+  $('#app').innerHTML='<div class="auth" id="authRoot"><main class="auth-card mode-register"><form id="dobForm" class="ac-form" novalidate><h1>One more thing</h1><p class="sub">Enter your date of birth to keep using Itsuki’s Chat Hub. Only you can see it.</p>'+
+    '<div class="af"><label id="l_auDob">DATE OF BIRTH <i class="req">*</i></label><div class="dob"><div class="sel"><select id="auDobM" required><option value="" disabled selected hidden>Month</option>'+ICH.MONTHS.map((m,i)=>opt(i+1,m)).join('')+'</select></div><div class="sel"><select id="auDobD" required><option value="" disabled selected hidden>Day</option>'+Array.from({length:31},(_,i)=>opt(i+1,i+1)).join('')+'</select></div><div class="sel"><select id="auDobY" required><option value="" disabled selected hidden>Year</option>'+Array.from({length:120},(_,i)=>opt(y-3-i,y-3-i)).join('')+'</select></div></div></div>'+
+    '<button class="btn primary w100 big" type="submit">Continue</button><p class="au-switch"><a href="#" id="dobOut">Log out</a></p></form></main></div>';
+  document.body.classList.add('auth-ready');
+  $('#dobOut').onclick=e=>{e.preventDefault();Auth.logout();res(false)};
+  $('#dobForm').onsubmit=async e=>{e.preventDefault();const d={y:+$('#auDobY').value||0,m:+$('#auDobM').value||0,d:+$('#auDobD').value||0},err=Auth.validateDob(d),l=$('#l_auDob');
+    if(err){l.classList.add('bad');l.dataset.err=err;if(/13/.test(err)){setTimeout(()=>Auth.logout(),2500)}return}
+    try{await R.update({['ich2/private/'+id+'/dob']:fmtDob(d)});document.body.classList.remove('auth-ready');res(true)}catch(x){l.classList.add('bad');l.dataset.err='Couldn’t save. Try again.'}};
+})}
+ICH.dobGate=dobGate;
+/* ---------------- suspensions ----------------
+ * banned/<id> = true is the v54 account ban (both sites honour it, and the rules stop a suspended account writing).
+ * ich2/suspensions/<id> = {at, by, reason, until} says why and until when (until 0 = permanent).
+ * A timed suspension that has run out is lifted by the account itself on its next sign-in. */
+async function checkSusp(id){let b=null;try{b=await R.get('banned/'+id)}catch(_){}if(b!==true)return null;
+  let d=null;try{d=await R.get('ich2/suspensions/'+id)}catch(_){}d=d&&typeof d==='object'?d:{};
+  const until=+d.until||0;if(until&&until<=Date.now()+(+R.skew||0)){try{await R.update({['banned/'+id]:null,['ich2/suspensions/'+id]:null});return null}catch(_){}}
+  return {reason:String(d.reason||''),until,at:+d.at||0}}
+function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};
+  const del=!sp.at&&me&&me.deleted,until=sp.until?new Date(sp.until-(+R.skew||0)):null;
+  $('#app').innerHTML='<div class="auth"><main class="auth-card mode-register susp"><div class="susp-ic">'+icon('lock',40)+'</div><h1>'+(del?'Account deleted':'Account suspended')+'</h1>'+
+    '<p class="sub">'+(del?'Your account <b>'+esc(me.username)+'</b> was removed by the Itsuki’s Chat Hub owners and can’t be used anymore.':'Your account <b>'+esc(me.username||'')+'</b> has been suspended by the Itsuki’s Chat Hub owners.')+'</p>'+
+    (del?'':'<div class="susp-box"><div><small>Reason</small><b>'+esc(sp.reason||'No reason given')+'</b></div><div><small>'+(until?'Ends':'Length')+'</small><b>'+(until?esc(until.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'Permanent')+'</b></div></div><p class="muted sm">While suspended you can’t chat, send friend requests or change your profile on either version of the site.'+(until?' Sign in again after it ends.':'')+'</p>')+
+    '<button class="btn primary w100 big" id="suspOut">Log Out</button></main></div>';
+  document.body.classList.add('auth-ready');$('#suspOut').onclick=()=>Auth.logout()}
+ICH.IDB.onChange(st=>{if(st!=='users'||!ICH.ready)return;const me=S().me();if(me&&me.deleted){ICH.ready=false;suspended(me)}});
+/* get kicked to the screen the moment an owner suspends you */
+setInterval(async()=>{if(!ICH.ready||!S().meId())return;const sp=await checkSusp(S().meId());if(sp&&ICH.ready){ICH.ready=false;suspended(S().me()||{},sp)}},20000);
+const fmtLeft=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?d+'d '+h+'h':h?h+'h':Math.max(1,Math.ceil(ms/6e4))+'m'};
+/* ---------------- store tweaks for the shared (v54) database ---------------- */
+const St=S(),OFF=R.OFFICIAL,DK=R.dmKey;
+const fail=e=>({ok:false,error:e}),okr=x=>Object.assign({ok:true},x||{});
+St.dmKey=DK;
+/* online = connected right now (onlineUsers, same marker the v54 site uses); then your chosen status */
+St.presence=function(u){u=typeof u==='string'?St.user(u):u;if(!u)return 'offline';if(u.status==='invisible')return 'offline';if(R.online&&!R.online.has(String(u.id)))return 'offline';return u.status&&u.status!=='offline'?u.status:'online'};
+const _user=St.user;St.user=function(id){const u=_user.call(St,id);if(!u&&id&&R.ready)R.wantUser(id);return u};
+const _byName=St.userByName;St.userByName=function(n){const u=_byName.call(St,n);if(u)return u;const id=R.idOf(n);if(id){R.wantUser(id);return St.user(id)}return u};
+St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
+  const t=Math.round(Date.now()+(+R.skew||0)),rec={at:t,by:Number(St.meId())||St.meId(),reason:String(reason||'').slice(0,300),until:ms?t+ms:0};
+  await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});return rec};
+St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null})};
+St.suspensionOf=async function(target){const b=await R.get('banned/'+target).catch(()=>null);if(b!==true)return null;const d=await R.get('ich2/suspensions/'+target).catch(()=>null);return Object.assign({reason:'',until:0,at:0},d||{})};
+/* ---------- the site owner (account 3000): Nitro, every item and unlimited Orbs, hardcoded (the rules agree) ---------- */
+const SUPER=String(ICH.SUPER_ID||'3000'),isSuper=id=>String(id)===SUPER;
+{const E=ICH.Entitlements,_row=E.row.bind(E);E.row=id=>isSuper(id)?{id:SUPER,tier:'nitro',since:(St.user(SUPER)||{}).memberSince||0,source:'site owner'}:_row(id);}
+{const _owns=St.owns;St.owns=id=>isSuper(St.meId())||_owns.call(St,id);}
+ICH.isSuper=isSuper;
+St.isOfficial=sid=>sid===OFF;
+/* official server: a ban keeps you in the server, you just can't chat; no kick, no IP ban there */
+const _ban=St.banMember;St.banMember=function(sid,target,o){if(sid!==OFF)return _ban.call(St,sid,target,o);
+  if(!St.can(OFF,St.meId(),'ban'))return fail('Only ICH staff can ban here.');if(St.isOwner(target))return fail('Owners can’t be banned.');if(target===St.meId())return fail('You can’t ban yourself.');
+  ICH.IDB.put('bans',{id:OFF+':'+target,serverId:OFF,userId:target,by:St.meId(),reason:(o&&o.reason)||'',at:Date.now(),until:null});return okr()};
+const _kick=St.kickMember;St.kickMember=function(sid,t){if(sid===OFF)return fail('Nobody can be kicked from the official server. Ban them from chatting instead.');return _kick.call(St,sid,t)};
+const _leave=St.leaveServer;St.leaveServer=function(sid){if(sid===OFF)return fail('You can’t leave the official server.');return _leave.call(St,sid)};
+St.bannedScreen=(sid,u)=>sid!==OFF&&St.isBanned(sid,u);
+St.ownerDeleteAccount=function(actor,target){if(!St.isOwner(actor))return fail('Only ICH owners can delete accounts.');const t=St.user(target);if(!t)return fail('No such account.');
+  if(St.isOwner(target))return fail('Owners can’t be deleted here.');ICH.IDB.put('users',Object.assign({},t,{deleted:true}));return okr()};
+/* servers: created and joined in the same stages v54 uses (its rules need them in this order) */
+const LEGACY_EVERYONE={view:true,send:true,files:true,react:true,history:true,changeNick:true,invite:true,voiceJoin:true,voiceSpeak:true};
+const chanKey=(sid,cid)=>'c'+String(sid).replace(/[^A-Za-z0-9]/g,'').slice(-12)+'_'+String(cid).replace(/[^A-Za-z0-9]/g,'').slice(0,10)+'_'+Math.random().toString(36).slice(2,6);
+const bad=(e,msg)=>{console.warn(e);ICH.toast(msg||((e&&/permission/i.test(e.message))?'The database refused that.':'Something went wrong. Try again.'),'err')};
+St.createServer=function({name,icon}){name=String(name||'').trim().slice(0,40);if(name.length<2)return fail('Server names need at least 2 characters.');
+  const me=St.meId(),sid=R.pushId(),now=Math.round(Date.now()+R.skew),gen=chanKey(sid,'general'),genv=chanKey(sid,'voice');
+  const ic=icon&&icon.text?String(icon.text).slice(0,8):name.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+  (async()=>{try{
+    await R.update({['servers/'+sid]:{name,icon:ic,ownerId:+me,createdAt:now}});
+    await R.update({['serverMembers/'+sid+'/'+me]:{at:now,roles:{}},['userServers/'+me+'/'+sid]:true});
+    await R.update({['serverCats/'+sid+'/text']:{name:'Text Channels',pos:0},['serverCats/'+sid+'/voice']:{name:'Voice Channels',pos:1},
+      ['serverChannels/'+sid+'/general']:{name:'general',key:gen,cat:'text',type:'text',pos:0,topic:''},['serverChannels/'+sid+'/voice']:{name:'General',key:genv,cat:'voice',type:'voice',pos:0,topic:''},
+      ['serverRoles/'+sid+'/everyone']:{name:'@everyone',color:'',pos:0,perms:LEGACY_EVERYONE,hoist:false,mentionable:false},['channelServer/'+gen]:sid,['channelServer/'+genv]:sid});
+    await R.update({['roomMembers/'+gen+'/'+me]:true,['roomMembers/'+genv+'/'+me]:true});
+    setTimeout(()=>{R.syncPerms(sid,[me]);if(ICH.route&&ICH.route.page==='server'&&ICH.route.a===sid)ICH.go('server/'+sid+'/'+gen)},600);
+  }catch(e){bad(e,'The database refused to create that server.');R.update({['servers/'+sid]:null,['serverMembers/'+sid]:null,['userServers/'+me+'/'+sid]:null,['serverCats/'+sid]:null,['serverChannels/'+sid]:null,['serverRoles/'+sid]:null}).catch(()=>{})}})();
+  St.track&&St.track('serverCreate');return okr({server:{id:sid,name,ownerId:me,icon:{text:ic}},firstChannel:gen})};
+St.deleteServer=function(sid){const s=St.server(sid),me=St.meId();if(!s||s.ownerId!==me)return fail('Only the server owner can delete a server.');
+  const p={['servers/'+sid]:null,['serverMembers/'+sid]:null,['serverChannels/'+sid]:null,['serverCats/'+sid]:null,['serverRoles/'+sid]:null,['serverBans/'+sid]:null,['serverMutes/'+sid]:null,['invites/'+sid]:null,['serverDiscovery/'+sid]:null,['userServers/'+me+'/'+sid]:null};
+  St.channels(sid).forEach(c=>{if(c.type!=='category')p['channelServer/'+c.id]=null});R.update(p).catch(e=>bad(e));R.unwatchServer(sid);return okr()};
+async function joinStage(sid,extra){const me=St.meId();if(await R.isIpBanned(sid))throw Object.assign(new Error('ipban'),{ipban:true});
+  const chans=await R.get('serverChannels/'+sid).catch(()=>null)||{};
+  await R.update(Object.assign({['serverMembers/'+sid+'/'+me]:Object.assign({at:Math.round(Date.now()+R.skew),roles:{}},extra&&extra.via?{via:extra.via}:{}),['userServers/'+me+'/'+sid]:true},extra&&extra.patch||{}));
+  const acc={};Object.values(chans).forEach(c=>{if(c&&c.key)acc['roomMembers/'+c.key+'/'+me]=true});if(Object.keys(acc).length)await R.update(acc).catch(()=>{});
+  const first=Object.values(chans).filter(c=>c&&c.type!=='voice').sort((a,b)=>(a.pos||0)-(b.pos||0))[0];return first&&first.key}
+const banMsg=sid=>{const s=St.server(sid);ICH.modal.open({title:'You’re banned',cls:'sm',html:'<p>You can’t join <b>'+esc(s?s.name:'this server')+'</b>: you or an account on your network is banned from it. You’ll be able to join once that account is unbanned.</p>',footer:'<button class="btn primary" data-close>Okay</button>'})};
+St.joinPublic=function(sid){const me=St.meId();if(St.isMember(sid,me))return okr({server:St.server(sid)});
+  joinStage(sid).then(k=>{ICH.toast('Joined '+((St.server(sid)||{}).name||'the server'),'ok');setTimeout(()=>ICH.go('server/'+sid+(k?'/'+k:'')),500)}).catch(e=>e.ipban?banMsg(sid):bad(e,'Couldn’t join: you may be banned from that server.'));
+  return okr({server:St.server(sid),pending:true})};
+/* invites are LINKS only: SITE_URL#/invite/<code> (v54 inviteCodes + invites/<server>/<code>) */
+St.inviteLink=code=>C().SITE_URL.replace(/\/?$/,'/')+'#/invite/'+code;
+const codeOf=raw=>{const m=/\/invite\/([A-Za-z0-9_-]+)/.exec(String(raw||''));return m&&m[1]};
+St.createInvite=(function(orig){return function(sid,o){if(sid===OFF)return fail('The official server doesn’t need invites: everyone is already in it.');const r=orig.call(St,sid,o);if(r.ok)r.link=St.inviteLink(r.invite.code);return r}})(St.createInvite);
+const _prev=St.previewInvite;St.previewInvite=function(raw){const c=codeOf(raw);if(!c)return {state:'invalid',linkOnly:true};return _prev.call(St,c)};
+St.joinByInvite=function(raw){const c=codeOf(raw);if(!c)return fail('Paste the full invite link.');const p=_prev.call(St,c);if(p.state!=='ok')return Object.assign(fail('Cannot join: '+p.state),{state:p.state});
+  const sid=p.server.id,inv=p.invite;
+  joinStage(sid,{via:c,patch:{['invites/'+sid+'/'+c+'/uses']:(inv.uses||0)+1}}).then(k=>{ICH.toast('Joined '+p.server.name,'ok');setTimeout(()=>ICH.go('server/'+sid+(k?'/'+k:'')),500)}).catch(e=>e.ipban?banMsg(sid):bad(e,'That invite didn’t work (used up, expired or you’re banned).'));
+  return okr({server:p.server,pending:true})};
+/* other people's privacy lives on their public profile */
+const _prefOf=St.prefOf;St.prefOf=function(u,k,d){if(u!==St.meId()&&/^privacy\./.test(k)){const x=St.user(u);const v=x&&x.privacy&&x.privacy[k.slice(8)];return v||d}return _prefOf.call(St,u,k,d)};
+const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);if(d&&d.request){ICH.IDB.put('dms',Object.assign({},d,{request:null}))}R.watch(ch);return _msgs.call(St,ch)};
+/* DMs the rules would refuse (blocked / privacy) stay local so the failure looks like Discord's */
+const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,other),r=St.canDm(me,other);
+  if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
+  return _open.call(St,other)};
+R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
+  if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');return ICH.toast('Your message could not be sent. You may be muted or sending too fast.','err')}
+  if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
+  if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
+    const what=[...new Set(Object.keys(patch).map(k=>NAMES[k.split('/').pop()]||k.split('/').pop()))].join(', ');return ICH.toast('Couldn’t save: '+what+'. The database refused it — make sure the latest rules are published.','err')}
+  ICH.toast('You don’t have permission to do that.','err')};
+/* the demo-only bits */
+
+if(ICH.Chat)ICH.Chat.simReply=()=>{};/* no demo bot replies on the real site */
+/* buying = DM Suki (one-time payments are handled outside the app; Suki then grants it in Owner Tools) */
+St.seller=()=>St.users().find(u=>(u.username||'').toLowerCase()===C().SELLER_USERNAME)||St.users().find(u=>St.isOwner(u.id)&&u.id!==St.meId());
+ICH.dmSeller=function(what){const s=St.seller();if(!s)return ICH.toast('Couldn\u2019t find Suki\u2019s account. Try again in a moment.','err');
+  if(s.id===St.meId())return ICH.toast('That\u2019s you. Grant it from Owner Tools.');
+  const r=St.openDm(s.id);if(!r.ok)return ICH.toast(r.error||'Couldn\u2019t open the DM','err');ICH.go('dm/'+r.dm.id);
+  if(what)setTimeout(()=>{const t=document.getElementById('composer');if(t&&!t.value){t.value='Hi! I\u2019d like to buy '+what+'.';t.dispatchEvent(new Event('input'));t.focus()}},300)};
+ICH.noPayments=function(what){const s=St.seller(),name=s?St.displayName(s.id):'Suki';
+  ICH.modal.open({cls:'sm pay-modal',raw:true,html:'<div class="fp-body"><div class="fp-ic">'+icon('nitro',44)+'</div><h2>Buy from '+esc(name)+'</h2><p>'+esc(what||'This')+' is a <b>one-time payment</b>. DM <b>'+esc(name)+'</b> to pay; once it\u2019s paid it\u2019s added to your account.</p></div><div class="modal-foot"><button class="btn ghost" data-close>Not now</button><button class="btn primary" data-dmseller>Message '+esc(name)+'</button></div>',
+    mount:(el,close)=>{el.querySelector('[data-dmseller]').onclick=()=>{close();ICH.dmSeller(what)}}})};
+St.purchase=(it)=>{ICH.noPayments(it&&it.name?'"'+it.name+'"':'this item');return {ok:false,silent:true}};
+St.addOrbs=()=>{};
+/* ---------------- Settings > My Account (real account info) ---------------- */
+const SP=ICH.settingsSections;
+if(SP){SP.account=function(){const me=St.me(),dob=R._dob,age=dob?Math.floor((Date.now()-new Date(dob+'T00:00:00').getTime())/31557600000):null;
+  const offBan=St.ban&&St.ban(OFFICIAL(),me.id);
+  const r=(l,v,b)=>'<div class="acc-row"><b>'+l+'</b><span class="v">'+v+'</span>'+(b||'')+'</div>';
+  return '<h2>Account</h2>'+
+   '<h3>Account Info</h3><div class="acc-sec">'+r('Username',esc(me.username),'<button class="btn secondary sm" data-act="editUsername">Edit</button>')+r('Display Name',esc(me.display||me.username),'<button class="btn secondary sm" data-act="editProfile">Edit</button>')+r('User ID','<code>'+esc(me.id)+'</code>')+r('Member Since',esc(new Date(me.memberSince||Date.now()).toLocaleDateString()))+'</div>'+
+   '<h3>Password &amp; Security</h3><div class="acc-sec">'+r('Password','\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022','<button class="btn secondary sm" data-act="changePw">Edit</button>')+r('Log Out','Sign out on this device','<button class="btn danger sm" data-act="logout">Log Out</button>')+'</div>'+
+   '<h3>Account Status</h3><div class="acc-sec"><div class="acc-stat"><span class="si">'+icon('user',22)+'</span><div><b>Age Group</b><small>'+(age==null?'Loading\u2026':age>=18?'You\u2019re in the adult age group (18+).':'You\u2019re in the teen age group (13\u201317).')+'</small></div><span class="v">'+(age==null?'':age>=18?'Adult':'Teen')+'</span></div>'+
+   '<div class="acc-stat"><span class="si">'+icon('shield',22)+'</span><div><b>Account Standing</b><small>'+(offBan?'You can\u2019t chat in the Itsuki\u2019s Chat Hub server right now'+(offBan.reason?' ('+esc(offBan.reason)+')':'')+'.':'You\u2019re in good standing. Thanks for following the rules.')+'</small></div><span class="v">'+(offBan?'Limited':'All good')+'</span></div></div>'+
+   '<h3>Account Removal</h3><div class="acc-sec"><p class="muted">Only ICH owners can delete accounts. Server staff can mute, kick and ban only inside their own server.</p></div>'};}
+ICH.IDB.onChange(()=>{if(!R._dob&&!R._dobAsk&&ICH.ready&&St.meId()){R._dobAsk=1;R.get('ich2/private/'+St.meId()+'/dob').then(v=>{if(v&&!R._dob){R._dob=v;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}).catch(()=>{})}});
+A.logout=()=>Auth.logout();
+A.changePw=()=>{ICH.modal.open({title:'Update your password',cls:'sm',html:'<p class="muted">Enter your current password and a new password.</p><label class="lbl">Current password</label><input class="input" type="password" id="pwOld" autocomplete="current-password"><label class="lbl">New password</label><input class="input" type="password" id="pwNew" autocomplete="new-password"><label class="lbl">Confirm new password</label><input class="input" type="password" id="pwNew2" autocomplete="new-password"><p class="err-t" id="pwErr"></p>',
+  footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-pwok>Done</button>',mount:(el,close)=>{el.querySelector('[data-pwok]').onclick=async()=>{const o=$('#pwOld',el).value,n=$('#pwNew',el).value,n2=$('#pwNew2',el).value,er=$('#pwErr',el);
+    const e=Auth.validatePassword(n);if(e)return er.textContent='New password: '+e;if(n!==n2)return er.textContent='Passwords don\u2019t match.';
+    try{const FB=R.FB,u=R.auth.currentUser;await FB.reauthenticateWithCredential(u,FB.EmailAuthProvider.credential(u.email,o));await FB.updatePassword(u,n);close();ICH.toast('Password updated','ok')}catch(x){er.textContent=/wrong-password|invalid-credential/.test(x.code||x.message)?'Current password is wrong.':authMsg(x)}}}})};
+/* ---------------- friends with people who haven't opened the new site yet ---------------- */
+const _sendReq=A.sendReq;
+A.sendReq=async function(){const el=$('#addName'),v=el&&el.value.trim().replace(/^@/,'');if(v&&!St.userByName(v)){el.disabled=true;await R.findLegacyName(v);el.disabled=false}return _sendReq.apply(this,arguments)};
+/* ---------------- Owner Tools (v1.9): look someone up, then every action for them in one card ---------------- */
+const ui=ICH.ui;
+const OT={uid:null,susp:undefined,lists:null,loading:false,q:''};
+const SUSP_LEN=[['1 day',864e5],['3 days',3*864e5],['7 days',6048e5],['30 days',2592e6],['Permanent',0]];
+const isStaff=(id,r)=>{const m=St.member(OFF,id);return !!(m&&m.roles&&m.roles.includes(r))};
+async function loadLists(){if(OT.loading)return;OT.loading=true;try{const [b,sp,ib,mu]=await Promise.all(['banned','ich2/suspensions','ich2/bans/ich','muted'].map(p=>R.get(p).catch(()=>null)));
+  const now=Date.now()+(+R.skew||0);const ids=new Set();
+  const susp=Object.keys(b||{}).filter(k=>b[k]===true).map(id=>{ids.add(id);return Object.assign({id,reason:'',until:0,at:0},(sp||{})[id]||{})});
+  const bans=Object.entries(ib||{}).map(([id,x])=>{ids.add(id);return Object.assign({id},x)});
+  const mutes=Object.entries(mu||{}).filter(([,u])=>+u>now).map(([id,u])=>{ids.add(id);return {id,until:+u}});
+  ids.forEach(id=>R.wantUser(id));OT.lists={susp,bans,mutes}}finally{OT.loading=false;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}
+const who=id=>{const u=St.user(id);return u?'<span class="ot-who">'+ui.avatar(u,24,{deco:false})+'<b>'+esc(St.displayName(id))+'</b><small>@'+esc(u.username||id)+'</small></span>':'<span class="ot-who"><b>#'+esc(id)+'</b></span>'};
+const left=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.ceil(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
+function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card muted">Loading that account…</div>';
+  const now=Date.now(),own=St.isOwner(id),adm=isStaff(id,'ich_admin'),mod=isStaff(id,'ich_mod'),tier=ICH.Entitlements.tier(id),ban=St.isBanned(OFF,id),mute=St.isMuted(OFF,id),sp=OT.susp;
+  const mrow=ICH.IDB.get('mutes',OFF+':'+id);
+  const chip=(c,t)=>'<span class="ot-chip '+c+'">'+t+'</span>';
+  const items=(ICH.Shop&&ICH.Shop.items||[]).filter(i=>i.type!=='bundle');
+  return '<div class="ot-card"><div class="ot-uh">'+ui.avatar(u,64,{status:true})+'<div class="ot-un"><b>'+esc(St.displayName(id))+'</b><small>@'+esc(u.username||'')+' · ID '+esc(id)+'</small><div class="ot-chips">'+
+      (own?chip('own','Owner'):'')+(adm?chip('adm','Admin'):'')+(mod?chip('mod','Mod'):'')+(tier==='nitro'?chip('nit','Nitro'):tier==='basic'?chip('nit','Nitro Basic'):'')+
+      (sp?chip('bad','Suspended'+(sp.until?' · '+left(sp.until-now)+' left':' · permanent')):'')+(ban?chip('bad','Banned from ICH chat'):'')+(mute?chip('warn','Timed out'+(mrow&&mrow.until?' · '+left(mrow.until-now)+' left':'')):'')+(u.deleted?chip('bad','Deleted'):'')+'</div></div>'+
+      '<button class="ibtn" data-act="otClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
+    (sp&&sp.reason?'<div class="ot-note">'+icon('info',16)+' Suspended for: <b>'+esc(sp.reason)+'</b></div>':'')+
+    (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div></div>':'')+
+    (own?'<p class="muted">Owners can’t be moderated, suspended or deleted from here.</p>':
+    '<div class="ot-grid">'+
+      '<section><h4>'+icon('shield',16)+' ICH moderation</h4><p>Only affects chatting in Itsuki’s Chat Hub.</p><div class="ot-btns">'+
+        (mute?'<button class="btn secondary" data-act="otUnmute">Remove timeout</button>':'<button class="btn secondary" data-act="otTimeout">Timeout…</button>')+
+        (ban?'<button class="btn secondary" data-act="otUnban">Unban from chat</button>':'<button class="btn danger" data-act="otBan">Ban from chat…</button>')+'</div></section>'+
+      '<section><h4>'+icon('lock',16)+' Account</h4><p>A suspension locks them out of the whole site (old and new) until it ends.</p><div class="ot-btns">'+
+        (sp?'<button class="btn green" data-act="otUnsuspend">Unsuspend</button>':'<button class="btn danger" data-act="otSuspend">Suspend…</button>')+
+        (u.deleted?'':'<button class="btn ghost danger-t" data-act="otDelete">Delete forever…</button>')+'</div></section>'+
+      '<section><h4>'+icon('crown',16)+' ICH staff</h4><p>Mods time people out. Admins also ban from chat.</p><div class="ot-seg">'+
+        [['none','Member'],['mod','Mod'],['admin','Admin']].map(([k,l])=>'<button class="'+((k==='admin'&&adm)||(k==='mod'&&mod&&!adm)||(k==='none'&&!adm&&!mod)?'on':'')+'" data-act="otStaff" data-k="'+k+'">'+l+'</button>').join('')+'</div></section>'+
+      '<section><h4>'+icon('nitro',16)+' Plan</h4><p>One-time purchases. Set it after they pay you.</p><div class="ot-seg">'+
+        [['','None'],['basic','Nitro Basic'],['nitro','Nitro']].map(([k,l])=>'<button class="'+((tier||'')===k?'on':'')+'" data-act="otPlan" data-k="'+k+'">'+l+'</button>').join('')+'</div></section>'+
+      '<section><h4>'+icon('gift',16)+' Give a cosmetic</h4><div class="ot-row"><select class="input" id="ogItem">'+items.map(i=>'<option value="'+i.id+'">'+esc(i.label+': '+i.name)+(St.owns&&false?'':'')+'</option>').join('')+'</select><button class="btn primary" data-act="ownGrant">Give</button><button class="btn ghost" data-act="ownRevoke">Take back</button></div></section>'+
+      '<section><h4>'+ui.orb(null,16)+' Orbs</h4><div class="ot-row"><input class="input" id="ogOrbs" type="number" placeholder="Amount (minus takes away)"><button class="btn primary" data-act="ownOrbs">Give Orbs</button></div></section>'+
+    '</div>')+'</div>'}
+ICH.ownerPage=function(){if(!OT.lists||Date.now()-(OT.at||0)>15000){OT.at=Date.now();loadLists()}const L=OT.lists,users=St.users().filter(u=>!u.deleted);
+  const stat=(n,l,ic)=>'<div class="ot-stat">'+icon(ic,18)+'<b>'+n+'</b><small>'+l+'</small></div>';
+  const list=(rows,empty,fn)=>rows&&rows.length?'<div class="ot-list">'+rows.map(fn).join('')+'</div>':'<p class="muted pad">'+(rows?empty:'Loading…')+'</p>';
+  return '<h2>Owner Tools</h2><div class="ot-stats">'+stat(Object.keys(users).length,'accounts loaded','friends')+stat((R.online&&R.online.size)||0,'online now','compass')+
+      stat(L?L.susp.length:'…','suspended','lock')+stat(L?L.bans.length:'…','banned from ICH chat','shield')+stat(L?L.mutes.length:'…','timed out','clock')+'</div>'+
+    '<h3>Find a member</h3><div class="ot-find">'+icon('search',18)+'<input class="input" id="ogName" placeholder="Username, e.g. bob" value="'+esc(OT.q)+'" list="ogUsers" autocomplete="off"><datalist id="ogUsers">'+users.slice(0,400).map(u=>'<option value="'+esc(u.username)+'">').join('')+'</datalist><button class="btn primary" data-act="otFind">Look up</button></div>'+
+    (OT.uid?userCard(OT.uid):'<p class="muted">Look someone up to time them out, ban them from ICH chat, suspend them, change their staff role or plan, or give them items and Orbs.</p>')+
+    '<h3>Suspended accounts <button class="lnk" data-act="otReload">Refresh</button></h3>'+list(L&&L.susp,'Nobody is suspended.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+' · '+(x.until?left(x.until-Date.now())+' left':'permanent')+'</span><button class="btn secondary sm" data-act="otUnsuspend" data-id="'+esc(x.id)+'">Unsuspend</button></div>')+
+    '<h3>Banned from chatting in ICH</h3>'+list(L&&L.bans,'Nobody is banned.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+(x.by?' · by '+esc(St.displayName(String(x.by))):'')+'</span><button class="btn secondary sm" data-act="otUnban" data-id="'+esc(x.id)+'">Unban</button></div>')+
+    '<h3>Timed out in ICH</h3>'+list(L&&L.mutes,'Nobody is timed out.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+left(x.until-Date.now()-(+R.skew||0))+' left</span><button class="btn secondary sm" data-act="otUnmute" data-id="'+esc(x.id)+'">Remove</button></div>')+
+    '<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>'};
+ICH.ownerExtra=null;
+const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
+const otDone=(msg)=>{ICH.toast(msg,'ok');OT.lists=null;if(OT.uid)St.suspensionOf(OT.uid).then(x=>{OT.susp=x;ICH.render()});ICH.render()};
+const otFail=e=>ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that. Publish the latest rules.':(e&&e.message)||'Couldn’t do that','err');
+A.otFind=async()=>{OT.at=0;const q=($('#ogName').value||'').trim().replace(/^@/,'');OT.q=q;if(!q)return ICH.toast('Type a username.','err');const id=await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');
+  R.wantUser(id);OT.uid=String(id);OT.susp=await St.suspensionOf(OT.uid);ICH.render();await waitFor(()=>St.user(OT.uid),3000);ICH.render()};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ogName'){e.preventDefault();A.otFind()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='ogName')OT.q=e.target.value});
+A.otClose=()=>{OT.uid=null;OT.susp=undefined;ICH.render()};A.otReload=()=>{OT.lists=null;loadLists()};
+A.otTimeout=()=>ICH.Servers.modDialog(OFF,OT.uid,'mute');A.otBan=()=>ICH.Servers.modDialog(OFF,OT.uid,'ban');
+ICH.IDB.onChange(st=>{if((st==='mutes'||st==='bans')&&OT.lists&&ICH.route&&ICH.route.page==='settings'&&ICH.route.a==='owner'){OT.lists=null;loadLists()}});
+A.otUnban=async el=>{const id=otId(el);try{await R.update({['ich2/bans/ich/'+id]:null});otDone('Unbanned')}catch(e){otFail(e)}};
+A.otUnmute=async el=>{const id=otId(el);try{await R.update({['muted/'+id]:null});otDone('Timeout removed')}catch(e){otFail(e)}};
+A.otUnsuspend=async el=>{const id=otId(el);try{await St.unsuspendAccount(id);otDone(St.displayName(id)+' is unsuspended')}catch(e){otFail(e)}};
+A.otSuspend=()=>{const id=OT.uid,nm=St.displayName(id);ICH.modal.open({title:'Suspend '+nm,cls:'sm moddlg',
+  html:'<div class="md-user">'+ui.avatar(St.user(id),40,{deco:false})+'<div><b>'+esc(nm)+'</b><small>@'+esc((St.user(id)||{}).username||'')+'</small></div></div><p class="md-p">They’re signed out of both versions of the site and see why, and until when. They can’t chat, add friends or edit their profile while suspended.</p><label class="lbl">Length</label><div class="to-grid">'+SUSP_LEN.map(([l,ms],i)=>'<button class="to-opt'+(i===2?' on':'')+'" data-ms="'+ms+'">'+l+'</button>').join('')+'</div><label class="lbl">Reason (they’ll see this)</label><textarea class="input" id="spReason" maxlength="300" rows="2" placeholder="e.g. Spamming"></textarea>',
+  footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn danger" data-ok>Suspend</button>',
+  mount:(el,close)=>{let ms=6048e5;el.querySelectorAll('.to-opt').forEach(b=>b.onclick=()=>{el.querySelectorAll('.to-opt').forEach(x=>x.classList.toggle('on',x===b));ms=+b.dataset.ms});
+    $('[data-ok]',el).onclick=async()=>{try{await St.suspendAccount(id,{reason:$('#spReason',el).value,ms});close();otDone(nm+' is suspended')}catch(e){otFail(e)}}}})};
+A.otDelete=async()=>{const id=OT.uid,u=St.user(id);const v=await ICH.modal.prompt({title:'Delete '+St.displayName(id)+' forever?',label:'Type their username ('+u.username+') to confirm. Their name becomes “Deleted User” and they can’t sign in. Use Suspend if you might want them back.',placeholder:u.username});
+  if(v===null)return;if(v.trim().toLowerCase()!==String(u.username).toLowerCase())return ICH.toast('Username didn’t match','err');const r=St.ownerDeleteAccount(St.meId(),id);r.ok?otDone('Account deleted'):ICH.toast(r.error,'err')};
+A.otStaff=async el=>{const id=OT.uid,k=el.dataset.k;try{await R.update({['admin/'+id]:k==='admin'?1:null,['mods/'+id]:k==='mod'?1:null});otDone(k==='none'?'Staff role removed':St.displayName(id)+' is now '+(k==='admin'?'an Admin':'a Mod'))}catch(e){otFail(e)}};
+A.otOwner=async el=>{const id=OT.uid,yes=el.dataset.k==='yes';if(!yes&&!await ICH.modal.confirm({title:'Remove owner?',text:St.displayName(id)+' loses Owner Tools and every owner power.',ok:'Remove Owner',danger:true}))return;try{await R.update({['owners/'+id]:yes?1:null});otDone(yes?St.displayName(id)+' is now an owner':'Owner removed')}catch(e){otFail(e)}};
+A.otPlan=el=>{const id=OT.uid,t=el.dataset.k;t?ICH.Entitlements.grant(id,t,'owner'):ICH.Entitlements.revoke(id);otDone(t?'Plan set':'Plan removed')};
+async function ogUser(){if(OT.uid)return OT.uid;const n=(($('#ogName')||{}).value||'').trim().replace(/^@/,'');if(!n){ICH.toast('Type a username first.','err');return null}const id=await R.findLegacyName(n);if(!id){ICH.toast('No account called '+n,'err');return null}return id}
+A.ownGrant=async()=>{const u=await ogUser();if(!u)return;const i=$('#ogItem').value,it=ICH.Shop.items.find(x=>x.id===i);ICH.IDB.put('inventory',{id:u+':'+i,userId:u,itemId:i,type:it.type,at:Date.now(),by:St.meId()});ICH.toast('Gave '+it.name+' to '+St.displayName(u),'ok')};
+A.ownRevoke=async()=>{const u=await ogUser();if(!u)return;const i=$('#ogItem').value;R.update({['ich2/inventory/'+u+'/'+R.enc(i)]:null}).then(()=>ICH.toast('Taken back','ok'),()=>ICH.toast('Not allowed','err'))};
+A.ownPlan=async()=>{const u=await ogUser();if(!u)return;const t=$('#ogPlan').value;t?ICH.Entitlements.grant(u,t,'owner'):ICH.Entitlements.revoke(u);ICH.toast(t?'Plan set':'Plan removed','ok')};
+A.ownOrbs=async()=>{const u=await ogUser();if(!u)return;try{const n=await ICH.Orbs.give(u,$('#ogOrbs').value);ICH.toast(St.displayName(u)+' now has '+n.toLocaleString()+' Orbs','ok')}catch(e){ICH.toast(e.message,'err')}};
+const LEGACY_CLEANUP=['ipBans','ipSeen','serverIpBans','tosLog','tosAccepted','rulesAgreed','attest','sessions','spinWin','spinClaims','spinPayouts','lastSpin','customroleLog','ownerLog'];
+A.ownCleanup=async()=>{if(!await ICH.modal.confirm({title:'Delete retired v54 data?',text:'Unbans everyone (site bans and IP bans) and deletes the old IP and rules/TOS logs. This can’t be undone.',ok:'Delete',danger:true}))return;
+  const p={};LEGACY_CLEANUP.forEach(k=>p[k]=null);try{await R.update(p);ICH.toast('Retired data deleted','ok')}catch(e){ICH.toast('Refused: '+e.message,'err')}};
+/* ---------------- read state = v54 lastRead/$me/$key (shared with the old site) ---------------- */
+const readLocal={},readForce={};
+St.reads=()=>{const lr=R.readsMap?R.readsMap():{},o=Object.assign({},lr);Object.entries(readLocal).forEach(([k,v])=>{if(!(o[k]>=v))o[k]=v});Object.assign(o,readForce);return o};
+/* anything older than your first visit to the new site counts as read, so old DMs don't all light up */
+St.readBase=()=>{let b=St.pref('readsBase',0);if(!b&&St.meId()&&ICH.ready){b=Date.now();St.setPref('readsBase',b)}return b||Date.now()};
+St.markRead=chId=>{const list=ICH.IDB.all('messages').filter(m=>m.chId===chId&&!m.failed&&!m.cached);if(!list.length)return;
+  const newest=Math.max(...list.map(m=>m.at||0));if(St.readOf(chId)>=newest)return;if(readForce[chId]!=null){if(ICH.Chat&&ICH.Chat.keepUnread===chId)return;delete readForce[chId]}readLocal[chId]=newest;
+  R.update({['lastRead/'+St.meId()+'/'+chId]:newest}).catch(()=>{})};
+St.markUnread=(chId,at)=>{delete readLocal[chId];readForce[chId]=at-1;if(ICH.Chat)ICH.Chat.keepUnread=chId;R.update({['lastRead/'+St.meId()+'/'+chId]:at-1}).catch(()=>{});ICH.refresh(['settings'])};
+/* profile banners load when a profile is shown, not for every person up front */
+ICH.wantBanner=id=>R.wantBanner(id);
+if(ICH.Profile&&ICH.Profile.card){const _card=ICH.Profile.card;ICH.Profile.card=function(u,o){try{u&&R.wantBanner(u.id)}catch(_){}return _card.apply(this,arguments)}}
+/* ---------------- invite links: #/invite/<code> ---------------- */
+const V=ICH.Servers,_preview=V.invitePreview;
+async function loadInvite(code){const sid=await R.get('inviteCodes/'+code).catch(()=>null);if(!sid)return null;const inv=await R.get('invites/'+sid+'/'+code).catch(()=>null);if(!inv)return null;
+  await R.peekServer(sid);const row={id:code,code,serverId:sid,by:String(inv.by||''),at:+inv.at||0,uses:+inv.uses||0,max:+inv.max||0,exp:+inv.exp||null};
+  if(!ICH.IDB.get('invites',code))R.seg('invites','peekinv:'+code,[row]);return {sid,row}}
+ICH.loadInvite=loadInvite;
+V.invitePreview=async function(raw){const c=codeOf(raw);if(!c)return _preview.call(V,String(raw||''));
+  const got=await loadInvite(c);
+  if(got&&!St.isMember(got.sid,St.meId())&&await R.isIpBanned(got.sid))return banMsg(got.sid);
+  return _preview.call(V,St.inviteLink(c))};
+const openHashInvite=()=>{const m=/^#\/invite\/([A-Za-z0-9_-]+)/.exec(location.hash);if(m&&ICH.ready){ICH.setHash('#/friends/online');V.invitePreview(St.inviteLink(m[1]))}};
+window.addEventListener('hashchange',openHashInvite);
+ICH.IDB.onChange(()=>{if(ICH.ready&&/^#\/invite\//.test(location.hash))openHashInvite()});
+})();

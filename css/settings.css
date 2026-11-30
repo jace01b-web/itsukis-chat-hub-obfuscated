@@ -1,0 +1,91 @@
+/* settings.css - kept for settings-only overrides (shell lives in servers.css to share with server settings) */
+.sinner .srow .input.sm{min-width:160px}.sinner select.input{min-width:180px}
+.sinner .opt{margin-bottom:8px}
+.sinner .pcard{box-shadow:var(--shadow)}
+.legacy-imp{width:min(640px,100%)}.legacy-imp .steps{margin:8px 0 14px;padding-left:20px;color:var(--text-2);display:grid;gap:4px}
+.warns{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px;font-size:var(--fs-sm);color:var(--text-2)}.warns li{display:flex;gap:6px}.legacy-imp details{margin:6px 0;font-size:var(--fs-sm);color:var(--text-muted)}
+.legacy-imp #legList{max-height:180px;border:1px solid var(--border);border-radius:var(--r-sm);padding:4px}
+/* v1.5.2: User Settings = Discord's settings window (centered over the app, nav left, page title bar, centered column) */
+.settings-shell{--sw-bg:var(--bg-main);--sw-line:rgba(255,255,255,.07);--sw-hover:rgba(255,255,255,.06);--sw-active:rgba(255,255,255,.1)}
+@media (min-width:901px){
+  body[data-page="settings"] #rail,body[data-page="settings"] #sidebar,body[data-page="serversettings"] #rail,body[data-page="serversettings"] #sidebar{display:flex}
+  body[data-page="settings"] #userArea,body[data-page="serversettings"] #userArea{display:block}
+  .settings-shell{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1400px,calc(100vw - 120px));height:calc(100vh - 144px);max-height:1000px;
+    border-radius:10px;overflow:hidden;background:var(--sw-bg);box-shadow:0 0 0 100vmax rgba(0,0,0,.7),0 12px 40px rgba(0,0,0,.45);border:1px solid var(--sw-line);display:flex;animation:smodal .14s ease-out}
+  @keyframes smodal{from{opacity:.4;transform:translate(-50%,-49%) scale(.985)}to{opacity:1;transform:translate(-50%,-50%)}}
+}
+.settings-shell .snav{flex:0 0 256px;display:flex;flex-direction:column;padding:0;background:var(--sw-bg);align-items:stretch;overflow:hidden}
+.settings-shell .snav>*{width:auto}
+.snav-top{padding:16px 16px 8px}
+.settings-shell .snav-user{display:flex;align-items:center;gap:12px;width:100%;padding:10px 10px;border-radius:10px;text-align:left;margin:0 0 10px;background:transparent}
+.settings-shell .snav-user:hover{background:var(--sw-hover)}
+.settings-shell .snav-user b{display:block;font-size:16px;font-weight:600;color:var(--text);line-height:1.25}
+.settings-shell .snav-user small{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--text-2);font-weight:500}
+.snav-search{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(0,0,0,.18);color:var(--text-muted)}
+.snav-search svg{flex:0 0 16px}.snav-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:500 15px var(--font)}
+.snav-scroll{flex:1;overflow-y:auto;padding:6px 16px 16px;scrollbar-width:thin}
+.settings-shell .snav-h{padding:12px 10px 6px;font-size:13px;font-weight:600;color:var(--text-muted);letter-spacing:0;text-transform:none}
+.settings-shell .snav-i{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;border-radius:8px;font:500 16px var(--font);color:var(--text-2);margin:1px 0;text-align:left}
+.settings-shell .snav-i svg{flex:0 0 auto;opacity:.95}
+.settings-shell .snav-i:hover{background:var(--sw-hover);color:var(--text)}
+.settings-shell .snav-i.active{background:var(--sw-active);color:var(--text)}
+.settings-shell .snav-i.danger{color:#f57376}.settings-shell .snav-i.danger:hover{background:rgba(242,63,67,.1)}
+.settings-shell .snav-sep{height:1px;background:var(--sw-line);margin:10px 8px}
+.snav-sub{margin:2px 0 4px 26px;border-left:2px solid rgba(255,255,255,.12)}
+.snav-sub:empty{display:none}
+.snav-s{display:block;width:100%;text-align:left;padding:8px 14px;margin-left:-2px;border-left:2px solid transparent;font:500 15px var(--font);color:var(--text-muted)}
+.snav-s:hover{color:var(--text-2)}.snav-s.on{color:var(--text);border-left-color:var(--text)}
+.snav-foot{padding:14px 10px 4px;font-size:11px;color:var(--text-muted);line-height:1.5}
+.sbody-wrap{flex:1;display:flex;flex-direction:column;min-width:0}
+.shead{display:flex;align-items:center;justify-content:space-between;height:56px;flex:0 0 56px;padding:0 16px 0 16px}
+.shead b{font-size:16px;font-weight:600;color:var(--text)}
+.shead-x{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:var(--text-2)}.shead-x:hover{background:var(--sw-hover);color:var(--text)}
+.settings-shell .sbody{flex:1;overflow-y:auto;background:var(--sw-bg)}
+.settings-shell .sinner{max-width:720px;margin:0 auto;padding:32px 24px 96px}
+.settings-shell .sinner>h2{display:none}
+.settings-shell .sinner h3{font-size:22px;font-weight:600;color:var(--text);margin:44px 0 18px;padding-top:40px;border-top:1px solid var(--sw-line);text-transform:none;letter-spacing:0}
+.settings-shell .sinner h2+h3,.settings-shell .sinner>h3:first-child,.settings-shell .sinner .acc-card+.acc-sec h3{margin-top:8px;padding-top:0;border-top:0}
+.settings-shell .srow{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 0;border:0;min-height:56px}
+.settings-shell .srow b{font-size:16px;font-weight:500;color:var(--text)}
+.settings-shell .srow small{display:block;font-size:14px;color:var(--text-2);margin-top:2px}
+.settings-shell .btn.secondary,.settings-shell .btn.sm.secondary{background:rgba(255,255,255,.08);color:var(--text);height:40px;padding:0 16px;border-radius:8px;font-size:15px;font-weight:600}
+.settings-shell .btn.secondary:hover{background:rgba(255,255,255,.13)}
+.settings-shell .esc-btn{position:absolute;float:none;top:12px;right:16px;margin:0;width:36px;height:36px;display:grid;place-items:center;border-radius:8px}
+.settings-shell .esc-btn>svg,.settings-shell .esc-btn>.ic{border:0!important;padding:0!important;width:22px!important;height:22px!important}.settings-shell .esc-btn small{display:none}.settings-shell .esc-btn:hover{background:var(--sw-hover)}
+.settings-shell .snav:not(:has(.snav-scroll)){overflow-y:auto;padding:16px}
+.settings-shell .sbody:not(.sbody-wrap .sbody) .sinner>h2{display:block;font-size:20px}
+@media (max-width:900px){.shead{height:48px;flex-basis:48px}.settings-shell .sinner{padding:16px 16px 80px}.sbody-wrap{min-height:0}}
+.gift-tile{display:flex;align-items:center;gap:14px;padding:12px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:8px}.gift-tile b{display:block}.gift-tile small{color:var(--text-muted)}
+.gift-ic{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;background:rgba(88,101,242,.18);color:#c9cdfb}.gift-ic.nitro{background:linear-gradient(135deg,#8547c6,#b845c1);color:#fff}
+.acc-rows{background:transparent}
+.acc-row{display:flex;align-items:center;gap:16px;padding:8px 0;min-height:56px}.acc-row>b{flex:1;font-weight:500;font-size:16px}.acc-row .v{color:var(--text);text-align:right;font-size:15px}
+.acc-sec{margin-top:0}
+.acc-stat{display:flex;gap:14px;align-items:center;padding:14px 0}.acc-stat .si{width:44px;height:44px;border-radius:8px;background:var(--bg-card);display:grid;place-items:center;color:var(--text-2)}.acc-stat div{flex:1}.acc-stat small{display:block;color:var(--text-muted)}.acc-stat .v{font-weight:600}
+/* Discord-style appearance / accessibility controls */
+.ap-sub{font-size:16px;font-weight:500;color:var(--text);margin:22px 0 10px}
+.ap-sub2{margin:4px 0 10px}.ap-sub2 b{display:block;font-size:16px;font-weight:500}.ap-sub2 small{color:var(--text-2);font-size:14px}
+.th-sw{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.th-sq{width:48px;height:48px;border-radius:8px;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);display:grid;place-items:center;color:var(--text-muted);position:relative}
+.th-sq:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}.th-sq.sel{border-color:var(--brand,#5865f2)}
+.th-sq.sel::after{content:'';position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--brand,#5865f2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat}
+.th-sq.locked{opacity:.75}
+.a11y-prev{border:1px solid var(--sw-line,rgba(255,255,255,.08));border-radius:8px;padding:16px;background:rgba(0,0,0,.12)}.a11y-prev .msg{position:relative;padding:6px 0}.a11y-prev .msg .btn{position:absolute;right:0;bottom:8px}
+.fs-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin:6px 2px}.fs-ticks .on{color:var(--text);font-weight:700}
+.settings-shell input[type=range]{accent-color:var(--brand,#5865f2)}
+.settings-shell .opts{display:flex;flex-direction:column;gap:6px}
+.settings-shell .opt{background:transparent;border:0;padding:10px 4px;border-radius:6px}.settings-shell .opt:hover{background:var(--sw-hover)}.settings-shell .opt.sel{background:transparent;border:0;box-shadow:none}
+.settings-shell .opt{flex-direction:row-reverse;justify-content:flex-end;gap:12px}
+/* applied appearance options */
+html.ul-links .mtext a,html.ul-links a.link{text-decoration:underline}
+html.no-gif-btn .composer [data-tab="gif"]{display:none}html.no-emoji-btn .composer [data-tab="emoji"]{display:none}
+html.no-reactions .reactions{display:none}
+html.no-name-styles .ns-styled{font-family:inherit!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important}
+html.ctheme body{background:linear-gradient(135deg,var(--ct1),var(--ct2)) fixed}
+html.ctheme #rail,html.ctheme #sidebar{background:color-mix(in srgb,var(--ct2) 55%,transparent)}
+html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(--ct1) 22%,var(--bg-main))}
+.settings-shell .switch{width:44px;height:24px;background:#72767d}.settings-shell .switch.on{background:#5865f2}.settings-shell .switch.on span{transform:translateX(20px)}
+.settings-shell .snav-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a11y-prev .msg{display:flex;gap:16px;align-items:flex-start}.a11y-prev .mgut{flex:0 0 40px}.a11y-prev .mbody{flex:1;min-width:0}.a11y-prev .mhead{display:flex;gap:8px;align-items:baseline}.a11y-prev .mhead time{font-size:12px;color:var(--text-muted)}
+.settings-shell #fsRange{width:100%;margin:4px 0 12px}
+.a11y-prev .msg{padding:6px 0!important;margin:0!important}.a11y-prev .mgut{position:static!important;width:40px;left:auto!important}
+.settings-shell .snav{flex-basis:276px}

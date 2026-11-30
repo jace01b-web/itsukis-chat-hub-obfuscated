@@ -1,0 +1,479 @@
+/* js/db/remote.js - ONLINE storage engine (v1.6, "v54-native").
+ * Same surface as js/db/idb.js (get / all / where / put / del / meta / onChange ...) so ICH.Store and every view
+ * run unchanged, but the rows ARE the live v54 data the old site uses - nothing is copied or migrated:
+ *   users/$id (+avatars/$id)        -> users          messages/$key (+reactions/$key) -> messages
+ *   global/announcements/shitpost/vip/mvp -> channels of the official "ich" server (defined here, like v54 did)
+ *   userServers, servers, serverChannels, serverCats, serverRoles, serverMembers, serverBans, serverMutes,
+ *   invites/inviteCodes, auditLog, serverDiscovery -> servers / channels / roles / members / bans / mutes / invites / modLog
+ *   dmMembers + dmRequests -> dms     friends / friendRequests / sentRequests / blocked / blockedBy / notes
+ *   vip / mvp -> entitlements          owners / admin / mods -> ICH staff roles       onlineUsers -> presence
+ * Only things v54 never had live under ich2/: profile cosmetics, inventory, prefs, DOB, ICH chat bans, IP list.
+ * Reads are synchronous against a cache kept fresh by onValue listeners; writes are optimistic and rolled back
+ * if the database rules refuse them. */
+(function(){
+'use strict';
+const ICH=window.ICH;
+const STORES=['meta','accounts','users','friends','friendRequests','blocks','notes','dms','messages','servers','channels','members','roles','bans','mutes','modLog','invites','wallet','inventory','favorites','quests','notifications','settings','owners','backups','drafts','credentials','events','ignores','entitlements'];
+const LOCAL=new Set(['meta','accounts','drafts','quests','backups','credentials','events']);
+const cache={};STORES.forEach(s=>cache[s]=new Map());
+const segs={},unsubs=new Map(),listeners=new Set();let FB=null,db=null,auth=null,ME=null,UID=null,SKEW=0;
+const emit=(s,op,id)=>listeners.forEach(f=>{try{f(s,op,id)}catch(e){console.error(e)}});
+const kp=s=>s==='meta'?'key':'id';
+const enc=k=>String(k).replace(/[.#$\[\]\/]/g,c=>'~'+c.charCodeAt(0).toString(16)+'~');
+const dec=k=>String(k).replace(/~([0-9a-f]+)~/g,(_,h)=>String.fromCharCode(parseInt(h,16)));
+const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
+const clean2=v=>v===undefined?null:clean(v);
+const strip=(o,keys)=>{const r=Object.assign({},o);keys.forEach(k=>delete r[k]);return r};
+const sp=id=>{const i=String(id).indexOf(':');return [id.slice(0,i),id.slice(i+1)]};
+const arr=v=>Array.isArray(v)?v.filter(x=>x!=null):(v&&typeof v==='object'?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]).filter(x=>x!=null):[]);
+const asMap=l=>{const o={};(l||[]).forEach(x=>o[x]=true);return o};
+const N=x=>Number(x);
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const hue=s=>{let h=0;s=String(s||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h%360};
+const colors=s=>{const h=hue(s);return {c1:'hsl('+h+',65%,42%)',c2:'hsl('+((h+55)%360)+',70%,52%)'}};
+/* ---------- v1.8 local cache: last messages per channel + people, so channels open instantly ---------- */
+const KV=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('ich-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),st=t.objectStore('kv');const q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return {get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>null)}})();
+const kvTimers={};const kvSave=(k,fn,ms)=>{clearTimeout(kvTimers[k]);kvTimers[k]=setTimeout(()=>{if(ME)KV.set(ME+':'+k,fn())},ms||1500)};
+/* ---------- constants shared with v54 ---------- */
+const OFFICIAL='ich';
+const ICH_CHANNELS=[
+  {id:'global',cid:'general',name:'general',cat:'text',type:'text',pos:0,topic:'The main chat. Everyone is here.'},
+  {id:'announcements',cid:'announcements',name:'announcements',cat:'text',type:'announce',pos:1,topic:'Updates from the owners.',locked:true,gate:'owner'},
+  {id:'shitpost',cid:'shitpost',name:'shitpost',cat:'text',type:'text',pos:2,topic:'Staff post, everyone reads.',locked:true,gate:'staff'},
+  {id:'vip',cid:'vip',name:'vip-lounge',cat:'perks',type:'text',pos:0,topic:'Nitro Basic and Nitro members.',gate:'vip'},
+  {id:'mvp',cid:'mvp',name:'mvp-lounge',cat:'perks',type:'text',pos:1,topic:'Nitro members.',gate:'mvp'},
+  {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
+const ICH_CATS=[['text','Text Channels',0],['perks','Perks',1],['voice','Voice Channels',2]];
+const RESERVED=new Set(['global','announcements','shitpost','vip','mvp']);
+const PERM_MAP={admin:'administrator',view:'viewChannels',manageCh:'manageChannels',manageRoles:'manageRoles',manageSrv:'manageServer',invite:'createInvite',changeNick:'changeNickname',manageNick:'manageNicknames',kick:'kick',ban:'ban',timeout:'timeout',send:'sendMessages',files:'attachFiles',react:'addReactions',history:'readHistory',mentionAll:'mentionEveryone',manageMsg:'manageMessages',voiceJoin:'connect',voiceSpeak:'speak',voiceMute:'muteMembers',manageEmoji:'manageExpressions',manageEvents:'manageEvents',viewAudit:'viewAuditLog'};
+const REV_PERM=Object.fromEntries(Object.entries(PERM_MAP).map(([a,b])=>[b,a]));
+const permsIn=p=>{const o={};if(isObj(p))Object.entries(p).forEach(([k,v])=>{if(v&&PERM_MAP[k])o[PERM_MAP[k]]=true});return o};
+const permsOut=p=>{const o={};Object.entries(p||{}).forEach(([k,v])=>{if(REV_PERM[k])o[REV_PERM[k]]=!!v});return o};
+const roleId=(sid,rid)=>rid==='everyone'?'r_everyone_'+sid:'r:'+sid+':'+rid;
+const ridOf=(sid,id)=>id==='r_everyone_'+sid?'everyone':String(id).replace('r:'+sid+':','');
+const catId=(sid,c)=>'cat:'+sid+':'+c;
+const dmKey=(a,b)=>'dm_'+[N(a),N(b)].sort((x,y)=>x-y).join('_');
+/* ---------- push ids (same ordering as Firebase push keys, so the v54 site sorts them right) ---------- */
+const PC='-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';let lastPush=0,lastRand=[];
+function pushId(){let now=Date.now()+SKEW;const dup=now===lastPush;lastPush=now;const t=new Array(8);for(let i=7;i>=0;i--){t[i]=PC.charAt(now%64);now=Math.floor(now/64)}let id=t.join('');
+  if(!dup)for(let i=0;i<12;i++)lastRand[i]=Math.floor(Math.random()*64);else{let i=11;for(;i>=0&&lastRand[i]===63;i--)lastRand[i]=0;if(i>=0)lastRand[i]++}
+  for(let i=0;i<12;i++)id+=PC.charAt(lastRand[i]);return id}
+/* ---------- localStorage-backed local stores ---------- */
+const LSK='ich-online:';
+function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
+const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
+/* ---------- raw state that several stores are built from ---------- */
+const raw={croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
+const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
+const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
+const mvpOn=id=>{const v=raw.mvp[id];return v===true||v===1||(typeof v==='number'&&v>0)};
+const vipOn=id=>{const v=raw.vip[id];return !!(v&&(v.perm===true||(typeof v.until==='number'&&v.until>Date.now()+SKEW)))};
+const firstOwner=()=>Object.keys(raw.owners).filter(isOwnerId).sort((a,b)=>a-b)[0]||'1';
+/* ---------- users ---------- */
+/* v54 profile themes (users/<id>/style/theme) so old-site themes show here too */
+const LEGACY_THEMES={midnight:['#1e2a4a','#0d1326'],dusk:['#4a2a52','#1b1030'],ember:['#6b2a1e','#2a0f0c'],forest:['#1f4435','#0c1c16'],ocean:['#15486b','#07202f'],rose:['#6d2742','#2a0d1a'],sand:['#6b5a33','#2a2314'],mono:['#3a3d44','#17181b'],candy:['#b14fa0','#4a1d6b'],lagoon:['#1c6b63','#08282a'],violet:['#4b3fa8','#191544']};
+function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.style)?u.style:{},x=raw.extras[id]||{},av=raw.avatars[id]||{},set=isObj(u.settings)?u.settings:{};
+  const uname=u.deleted?'Deleted User':(u.username||('user'+id));
+  const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'hsl('+hue(uname)+',60%,45%)'))},x.themeColors?{grad:x.themeColors}:{});
+  const bimg=av.b||(typeof st.banner==='string'&&st.banner?st.banner:'');if(bimg)banner.img=bimg;
+  const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:'');
+  const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
+  return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,banner,
+    nameFont:x.nameFont||null,nameEffect:x.nameEffect||null,nameColors:Array.isArray(x.nameColors)?x.nameColors:(isObj(x.nameColors)?Object.values(x.nameColors):null),statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
+    deco:x.deco||'none',frame:x.frame||'none',effect:x.effect||'none',nameplate:x.nameplate||'none',nameStyle:x.nameStyle||'default',status,customStatus:st.customStatus||'',activity:null,
+    badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:x.themeColors||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
+  /* everybody is in the official server */
+  const roles=ichRolesOf(id);
+  cache.members.set(OFFICIAL+':'+id,{id:OFFICIAL+':'+id,serverId:OFFICIAL,userId:id,roles,nick:'',joinedAt:N(raw.users[id].createdAt)||0,virtual:true});
+  emit('users','sync',id);emit('members','sync',id)}
+const userWant=new Set();
+function wantUser(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||userWant.has(id))return;userWant.add(id);
+  const off=FB.onValue(FB.ref(db,'users/'+id),s=>{const v=s.val();if(v){raw.users[id]=v;refreshUser(id);saveUsers()}else{delete raw.users[id];cache.users.delete(id);emit('users','del',id)}},()=>{});
+  unsubs.set('u:'+id,off);
+  FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{})}
+const bannerWant=new Set();
+function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
+  /* live, so a banner someone sets after you looked at them still shows up */
+  listenRaw('avatars/'+id+'/b',v=>{const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
+const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEach(id=>{o[id]={u:raw.users[id],a:(raw.avatars[id]||{}).a||null}});return o},4000);
+/* ---------- the official server, built from v54's own nodes ---------- */
+/* staff (owners/admin/mods), custom roles (customroles/) and the Daily Spin flairs (roles/ + flair/), like v54's member list.
+   Nitro / Nitro Basic are badges, not roles. */
+const FLAIRS=[['confetti','Confetti Blast','#ff5fc0'],['gold','Golden Flair','#e6a91f'],['rainbow','Rainbow Flair','#5aa9ff'],['crown','Crown Flair','#8b78ff'],['neon','Neon Flair','#27d8f0'],['lucky','Lucky Flair','#22a95e'],['ice','Ice Flair','#3f86f5'],['fire','Fire Flair','#ff4a0f']];
+const crList=()=>Object.entries(raw.croles||{}).filter(([k,v])=>isObj(v)&&/^(?=.*[^\s])[A-Za-z0-9 _-]{1,40}$/.test(k)).map(([k,v])=>({id:k,name:String(v.name==null?k:v.name).trim().slice(0,24)||k,color:/^#[0-9a-fA-F]{3,8}$/.test(v.color||'')?v.color:'#7c6cff',rank:Number(v.rank)||0,members:isObj(v.members)?v.members:{},expires:isObj(v.expires)?v.expires:{}})).sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name));
+function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else if(isAdminId(id))out.push('ich_admin');else if(isModId(id))out.push('ich_mod');
+  const now=Date.now()+SKEW;crList().forEach(r=>{const m=r.members[id];if((m===1||m===true)&&!(typeof r.expires[id]==='number'&&r.expires[id]<=now))out.push('ich_cr_'+r.id.replace(/\s+/g,'_'))});
+  const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
+  return out}
+function buildOfficial(){const sid=OFFICIAL;
+  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:firstOwner(),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},memberCount:Object.keys(raw.names).length||undefined}]);
+  const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
+  const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true})});
+  setSeg('channels','ich:builtin',rows);
+  const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
+  setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
+    {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{administrator:true}},
+    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
+    {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
+  ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
+    FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
+  Object.keys(raw.users).forEach(refreshUser)}
+/* ---------- servers ---------- */
+function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.assign({text:typeof s.icon==='string'&&s.icon&&!/^data:/.test(s.icon)?s.icon:nm.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},colors(nm));
+  if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
+  return {id:sid,name:nm,ownerId:String(s.ownerId),createdAt:N(s.createdAt)||0,desc:(d&&d.desc)||s.desc||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome}}
+/* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
+ * serverChannels/ich that copies a builtin's name (optionally with -N) or points at a builtin's history.
+ * Builtin override records (cid = builtin id) are hidden too: they are settings for a builtin, not channels. */
+const ICH_NAMES=ICH_CHANNELS.map(c=>c.name.toLowerCase()),ICH_KEYS=['global','announcements','shitpost','vip','mvp','voice','ich_voice'];
+const ichOverride=(sid,cid)=>sid===OFFICIAL&&ICH_CHANNELS.some(c=>c.cid===cid||c.id===cid);
+function ichStray(sid,cid,x){if(sid!==OFFICIAL||!isObj(x)||ichOverride(sid,cid))return false;const n=String(x.name||'').toLowerCase().trim(),base=n.replace(/-\d+$/,'');
+  return ICH_NAMES.includes(n)||(base!==n&&ICH_NAMES.includes(base))||(x.key!=null&&ICH_KEYS.includes(String(x.key)))}
+const isJunk=(sid,cid,x)=>ichOverride(sid,cid)||ichStray(sid,cid,x);
+let junkDone=false;
+/* owners remove the stray RECORD for good (never messages/<key>); channelServer/roomMembers only when they map to ICH */
+async function purgeJunk(){if(junkDone||!ME||!isOwnerId(ME))return;const cs=raw.chans[OFFICIAL]||{},list=Object.entries(cs).filter(([cid,x])=>ichStray(OFFICIAL,cid,x));if(!list.length)return;junkDone=true;
+  const p={};for(const [cid,x] of list){p['serverChannels/'+OFFICIAL+'/'+cid]=null;const k=x.key!=null?String(x.key):'';
+    if(k&&!ICH_KEYS.includes(k)){let m=null;try{m=await R.get('channelServer/'+k)}catch(_){}if(m===OFFICIAL)p['channelServer/'+k]=null}}
+  R.update(p).then(()=>console.info('[remote] removed stray ICH channels',Object.keys(p))).catch(e=>{junkDone=false;console.warn('[remote] purge',e&&e.message)})}
+function channelRows(sid){const out=[];const cs=raw.chans[sid]||{},ks=raw.cats[sid]||{};
+  Object.entries(ks).forEach(([c,x])=>{if(isObj(x))out.push({id:catId(sid,c),catId:c,serverId:sid,name:String(x.name||'category'),type:'category',pos:N(x.pos)||0,parent:null})});
+  /* a channel whose category record is missing still shows (v54 keeps it): text/voice get their default category, others sit at the top */
+  const made=new Set();const parentOf=c=>{if(!c)return null;c=String(c);if(isObj(ks[c]))return catId(sid,c);
+    if((c==='text'||c==='voice')&&sid!==OFFICIAL){if(!made.has(c)){made.add(c);out.push({id:catId(sid,c),catId:c,serverId:sid,name:c==='text'?'Text Channels':'Voice Channels',type:'category',pos:c==='text'?0:1,parent:null,virtual:true})}return catId(sid,c)}
+    return sid===OFFICIAL?catId(sid,c):null};
+  Object.entries(cs).forEach(([cid,x])=>{if(!isObj(x)||isJunk(sid,cid,x))return;const key=x.key||cid;const t=String(x.type||'text');
+    out.push({id:key,cid,serverId:sid,name:String(x.name||cid),type:t==='voice'?'voice':(t==='announce'||t==='news')?'announce':'text',pos:N(x.pos)||0,parent:parentOf(x.cat),topic:String(x.topic||''),nsfw:!!x.nsfw,ov:x.ov||null})});
+  return out}
+const srvSubs=new Set();
+function watchServer(sid){if(srvSubs.has(sid)||sid===OFFICIAL)return;srvSubs.add(sid);watchEmoji(sid);
+  discRows();listenRaw('servers/'+sid,v=>{if(v)raw.srv[sid]=v;else delete raw.srv[sid];setSeg('servers','srv:'+sid,v?[serverRow(sid,v)]:[])});
+  listenRaw('serverChannels/'+sid,v=>{raw.chans[sid]=v||{};setSeg('channels','ch:'+sid,channelRows(sid));grantAccess(sid)});
+  listenRaw('serverCats/'+sid,v=>{raw.cats[sid]=v||{};setSeg('channels','ch:'+sid,channelRows(sid))});
+  listen('serverRoles/'+sid,'roles',v=>{const rows=Object.entries(v).filter(([,x])=>isObj(x)).map(([r,x])=>({id:roleId(sid,r),rid:r,serverId:sid,name:String(x.name||'role'),color:String(x.color||''),pos:r==='everyone'?0:Math.max(1,N(x.pos)||1),hoist:!!x.hoist,mentionable:!!x.mentionable,perms:permsIn(x.perms)}));
+    /* v54 DModel.roles(): a server with no stored @everyone gets the default one (view, send, files, react, history, nick, invite, voice) */
+    if(!rows.some(r=>r.rid==='everyone'))rows.push({id:roleId(sid,'everyone'),rid:'everyone',serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,mentionable:false,virtual:true,perms:permsIn({view:true,send:true,files:true,react:true,history:true,changeNick:true,invite:true,voiceJoin:true,voiceSpeak:true})});
+    return rows});
+  listen('serverMembers/'+sid,'members',v=>Object.entries(v).map(([u,x])=>{x=isObj(x)?x:{};wantUser(u);return {id:sid+':'+u,serverId:sid,userId:u,roles:Object.keys(isObj(x.roles)?x.roles:{}).filter(r=>x.roles[r]).map(r=>roleId(sid,r)),nick:String(x.nick||''),joinedAt:N(x.at)||0,p:x.p||null}}));
+  listen('serverBans/'+sid,'bans',v=>Object.entries(v).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})));
+  listen('serverMutes/'+sid,'mutes',v=>Object.entries(v).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,until:typeof x==='number'?x:null,at:0,by:'',reason:''})));
+  listen('invites/'+sid,'invites',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([c,x])=>({id:c,code:c,serverId:sid,by:String(x.by||''),at:N(x.at)||0,uses:N(x.uses)||0,max:N(x.max)||0,exp:N(x.exp)||null})));
+  listen('auditLog/'+sid,'modLog',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([k,x])=>({id:k,serverId:sid,type:String(x.act||''),actor:String(x.by||''),target:String(x.target||''),detail:String(x.reason||x.extra||x.name||''),at:N(x.at)||0})),{last:150})}
+function unwatchServer(sid){if(!srvSubs.has(sid))return;srvSubs.delete(sid);Object.values(raw.chans[sid]||{}).forEach(c=>{const k=c&&c.key;if(!k)return;['messages/'+k,'reactions/'+k,'prev:'+k].forEach(unlistenKey);unlisten('m:'+k);unlisten('p:'+k);msgSubs.delete(k);prevSubs.delete(k)});['servers/','serverChannels/','serverCats/','serverRoles/','serverMembers/','serverBans/','serverMutes/','invites/','auditLog/'].forEach(p=>unlisten(p+sid));
+  unlisten('ch:'+sid);unlisten('srv:'+sid);discRows()}
+/* v54's message rules let you read a server channel once roomMembers/<key>/<you> exists; members write their own */
+const accessDone={};
+function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const keys=Object.values(raw.chans[sid]||{}).map(c=>c&&c.key).filter(Boolean).sort();if(!keys.length)return;
+  const text=Object.values(raw.chans[sid]||{}).filter(c=>c&&c.key&&c.type!=='voice').map(c=>c.key);
+  const sig=keys.join(',');if(accessDone[sid]===sig){text.forEach(watchPreview);return}accessDone[sid]=sig;const p={};keys.forEach(k=>p['roomMembers/'+k+'/'+ME]=true);
+  FB.update(FB.ref(db),p).then(()=>text.forEach(watchPreview),()=>{delete accessDone[sid]})}
+/* ---------- messages ---------- */
+function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
+  arr(x.files).forEach(f=>{if(!isObj(f))return;attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
+  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length)rx[dec(e)]=l});
+  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
+const msgSubs=new Set(),prevSubs=new Set();
+/* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
+   a refused listener never comes back, so make sure first */
+const pendingDm=new Set();
+const msgLimit={},msgLoaded=new Set(),msgMore={};
+function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
+  if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])){pendingDm.add(key);return}
+  msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
+  if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
+  listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
+  const go=()=>{rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+      if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}pushMsgs(key,seg);
+      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
+    rawListen('reactions/'+key,v=>{raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
+  const c=cache.channels.get(key);
+  if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
+/* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
+function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
+/* ---------- DMs ---------- */
+function dmRows(){const rows=[];const me=ME;
+  Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
+    rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
+  Object.entries(raw.dmReq).forEach(([from,x])=>{if(!isObj(x)||x.ignored)return;const k=dmKey(from,me);if(rows.some(r=>r.id===k))return;wantUser(from);
+    rows.push({id:k,type:'dm',members:[String(from),me].sort((a,b)=>a-b),name:'',lastAt:N(x.at)||0,hidden:{},created:N(x.at)||0,request:{from:String(from),msg:String(x.msg||''),at:N(x.at)||0}})});
+  setSeg('dms','dms',rows);[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
+/* ---------- MAP: app rows -> v54 paths ---------- */
+const MAP={
+  users:{write(r,p){const out={},id=r.id;if(id!==ME&&!isOwnerId(ME))return null;
+      if(r.deleted&&!(p&&p.deleted)){return {['users/'+id]:{username:'Deleted User',deleted:true,createdAt:N((raw.users[id]||{}).createdAt)||Date.now()}}}
+      const st={displayName:String(r.display||'').slice(0,32),pronouns:String(r.pronouns||'').slice(0,30),description:String(r.bio||'').slice(0,(mvpOn(id)||isOwnerId(id))?300:150),customStatus:String(r.customStatus||'').slice(0,128),status:r.status==='offline'?'invisible':(['online','idle','dnd','invisible'].includes(r.status)?r.status:'online')};
+      const pst=p&&{displayName:p.display,pronouns:p.pronouns,description:p.bio,customStatus:p.customStatus,status:p.status==='offline'?'invisible':p.status};
+      Object.keys(st).forEach(k=>{if(!pst||pst[k]!==st[k])out['users/'+id+'/style/'+k]=st[k]});
+      if((r.avatarImg||null)!==((p&&p.avatarImg)||null)){if(!r.avatarImg)out['avatars/'+id+'/a']='';else if(/^data:image\/jpeg;base64,/.test(r.avatarImg))out['avatars/'+id+'/a']=r.avatarImg;else toJpeg(r.avatarImg,400,0.85).then(j=>R.update({['avatars/'+id+'/a']:j})).catch(()=>ICH.toast&&ICH.toast('Couldn’t save that picture.','err'))}
+      const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){if(!bi)out['avatars/'+id+'/b']='';else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000)out['avatars/'+id+'/b']=bi;else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)})).catch(e=>ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err'))}
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:r.themeColors||null,bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null};
+      const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:p.themeColors||null,bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null};
+      Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
+      return out}},
+  friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
+    del(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:null}}},
+  friendRequests:{write(r){return r.from===ME?{['friendRequests/'+r.to+'/'+ME]:Object.assign({at:r.at||Date.now()},r.msg?{msg:String(r.msg).slice(0,120)}:{}),['sentRequests/'+ME+'/'+r.to]:true}:null},
+    del(r){return r.from===ME?{['friendRequests/'+r.to+'/'+ME]:null,['sentRequests/'+ME+'/'+r.to]:null}:{['friendRequests/'+ME+'/'+r.from]:null,['sentRequests/'+r.from+'/'+ME]:null}}},
+  blocks:{write(r){return r.a===ME?{['blocked/'+ME+'/'+r.b]:true,['blockedBy/'+r.b+'/'+ME]:true}:null},del(r){return r.a===ME?{['blocked/'+ME+'/'+r.b]:null,['blockedBy/'+r.b+'/'+ME]:null}:null}},
+  ignores:{write(r){return {['ich2/ignores/'+r.a+'/'+r.b]:{at:r.at||Date.now()}}},del(r){return {['ich2/ignores/'+r.a+'/'+r.b]:null}}},
+  notes:{write(r){const [,t]=sp(r.id);return {['notes/'+ME+'/'+t]:String(r.text||'').slice(0,400)||null}},del(r){const [,t]=sp(r.id);return {['notes/'+ME+'/'+t]:null}}},
+  settings:{write(r){const [u,k]=sp(r.id);if(u==='global'||u!==ME)return null;const o={['ich2/prefs/'+u+'/'+enc(k)]:{value:r.value===undefined?null:r.value}};
+      if(k==='privacy.dm'||k==='privacy.friendRequests')o['ich2/users/'+u+'/privacy/'+k.slice(8)]=r.value;return o},
+    del(r){const [u,k]=sp(r.id);if(u==='global'||u!==ME)return null;return {['ich2/prefs/'+u+'/'+enc(k)]:null}}},
+  dms:{write(r,p){if(r.local||r.type!=='dm')return null;const o=r.members.find(x=>x!==ME);const out={['dmMembers/'+r.id+'/'+ME]:true};
+      if(!p&&o&&!cache.friends.has([ME,o].sort().join('|')))out['dmRequests/'+o+'/'+ME]={at:Date.now()};if(p&&p.request)out['dmRequests/'+ME+'/'+p.request.from]=null;return out},
+    del(){return null}},
+  messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;
+      if(!p){const at=Math.round(Date.now()+SKEW-400);const m={senderId:N(r.authorId),at};if(r.text)m.text=r.text;
+        const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
+        (r.attach||[]).forEach(a=>{if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
+        if(files.length)m.files=files.slice(0,5);
+        if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:String(t.text||'').slice(0,200)}}
+        if(!m.text&&!imgs.length&&!m.files)return null;
+        const out={['rate/'+r.authorId+'/'+at]:at,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m};
+        if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;
+        if(imgs.length){const allJpeg=imgs.every(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000);if(allJpeg)m.images=imgs;else{delete out['messages/'+key+'/'+r.id];delete out['rate/'+r.authorId+'/'+at];delete out['lastSend/'+r.authorId];
+          Promise.all(imgs.map(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000?s:toJpeg(s,1600,0.82))).then(js=>{m.images=js;const at2=Math.round(Date.now()+SKEW-400);m.at=at2;if(!m.text&&!m.images.length&&!m.files)return;
+            return R.update({['rate/'+r.authorId+'/'+at2]:at2,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m})}).catch(e=>{console.warn('[remote] image send',e&&e.message);ICH.toast&&ICH.toast('Your image could not be sent.','err')});
+          return Object.keys(out).length?out:{['dmMembers/'+key+'/'+ME]:true}}}
+        return out}
+      const out={};
+      if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
+      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(e)+'/'+ME]=has?true:null});
+      return out},
+    del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;return {['messages/'+r.chId+'/'+r.id]:null}}},
+  servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
+      if(r.name!==p.name)out['servers/'+r.id+'/name']=String(r.name).slice(0,40);
+      const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
+      if(!!r.community!==!!p.community||(r.community&&((r.desc||'')!==(p.desc||'')||r.name!==p.name))){out['serverDiscovery/'+r.id]=r.community?{name:String(r.name).slice(0,40),desc:String(r.desc||'').slice(0,200),icon:String(ri.text||'').slice(0,8),at:Date.now(),members:Object.values(Object.fromEntries([...cache.members].filter(([k])=>k.startsWith(r.id+':')))).length}:null}
+      return out},
+    del(r){return r.id===OFFICIAL?null:{['servers/'+r.id]:null,['serverDiscovery/'+r.id]:null}}},
+  channels:{write(r,p){const sid=r.serverId;if(r.builtin)return null;
+      if(r.type==='category'){const c=r.catId||String(r.id).replace(/^cat:[^:]+:/,'')||String(r.id);if(!r.catId)r.catId=c;return {['serverCats/'+sid+'/'+c]:{name:String(r.name).slice(0,40),pos:N(r.pos)||0}}}
+      const cid=r.cid||String(r.id).replace(/[^A-Za-z0-9_-]/g,'').slice(0,20);if(!r.cid)r.cid=cid;
+      const cat=r.parent?String(r.parent).replace(/^cat:[^:]+:/,''):null;
+      const v={name:String(r.name).slice(0,40),key:r.id,type:r.type==='voice'?'voice':r.type==='announce'?'announce':'text',pos:N(r.pos)||0,topic:String(r.topic||'').slice(0,200)};if(cat)v.cat=cat;
+      const out={};if(!p){out['channelServer/'+r.id]=sid;out['serverChannels/'+sid+'/'+cid]=v}else Object.keys(v).forEach(k=>{const pv={name:p.name,key:p.id,type:p.type==='voice'?'voice':p.type==='announce'?'announce':'text',pos:N(p.pos)||0,topic:String(p.topic||''),cat:p.parent?String(p.parent).replace(/^cat:[^:]+:/,''):undefined};if(pv[k]!==v[k])out['serverChannels/'+sid+'/'+cid+'/'+k]=v[k]});
+      if(p&&p.parent&&!r.parent)out['serverChannels/'+sid+'/'+cid+'/cat']=null;return out},
+    after(op,r){if(op==='put'&&r.type!=='category'&&!r.builtin)setTimeout(()=>R.update({['roomMembers/'+r.id+'/'+ME]:true}).catch(()=>{}),400)},
+    del(r){if(r.builtin)return null;if(r.type==='category')return {['serverCats/'+r.serverId+'/'+(r.catId||String(r.id).replace(/^cat:[^:]+:/,''))]:null};return {['serverChannels/'+r.serverId+'/'+(r.cid||r.id)]:null,['channelServer/'+r.id]:null}}},
+  roles:{write(r,p){if(r.serverId===OFFICIAL)return null;const rid=r.rid||ridOf(r.serverId,r.id);const v={name:String(r.name).slice(0,40),color:String(r.color||''),pos:rid==='everyone'?0:Math.max(1,N(r.pos)||1),perms:permsOut(r.perms),hoist:!!r.hoist,mentionable:!!r.mentionable};
+      setTimeout(()=>syncPerms(r.serverId),300);return {['serverRoles/'+r.serverId+'/'+rid]:v}},
+    del(r){if(r.serverId===OFFICIAL)return null;setTimeout(()=>syncPerms(r.serverId),300);return {['serverRoles/'+r.serverId+'/'+(r.rid||ridOf(r.serverId,r.id))]:null}}},
+  members:{write(r,p){if(r.serverId===OFFICIAL||r.virtual)return null;const sid=r.serverId,out={};
+      if(!p){out['serverMembers/'+sid+'/'+r.userId]={at:Math.round(Date.now()+SKEW),roles:{}};if(r.userId===ME)out['userServers/'+ME+'/'+sid]=true;return out}
+      const ar=asMap((r.roles||[]).map(x=>ridOf(sid,x))),pr=asMap((p.roles||[]).map(x=>ridOf(sid,x)));
+      if(JSON.stringify(ar)!==JSON.stringify(pr)){out['serverMembers/'+sid+'/'+r.userId+'/roles']=ar;setTimeout(()=>syncPerms(sid,[r.userId]),300)}
+      if((r.nick||'')!==(p.nick||''))out['serverMembers/'+sid+'/'+r.userId+'/nick']=r.nick||null;return out},
+    del(r){if(r.serverId===OFFICIAL||r.virtual)return null;const sid=r.serverId,out={['serverMembers/'+sid+'/'+r.userId]:null,['userServers/'+r.userId+'/'+sid]:null};
+      Object.values(raw.chans[sid]||{}).forEach(c=>{if(c&&c.key)out['roomMembers/'+c.key+'/'+r.userId]=null});return out}},
+  bans:{write(r){if(r.serverId===OFFICIAL)return {['ich2/bans/ich/'+r.userId]:{at:Date.now(),by:ME,reason:String(r.reason||'').slice(0,200)}};
+      return {['serverBans/'+r.serverId+'/'+r.userId]:{at:Math.round(Date.now()+SKEW),by:N(ME),reason:String(r.reason||'').slice(0,200)}}},
+    del(r){return r.serverId===OFFICIAL?{['ich2/bans/ich/'+r.userId]:null}:{['serverBans/'+r.serverId+'/'+r.userId]:null}},after:ipBanHook},
+  mutes:{write(r){const until=r.until||Date.now()+3600e3;if(r.serverId===OFFICIAL)return {['muted/'+r.userId]:Math.round(until+SKEW)};return {['serverMutes/'+r.serverId+'/'+r.userId]:Math.min(Math.round(until+SKEW),Date.now()+SKEW+2419100000)}},
+    del(r){return r.serverId===OFFICIAL?{['muted/'+r.userId]:null}:{['serverMutes/'+r.serverId+'/'+r.userId]:null}}},
+  modLog:{write(r){if(r.serverId===OFFICIAL||r.serverId==='platform')return null;const e={by:N(ME),at:Math.round(Date.now()+SKEW),act:String(r.type||'action').slice(0,32)};if(r.target)e.target=String(r.target).slice(0,64);if(r.detail)e.reason=String(r.detail).slice(0,200);
+      return {['auditLog/'+r.serverId+'/'+pushId()]:e}},del(){return null}},
+  invites:{write(r,p){if(p)return {['invites/'+r.serverId+'/'+r.id+'/uses']:N(r.uses)||0};const v={by:N(ME),at:Math.round(Date.now()+SKEW),uses:0};if(r.max)v.max=N(r.max);if(r.exp)v.exp=N(r.exp);
+      return {['invites/'+r.serverId+'/'+r.id]:v,['inviteCodes/'+r.id]:r.serverId}},
+    del(r){return {['invites/'+r.serverId+'/'+r.id]:null,['inviteCodes/'+r.id]:null}}},
+  inventory:{write(r){const [u,i]=sp(r.id);return {['ich2/inventory/'+u+'/'+enc(i)]:strip(r,['id','userId','itemId'])}},del(r){const [u,i]=sp(r.id);return {['ich2/inventory/'+u+'/'+enc(i)]:null}}},
+  favorites:{write(r){const [u,i]=sp(r.id);return {['ich2/shopFavs/'+u+'/'+enc(i)]:{at:r.at||Date.now()}}},del(r){const [u,i]=sp(r.id);return {['ich2/shopFavs/'+u+'/'+enc(i)]:null}}},
+  notifications:{write(r){return r.userId===ME?{['ich2/notifs/'+r.userId+'/'+r.id]:strip(r,['id','userId'])}:null},del(r){return {['ich2/notifs/'+r.userId+'/'+r.id]:null}}},
+  /* Nitro = v54 MVP, Nitro Basic = v54 VIP (owners grant them, exactly where the old site keeps them) */
+  entitlements:{write(r){return r.tier==='nitro'||r.tier==='mvp'?{['mvp/'+r.id]:Date.now(),['vip/'+r.id]:null}:{['vip/'+r.id]:{perm:true},['mvp/'+r.id]:null}},del(r){return {['vip/'+r.id]:null,['mvp/'+r.id]:null}}},
+  owners:{write(){return null},del(){return null}},
+};
+function findMsg(id){return cache.messages.get(id)||null}
+/* flattened permission cache v54 keeps on each member (serverMembers/$sid/$uid/p) - the rules check it */
+function syncPerms(sid,uids){if(!ICH.Store||sid===OFFICIAL)return;const St=ICH.Store,me=ME;if(!(St.can(sid,me,'manageRoles')||(St.server(sid)||{}).ownerId===me))return;
+  const list=uids||St.membersOf(sid).map(m=>m.userId);const patch={};
+  list.forEach(u=>{const eff=St.perms(sid,u);Object.keys(PERM_MAP).forEach(k=>{patch['serverMembers/'+sid+'/'+u+'/p/'+k]=!!eff[PERM_MAP[k]]})});
+  if(Object.keys(patch).length)R.update(patch).catch(()=>{})}
+/* ban on a normal server -> every network that account used is banned from that server too (v54 serverIpBans);
+   unbanning ANY account lifts the network bans it caused. The official server never IP-bans. */
+function ipBanHook(op,row){if(row.serverId===OFFICIAL)return;
+  if(op==='put')R.get('ich2/userIps/'+row.userId).then(v=>{const p={};Object.keys(v||{}).forEach(h=>p['serverIpBans/'+row.serverId+'/'+h]={at:Math.round(Date.now()+SKEW),by:N(ME),uid:N(row.userId)});if(Object.keys(p).length)R.update(p).catch(()=>{})}).catch(()=>{});
+  else R.get('serverIpBans/'+row.serverId).then(v=>{const p={};Object.entries(v||{}).forEach(([h,x])=>{if(x&&String(x.uid)===String(row.userId))p['serverIpBans/'+row.serverId+'/'+h]=null});if(Object.keys(p).length)R.update(p).catch(()=>{})}).catch(()=>{})}
+/* pictures must be JPEG data URLs for v54's rules */
+function toJpeg(src,max,q,lim){lim=lim||380000;return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.max(1,Math.round(w*s));h=Math.max(1,Math.round(h*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);let out=c.toDataURL('image/jpeg',q);for(let qq=q-0.1;out.length>lim&&qq>0.25;qq-=0.1)out=c.toDataURL('image/jpeg',qq);if(out.length>lim){const c2=document.createElement('canvas');c2.width=Math.round(w*.7);c2.height=Math.round(h*.7);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);out=c2.toDataURL('image/jpeg',.6)}res(out)};im.onerror=()=>rej(new Error('bad image'));im.src=src})}
+/* ---------- batching ---------- */
+let batch=null;
+function queue(store,patch,undo){if(!patch||!Object.keys(patch).length)return;if(!batch){batch={patch:{},undo:[]};Promise.resolve().then(flushBatch)}Object.assign(batch.patch,patch);batch.undo.push(undo)}
+function normalize(patch){const keys=Object.keys(patch).sort(),out={};
+  keys.forEach(k=>{let anc=null;for(const a of Object.keys(out)){if(k.startsWith(a+'/')){anc=a;break}}const v=clean2(patch[k]);if(anc==null){out[k]=v;return}
+    let base=out[anc];if(base==null||typeof base!=='object'){if(v===null)return;base=out[anc]={}}
+    const segsK=k.slice(anc.length+1).split('/');let o=base;for(let i=0;i<segsK.length-1;i++){if(o[segsK[i]]==null||typeof o[segsK[i]]!=='object')o[segsK[i]]={};o=o[segsK[i]]}
+    if(v===null)delete o[segsK[segsK.length-1]];else o[segsK[segsK.length-1]]=v});return out}
+const sv=v=>{if(isObj(v)&&v['.sv']==='timestamp')return FB.serverTimestamp?FB.serverTimestamp():v;if(isObj(v)){const o={};Object.keys(v).forEach(k=>o[k]=sv(v[k]));return o}return v};
+const prep=p=>{const n=normalize(p),o={};Object.keys(n).forEach(k=>o[k]=sv(n[k]));return o};
+let inflight=Promise.resolve(),pending=0;
+function flushBatch(){const b=batch;batch=null;if(!b)return;pending++;
+  inflight=inflight.then(()=>FB.update(FB.ref(db),prep(b.patch))).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
+    /* a profile save is many fields: save what the rules allow one by one, and only report the ones refused */
+    const keys=Object.keys(b.patch);if(keys.length>1&&keys.every(k=>/^(users\/|ich2\/users\/|avatars\/)/.test(k))){const bad={};
+      for(const k of keys){try{await FB.update(FB.ref(db),prep({[k]:b.patch[k]}))}catch(e){bad[k]=b.patch[k]}}
+      if(!Object.keys(bad).length)return;console.warn('[remote] refused fields',Object.keys(bad));b.undo.reverse().forEach(f=>{try{f()}catch(_){}});R.onDenied&&R.onDenied(bad,err);return}
+    b.undo.reverse().forEach(f=>{try{f()}catch(_){}});R.onDenied&&R.onDenied(b.patch,err)})}
+/* ---------- the IDB-compatible API ---------- */
+const api={
+  NAME:'firebase:v54',VERSION:1,ONLINE:true,
+  get:(s,id)=>cache[s]&&cache[s].get(id),
+  all:s=>cache[s]?[...cache[s].values()]:[],
+  where:(s,fn)=>api.all(s).filter(fn),
+  put(s,o){const id=o[kp(s)],prev=cache[s].get(id);cache[s].set(id,o);emit(s,'put',id);
+    if(LOCAL.has(s)){lsPersist(s);return Promise.resolve()}
+    const m=MAP[s];if(!m||!FB)return Promise.resolve();
+    const patch=m.write(o,prev);queue(s,patch,()=>{prev?cache[s].set(id,prev):cache[s].delete(id);emit(s,'revert',id)});
+    if(m.after)m.after('put',o,prev);return inflight},
+  del(s,id){const prev=cache[s].get(id);cache[s].delete(id);emit(s,'del',id);
+    if(LOCAL.has(s)){lsPersist(s);return Promise.resolve()}
+    const m=MAP[s];if(!m||!prev||!FB)return Promise.resolve();
+    queue(s,m.del(prev),()=>{cache[s].set(id,prev);emit(s,'revert',id)});if(m.after)m.after('del',prev);return inflight},
+  patch(s,id,p){return api.put(s,Object.assign({},cache[s].get(id)||{[kp(s)]:id},p))},
+  clear(s){cache[s].clear();emit(s,'clear');if(LOCAL.has(s))lsPersist(s);return Promise.resolve()},
+  bulkPut(s,rows){rows.forEach(r=>api.put(s,r));return inflight},
+  flush:()=>{if(batch)flushBatch();return inflight},pendingWrites:()=>pending,
+  onChange(fn){listeners.add(fn);return()=>listeners.delete(fn)},
+  meta:{get:(k,d)=>{const r=cache.meta.get(k);return r?r.value:d},set:(k,v)=>api.put('meta',{key:k,value:v})},
+  storeNames:()=>STORES.slice(),
+  exportData(){const stores={};STORES.forEach(s=>{if(!LOCAL.has(s))stores[s]=api.all(s)});return {app:'ich-discord-rebuild',dbVersion:4,exportedAt:Date.now(),online:true,stores}},
+  validateImport:()=>'Importing isn’t available on the live site.',
+  async importData(){throw new Error('Not available online.')},
+  listBackups:()=>[],async createBackup(){return {id:'none'}},async restoreBackup(){throw new Error('Backups are local-only.')},async wipeAll(){},
+};
+/* ---------- listeners ---------- */
+function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:new Set()});const next=new Set();
+  rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
+  seg.ids.forEach(id=>{if(!next.has(id)){let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
+  seg.ids=next;emit(store,'sync',path)}
+function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));tries=tries||0;
+  let inner=null,dead=false;
+  inner=FB.onValue(q,s=>cb(s.val()),err=>{console.warn('[remote] cannot read',path,err&&err.message);cb(null,err);
+    if(tries<3&&!dead)setTimeout(()=>{if(dead||!ME)return;inner=onv(path,cb,opts,tries+1)},1500*(tries+1))});
+  return ()=>{dead=true;try{inner&&inner()}catch(_){}}}
+function listen(path,store,toRows,opts){if(unsubs.has(path))return;unsubs.set(path,onv(path,v=>setSeg(store,path,toRows(isObj(v)?v:{})),opts))}
+function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;unsubs.set(key,onv(path,v=>cb(v),opts))}
+const rawListen=listenRaw;
+function unlistenKey(k){const off=unsubs.get(k);if(off){try{off()}catch(_){}unsubs.delete(k)}}
+function unlisten(path){const off=unsubs.get(path);if(off){try{off()}catch(_){}unsubs.delete(path)}const seg=segs[path];if(seg){setSeg(seg.store,path,[]);delete segs[path]}}
+function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
+  unlistenKey('messages/'+key);rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+/* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
+function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
+  for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
+  return {text:String(q.text).slice(0,200),opts,multi:q.multi===true,ends:N(q.ends)||0,at:N(q.at)||0,votes:isObj(r.v)?r.v:{}}}
+/* custom server emoji (v54 shape): serverEmoji/$sid/$eid = {name,img,by,at}; readable by everyone signed in */
+const emoSubs=new Set();
+const safeEmoImg=s=>typeof s==='string'&&s.length>30&&s.length<=120000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
+function watchEmoji(sid){if(!FB||!sid||sid===OFFICIAL||emoSubs.has(sid))return;emoSubs.add(sid);listenRaw('serverEmoji/'+sid,v=>{raw.emoji[sid]=v||{};emit('emoji','emoji',sid)})}
+function emojiOf(sid){return Object.entries(raw.emoji[sid]||{}).map(([id,e])=>Object.assign({id,sid},e)).filter(e=>/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
+/* v54 read markers: lastRead/$me/$key = newest message time read */
+function readsMap(){return raw.lastRead||{}}
+const R=ICH.Remote={
+  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,
+  get me(){return ME},get uid(){return UID},get skew(){return SKEW},
+  watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
+  loaded:k=>msgSubs.has(k),lastOf:()=>null,
+  isOwnerId,isAdminId,isModId,mvpOn,vipOn,firstOwner,
+  get:async p=>{const s=await FB.get(FB.ref(db,p));return s.val()},
+  getLast:async(p,n)=>{const s=await FB.get(FB.query(FB.ref(db,p),FB.limitToLast(n)));return s.val()},
+  update:patch=>FB.update(FB.ref(db),prep(patch)),
+  toJpeg,syncPerms,grantAccess,seg:(st,k,rows)=>setSeg(st,k,rows),
+  idOf:name=>raw.names[String(name||'').toLowerCase()]!=null?String(raw.names[String(name||'').toLowerCase()]):null,
+};
+R.start=async function(me,uid){ME=String(me);UID=uid;
+  try{const cu=await Promise.race([KV.get(ME+':users'),new Promise(r=>setTimeout(()=>r(null),600))]);if(isObj(cu))Object.entries(cu).forEach(([id,x])=>{if(isObj(x)&&isObj(x.u)&&!raw.users[id]){raw.users[id]=x.u;if(x.a)raw.avatars[id]={a:x.a};refreshUser(id)}})}catch(_){}
+  ['meta','accounts','drafts','quests','events'].forEach(s=>{cache[s].clear();lsLoad(s)});
+  ICH.Store&&(ICH.Store.dmKey=dmKey);
+  listenRaw('.info/serverTimeOffset',v=>{SKEW=Number(v)||0});
+  wantUser(ME);
+  listenRaw('owners',v=>{raw.owners=v||{};purgeJunk();setSeg('owners','owners',[...new Set(Object.keys(raw.owners).filter(isOwnerId).concat([String(ICH.SUPER_ID||'3000')]))].map(id=>({id})));buildOfficial()});
+  listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
+  listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
+  listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
+  listenRaw('usernames',v=>{raw.names=v||{};emit('users','names')});
+  listenRaw('ich2/users',v=>{raw.extras=v||{};Object.keys(raw.users).forEach(refreshUser)});
+  listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
+  listenRaw('muted',v=>{raw.muted=v||{};setSeg('mutes','ichmutes',Object.entries(raw.muted).filter(([,t])=>typeof t==='number'&&t>Date.now()+SKEW).map(([u,t])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,until:t-SKEW,at:0,by:'',reason:''})))});
+  listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
+  listen('friendRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([f,x])=>{wantUser(f);return {id:f+'>'+ME,from:f,to:ME,at:N(x.at)||0,msg:String(x.msg||'')}}));
+  listen('sentRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>x).map(([t])=>{wantUser(t);return {id:ME+'>'+t,from:ME,to:t,at:0,msg:''}}));
+  listen('blocked/'+ME,'blocks',v=>Object.keys(v).filter(b=>v[b]).map(b=>({id:ME+'>'+b,a:ME,b,at:0})));
+  listen('blockedBy/'+ME,'blocks',v=>Object.keys(v).filter(a=>v[a]).map(a=>({id:a+'>'+ME,a,b:ME,at:0})));
+  listen('notes/'+ME,'notes',v=>Object.entries(v).filter(([,x])=>typeof x==='string').map(([t,x])=>({id:ME+':'+t,text:x})));
+  listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>({id:ME+'>'+b,a:ME,b,at:(x||{}).at||0})));
+  listen('ich2/prefs/'+ME,'settings',v=>Object.entries(v).map(([k,x])=>({id:ME+':'+dec(k),value:(x||{}).value})));
+  listenRaw('ich2/nitroTrial',v=>{raw.trial=v||{};entRows()});
+  wantBanner(ME);listenRaw('lastRead/'+ME,v=>{raw.lastRead=isObj(v)?v:{};emit('settings','reads')});
+  listen('ich2/orbs/'+ME,'wallet',v=>[{id:ME,orbs:N(v.n)||0,spinAt:typeof v.spinAt==='number'?v.spinAt:null,last:v.last||null}]);
+  listen('ich2/inventory/'+ME,'inventory',v=>Object.entries(v).map(([i,x])=>Object.assign({id:ME+':'+dec(i),userId:ME,itemId:dec(i)},x)));
+  listen('ich2/shopFavs/'+ME,'favorites',v=>Object.entries(v).map(([i,x])=>({id:ME+':'+dec(i),userId:ME,itemId:dec(i),at:(x||{}).at||0})));
+  listen('ich2/notifs/'+ME,'notifications',v=>Object.entries(v).map(([k,x])=>Object.assign({id:k,userId:ME},x)),{last:60});
+  listenRaw('serverDiscovery',v=>{raw.discovery=v||{};discRows();Object.keys(raw.srv).forEach(sid=>{if(srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])])})});
+  listenRaw('userServers/'+ME,v=>{raw.mySrv=v||{};const want=new Set(Object.keys(raw.mySrv).filter(k=>raw.mySrv[k]));want.forEach(watchServer);[...srvSubs].forEach(sid=>{if(!want.has(sid))unwatchServer(sid)})});
+  listenRaw('dmMembers',v=>{raw.dmm=v||{};dmRows();
+    /* a friend opened a DM with me: join it (v54's ensureDmMemberships) */
+    const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
+    if(Object.keys(p).length)R.update(p).catch(()=>{})});
+  listenRaw('dmRequests/'+ME,v=>{raw.dmReq=v||{};dmRows()});
+  ['global','announcements','shitpost'].forEach(watchPreview);
+  /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
+  listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
+  listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
+  buildOfficial();
+  /* presence, shared with the v54 site */
+  if(FB.onDisconnect&&FB.set){const pref=FB.ref(db,'onlineUsers/'+ME);R._pres=pref;
+    listenRaw('.info/connected',c=>{if(c===true&&ME===String(me)){FB.onDisconnect(pref).remove().catch(()=>{});FB.set(pref,true).catch(e=>console.warn('[remote] presence',e&&e.message))}})}
+  listenRaw('onlineUsers',v=>{v=v||{};raw.online=new Set(Object.keys(v).filter(k=>v[k]));raw.online.add(ME);R.online=raw.online;raw.online.forEach(wantUser);emit('users','presence')});
+  R.ready=true;
+  try{const base=(ICH.CONFIG&&ICH.CONFIG.IP_API)||'';if(base){const r=await fetch(base+'/api/ipcheck');const j=await r.json();if(j&&j.h){const h=String(j.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);R.ipHash=h;
+    FB.update(FB.ref(db),{['ich2/ipOf/'+uid]:h,['ich2/userIps/'+ME+'/'+h]:{at:Date.now()}}).catch(()=>{})}}}catch(_){}
+};
+function discRows(){setSeg('servers','disc',Object.entries(raw.discovery).filter(([sid,x])=>isObj(x)&&!srvSubs.has(sid)).map(([sid,x])=>({id:sid,name:String(x.name||'Server'),desc:String(x.desc||''),ownerId:'',createdAt:N(x.at)||0,community:true,discoverOnly:true,memberCount:N(x.members)||0,tags:String(x.tags||''),category:String(x.cat||''),
+  icon:Object.assign({text:typeof x.icon==='string'&&x.icon?x.icon:String(x.name||'S').slice(0,2).toUpperCase()},colors(x.name),typeof x.img==='string'&&x.img?{img:x.img}:{})})))}
+function entRows(){const rows=[];new Set(Object.keys(raw.vip).concat(Object.keys(raw.mvp))).forEach(id=>{if(mvpOn(id))rows.push({id,tier:'nitro',legacy:'mvp',since:typeof raw.mvp[id]==='number'?raw.mvp[id]:0,source:'v54'});else if(vipOn(id))rows.push({id,tier:'basic',legacy:'vip',since:0,source:'v54'})});
+  const t=Date.now()+SKEW,have=new Set(rows.filter(r=>r.tier==='nitro').map(r=>r.id));
+  Object.entries(raw.trial).forEach(([id,u])=>{if(typeof u!=='number'||u<=t||have.has(id))return;const i=rows.findIndex(r=>r.id===id);if(i>=0)rows.splice(i,1);rows.push({id,tier:'nitro',legacy:'trial',since:u-259200000-SKEW,until:u-SKEW,source:'orbs'})});
+  setSeg('entitlements','ent',rows)}
+R.online=new Set();
+R.trialOf=id=>{const u=raw.trial[id];return typeof u==='number'&&u>Date.now()+SKEW?u-SKEW:0};
+/* member + online counts for Discover (the stored count in serverDiscovery goes stale, so count serverMembers) */
+const stats={},statWant=new Set();
+R.srvStats=function(sid){const st=stats[sid];
+  if(!statWant.has(sid)&&FB&&ME){statWant.add(sid);FB.get(FB.ref(db,'serverMembers/'+sid)).then(sn=>{const v=sn.val()||{};stats[sid]={ids:Object.keys(v)};emit('servers','stats',sid)}).catch(()=>{stats[sid]={ids:null};emit('servers','stats',sid)})}
+  const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
+  let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
+R.stop=function(){junkDone=false;emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+  srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
+  Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
+R.isIpBanned=async sid=>{if(!R.ipHash||sid===OFFICIAL)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
+R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[sid]=s;setSeg('servers','peek:'+sid,[serverRow(sid,s)])}const b=await R.get('serverBans/'+sid).catch(()=>null);
+  setSeg('bans','peek:'+sid,Object.entries(b||{}).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,by:String((x||{}).by||''),reason:'',at:N((x||{}).at)||0})));return s}catch(_){return null}};
+R.findLegacyName=async name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;let id=raw.names[k];if(id==null){try{id=await R.get('usernames/'+k)}catch(_){}}if(id==null)return null;id=String(id);wantUser(id);
+  for(let i=0;i<30&&!cache.users.has(id);i++)await new Promise(r=>setTimeout(r,100));return id};
+R.wantLegacyUser=id=>wantUser(id);
+/* ---------- SDK ---------- */
+/* v1.9 typing (v54 shape): typing/<key>/<myId> = timestamp, refreshed every 3 s while typing, removed when done */
+R.watchTyping=function(key,cb){if(!FB||!key)return ()=>{};let off=null;try{off=FB.onValue(FB.ref(db,'typing/'+key),s=>cb(s.val()||{}),()=>cb({}))}catch(_){}return ()=>{try{off&&off()}catch(_){}}};
+R.setTyping=function(key,on){if(!FB||!ME||!key)return Promise.resolve();const r=FB.ref(db,'typing/'+key+'/'+ME);
+  if(!on)return FB.remove?FB.remove(r).catch(()=>{}):Promise.resolve();
+  try{FB.onDisconnect&&FB.onDisconnect(r).remove().catch(()=>{})}catch(_){}return FB.set(r,Math.round(Date.now()+SKEW)).catch(()=>{})};
+R.loadSdk=async function(){
+  if(FB)return FB;
+  if(window.__ICH_FAKE_FB){FB=window.__ICH_FAKE_FB}
+  else{const v=(ICH.CONFIG&&ICH.CONFIG.FIREBASE_SDK)||'10.12.2',base='https://www.gstatic.com/firebasejs/'+v+'/';
+    const mods=await Promise.all(['firebase-app','firebase-auth','firebase-database'].map(n=>import(base+n+'.js').catch(e=>{throw new Error('Could not load Firebase from www.gstatic.com. A network filter, an ad blocker or being offline can cause this.')})));
+    FB=Object.assign({},...mods)}
+  const app=FB.initializeApp(ICH.CONFIG.FIREBASE);
+  auth=FB.initializeAuth?FB.initializeAuth(app,{persistence:[FB.indexedDBLocalPersistence,FB.browserLocalPersistence,FB.inMemoryPersistence].filter(Boolean)}):FB.getAuth(app);
+  db=FB.getDatabase(app);R.FB=FB;R.auth=auth;R.db=db;return FB};
+})();

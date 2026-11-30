@@ -1,0 +1,35 @@
+/* social.css - friends, add friend, active now */
+.page-friends{display:flex;flex-direction:column}
+.list-wrap{padding:16px 20px 0;display:flex;flex-direction:column;min-height:100%}
+.lh{font-size:var(--fs-sm);font-weight:600;color:var(--text-muted);padding:16px 0 8px;border-bottom:1px solid var(--border);margin-bottom:0}
+.frow{display:flex;align-items:center;gap:12px;padding:10px 8px;border-top:1px solid var(--border);border-radius:var(--r-md);cursor:pointer;position:relative}
+.frow:first-child{border-top:0}.frow:hover{background:var(--bg-hover);border-top-color:transparent}.frow:hover+.frow{border-top-color:transparent}
+.frow-t{flex:1;min-width:0;line-height:1.25}.frow-n{font-weight:600;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.uname{display:none;color:var(--text-muted);font-weight:400;margin-left:6px}.frow:hover .uname{display:inline}
+.frow-s{font-size:var(--fs-sm);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frow-s .ic-inline{color:var(--green);margin-right:4px;vertical-align:-2px;display:inline-block}
+.frow-a{display:flex;gap:8px}.flist{flex:1}
+.list-wrap>.search-in{margin-bottom:0}
+.add-page{padding:20px 20px 40px;max-width:1000px}.add-hero{margin-bottom:12px}.add-hero p{color:var(--text-2);margin-top:4px;font-weight:500}
+.add-box{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--r-md);padding:8px 12px 10px;margin-top:12px}.add-box:focus-within{border-color:var(--accent)}.add-box.okb{border-color:var(--green)}.add-box.errb{border-color:var(--red)}
+.add-row{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px}.add-row input{flex:1;background:none;border:0;outline:0;height:36px}
+.add-msg{position:relative;padding-top:8px}.add-msg textarea{width:100%;min-height:56px;background:none;border:0;outline:0;resize:none}.add-msg span{position:absolute;right:0;bottom:0;font-size:var(--fs-sm);color:var(--text-muted)}
+.okt{color:var(--green);margin-top:8px;font-size:var(--fs-sm)}.errt{color:var(--red);margin-top:8px;font-size:var(--fs-sm)}.add-page p.muted{margin-top:8px}
+.add-page h3{margin-bottom:6px}.card-link{display:flex;align-items:center;gap:12px;width:min(560px,100%);padding:12px;margin-top:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);text-align:left}.card-link:hover{background:var(--bg-card-hover)}.card-link b{flex:1}
+.gicon-g{width:32px;height:32px;border-radius:8px;background:var(--green);display:grid;place-items:center;color:#fff}
+.aside-h{font-size:var(--fs-xl);padding:20px 16px 12px}.actcard{margin:0 16px 12px;background:var(--bg-card);border-radius:var(--r-md);overflow:hidden}
+.ac-top{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer}.ac-top div{flex:1;min-width:0;line-height:1.25}.ac-top small,.ac-body small{display:block;color:var(--text-muted);font-size:var(--fs-sm)}.ac-ic{color:var(--text-muted)}
+.ac-body{display:flex;gap:12px;padding:12px;background:rgba(0,0,0,.18);align-items:center}.ac-body b{font-size:var(--fs-sm)}.ac-art{width:40px;height:40px;border-radius:6px;background-size:cover;flex:none;display:block}.ac-art.lg{width:96px;height:96px}
+.aside-empty{padding:20px 20px;text-align:center;color:var(--text-muted)}.aside-empty b{color:var(--text-2)}.aside-empty p{margin-top:6px;font-size:var(--fs-sm)}
+.page-friends~#aside,#main:has(.page-friends) #aside{width:360px}
+
+/* ---- Discord 2026 visual pass ---- */
+
+.list-wrap{padding:16px 20px 0}
+.lh{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:none;padding:16px 0 8px;border-bottom:1px solid var(--border)}
+.frow{border-top:1px solid var(--border);border-radius:8px;padding:12px 8px;min-height:62px}.frow:hover{background:var(--bg-hover)}
+.frow-n{font-size:var(--fs-lg);font-weight:600}.frow-s{font-size:var(--fs-md)}
+.search-in{background:var(--bg-app);border:0;border-radius:var(--r-sm);height:36px}
+.add-box{background:var(--bg-app);border:1px solid var(--bg-app);border-radius:var(--r-md)}.add-box:focus-within{border-color:var(--accent)}
+.add-hero h2{font-size:var(--fs-lg);font-weight:700}
+.actcard{background:var(--bg-card);border-radius:8px;border:1px solid var(--border)}.ac-body{background:transparent}
+.aside-h{font-size:var(--fs-xl);font-weight:700;padding:16px 16px 12px}
+.ibtn[data-round]{background:var(--bg-card)}.ibtn[data-round]:hover{background:var(--bg-card-hover)}

@@ -1,0 +1,44 @@
+/* tokens.css - the single source of truth for color, type, spacing, radii, layers, motion.
+   Four real Discord-style themes: Ash (default), Dark, Onyx, Light. Nothing else hardcodes a color. */
+:root{
+  --font:"gg sans","Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --font-hero:"Archivo Black","Noto Sans","Arial Black",sans-serif;
+  --font-display:"gg sans","Noto Sans","Arial Black",sans-serif;
+  --font-scale:1;--sat:1;
+  --fs-xs:calc(11px*var(--font-scale));--fs-sm:calc(12px*var(--font-scale));--fs-md:calc(14px*var(--font-scale));--fs-lg:calc(16px*var(--font-scale));--fs-xl:calc(20px*var(--font-scale));--fs-2xl:calc(28px*var(--font-scale));
+  --r-xs:3px;--r-sm:4px;--r-md:8px;--r-lg:8px;--r-xl:12px;--r-full:999px;--r-squircle:16px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  --rail-w:72px;--sidebar-w:240px;--titlebar-h:32px;--topbar-h:48px;--aside-w:340px;--members-w:240px;--ua-h:60px;--row-h:42px;--ch-h:32px;
+  --z-rail:10;--z-drawer:40;--z-popout:200;--z-menu:300;--z-modal:250;--z-toast:400;--z-tip:500;
+  --t-fast:.1s;--t-med:.18s;--ease:cubic-bezier(.2,.8,.2,1);
+  --accent:#5865f2;--accent-hover:#4752c4;
+  --green:#23a55a;--green-btn:#248046;--green-hover:#1a6334;--red:#f23f43;--red-btn:#da373c;--yellow:#f0b232;--blurple:#5865f2;--pink:#eb459e;
+}
+/* Ash = Discord's classic default dark */
+:root,:root[data-theme="ash"]{
+  color-scheme:dark;
+  --bg-app:#1e1f22;--bg-glow:none;--bg-rail:#1e1f22;--bg-sidebar:#2b2d31;--bg-main:#313338;--bg-user:#232428;--bg-composer:#383a40;
+  --bg-card:#2b2d31;--bg-card-hover:#35373c;--bg-float:#111214;--bg-float-2:#1e1f22;--bg-input:#1e1f22;--bg-modal:#313338;--bg-modal-foot:#2b2d31;
+  --bg-hover:rgba(78,80,88,.3);--bg-active:rgba(78,80,88,.6);--bg-msg-hover:rgba(2,2,2,.06);
+  --border:rgba(255,255,255,.06);--border-strong:rgba(255,255,255,.14);--bar-shadow:0 1px 0 rgba(4,4,5,.2),0 1.5px 0 rgba(6,6,7,.05),0 2px 0 rgba(4,4,5,.05);
+  --text:#f2f3f5;--text-2:#dbdee1;--text-muted:#949ba4;--text-faint:#6d6f78;--text-link:#00a8fc;
+  --shadow:0 8px 16px rgba(0,0,0,.24);--shadow-lg:0 16px 40px rgba(0,0,0,.5);
+  --mention-bg:rgba(250,166,26,.1);--mention-bar:#f0b232;--hl:rgba(88,101,242,.15);--btn-secondary:#4e5058;--btn-secondary-hover:#6d6f78;
+}
+:root[data-theme="dark"]{--bg-app:#0f1012;--bg-rail:#0f1012;--bg-sidebar:#141517;--bg-main:#1a1b1e;--bg-user:#0f1012;--bg-composer:#242529;--bg-card:#141517;--bg-card-hover:#1f2023;--bg-float:#0a0a0b;--bg-float-2:#141517;--bg-input:#0f1012;--bg-modal:#1a1b1e;--bg-modal-foot:#141517;--btn-secondary:#2c2d31;--btn-secondary-hover:#3a3b40}
+:root[data-theme="onyx"]{--bg-app:#000;--bg-rail:#000;--bg-sidebar:#0a0a0b;--bg-main:#000;--bg-user:#0a0a0b;--bg-composer:#121214;--bg-card:#0d0d0f;--bg-card-hover:#17171a;--bg-float:#0a0a0b;--bg-float-2:#101012;--bg-input:#0a0a0b;--bg-modal:#050506;--bg-modal-foot:#0a0a0b;--border:rgba(255,255,255,.1);--btn-secondary:#1c1c1f;--btn-secondary-hover:#2a2a2e;--bg-msg-hover:rgba(255,255,255,.03)}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg-app:#e3e5e8;--bg-rail:#e3e5e8;--bg-sidebar:#f2f3f5;--bg-main:#fff;--bg-user:#ebedef;--bg-composer:#ebedef;
+  --bg-card:#f2f3f5;--bg-card-hover:#e9eaed;--bg-float:#fff;--bg-float-2:#f2f3f5;--bg-input:#e3e5e8;--bg-modal:#fff;--bg-modal-foot:#f2f3f5;
+  --bg-hover:rgba(116,127,141,.16);--bg-active:rgba(116,127,141,.3);--bg-msg-hover:rgba(6,6,7,.02);
+  --border:rgba(6,6,7,.08);--border-strong:rgba(6,6,7,.2);--bar-shadow:0 1px 0 rgba(6,6,7,.06);
+  --text:#060607;--text-2:#313338;--text-muted:#5c5e66;--text-faint:#80848e;--text-link:#006ce7;
+  --shadow:0 8px 16px rgba(0,0,0,.18);--shadow-lg:0 16px 40px rgba(0,0,0,.3);--mention-bg:rgba(250,166,26,.12);--hl:rgba(88,101,242,.1);--btn-secondary:#d7d9dd;--btn-secondary-hover:#c4c7cc;
+}
+:root.hi-contrast{--border:rgba(255,255,255,.35);--text-muted:#e0e0e4;--text-faint:#c0c0c6}
+:root[data-theme="light"].hi-contrast{--border:rgba(0,0,0,.5);--text-muted:#2a2a2e}
+/* density (affects list rows, message spacing) */
+:root[data-density="compact"]{--row-h:34px;--ch-h:28px;--msg-pad:0px;--msg-gap:10px}
+:root[data-density="default"],:root:not([data-density]){--row-h:42px;--ch-h:32px;--msg-pad:2px;--msg-gap:17px}
+:root[data-density="spacious"]{--row-h:48px;--ch-h:38px;--msg-pad:5px;--msg-gap:24px}

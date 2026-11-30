@@ -1,0 +1,70 @@
+/* js/core/app.js - action delegation, hash router, render orchestration, appearance */
+(function(){
+'use strict';
+const ICH=window.ICH,{$,$$,esc}=ICH;
+const actions=ICH.actions={}, ctx=ICH.ctx={}, pages=ICH.pages={};
+ICH.route={page:'friends',a:'online',b:null};
+const hist={back:[],fwd:[]};
+/* ---- delegated events ---- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(t&&!t.disabled&&t.getAttribute('aria-disabled')!=='true'){const f=actions[t.dataset.act];if(f){if(t.tagName==='A')e.preventDefault();try{f(t,e)}catch(err){console.error('action '+t.dataset.act,err)}}}
+});
+document.addEventListener('contextmenu',e=>{
+  const t=e.target.closest('[data-ctx]');if(!t)return;const [type,...rest]=t.dataset.ctx.split(':');
+  if(ctx[type]){e.preventDefault();ICH.menu.close();ctx[type](rest.join(':'),e,t)}
+});
+ICH.on=(root,ev,sel,fn)=>root.addEventListener(ev,e=>{const t=e.target.closest(sel);if(t&&root.contains(t))fn(t,e)});
+/* ---- routing: #/page/a/b ---- */
+function parse(){const p=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);return {page:p[0]||'friends',a:p[1]||null,b:p[2]||null}}
+ICH.go=function(path){const h='#/'+path.split('/').map(encodeURIComponent).join('/');if(location.hash===h){ICH.render();return}location.hash=h};
+window.addEventListener('hashchange',()=>{ICH.route=parse();if(!pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
+  ICH.IDB.meta.set('lastRoute',location.hash);ICH.render(true)});
+actions.back=()=>history.back();actions.fwd=()=>history.forward();
+actions.go=el=>ICH.go(el.dataset.to);
+/* ---- render orchestration ---- */
+let scheduled=null,changed=new Set(),fullNext=false;
+function keepScroll(root,fn){const saved=$$('[data-keep]',root).map(e=>[e.dataset.keep,e.scrollTop]);fn();saved.forEach(([k,v])=>{const e=$('[data-keep="'+k+'"]',root);if(e)e.scrollTop=v})}
+ICH.render=function(full){
+  if(!document.getElementById('sbBody')||!ICH.Store.me())return;
+  const R=ICH.route,pg=pages[R.page]||pages.friends;ICH.currentPage=pg;
+  ICH.Shell.renderChrome();
+  const page=$('#page');
+  page.className='page page-'+R.page;page.dataset.page=R.page;
+  $('#topbar').innerHTML=pg.top?pg.top(R):'';
+  keepScroll(page,()=>{page.innerHTML=pg.main(R)});
+  const aside=$('#aside'),a=pg.aside?pg.aside(R):'';aside.innerHTML=a;aside.hidden=!a;
+  $('#main').classList.toggle('has-aside',!!a);
+  $('#titlebarTitle').innerHTML=pg.title?pg.title(R):'ICH';
+  document.title=(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH';
+  if(pg.mount)pg.mount(R,page);
+  ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
+};
+ICH.refresh=function(stores){
+  (stores||['*']).forEach(s=>changed.add(s));if(scheduled)return;
+  scheduled=requestAnimationFrame(()=>{scheduled=null;const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
+    const pg=ICH.currentPage;ICH.Shell.renderChrome(ch);
+    if(!pg)return;
+    if(pg.update&&pg.update(ICH.route,ch))return;
+    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)))ICH.render()});
+};
+ICH.IDB&&0;
+/* ---- appearance (theme / density / accent / motion) ---- */
+const AP_DEFAULT={theme:'ash',density:'default',msgStyle:'cozy',accent:'#5865f2',reduceMotion:false,fontScale:100,saturation:100,contrast:false,sidebarCompact:false};
+ICH.appearance=()=>Object.assign({},AP_DEFAULT,ICH.Store.pref('appearance',{}),ICH.Store.pref('appearance',{}).density==='cozy'?{density:'default'}:{});
+ICH.applyAppearance=function(){
+  const ap=ICH.appearance(),r=document.documentElement;let th=ap.theme;if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'ash';if(th==='dark'&&ap.theme==='dark')th='dark';
+  r.dataset.theme=th;r.dataset.density=ap.density;r.dataset.msgstyle=ap.msgStyle;r.style.setProperty('--accent',ap.accent);
+  r.style.setProperty('--font-scale',ap.fontScale/100);r.style.setProperty('--sat',ap.saturation/100);
+  r.classList.toggle('reduce-motion',!!ap.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches);
+  r.classList.toggle('hi-contrast',!!ap.contrast);r.classList.toggle('compact-sidebar',!!ap.sidebarCompact);
+  r.classList.toggle('ul-links',!!ap.underline);r.classList.toggle('no-gif-btn',ap.gifButton===false);r.classList.toggle('no-emoji-btn',ap.emojiButton===false);r.classList.toggle('no-name-styles',ap.nameStyles===false);
+  r.classList.toggle('no-reactions',ap.showReactions===false);r.classList.toggle('streamer',!!ap.streamer);
+  if(ap.colorTheme){const g=String(ap.colorTheme).split(',');r.style.setProperty('--ct1',g[0]);r.style.setProperty('--ct2',g[1]||g[0]);r.classList.add('ctheme')}else r.classList.remove('ctheme');
+};
+ICH.setAppearance=function(p){ICH.Store.setPref('appearance',Object.assign(ICH.appearance(),p));ICH.applyAppearance()};
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();ICH.Search&&ICH.Search.open()}
+  if(e.altKey&&e.key==='ArrowLeft'){history.back()}if(e.altKey&&e.key==='ArrowRight'){history.forward()}
+});
+})();
