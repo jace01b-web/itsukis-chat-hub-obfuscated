@@ -42,9 +42,9 @@ function msgHtml(m,prev,i,list,ctx){
   const re=new RegExp('@('+(S().me().username)+'|everyone)\\b','i'),mention=!isSys&&m.authorId!==me&&(re.test(m.text||'')||S().repliesToMe(m));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
-  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
+  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(ICH.Emoji?ICH.Emoji.toText(m.text):m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
     (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text)+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
-  const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(e)+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
+  const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
   const avatar=isSys?'<span class="av sysav" style="--s:40px">'+ICH.APP_ICON+'</span>':'<span data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'" class="avwrap">'+ui.avatar(u,40)+'</span>';
@@ -81,6 +81,7 @@ function listHtml(ctx){
 const DEF_RECENT=['💀','☠️','😭'];
 const arrOf=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
 const recent=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string');return r.concat(DEF_RECENT.filter(e=>!r.includes(e))).slice(0,3)};
+const emoName=e=>/^<:/.test(e)&&ICH.Emoji?ICH.Emoji.toText(e):e;
 function pushRecent(e){const l=[e].concat(arrOf(S().pref('recentEmoji',[])).filter(x=>x!==e)).slice(0,27);S().setPref('recentEmoji',l)}
 Chat.recent=recent;
 const tb=(act,id,ic,tip,cls,extra)=>'<button data-act="'+act+'" data-id="'+id+'" data-tip="'+tip+'" aria-label="'+tip+'"'+(cls?' class="'+cls+'"':'')+(extra||'')+'>'+ic+'</button>';
@@ -94,7 +95,7 @@ function toolbarHtml(m,shift){
       (canPin?tb('pinMsg',m.id,icon('pin',18),m.pinned?'Unpin Message':'Pin Message',m.pinned?'on':''):'')+tb('replyMsg',m.id,icon('reply',18),'Reply')+tb('reactPick',m.id,icon('react',18),'Add Reaction')+(mine?tb('editMsg',m.id,icon('edit',18),'Edit'):'')+tb('fwdMsg',m.id,icon('forward',18),'Forward')+
       (canDel?tb('deleteMsg',m.id,icon('trash',18),'Delete (Shift+Click skips confirmation)','danger'):'');
   }else{
-    h+='<span class="qr">'+recent().map(e=>'<button class="qre" data-act="quickReact" data-id="'+m.id+'" data-e="'+esc(e)+'" data-tip="React with '+esc(e)+'" aria-label="React with '+esc(e)+'">'+e+'</button>').join('')+'</span><span class="tsep"></span>';
+    h+='<span class="qr">'+recent().map(e=>{const nm=emoName(e);return '<button class="qre" data-act="quickReact" data-id="'+m.id+'" data-e="'+esc(e)+'" data-tip="React with '+esc(nm)+'" aria-label="React with '+esc(nm)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'</button>'}).join('')+'</span><span class="tsep"></span>';
     h+=tb('reactPick',m.id,icon('react',18),'Add Reaction')+(mine?tb('editMsg',m.id,icon('edit',18),'Edit'):tb('replyMsg',m.id,icon('reply',18),'Reply'))+tb('fwdMsg',m.id,icon('forward',18),'Forward')+tb('msgMore',m.id,icon('moreh',18),'More');
   }
   return h+'</div>';
@@ -157,14 +158,19 @@ const chatPage={
     if(st.ch!==c.id){st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
     Chat.seen(c.id);
     return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+listHtml(c)+'</div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
-  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m)stick(m);bindComposer(page,c);bindSearch(c);},
+  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){stampRows(m);stick(m)}{const w=$('#composerWrap',page);if(w)w.__h=composerHtml(c)}bindComposer(page,c);bindSearch(c);},
   update(R,ch){
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
     if(ch.has('users')||ch.has('friends')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);a.innerHTML=h}}
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
-    if(needsFull){const w=$('#composerWrap');if(w){const v=($('#composer')||{}).value;w.innerHTML=composerHtml(c);bindComposer($('#page'),c);if(v!=null&&$('#composer'))$('#composer').value=v}$('#topbar').innerHTML=this.top(R);bindSearch(c);const a=$('#aside');if(a&&this.aside)a.innerHTML=this.aside(R)}
+    if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
+        /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
+           DM-list update moved your caret to the end and could drop focus while you typed */
+        const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
+          w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){const ah=this.aside(R);if(a.__h!==ah){a.innerHTML=ah;a.__h=ah}}}
     return true;
   }
 };
@@ -201,11 +207,29 @@ function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scro
   if(window.ResizeObserver){const ro=new ResizeObserver(bottom);ro.observe(m);m.__ro=ro}
   if(window.MutationObserver){const mo=new MutationObserver(()=>{bottom();requestAnimationFrame(bottom);if(!m.__busy&&m.scrollHeight<=m.clientHeight+40&&m.querySelector('.loadmore.auto')&&!m.querySelector('.skel')){m.__busy=true;setTimeout(()=>{A.loadOlder();setTimeout(()=>m.__busy=false,1200)},50)}});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
   requestAnimationFrame(bottom);setTimeout(bottom,250);setTimeout(bottom,900)}
-function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60,fromBottom=m.scrollHeight-m.scrollTop;m.innerHTML=listHtml(c);
-  if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}else m.scrollTop=m.scrollHeight-fromBottom}
+/* v1.9.5: the list is patched, not rebuilt. Every top-level row has a key (message id, date, ...) and keeps its DOM node
+   while its html is unchanged, so pictures are never re-decoded (that collapsed them to 0px for a moment and threw you
+   up the chat), the hover toolbar and an open edit box survive, and a new message only adds one node. When you have
+   scrolled up, the first message on screen stays exactly where it was (older messages loading above, edits, reactions). */
+function rowKey(n,i){if(n.nodeType!==1)return '#'+i;const d=n.dataset||{};if(d.mid)return 'm:'+d.mid;const c=n.className||'';
+  if(/\bdsep\b/.test(c))return 'd:'+n.textContent;if(/\bhidden-row\b/.test(c)){const b=n.querySelector('[data-id]');return 'h:'+(b?b.dataset.id:i)}
+  const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
+function stampRows(m){[...m.children].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
+function anchorOf(m){const top=m.getBoundingClientRect().top;for(const n of m.children){if(!n.dataset||!n.dataset.mid)continue;const r=n.getBoundingClientRect();if(r.bottom>top+1)return {n,off:r.top-top}}return null}
+function patchList(m,html){const t=document.createElement('template');t.innerHTML=html;const olds=new Map();[...m.children].forEach((n,i)=>{const k=rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
+  const keep=new Set();let ref=m.firstChild;
+  [...t.content.childNodes].forEach((nn,i)=>{if(nn.nodeType!==1){return}const k=rowKey(nn,i),sig=nn.outerHTML,o=olds.get(k);let use;
+    if(o&&o.__sig===sig&&!keep.has(o))use=o;else{use=nn;use.__sig=sig}keep.add(use);
+    if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling});
+  [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
+function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
+  const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
+  if(!m.children.length||m.querySelector(':scope>.skel'))m.innerHTML=html;else patchList(m,html);stampRows(m);
+  if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
+  else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
 Chat.repaint=repaint;
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
-function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
+function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=w.__h=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
 function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
   files.slice(0,5).forEach(f=>{
@@ -223,10 +247,11 @@ function searchPop(anchor,c,q){
 A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
   if(!t.value.trim()&&!st.pending.length)return;/* Discord: Enter on an empty box does nothing */
+  {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
   const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:st.pending,mentionReply:st.replyTo?st.replyMention:undefined});
   if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');
   t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
-  const m=$('#msgs');if(m){requestAnimationFrame(()=>{m.scrollTop=m.scrollHeight})}
+  const m=$('#msgs');if(m){m.__pin=true;m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}
   if(r.ok)Chat.simReply(c.id);
 };
 A.attach=()=>{const f=$('#fileIn');f&&f.click()};
@@ -254,7 +279,7 @@ function msgMenu(id,x,y,anchor){
   const m=ICH.IDB.get('messages',id);if(!m)return;const me=S().meId(),sid=S().channelServerId(m.chId),mine=m.authorId===me;
   if(m.failed)return failMenu(id,x,y,anchor);
   const canDel=mine||(sid&&S().can(sid,me,'manageMessages')),canPin=!sid||S().can(sid,me,'manageMessages');
-  const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:e,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
+  const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
     {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(m.text).then(()=>ICH.toast('Copied text','ok'))},
@@ -303,7 +328,7 @@ A.picker=el=>{
   const place=()=>{const c=(el.closest('.composer')||el).getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(8,Math.min(c.right-w,innerWidth-w-8))+'px';p.style.top=Math.max(8,c.top-h-8)+'px'};
   const draw=()=>{p.querySelector('.expick').innerHTML='<div class="ex-tabs">'+['gif','sticker','emoji'].map(t=>'<button class="tab'+(tab===t?' active':'')+'" data-t="'+t+'">'+({gif:'GIFs',sticker:'Stickers',emoji:'Emoji'})[t]+'</button>').join('')+'</div>'+(tab==='emoji'?'':'<input class="input" id="exq" placeholder="Search" aria-label="Search">')+
     (tab==='emoji'?ICH.EmojiPicker.html():tab==='gif'?'<div class="ex-grid gifs">'+GIFS.map(([l,h])=>'<button class="gifbtn" data-g="'+l+'" data-h="'+h+'" style="--h:'+h+'"><b>'+l+'</b><i>GIF</i></button>').join('')+'</div><small class="muted">Locally generated placeholders. No GIF service is contacted.</small>':'<div class="ex-grid stickers">'+STICKERS.map(([l,o])=>'<button data-s="'+l+'" aria-label="'+l+'"><img src="'+ICH.Art.promo({a:o.a,b:o.b,seed:l,w:120,h:120,glyph:o.g,gs:.9,gx:14,gy:14,n:4})+'" alt=""></button>').join('')+'</div>')};
-  const ins=v=>{const t=$('#composer');if(t){t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus()}};
+  const ins=v=>{const t=$('#composer');if(/^<:/.test(v)&&ICH.Emoji)v=ICH.Emoji.toText(v)+' ';if(t){t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus()}};
   let bound=false;const bindE=()=>{if(tab==='emoji'&&!bound){bound=true;ICH.EmojiPicker.bind(p,(v,e)=>{ins(v);if(!e.shiftKey)ICH.popout.close()})}};
   draw();place();bindE();
   ICH.on(p,'click','.ex-tabs .tab',b=>{tab=b.dataset.t;draw();place();bindE()});

@@ -19,7 +19,7 @@ function build(items,cls){
     if(it.sep){const s=document.createElement('div');s.className='msep';el.appendChild(s);return}
     if(it.header){const s=document.createElement('div');s.className='mnhead';s.textContent=it.header;el.appendChild(s);return}
     const b=document.createElement('div');b.className='mi'+(it.danger?' danger':'')+(it.disabled?' dis':'')+(it.checked!==undefined?' chk':'');b.setAttribute('role','menuitem');b.tabIndex=-1;
-    b.innerHTML=(it.dot?'<span class="mdot" style="background:'+it.dot+'"></span>':'')+(it.statusHtml||'')+'<span class="ml"><span class="mt">'+esc(it.label)+'</span>'+(it.desc?'<span class="md">'+esc(it.desc)+'</span>':'')+'</span>'+
+    b.innerHTML=(it.dot?'<span class="mdot" style="background:'+it.dot+'"></span>':'')+(it.statusHtml||'')+'<span class="ml"><span class="mt">'+(it.labelHtml||esc(it.label))+'</span>'+(it.desc?'<span class="md">'+esc(it.desc)+'</span>':'')+'</span>'+
       (it.checked!==undefined?'<span class="mc'+(it.checked?' on':'')+'">'+(it.checked?ICH.icon('check',14):'')+'</span>':'')+(it.hint?'<span class="mh">'+esc(it.hint)+'</span>':'')+(it.icon?'<span class="mic">'+ICH.icon(it.icon,16)+'</span>':'')+(it.sub?'<span class="mr">'+ICH.icon('right',14)+'</span>':'');
     if(it.sub)b.dataset.sub='1';
     if(!it.disabled){

@@ -26,6 +26,20 @@ function findCustom(name,sid){name=String(name).toLowerCase();const order=[];if(
   if(online())R().emojiServers().forEach(x=>{if(!order.includes(x))order.push(x)});
   for(const x of order){const hit=emojiOf(x).find(e=>String(e.name).toLowerCase()===name);if(hit)return hit}return null}
 const tokenOf=e=>'<:'+e.name+':'+e.sid+':'+e.id+'>';
+/* v1.9.5: every custom emoji you can see gets ONE name for you (its server name, e.g. :test1:). If two of your
+ * servers both have :test1:, the later one becomes :test1_1: (then :test1_2: ...) - for you only. Names that clash
+ * with a standard emoji (:skull:) also get a _1. The composer shows these names, never the <:name:sid:id> code. */
+let aliasCache={sig:'',byAlias:new Map(),aliasOf:new Map()};
+function allCustom(){const order=[];myServers().forEach(s=>order.push(s.id));/* only servers you're in: viewing someone else's emoji never renames yours */
+  const out=[];order.forEach(sid=>{emojiOf(sid).slice().sort((a,b)=>(a.at||0)-(b.at||0)||String(a.id).localeCompare(String(b.id))).forEach(e=>out.push(e))});return out}
+function aliases(){const list=allCustom(),sig=list.map(e=>e.sid+':'+e.id+':'+e.name).join('|');if(sig===aliasCache.sig)return aliasCache;
+  const byAlias=new Map(),aliasOf=new Map();
+  list.forEach(e=>{const base=String(e.name);let a=base,n=0;while(BY.has(a.toLowerCase())||byAlias.has(a.toLowerCase())){n++;a=base+'_'+n}byAlias.set(a.toLowerCase(),e);aliasOf.set(e.sid+':'+e.id,a)});
+  aliasCache={sig,byAlias,aliasOf};return aliasCache}
+const aliasOf=e=>aliases().aliasOf.get(e.sid+':'+e.id)||e.name;
+const byAlias=name=>aliases().byAlias.get(String(name).toLowerCase())||null;
+/* turn stored codes back into the names you type: '<:test1:sid:id>' -> ':test1_1:' */
+function toText(v){return String(v==null?'':v).replace(/<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>/g,(all,n,sid,id)=>{const e=(sid!=='_'&&emojiOf(sid).find(x=>x.id===id))||(online()&&R().emojiById?R().emojiById(id):null);return ':'+(e&&e.sid?aliasOf(e):e?e.name:n)+':'})}
 const imgTag=(e,cls)=>'<img class="cemoji'+(cls?' '+cls:'')+'" src="'+esc(e.img)+'" alt=":'+esc(e.name)+':" data-tip=":'+esc(e.name)+':" draggable="false">';
 /* ================= rendering emoji inside rendered markdown (text nodes only) ================= */
 const RX=/<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]{1,40}):([A-Za-z0-9_-]{1,40})>|:([a-zA-Z0-9_+\-]{1,40}):/g;
@@ -51,15 +65,18 @@ function richify(html,raw,sid){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))ret
 const _md=ICH.md;
 ICH.md=function(text,opts){const h=_md(text,opts);try{return richify(h,text,curSid())}catch(e){console.warn('[rich] emoji render',e);return h}};
 /* a reaction or any single emoji value -> html */
-ICH.emojiHtml=function(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(m){const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);return e?imgTag(e,'rx'):':'+esc(m[1])+':'}return esc(v)};
+function byToken(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(!m)return null;
+  let e=m[2]==='_'?null:emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online()){if(m[2]!=='_')R().watchEmoji(m[2]);e=R().emojiById&&R().emojiById(m[3])}return {m,e}}
+ICH.emojiHtml=function(v){const t=byToken(v);if(t)return t.e?imgTag(t.e,'rx'):'<span class="cemoji-miss" data-tip=":'+esc(t.m[1])+':">:'+esc(t.m[1])+':</span>';return esc(v)};
 /* ================= typed :shortcodes: -> emoji when sending / editing ================= */
 function convertOut(text){if(!text||text.indexOf(':')<0)return text;const sid=curSid();
   return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code||!name)return all;
-    const o=BY.get(name);if(o)return o.e;const e=findCustom(name,sid);if(!e)return all;
-    if(e.sid===sid)return ':'+e.name+':';return hasNitro()?tokenOf(e):all})}
+    const o=BY.get(name);if(o)return o.e;const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
+    if(e.sid===sid&&String(e.name).toLowerCase()===String(name).toLowerCase()&&findCustom(e.name,sid)===e)return ':'+e.name+':';
+    return (e.sid===sid||hasNitro())?tokenOf(e):all})}
 const _send=S().sendMessage;S().sendMessage=function(chId,o){if(o&&o.text)o=Object.assign({},o,{text:convertOut(o.text)});return _send.call(this,chId,o)};
 const _edit=S().editMessage;if(_edit)S().editMessage=function(id,text){return _edit.call(this,id,convertOut(text))};
-ICH.Emoji={ALL,BY,nameOf,emojiOf,findCustom,convertOut,tokenOf,hasNitro};
+ICH.Emoji={ALL,BY,nameOf,emojiOf,findCustom,convertOut,tokenOf,hasNitro,toText,aliasOf,byAlias};
 /* ================= the picker ================= */
 const arrOf=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
 const recentList=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string');return (r.length?r:['💀','😭','☠️','😂','❤️','🔥','👍','😩','🙏']).slice(0,27)};
@@ -68,7 +85,7 @@ ICH.Emoji.pushRecent=pushRecent;
 function customGroups(){watchMine();const sid=curSid(),list=myServers().map(s=>({s,e:emojiOf(s.id)})).filter(g=>g.e.length);
   list.sort((a,b)=>(a.s.id===sid?-1:b.s.id===sid?1:0));return list}
 function canUse(e){return e.sid===curSid()||hasNitro()}
-function insertOf(e){return e.sid===curSid()?':'+e.name+':':tokenOf(e)}
+function insertOf(e){return tokenOf(e)}/* stored as the code (recents/reactions); the composer shows it as :name: */
 const CATS=['people','nature','food','activities','travel','objects','symbols','flags'];
 const CAT_SVG={clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l3.2 1.9-1 1.7L11 12.7V7h2Z"/>',smile:'<path fill-rule="evenodd" d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7.3 14.1a1 1 0 0 1 1.3.3A4 4 0 0 0 12 16a4 4 0 0 0 3.4-1.6 1 1 0 1 1 1.6 1.2A6 6 0 0 1 12 18a6 6 0 0 1-5-2.4 1 1 0 0 1 .3-1.5Z"/>',
   leaf:'<path d="M20 3S6 3 4.5 13.2c-.3 2 .2 3.6 1 4.8L3 20.5 4.5 22l2.6-2.6c1.2.8 2.8 1.2 4.7.9C22 18.8 20 3 20 3Zm-9 13-1.4-1.4C12 12 15 9.5 17 8c-1.5 2-4 5-6 8Z"/>',food:'<path d="M4 11h16a8 8 0 0 1-16 0Zm1-2a7 7 0 0 1 14 0H5Zm3 11h8v2H8z"/>',
@@ -81,8 +98,8 @@ function pickerHtml(){const groups=customGroups();
   groups.forEach(g=>{nav+='<button class="ep-nav srv" data-jump="s_'+esc(g.s.id)+'" data-tip="'+esc(g.s.name)+'" data-tip-side="right">'+ui.srvIcon(g.s,24)+'</button>'});
   nav+='<span class="ep-navsep"></span>'+CATS.map(k=>'<button class="ep-nav" data-jump="'+k+'" data-tip="'+CAT_META[k][0]+'" data-tip-side="right">'+catIc(CAT_META[k][1])+'</button>').join('');
   const btn=(v,label,html,lock)=>'<button class="ep-e'+(lock?' locked':'')+'" data-e="'+esc(v)+'" data-n="'+esc(label)+'"'+(lock?' data-lock="1"':'')+'>'+html+'</button>';
-  let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v);const n=c?(/^<:([^:]+):/.exec(v)||[])[1]:nameOf(v);return btn(v,n||v,c?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
-  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),e.name,imgTag(e),!canUse(e))).join('')+'</div></section>'});
+  let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v);const n=c?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,c?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
+  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'});
   CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4><div class="ep-grid">'+ALL.filter(o=>o.cat===k).map(o=>btn(o.e,o.names[0],esc(o.e))).join('')+'</div></section>'});
   return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div></div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot"><span class="ep-big">'+esc(recentList()[0])+'</span><b>:'+esc(nameOf(recentList()[0])||'')+':</b></div></div>'}
 function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#epFoot',root);
@@ -102,7 +119,7 @@ let ac=null;
 function acClose(){if(ac){ac.el.remove();ac=null}}
 function acUpdate(t){const pos=t.selectionStart,before=t.value.slice(0,pos),m=/(^|\s):([a-zA-Z0-9_+\-]{2,30})$/.exec(before);if(!m)return acClose();
   const q=m[2].toLowerCase(),sid=curSid();const out=[];
-  customGroups().forEach(g=>g.e.forEach(e=>{if(e.name.toLowerCase().includes(q)&&canUse(e))out.push({v:insertOf(e),n:e.name,h:imgTag(e)})}));
+  customGroups().forEach(g=>g.e.forEach(e=>{const a=aliasOf(e);if(a.toLowerCase().includes(q)&&canUse(e))out.push({v:':'+a+':',n:a,h:imgTag(e)})}));
   for(const o of ALL){if(out.length>=40)break;if(o.names.some(n=>n.startsWith(q)))out.push({v:o.e,n:o.names.find(n=>n.startsWith(q)),h:esc(o.e)})}
   for(const o of ALL){if(out.length>=40)break;if(!o.names.some(n=>n.startsWith(q))&&o.names.some(n=>n.includes(q)))out.push({v:o.e,n:o.names.find(n=>n.includes(q)),h:esc(o.e)})}
   if(!out.length)return acClose();const list=out.slice(0,10);
@@ -110,7 +127,7 @@ function acUpdate(t){const pos=t.selectionStart,before=t.value.slice(0,pos),m=/(
   ac.list=list;ac.start=pos-m[2].length-1;ac.t=t;ac.i=Math.min(ac.i,list.length-1);
   ac.el.innerHTML='<div class="eac-h">Emoji matching <b>:'+esc(m[2])+'</b></div>'+list.map((x,i)=>'<div class="eac-r'+(i===ac.i?' on':'')+'" data-i="'+i+'"><span class="eac-e">'+x.h+'</span><span>:'+esc(x.n)+':</span></div>').join('');
   const r=(t.closest('.composer')||t).getBoundingClientRect();ac.el.style.left=r.left+'px';ac.el.style.width=r.width+'px';ac.el.style.top=(r.top-ac.el.offsetHeight-8)+'px'}
-function acPick(i){if(!ac)return;const x=ac.list[i],t=ac.t;if(!x)return;const end=t.selectionStart;t.setRangeText(x.v+' ',ac.start,end,'end');pushRecent(x.v);acClose();t.dispatchEvent(new Event('input'));t.focus()}
+function acPick(i){if(!ac)return;const x=ac.list[i],t=ac.t;if(!x)return;const end=t.selectionStart;t.setRangeText(x.v+' ',ac.start,end,'end');{const e=/^:[^:]+:$/.test(x.v)&&byAlias(x.v.slice(1,-1));pushRecent(e?tokenOf(e):x.v)}acClose();t.dispatchEvent(new Event('input'));t.focus()}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='composer')acUpdate(e.target)},true);
 document.addEventListener('keydown',e=>{if(!ac||e.target!==ac.t)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();ac.i=(ac.i+(e.key==='ArrowDown'?1:-1)+ac.list.length)%ac.list.length;acUpdate(ac.t)}

@@ -103,17 +103,25 @@ const Store={
     const id=dmKey(me,other);let dm=D().get('dms',id);
     if(!dm){if(!r.ok&&!r.undeliverable)return r;dm={id,type:'dm',members:[me,other].sort(),lastAt:now(),hidden:{},created:now()};D().put('dms',dm)}
     else if(dm.hidden&&dm.hidden[me]){dm=Object.assign({},dm,{hidden:Object.assign({},dm.hidden,{[me]:false})});D().put('dms',dm)}
+    Store.reopenDm(id);
     return ok({dm});
   },
   createGroupDm(ids,name){const me=Store.meId();ids=[...new Set([me].concat(ids))];if(ids.length<3)return fail('Pick at least two people.');
     for(const i of ids)if(i!==me){const r=Store.canDm(me,i);if(!r.ok)return fail(Store.displayName(i)+': '+r.error)}
     const dm={id:uid('gdm'),type:'group',members:ids,name:name||'',lastAt:now(),hidden:{},created:now()};D().put('dms',dm);return ok({dm})},
-  dms(){const me=Store.meId(),pins=Store.pref('pinnedDms',[]);
-    return D().all('dms').filter(d=>d.members.includes(me)&&!(d.hidden&&d.hidden[me])).map(d=>Object.assign({},d,{pinned:pins.includes(d.id)}))
-      .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt));},
+  /* v1.9.5: a DM's place in the list = its newest message (online rows used to all be lastAt 0, so the list
+     shuffled every time the DM node changed). "Close DM" is remembered per account (pref closedDms) and the DM comes
+     back on its own when a newer message arrives, like Discord. Pinned DMs always stay. Favorites never touch this list. */
+  dms(){const me=Store.meId(),pins=Store.pref('pinnedDms',[]),closed=Store.pref('closedDms',{})||{};
+    const newest={};D().all('messages').forEach(m=>{if(m&&m.chId&&(!m.visibleTo||m.visibleTo===me)&&(!newest[m.chId]||m.at>newest[m.chId]))newest[m.chId]=m.at});
+    return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>Object.assign({},d,{lastAt:Math.max(+d.lastAt||0,newest[d.id]||0),pinned:pins.includes(d.id)}))
+      .filter(d=>{if(d.pinned)return true;const c=typeof closed==='object'?+closed[d.id]||0:0;if(c)return d.lastAt>c;return !(d.hidden&&d.hidden[me])})
+      .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt)||String(a.id).localeCompare(String(b.id)));},
   dmTitle(dm){const me=Store.meId();if(dm.type==='group')return dm.name||dm.members.filter(x=>x!==me).map(Store.displayName).join(', ');return Store.displayName(dm.members.find(x=>x!==me))},
   dmOther:dm=>dm.members.find(x=>x!==Store.meId()),
-  hideDm(id){const d=D().get('dms',id);if(d)D().put('dms',Object.assign({},d,{hidden:Object.assign({},d.hidden,{[Store.meId()]:true})}))},
+  hideDm(id){const d=D().get('dms',id);if(!d)return;const t=Math.max(Date.now(),...D().all('messages').filter(m=>m.chId===id).map(m=>+m.at||0));
+    Store.setPref('closedDms',Object.assign({},Store.pref('closedDms',{})||{},{[id]:t}));},
+  reopenDm(id){const c=Store.pref('closedDms',{})||{};if(c[id]){const n=Object.assign({},c);delete n[id];Store.setPref('closedDms',n)}},
   togglePinDm(id){const p=Store.pref('pinnedDms',[]);Store.setPref('pinnedDms',p.includes(id)?p.filter(x=>x!==id):p.concat(id))},
   /* ---------- messages ---------- */
   messages(chId){const me=Store.meId();return D().all('messages').filter(m=>m.chId===chId&&(!m.visibleTo||m.visibleTo===me)).sort((a,b)=>a.at-b.at)},

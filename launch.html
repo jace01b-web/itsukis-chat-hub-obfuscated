@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.9.4+20261130.064024">
+<meta name="ich-build" content="1.9.5+20261130.124842">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1506,6 +1506,110 @@ html.reduce-motion .av .ldeco{animation:none!important}
 .upd-bar .upd-go{border:0;border-radius:6px;padding:6px 14px;background:#fff;color:#1a6334;font-weight:700;cursor:pointer}
 .upd-bar .upd-go:hover{background:#e7ffe9}
 .upd-bar .upd-x{border:0;background:none;color:#fff;font-size:20px;line-height:1;width:28px;height:28px;border-radius:6px;cursor:pointer;opacity:.8}.upd-bar .upd-x:hover{opacity:1;background:rgba(255,255,255,.15)}
+/* v1.9.5: custom emoji in the hover toolbar / menus never spill out as text */
+.mtool .qre{display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.mtool .qre .cemoji{width:20px;height:20px;margin:0;vertical-align:0}
+.menu .mt .cemoji{width:20px;height:20px;vertical-align:-5px;margin:0}
+.cemoji-miss{display:inline-block;font-size:12px;color:var(--text-muted);vertical-align:2px}
+
+</style>
+<style data-src="css/controls.css">
+/* controls.css - v1.9.5: every native control gets the site's own look (Discord-style), no OS defaults.
+   Pairs with js/ui/controls.js (colour picker + dropdown list). */
+
+/* ---------- colour inputs: a rounded swatch (the picker itself is .cpick) ---------- */
+input[type=color]{-webkit-appearance:none;appearance:none;width:44px;height:28px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer;
+  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 1px 3px rgba(0,0,0,.35);transition:box-shadow .15s,transform .15s;vertical-align:middle;flex:none}
+input[type=color]:hover{box-shadow:0 0 0 2px rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.35)}
+input[type=color]:focus-visible,input[type=color].cp-open{outline:0;box-shadow:0 0 0 2px var(--accent),0 1px 3px rgba(0,0,0,.35)}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:6px}
+input[type=color]::-moz-color-swatch{border:0;border-radius:6px}
+.nf-col input[type=color]{width:24px;height:24px;border-radius:6px}
+.colordot.custom input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;box-shadow:none}
+
+.cpick{position:fixed;z-index:calc(var(--z-modal) + 50);width:244px;padding:12px;background:var(--bg-float-2,#1e1f22);border:1px solid var(--border);border-radius:10px;
+  box-shadow:0 12px 32px rgba(0,0,0,.5);color:var(--text);animation:cp-in .12s ease-out;user-select:none}
+@keyframes cp-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.cp-sv{position:relative;height:150px;border-radius:6px;cursor:crosshair;overflow:hidden;touch-action:none;outline:0}
+.cp-sv:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.cp-sv-w{position:absolute;inset:0;background:linear-gradient(90deg,#fff,rgba(255,255,255,0))}
+.cp-sv-b{position:absolute;inset:0;background:linear-gradient(0deg,#000,rgba(0,0,0,0))}
+.cp-dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 1px 4px rgba(0,0,0,.5);pointer-events:none}
+.cp-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.cp-eye{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--text-2);flex:none}
+.cp-eye:hover{background:var(--bg-hover);color:var(--text)}
+.cp-now{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.cp-hue{position:relative;flex:1;height:12px;border-radius:6px;cursor:pointer;touch-action:none;outline:0;
+  background:linear-gradient(90deg,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)}
+.cp-hue:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.cp-knob{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none}
+.cp-in{gap:6px}
+.cp-hex{flex:1.6;display:flex;align-items:center;gap:2px;height:32px;padding:0 8px;border-radius:6px;background:var(--bg-input);font-size:14px;color:var(--text-muted)}
+.cp-hex input{width:100%;background:none;border:0;outline:0;color:var(--text);font:500 14px/1 var(--font-mono,monospace);text-transform:uppercase}
+.cp-ch{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cp-ch input{width:100%;height:32px;border:0;border-radius:6px;background:var(--bg-input);color:var(--text);text-align:center;font-size:13px;outline:0}
+.cp-hex:focus-within,.cp-ch input:focus{box-shadow:0 0 0 2px var(--accent)}
+.cp-ch small{font-size:10px;font-weight:700;color:var(--text-muted)}
+.cp-sw{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+.cp-s{aspect-ratio:1;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.cp-s:hover{transform:scale(1.15)}
+
+/* ---------- selects: custom chevron, the list is .sdrop ---------- */
+select,select.input{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Cpath fill='%23b5bac1' d='M5.3 9.3a1 1 0 0 1 1.4 0L12 14.6l5.3-5.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.4Z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:36px!important;cursor:pointer}
+select.sel-open{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Cpath fill='%23dbdee1' d='M18.7 14.7a1 1 0 0 1-1.4 0L12 9.4l-5.3 5.3a1 1 0 0 1-1.4-1.4l6-6a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4Z'/%3E%3C/svg%3E")}
+select:not(.input):not(.auth-card select){background-color:var(--bg-input);border:0;border-radius:6px;height:36px;padding:0 10px;color:var(--text)}
+select::-ms-expand{display:none}
+.sdrop{position:fixed;z-index:calc(var(--z-modal) + 50);overflow-y:auto;background:var(--bg-float-2,#1e1f22);border:1px solid var(--border);border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);padding:4px;animation:cp-in .1s ease-out;max-width:min(360px,calc(100vw - 16px))}
+.sd-o{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:8px 10px;border-radius:4px;font-size:15px;font-weight:500;color:var(--text-2);cursor:pointer}
+.sd-o:hover,.sd-o.focus{background:var(--bg-hover);color:var(--text)}
+.sd-o.on{color:var(--text);background:var(--bg-active,rgba(255,255,255,.08))}
+.sd-o.ph{color:var(--text-muted)}
+.sd-o.dis{opacity:.45;cursor:not-allowed}
+.sd-ck{color:var(--accent);flex:none}
+
+/* ---------- checkboxes + radios (switches and the poll box keep their own styles) ---------- */
+input[type=checkbox]:not(.switch input):not(.pc-multi input),input[type=radio]:not(.nm-radio input){-webkit-appearance:none;appearance:none;width:20px;height:20px;margin:0;flex:none;cursor:pointer;
+  border:2px solid var(--text-muted);border-radius:5px;background:transparent;display:inline-grid;place-items:center;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=radio]:not(.nm-radio input){border-radius:50%}
+input[type=checkbox]:not(.switch input):not(.pc-multi input):hover,input[type=radio]:not(.nm-radio input):hover{border-color:var(--text-2)}
+input[type=checkbox]:not(.switch input):not(.pc-multi input):checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:not(.switch input):not(.pc-multi input):checked::after{content:'';width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+input[type=radio]:not(.nm-radio input):checked{border-color:var(--accent)}
+input[type=radio]:not(.nm-radio input):checked::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--accent)}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.45;cursor:not-allowed}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:0;box-shadow:0 0 0 2px var(--bg-main),0 0 0 4px var(--accent)}
+.chk input[type=checkbox]{margin-top:1px}
+
+/* ---------- range sliders ---------- */
+input[type=range]{-webkit-appearance:none;appearance:none;height:20px;background:transparent;cursor:pointer;accent-color:auto}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--fill,50%) 100% no-repeat,var(--bg-input,#1e1f22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:24px;margin-top:-8px;border-radius:3px;background:#fff;border:1px solid rgba(0,0,0,.2);box-shadow:0 2px 4px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--bg-input,#1e1f22)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px;height:24px;border-radius:3px;background:#fff;border:1px solid rgba(0,0,0,.2)}
+input[type=range]:focus-visible{outline:0}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent)}
+
+/* ---------- number boxes: no OS spinner arrows ---------- */
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* ---------- text selection + autofill keep the theme ---------- */
+::selection{background:rgba(88,101,242,.45)}
+input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-text-fill-color:var(--text);-webkit-box-shadow:0 0 0 1000px var(--bg-input) inset;caret-color:var(--text);transition:background-color 9999s}
+
+/* ---------- scrollbars: Discord's thin dark thumb on every scroller ---------- */
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.28);background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-corner{background:transparent}
+:root[data-theme="light"] *{scrollbar-color:rgba(0,0,0,.25) transparent}
+:root[data-theme="light"] ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.22);background-clip:padding-box}
+.auth-card .sel select{background-image:none}
+.colors input[type=color]{width:28px;height:28px;border-radius:50%}
+.colors input[type=color]::-webkit-color-swatch{border-radius:50%}
+.colors input[type=color]::-moz-color-swatch{border-radius:50%}
 
 </style>
 <style data-src="css/responsive.css">
@@ -1570,12 +1674,12 @@ html.reduce-motion .av .ldeco{animation:none!important}
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.9.4';
+window.ICH.VERSION='1.9.5';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-11-29';
+window.ICH.BUILT='2026-11-30';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.9.4+20261130.064024';
-window.ICH.BUILD_N=20261130064024;
+window.ICH.BUILD_ID='1.9.5+20261130.124842';
+window.ICH.BUILD_N=20261130124842;
 
 </script>
 <script data-src="js/core/config.js">
@@ -2084,10 +2188,11 @@ function wantUser(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||userWant.has(i
   const off=FB.onValue(FB.ref(db,'users/'+id),s=>{const v=s.val();if(v){raw.users[id]=v;refreshUser(id);saveUsers()}else{delete raw.users[id];cache.users.delete(id);emit('users','del',id)}},()=>{});
   unsubs.set('u:'+id,off);
   FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{})}
-const bannerWant=new Set();
+const bannerWant=new Set(),bannerPending={};
 function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
   /* live, so a banner someone sets after you looked at them still shows up */
-  listenRaw('avatars/'+id+'/b',v=>{const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
+  listenRaw('avatars/'+id+'/b',(v,err)=>{if(err)return;const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;
+    if(bannerPending[id]!=null&&nv!==bannerPending[id])return;/* an older value arriving while yours is still uploading */raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
 const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEach(id=>{o[id]={u:raw.users[id],a:(raw.avatars[id]||{}).a||null}});return o},4000);
 /* ---------- the official server, built from v54's own nodes ---------- */
 /* staff (owners/admin/mods), custom roles (customroles/) and the Daily Spin flairs (roles/ + flair/), like v54's member list.
@@ -2164,7 +2269,7 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
 /* ---------- messages ---------- */
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
-  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length)rx[dec(e)]=l});
+  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
@@ -2177,21 +2282,24 @@ function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
-  const go=()=>{rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
-    rawListen('reactions/'+key,v=>{raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
+    rawListen('reactions/'+key,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
-function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
+function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
 /* ---------- DMs ---------- */
 function dmRows(){const rows=[];const me=ME;
   Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
     rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
   Object.entries(raw.dmReq).forEach(([from,x])=>{if(!isObj(x)||x.ignored)return;const k=dmKey(from,me);if(rows.some(r=>r.id===k))return;wantUser(from);
     rows.push({id:k,type:'dm',members:[String(from),me].sort((a,b)=>a-b),name:'',lastAt:N(x.at)||0,hidden:{},created:N(x.at)||0,request:{from:String(from),msg:String(x.msg||''),at:N(x.at)||0}})});
-  setSeg('dms','dms',rows);[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
+  const sig=JSON.stringify(rows.map(r=>[r.id,r.otherJoined,r.request&&r.request.at]));
+  /* rows that are already in the cache keep their local fields (lastAt), so nothing re-sorts or flickers */
+  rows.forEach((r,i)=>{const c=cache.dms.get(r.id);if(c&&!c.local)rows[i]=Object.assign({},c,{members:r.members,otherJoined:r.otherJoined,request:r.request||null,hidden:c.hidden||{}})});
+  if(sig!==dmRows.sig||!segs.dms){dmRows.sig=sig;setSeg('dms','dms',rows)}[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
 /* ---------- MAP: app rows -> v54 paths ---------- */
 const MAP={
   users:{write(r,p){const out={},id=r.id;if(id!==ME&&!isOwnerId(ME))return null;
@@ -2200,7 +2308,13 @@ const MAP={
       const pst=p&&{displayName:p.display,pronouns:p.pronouns,description:p.bio,customStatus:p.customStatus,status:p.status==='offline'?'invisible':p.status};
       Object.keys(st).forEach(k=>{if(!pst||pst[k]!==st[k])out['users/'+id+'/style/'+k]=st[k]});
       if((r.avatarImg||null)!==((p&&p.avatarImg)||null)){if(!r.avatarImg)out['avatars/'+id+'/a']='';else if(/^data:image\/jpeg;base64,/.test(r.avatarImg))out['avatars/'+id+'/a']=r.avatarImg;else toJpeg(r.avatarImg,400,0.85).then(j=>R.update({['avatars/'+id+'/a']:j})).catch(()=>ICH.toast&&ICH.toast('Couldn’t save that picture.','err'))}
-      const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){if(!bi)out['avatars/'+id+'/b']='';else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000)out['avatars/'+id+'/b']=bi;else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)})).catch(e=>ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err'))}
+      const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){
+        /* v1.9.5: the new banner is shown straight away and stays shown. It used to snap back to the old one (or to
+           none) whenever any profile update arrived before the slow resize+upload had finished. */
+        const oldB=(raw.avatars[id]||{}).b||'';raw.avatars[id]=Object.assign({},raw.avatars[id],{b:bi});bannerPending[id]=bi;
+        if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
+        else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
+          .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
       const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:r.themeColors||null,bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null};
       const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:p.themeColors||null,bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
@@ -2234,7 +2348,7 @@ const MAP={
         return out}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
-      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(e)+'/'+ME]=has?true:null});
+      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
       return out},
     del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
@@ -2344,17 +2458,21 @@ function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:ne
   seg.ids.forEach(id=>{if(!next.has(id)){let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
 function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));tries=tries||0;
-  let inner=null,dead=false;
-  inner=FB.onValue(q,s=>cb(s.val()),err=>{console.warn('[remote] cannot read',path,err&&err.message);cb(null,err);
-    if(tries<3&&!dead)setTimeout(()=>{if(dead||!ME)return;inner=onv(path,cb,opts,tries+1)},1500*(tries+1))});
+  let inner=null,dead=false,got=!!(opts&&opts.__got);
+  /* v1.9.5: a listener that errors (a token refresh, a dropped connection, a rules hiccup) used to hand back null,
+     which wiped everything it fed - every DM vanished from the list and whole chats emptied for a moment. Now the
+     last good value stays on screen and the listener quietly reconnects. Only a listener that never got anything
+     reports the error. */
+  inner=FB.onValue(q,s=>{got=true;cb(s.val())},err=>{console.warn('[remote] cannot read',path,err&&err.message);if(!got)cb(null,err);
+    if(tries<8&&!dead)setTimeout(()=>{if(dead||!ME)return;inner=onv(path,cb,Object.assign({},opts,{__got:got}),tries+1)},Math.min(15000,1500*(tries+1)))});
   return ()=>{dead=true;try{inner&&inner()}catch(_){}}}
-function listen(path,store,toRows,opts){if(unsubs.has(path))return;unsubs.set(path,onv(path,v=>setSeg(store,path,toRows(isObj(v)?v:{})),opts))}
-function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;unsubs.set(key,onv(path,v=>cb(v),opts))}
+function listen(path,store,toRows,opts){if(unsubs.has(path))return;unsubs.set(path,onv(path,(v,err)=>{if(err&&segs[path])return;setSeg(store,path,toRows(isObj(v)?v:{}))},opts))}
+function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;unsubs.set(key,onv(path,(v,err)=>cb(v,err),opts))}
 const rawListen=listenRaw;
 function unlistenKey(k){const off=unsubs.get(k);if(off){try{off()}catch(_){}unsubs.delete(k)}}
 function unlisten(path){const off=unsubs.get(path);if(off){try{off()}catch(_){}unsubs.delete(path)}const seg=segs[path];if(seg){setSeg(seg.store,path,[]);delete segs[path]}}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -2364,10 +2482,21 @@ const emoSubs=new Set();
 const safeEmoImg=s=>typeof s==='string'&&s.length>30&&s.length<=120000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
 function watchEmoji(sid){if(!FB||!sid||sid===OFFICIAL||emoSubs.has(sid))return;emoSubs.add(sid);listenRaw('serverEmoji/'+sid,v=>{raw.emoji[sid]=v||{};emit('emoji','emoji',sid)})}
 function emojiOf(sid){return Object.entries(raw.emoji[sid]||{}).map(([id,e])=>Object.assign({id,sid},e)).filter(e=>/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
+/* v1.9.5 custom emoji REACTIONS. The rules only accept reaction keys that are a unicode emoji or 1-20 of [0-9a-zA-Z_+-],
+   so '<:name:sid:id>' was refused (the reaction vanished and its code stuck around on screen). A custom emoji is now
+   stored under its id alone (a 20-character push id, which the rules already allow) and turned back into
+   '<:name:sid:id>' when read. Ids from servers you're not in are looked up once from serverEmoji. */
+const EID=/^-[A-Za-z0-9_-]{19}$/;
+function emojiById(id){for(const sid in raw.emoji){const e=(raw.emoji[sid]||{})[id];if(isObj(e))return Object.assign({id,sid},e)}const x=emoAll[id];return x?Object.assign({id},x):null}
+const emoAll={};let emoAllAsked=false;
+function askAllEmoji(){if(emoAllAsked||!FB||!ME)return;emoAllAsked=true;FB.get(FB.ref(db,'serverEmoji')).then(sn=>{const v=sn.val()||{};Object.entries(v).forEach(([sid,list])=>{if(isObj(list))Object.entries(list).forEach(([id,e])=>{if(isObj(e)&&/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img))emoAll[id]=Object.assign({sid},e)})});
+  Object.keys(raw.msgs).forEach(seg=>{const key=seg.replace(/^[mp]:/,'');pushMsgs(key,seg)});emit('emoji','all')}).catch(()=>{emoAllAsked=false})}
+function rxIn(k){if(!EID.test(k))return k;const e=emojiById(k);if(e)return '<:'+e.name+':'+e.sid+':'+k+'>';askAllEmoji();return '<:emoji:_:'+k+'>'}
+function rxOut(v){const m=/^<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:([A-Za-z0-9_-]+)>$/.exec(v);return m&&EID.test(m[1])?m[1]:v}
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
@@ -2409,11 +2538,11 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listen('ich2/notifs/'+ME,'notifications',v=>Object.entries(v).map(([k,x])=>Object.assign({id:k,userId:ME},x)),{last:60});
   listenRaw('serverDiscovery',v=>{raw.discovery=v||{};discRows();Object.keys(raw.srv).forEach(sid=>{if(srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])])})});
   listenRaw('userServers/'+ME,v=>{raw.mySrv=v||{};const want=new Set(Object.keys(raw.mySrv).filter(k=>raw.mySrv[k]));want.forEach(watchServer);[...srvSubs].forEach(sid=>{if(!want.has(sid))unwatchServer(sid)})});
-  listenRaw('dmMembers',v=>{raw.dmm=v||{};dmRows();
+  listenRaw('dmMembers',(v,err)=>{if(err)return;raw.dmm=v||{};dmRows();
     /* a friend opened a DM with me: join it (v54's ensureDmMemberships) */
     const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
     if(Object.keys(p).length)R.update(p).catch(()=>{})});
-  listenRaw('dmRequests/'+ME,v=>{raw.dmReq=v||{};dmRows()});
+  listenRaw('dmRequests/'+ME,(v,err)=>{if(err)return;raw.dmReq=v||{};dmRows()});
   ['global','announcements','shitpost'].forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
@@ -2441,7 +2570,7 @@ R.srvStats=function(sid){const st=stats[sid];
   if(!statWant.has(sid)&&FB&&ME){statWant.add(sid);FB.get(FB.ref(db,'serverMembers/'+sid)).then(sn=>{const v=sn.val()||{};stats[sid]={ids:Object.keys(v)};emit('servers','stats',sid)}).catch(()=>{stats[sid]={ids:null};emit('servers','stats',sid)})}
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
-R.stop=function(){junkDone=false;emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(!R.ipHash||sid===OFFICIAL)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
@@ -2769,17 +2898,25 @@ const Store={
     const id=dmKey(me,other);let dm=D().get('dms',id);
     if(!dm){if(!r.ok&&!r.undeliverable)return r;dm={id,type:'dm',members:[me,other].sort(),lastAt:now(),hidden:{},created:now()};D().put('dms',dm)}
     else if(dm.hidden&&dm.hidden[me]){dm=Object.assign({},dm,{hidden:Object.assign({},dm.hidden,{[me]:false})});D().put('dms',dm)}
+    Store.reopenDm(id);
     return ok({dm});
   },
   createGroupDm(ids,name){const me=Store.meId();ids=[...new Set([me].concat(ids))];if(ids.length<3)return fail('Pick at least two people.');
     for(const i of ids)if(i!==me){const r=Store.canDm(me,i);if(!r.ok)return fail(Store.displayName(i)+': '+r.error)}
     const dm={id:uid('gdm'),type:'group',members:ids,name:name||'',lastAt:now(),hidden:{},created:now()};D().put('dms',dm);return ok({dm})},
-  dms(){const me=Store.meId(),pins=Store.pref('pinnedDms',[]);
-    return D().all('dms').filter(d=>d.members.includes(me)&&!(d.hidden&&d.hidden[me])).map(d=>Object.assign({},d,{pinned:pins.includes(d.id)}))
-      .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt));},
+  /* v1.9.5: a DM's place in the list = its newest message (online rows used to all be lastAt 0, so the list
+     shuffled every time the DM node changed). "Close DM" is remembered per account (pref closedDms) and the DM comes
+     back on its own when a newer message arrives, like Discord. Pinned DMs always stay. Favorites never touch this list. */
+  dms(){const me=Store.meId(),pins=Store.pref('pinnedDms',[]),closed=Store.pref('closedDms',{})||{};
+    const newest={};D().all('messages').forEach(m=>{if(m&&m.chId&&(!m.visibleTo||m.visibleTo===me)&&(!newest[m.chId]||m.at>newest[m.chId]))newest[m.chId]=m.at});
+    return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>Object.assign({},d,{lastAt:Math.max(+d.lastAt||0,newest[d.id]||0),pinned:pins.includes(d.id)}))
+      .filter(d=>{if(d.pinned)return true;const c=typeof closed==='object'?+closed[d.id]||0:0;if(c)return d.lastAt>c;return !(d.hidden&&d.hidden[me])})
+      .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt)||String(a.id).localeCompare(String(b.id)));},
   dmTitle(dm){const me=Store.meId();if(dm.type==='group')return dm.name||dm.members.filter(x=>x!==me).map(Store.displayName).join(', ');return Store.displayName(dm.members.find(x=>x!==me))},
   dmOther:dm=>dm.members.find(x=>x!==Store.meId()),
-  hideDm(id){const d=D().get('dms',id);if(d)D().put('dms',Object.assign({},d,{hidden:Object.assign({},d.hidden,{[Store.meId()]:true})}))},
+  hideDm(id){const d=D().get('dms',id);if(!d)return;const t=Math.max(Date.now(),...D().all('messages').filter(m=>m.chId===id).map(m=>+m.at||0));
+    Store.setPref('closedDms',Object.assign({},Store.pref('closedDms',{})||{},{[id]:t}));},
+  reopenDm(id){const c=Store.pref('closedDms',{})||{};if(c[id]){const n=Object.assign({},c);delete n[id];Store.setPref('closedDms',n)}},
   togglePinDm(id){const p=Store.pref('pinnedDms',[]);Store.setPref('pinnedDms',p.includes(id)?p.filter(x=>x!==id):p.concat(id))},
   /* ---------- messages ---------- */
   messages(chId){const me=Store.meId();return D().all('messages').filter(m=>m.chId===chId&&(!m.visibleTo||m.visibleTo===me)).sort((a,b)=>a.at-b.at)},
@@ -3288,7 +3425,7 @@ function build(items,cls){
     if(it.sep){const s=document.createElement('div');s.className='msep';el.appendChild(s);return}
     if(it.header){const s=document.createElement('div');s.className='mnhead';s.textContent=it.header;el.appendChild(s);return}
     const b=document.createElement('div');b.className='mi'+(it.danger?' danger':'')+(it.disabled?' dis':'')+(it.checked!==undefined?' chk':'');b.setAttribute('role','menuitem');b.tabIndex=-1;
-    b.innerHTML=(it.dot?'<span class="mdot" style="background:'+it.dot+'"></span>':'')+(it.statusHtml||'')+'<span class="ml"><span class="mt">'+esc(it.label)+'</span>'+(it.desc?'<span class="md">'+esc(it.desc)+'</span>':'')+'</span>'+
+    b.innerHTML=(it.dot?'<span class="mdot" style="background:'+it.dot+'"></span>':'')+(it.statusHtml||'')+'<span class="ml"><span class="mt">'+(it.labelHtml||esc(it.label))+'</span>'+(it.desc?'<span class="md">'+esc(it.desc)+'</span>':'')+'</span>'+
       (it.checked!==undefined?'<span class="mc'+(it.checked?' on':'')+'">'+(it.checked?ICH.icon('check',14):'')+'</span>':'')+(it.hint?'<span class="mh">'+esc(it.hint)+'</span>':'')+(it.icon?'<span class="mic">'+ICH.icon(it.icon,16)+'</span>':'')+(it.sub?'<span class="mr">'+ICH.icon('right',14)+'</span>':'');
     if(it.sub)b.dataset.sub='1';
     if(!it.disabled){
@@ -3373,6 +3510,119 @@ document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]')
   if(side==='right'){x=r.right+10;y=r.top+r.height/2-tipEl.offsetHeight/2}else if(side==='bottom'){x=r.left+r.width/2-tipEl.offsetWidth/2;y=r.bottom+8}else{x=r.left+r.width/2-tipEl.offsetWidth/2;y=r.top-tipEl.offsetHeight-8}
   tipEl.style.left=Math.max(6,Math.min(x,innerWidth-tipEl.offsetWidth-6))+'px';tipEl.style.top=Math.max(6,y)+'px'});
 document.addEventListener('mousedown',()=>{if(tipEl){tipEl.remove();tipEl=null}});
+})();
+
+</script>
+<script data-src="js/ui/controls.js">
+/* js/ui/controls.js - v1.9.5: themed replacements for the browser's own pickers, so nothing on the site looks like
+ * a default OS control.
+ *  - every <input type="color"> opens the site's colour picker (saturation square, hue bar, hex box, eyedropper
+ *    where the browser has one, recent colours) instead of the OS dialog. The input keeps its value and still fires
+ *    'input' while you drag and 'change' when you close it, so existing code needs no changes.
+ *  - every <select> opens a themed dropdown list. The real <select> stays (value, keyboard, forms all work) and
+ *    gets 'input' + 'change' events when you pick.
+ * Checkboxes, radios, ranges and number boxes are restyled in css/controls.css. */
+(function(){
+'use strict';
+const ICH=window.ICH,esc=ICH.esc;
+/* ---------------- colour maths ---------------- */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hexToRgb(h){h=String(h||'').trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.split('').map(c=>c+c).join('');if(/^[0-9a-f]{8}$/i.test(h))h=h.slice(0,6);if(!/^[0-9a-f]{6}$/i.test(h))return null;
+  return {r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16)}}
+const hx=n=>clamp(Math.round(n),0,255).toString(16).padStart(2,'0');
+const rgbToHex=({r,g,b})=>'#'+hx(r)+hx(g)+hx(b);
+function rgbToHsv({r,g,b}){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return {h,s:mx?d/mx:0,v:mx}}
+function hsvToRgb({h,s,v}){const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;let r=0,g=0,b=0;
+  if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else [r,g,b]=[c,0,x];
+  return {r:(r+m)*255,g:(g+m)*255,b:(b+m)*255}}
+const RECENT_KEY='ich.recentColors';
+const recent=()=>{try{const v=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(v)?v.filter(x=>/^#[0-9a-f]{6}$/i.test(x)).slice(0,8):[]}catch(_){return []}};
+const pushRecent=c=>{try{localStorage.setItem(RECENT_KEY,JSON.stringify([c].concat(recent().filter(x=>x!==c)).slice(0,8)))}catch(_){}};
+const PRESETS=['#ffffff','#f23f43','#f0b232','#23a55a','#00a8fc','#5865f2','#eb459e','#9b59b6','#1abc9c','#000000'];
+/* ---------------- colour picker ---------------- */
+let cp=null;
+function closeColor(commit){if(!cp)return;const {el,input,start}=cp;el.remove();document.removeEventListener('mousedown',cp.onDown,true);document.removeEventListener('keydown',cp.onKey,true);window.removeEventListener('resize',cp.place);
+  input.classList.remove('cp-open');
+  if(commit===false&&input.value!==start){input.value=start;input.dispatchEvent(new Event('input',{bubbles:true}))}
+  if(input.value!==start){pushRecent(input.value.toLowerCase());input.dispatchEvent(new Event('change',{bubbles:true}))}
+  cp=null}
+function openColor(input){if(cp&&cp.input===input)return closeColor(true);closeColor(true);
+  const start=(input.value||'#000000').toLowerCase();let hsv=rgbToHsv(hexToRgb(start)||{r:0,g:0,b:0});
+  const el=document.createElement('div');el.className='cpick';el.setAttribute('role','dialog');el.setAttribute('aria-label','Pick a colour');
+  const hasEye=typeof window.EyeDropper==='function';
+  el.innerHTML='<div class="cp-sv" tabindex="0" aria-label="Saturation and brightness"><div class="cp-sv-w"></div><div class="cp-sv-b"></div><span class="cp-dot"></span></div>'+
+    '<div class="cp-row">'+(hasEye?'<button type="button" class="cp-eye" data-tip="Pick a colour from the screen" aria-label="Eyedropper"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M20.7 3.3a3.4 3.4 0 0 0-4.8 0l-2.6 2.6-1.1-1.1-1.4 1.4 1.1 1.1-7.3 7.3a2 2 0 0 0-.6 1.4V18l-1.7 1.7 1.4 1.4L5.4 19.4h1.9a2 2 0 0 0 1.4-.6L16 11.5l1.1 1.1 1.4-1.4-1.1-1.1 2.6-2.6a3.4 3.4 0 0 0 0-4.8ZM7.3 17.4H5.6v-1.7l7.3-7.3 1.7 1.7-7.3 7.3Z"/></svg></button>':'')+
+    '<span class="cp-now"></span><div class="cp-hue" tabindex="0" aria-label="Hue"><span class="cp-knob"></span></div></div>'+
+    '<div class="cp-row cp-in"><label class="cp-hex"><span>#</span><input maxlength="7" spellcheck="false" aria-label="Hex colour"></label>'+
+    ['r','g','b'].map(k=>'<label class="cp-ch"><input data-ch="'+k+'" inputmode="numeric" maxlength="3" aria-label="'+k.toUpperCase()+'"><small>'+k.toUpperCase()+'</small></label>').join('')+'</div>'+
+    '<div class="cp-sw"></div>';
+  document.body.appendChild(el);input.classList.add('cp-open');
+  const sv=el.querySelector('.cp-sv'),dot=el.querySelector('.cp-dot'),hue=el.querySelector('.cp-hue'),knob=el.querySelector('.cp-knob'),now=el.querySelector('.cp-now'),hexIn=el.querySelector('.cp-hex input'),chs=[...el.querySelectorAll('[data-ch]')],sw=el.querySelector('.cp-sw');
+  const swatches=()=>{const r=recent(),list=r.length?r.concat(PRESETS.filter(p=>!r.includes(p))).slice(0,10):PRESETS;sw.innerHTML=list.map(c=>'<button type="button" class="cp-s" style="background:'+c+'" data-c="'+c+'" aria-label="'+c+'"></button>').join('')};
+  const paint=(skip)=>{const rgb=hsvToRgb(hsv),hex=rgbToHex(rgb);sv.style.background='hsl('+hsv.h+',100%,50%)';dot.style.left=(hsv.s*100)+'%';dot.style.top=((1-hsv.v)*100)+'%';dot.style.background=hex;
+    knob.style.left=(hsv.h/360*100)+'%';knob.style.background='hsl('+hsv.h+',100%,50%)';now.style.background=hex;
+    if(skip!=='hex')hexIn.value=hex.slice(1);if(skip!=='rgb')chs.forEach(i=>i.value=Math.round(rgb[i.dataset.ch]));return hex};
+  const emit=(skip)=>{const hex=paint(skip);if(input.value.toLowerCase()!==hex){input.value=hex;input.dispatchEvent(new Event('input',{bubbles:true}))}};
+  const drag=(area,fn)=>{area.addEventListener('pointerdown',e=>{e.preventDefault();area.setPointerCapture&&area.setPointerCapture(e.pointerId);fn(e);area.focus({preventScroll:true});
+    const mv=ev=>fn(ev),up=()=>{area.removeEventListener('pointermove',mv);area.removeEventListener('pointerup',up);area.removeEventListener('pointercancel',up)};
+    area.addEventListener('pointermove',mv);area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up)})};
+  drag(sv,e=>{const r=sv.getBoundingClientRect();hsv.s=clamp((e.clientX-r.left)/r.width,0,1);hsv.v=1-clamp((e.clientY-r.top)/r.height,0,1);emit()});
+  drag(hue,e=>{const r=hue.getBoundingClientRect();hsv.h=clamp((e.clientX-r.left)/r.width,0,1)*359.9;emit()});
+  sv.addEventListener('keydown',e=>{const d=e.shiftKey?.1:.02;if(e.key==='ArrowLeft')hsv.s=clamp(hsv.s-d,0,1);else if(e.key==='ArrowRight')hsv.s=clamp(hsv.s+d,0,1);else if(e.key==='ArrowUp')hsv.v=clamp(hsv.v+d,0,1);else if(e.key==='ArrowDown')hsv.v=clamp(hsv.v-d,0,1);else return;e.preventDefault();emit()});
+  hue.addEventListener('keydown',e=>{const d=e.shiftKey?20:4;if(e.key==='ArrowLeft'||e.key==='ArrowDown')hsv.h=(hsv.h-d+360)%360;else if(e.key==='ArrowRight'||e.key==='ArrowUp')hsv.h=(hsv.h+d)%360;else return;e.preventDefault();emit()});
+  hexIn.addEventListener('input',()=>{const rgb=hexToRgb(hexIn.value);if(rgb){const h0=hsv.h;hsv=rgbToHsv(rgb);if(!hsv.s)hsv.h=h0;emit('hex')}});
+  hexIn.addEventListener('paste',e=>{const t=(e.clipboardData&&e.clipboardData.getData('text')||'').trim();if(/^#?[0-9a-f]{3,8}$/i.test(t)){e.preventDefault();hexIn.value=t.replace('#','').slice(0,6);hexIn.dispatchEvent(new Event('input'))}});
+  chs.forEach(i=>i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'');const rgb={};chs.forEach(c=>rgb[c.dataset.ch]=clamp(+c.value||0,0,255));const h0=hsv.h;hsv=rgbToHsv(rgb);if(!hsv.s)hsv.h=h0;emit('rgb')}));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();closeColor(true);input.focus()}});
+  sw.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;hsv=rgbToHsv(hexToRgb(b.dataset.c));emit()});
+  const eye=el.querySelector('.cp-eye');if(eye)eye.onclick=async()=>{try{const r=await new window.EyeDropper().open();const rgb=hexToRgb(r.sRGBHex);if(rgb){hsv=rgbToHsv(rgb);emit()}}catch(_){}};
+  const place=()=>{const r=input.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);el.style.top=top+'px';el.style.left=clamp(r.left,8,innerWidth-w-8)+'px'};
+  const onDown=e=>{if(el.contains(e.target)||e.target===input)return;closeColor(true)};
+  const onKey=e=>{if(e.key==='Escape'&&cp){e.preventDefault();e.stopPropagation();closeColor(false);input.focus()}};
+  cp={el,input,start,onDown,onKey,place};
+  swatches();paint();place();requestAnimationFrame(place);
+  document.addEventListener('mousedown',onDown,true);document.addEventListener('keydown',onKey,true);window.addEventListener('resize',place)}
+const isColor=t=>t&&t.tagName==='INPUT'&&t.type==='color'&&!t.disabled;
+document.addEventListener('click',e=>{const t=e.target;if(!isColor(t))return;e.preventDefault();openColor(t)},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&isColor(e.target)){e.preventDefault();openColor(e.target)}},true);
+/* a picker whose input was removed (the editor re-rendered) closes itself */
+setInterval(()=>{if(cp&&!cp.input.isConnected){cp.el.remove();cp=null}},500);
+/* ---------------- select dropdown ---------------- */
+let sd=null;
+function closeSelect(){if(!sd)return;sd.el.remove();sd.sel.classList.remove('sel-open');document.removeEventListener('mousedown',sd.onDown,true);document.removeEventListener('keydown',sd.onKey,true);window.removeEventListener('resize',closeSelect);window.removeEventListener('scroll',sd.onScroll,true);sd=null}
+function openSelect(sel){if(sd&&sd.sel===sel)return closeSelect();closeSelect();
+  const opts=[...sel.options];if(!opts.length)return;
+  const el=document.createElement('div');el.className='sdrop';el.setAttribute('role','listbox');
+  el.innerHTML=opts.map((o,i)=>o.hidden?'':'<div class="sd-o'+(o.selected?' on':'')+(o.disabled?' dis':'')+(o.value===''?' ph':'')+'" role="option" data-i="'+i+'" aria-selected="'+o.selected+'"><span>'+esc(o.textContent)+'</span>'+(o.selected?'<svg class="sd-ck" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m8 12.5 2.8 2.8L16.5 9.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>':'')+'</div>').join('');
+  document.body.appendChild(el);sel.classList.add('sel-open');
+  const r=sel.getBoundingClientRect();el.style.minWidth=r.width+'px';const h=Math.min(el.scrollHeight,300);
+  let top=r.bottom+4;if(top+h>innerHeight-8&&r.top-h-4>8)top=r.top-h-4;el.style.top=top+'px';el.style.left=clamp(r.left,8,Math.max(8,innerWidth-el.offsetWidth-8))+'px';el.style.maxHeight=Math.min(300,Math.max(120,innerHeight-top-8))+'px';
+  const on=el.querySelector('.sd-o.on');if(on)on.scrollIntoView({block:'center'});
+  let fi=opts.findIndex(o=>o.selected);
+  const pick=i=>{const o=opts[i];if(!o||o.disabled)return;const ch=sel.selectedIndex!==i;sel.selectedIndex=i;closeSelect();sel.focus({preventScroll:true});if(ch){sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}};
+  el.addEventListener('mousedown',e=>e.preventDefault());
+  el.addEventListener('click',e=>{const o=e.target.closest('.sd-o');if(o)pick(+o.dataset.i)});
+  const focus=i=>{el.querySelectorAll('.sd-o.focus').forEach(x=>x.classList.remove('focus'));const n=el.querySelector('.sd-o[data-i="'+i+'"]');if(n){n.classList.add('focus');n.scrollIntoView({block:'nearest'})}};
+  const onKey=e=>{if(e.key==='Escape'||e.key==='Tab'){if(e.key==='Escape'){e.preventDefault();e.stopPropagation()}closeSelect();return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();let n=fi;do{n=n+(e.key==='ArrowDown'?1:-1)}while(opts[n]&&(opts[n].disabled||opts[n].hidden));if(opts[n]){fi=n;focus(fi)}}
+    else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();pick(fi)}};
+  const onDown=e=>{if(el.contains(e.target)||e.target===sel)return;closeSelect()};
+  const onScroll=e=>{if(!el.contains(e.target))closeSelect()};
+  sd={el,sel,onDown,onKey,onScroll};
+  document.addEventListener('mousedown',onDown,true);document.addEventListener('keydown',onKey,true);window.addEventListener('resize',closeSelect);window.addEventListener('scroll',onScroll,true)}
+const isSel=t=>t&&t.tagName==='SELECT'&&!t.multiple&&!t.disabled&&!(t.size>1)&&!t.closest('[data-native]');
+document.addEventListener('mousedown',e=>{const t=e.target;if(!isSel(t)||e.button!==0)return;e.preventDefault();t.focus({preventScroll:true});openSelect(t)},true);
+/* phones: a tap would open the OS wheel; stop it and show ours (touchend runs before the synthetic mousedown) */
+document.addEventListener('touchend',e=>{const t=e.target;if(!isSel(t))return;e.preventDefault();t.focus({preventScroll:true});openSelect(t)},{capture:true,passive:false});
+document.addEventListener('keydown',e=>{const t=e.target;if(!isSel(t)||sd)return;if((e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp'))||e.key==='F4'||e.key===' '||(e.key==='Enter')){e.preventDefault();openSelect(t)}},true);
+setInterval(()=>{if(sd&&!sd.sel.isConnected)closeSelect()},500);
+/* ---------------- range sliders: the filled part of the track follows the thumb ---------------- */
+const fill=r=>{const mn=+r.min||0,mx=r.max===''?100:+r.max,v=+r.value;r.style.setProperty('--fill',(mx>mn?(v-mn)/(mx-mn)*100:0)+'%')};
+document.addEventListener('input',e=>{if(e.target&&e.target.type==='range')fill(e.target)},true);
+let fq=0;const fillAll=()=>{fq=0;document.querySelectorAll('input[type=range]').forEach(fill)};
+if(window.MutationObserver)new MutationObserver(ms=>{if(fq)return;for(const m of ms){if(m.addedNodes.length){fq=requestAnimationFrame(fillAll);return}}}).observe(document.documentElement,{childList:true,subtree:true});
+ICH.Controls={openColor,closeColor,openSelect,closeSelect,hexToRgb,rgbToHex};
 })();
 
 </script>
@@ -4232,7 +4482,7 @@ function bindInputs(){
   const g=id=>$('#'+id,eroot);
   [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()}});
   const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6)return ICH.toast('Image too large (6MB max)','err');
-    const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);cb(c.toDataURL('image/jpeg',.85));rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
+    const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);cb(out);rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
   read('avUp',d=>{draft.avatarImg=d},256,256);read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
   ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML='<div class="profilepop prev">'+card(previewUser(),{noActions:true,preview:true})+'</div>';updSave()}});
   const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()};
@@ -4366,9 +4616,9 @@ function msgHtml(m,prev,i,list,ctx){
   const re=new RegExp('@('+(S().me().username)+'|everyone)\\b','i'),mention=!isSys&&m.authorId!==me&&(re.test(m.text||'')||S().repliesToMe(m));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
-  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
+  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(ICH.Emoji?ICH.Emoji.toText(m.text):m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
     (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text)+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
-  const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(e)+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
+  const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
   const avatar=isSys?'<span class="av sysav" style="--s:40px">'+ICH.APP_ICON+'</span>':'<span data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'" class="avwrap">'+ui.avatar(u,40)+'</span>';
@@ -4405,6 +4655,7 @@ function listHtml(ctx){
 const DEF_RECENT=['💀','☠️','😭'];
 const arrOf=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
 const recent=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string');return r.concat(DEF_RECENT.filter(e=>!r.includes(e))).slice(0,3)};
+const emoName=e=>/^<:/.test(e)&&ICH.Emoji?ICH.Emoji.toText(e):e;
 function pushRecent(e){const l=[e].concat(arrOf(S().pref('recentEmoji',[])).filter(x=>x!==e)).slice(0,27);S().setPref('recentEmoji',l)}
 Chat.recent=recent;
 const tb=(act,id,ic,tip,cls,extra)=>'<button data-act="'+act+'" data-id="'+id+'" data-tip="'+tip+'" aria-label="'+tip+'"'+(cls?' class="'+cls+'"':'')+(extra||'')+'>'+ic+'</button>';
@@ -4418,7 +4669,7 @@ function toolbarHtml(m,shift){
       (canPin?tb('pinMsg',m.id,icon('pin',18),m.pinned?'Unpin Message':'Pin Message',m.pinned?'on':''):'')+tb('replyMsg',m.id,icon('reply',18),'Reply')+tb('reactPick',m.id,icon('react',18),'Add Reaction')+(mine?tb('editMsg',m.id,icon('edit',18),'Edit'):'')+tb('fwdMsg',m.id,icon('forward',18),'Forward')+
       (canDel?tb('deleteMsg',m.id,icon('trash',18),'Delete (Shift+Click skips confirmation)','danger'):'');
   }else{
-    h+='<span class="qr">'+recent().map(e=>'<button class="qre" data-act="quickReact" data-id="'+m.id+'" data-e="'+esc(e)+'" data-tip="React with '+esc(e)+'" aria-label="React with '+esc(e)+'">'+e+'</button>').join('')+'</span><span class="tsep"></span>';
+    h+='<span class="qr">'+recent().map(e=>{const nm=emoName(e);return '<button class="qre" data-act="quickReact" data-id="'+m.id+'" data-e="'+esc(e)+'" data-tip="React with '+esc(nm)+'" aria-label="React with '+esc(nm)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'</button>'}).join('')+'</span><span class="tsep"></span>';
     h+=tb('reactPick',m.id,icon('react',18),'Add Reaction')+(mine?tb('editMsg',m.id,icon('edit',18),'Edit'):tb('replyMsg',m.id,icon('reply',18),'Reply'))+tb('fwdMsg',m.id,icon('forward',18),'Forward')+tb('msgMore',m.id,icon('moreh',18),'More');
   }
   return h+'</div>';
@@ -4481,14 +4732,19 @@ const chatPage={
     if(st.ch!==c.id){st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
     Chat.seen(c.id);
     return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+listHtml(c)+'</div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
-  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m)stick(m);bindComposer(page,c);bindSearch(c);},
+  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){stampRows(m);stick(m)}{const w=$('#composerWrap',page);if(w)w.__h=composerHtml(c)}bindComposer(page,c);bindSearch(c);},
   update(R,ch){
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
     if(ch.has('users')||ch.has('friends')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);a.innerHTML=h}}
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
-    if(needsFull){const w=$('#composerWrap');if(w){const v=($('#composer')||{}).value;w.innerHTML=composerHtml(c);bindComposer($('#page'),c);if(v!=null&&$('#composer'))$('#composer').value=v}$('#topbar').innerHTML=this.top(R);bindSearch(c);const a=$('#aside');if(a&&this.aside)a.innerHTML=this.aside(R)}
+    if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
+        /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
+           DM-list update moved your caret to the end and could drop focus while you typed */
+        const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
+          w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){const ah=this.aside(R);if(a.__h!==ah){a.innerHTML=ah;a.__h=ah}}}
     return true;
   }
 };
@@ -4525,11 +4781,29 @@ function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scro
   if(window.ResizeObserver){const ro=new ResizeObserver(bottom);ro.observe(m);m.__ro=ro}
   if(window.MutationObserver){const mo=new MutationObserver(()=>{bottom();requestAnimationFrame(bottom);if(!m.__busy&&m.scrollHeight<=m.clientHeight+40&&m.querySelector('.loadmore.auto')&&!m.querySelector('.skel')){m.__busy=true;setTimeout(()=>{A.loadOlder();setTimeout(()=>m.__busy=false,1200)},50)}});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
   requestAnimationFrame(bottom);setTimeout(bottom,250);setTimeout(bottom,900)}
-function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60,fromBottom=m.scrollHeight-m.scrollTop;m.innerHTML=listHtml(c);
-  if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}else m.scrollTop=m.scrollHeight-fromBottom}
+/* v1.9.5: the list is patched, not rebuilt. Every top-level row has a key (message id, date, ...) and keeps its DOM node
+   while its html is unchanged, so pictures are never re-decoded (that collapsed them to 0px for a moment and threw you
+   up the chat), the hover toolbar and an open edit box survive, and a new message only adds one node. When you have
+   scrolled up, the first message on screen stays exactly where it was (older messages loading above, edits, reactions). */
+function rowKey(n,i){if(n.nodeType!==1)return '#'+i;const d=n.dataset||{};if(d.mid)return 'm:'+d.mid;const c=n.className||'';
+  if(/\bdsep\b/.test(c))return 'd:'+n.textContent;if(/\bhidden-row\b/.test(c)){const b=n.querySelector('[data-id]');return 'h:'+(b?b.dataset.id:i)}
+  const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
+function stampRows(m){[...m.children].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
+function anchorOf(m){const top=m.getBoundingClientRect().top;for(const n of m.children){if(!n.dataset||!n.dataset.mid)continue;const r=n.getBoundingClientRect();if(r.bottom>top+1)return {n,off:r.top-top}}return null}
+function patchList(m,html){const t=document.createElement('template');t.innerHTML=html;const olds=new Map();[...m.children].forEach((n,i)=>{const k=rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
+  const keep=new Set();let ref=m.firstChild;
+  [...t.content.childNodes].forEach((nn,i)=>{if(nn.nodeType!==1){return}const k=rowKey(nn,i),sig=nn.outerHTML,o=olds.get(k);let use;
+    if(o&&o.__sig===sig&&!keep.has(o))use=o;else{use=nn;use.__sig=sig}keep.add(use);
+    if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling});
+  [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
+function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
+  const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
+  if(!m.children.length||m.querySelector(':scope>.skel'))m.innerHTML=html;else patchList(m,html);stampRows(m);
+  if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
+  else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
 Chat.repaint=repaint;
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
-function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
+function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=w.__h=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
 function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
   files.slice(0,5).forEach(f=>{
@@ -4547,10 +4821,11 @@ function searchPop(anchor,c,q){
 A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
   if(!t.value.trim()&&!st.pending.length)return;/* Discord: Enter on an empty box does nothing */
+  {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
   const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:st.pending,mentionReply:st.replyTo?st.replyMention:undefined});
   if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');
   t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
-  const m=$('#msgs');if(m){requestAnimationFrame(()=>{m.scrollTop=m.scrollHeight})}
+  const m=$('#msgs');if(m){m.__pin=true;m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}
   if(r.ok)Chat.simReply(c.id);
 };
 A.attach=()=>{const f=$('#fileIn');f&&f.click()};
@@ -4578,7 +4853,7 @@ function msgMenu(id,x,y,anchor){
   const m=ICH.IDB.get('messages',id);if(!m)return;const me=S().meId(),sid=S().channelServerId(m.chId),mine=m.authorId===me;
   if(m.failed)return failMenu(id,x,y,anchor);
   const canDel=mine||(sid&&S().can(sid,me,'manageMessages')),canPin=!sid||S().can(sid,me,'manageMessages');
-  const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:e,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
+  const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
     {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(m.text).then(()=>ICH.toast('Copied text','ok'))},
@@ -4627,7 +4902,7 @@ A.picker=el=>{
   const place=()=>{const c=(el.closest('.composer')||el).getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(8,Math.min(c.right-w,innerWidth-w-8))+'px';p.style.top=Math.max(8,c.top-h-8)+'px'};
   const draw=()=>{p.querySelector('.expick').innerHTML='<div class="ex-tabs">'+['gif','sticker','emoji'].map(t=>'<button class="tab'+(tab===t?' active':'')+'" data-t="'+t+'">'+({gif:'GIFs',sticker:'Stickers',emoji:'Emoji'})[t]+'</button>').join('')+'</div>'+(tab==='emoji'?'':'<input class="input" id="exq" placeholder="Search" aria-label="Search">')+
     (tab==='emoji'?ICH.EmojiPicker.html():tab==='gif'?'<div class="ex-grid gifs">'+GIFS.map(([l,h])=>'<button class="gifbtn" data-g="'+l+'" data-h="'+h+'" style="--h:'+h+'"><b>'+l+'</b><i>GIF</i></button>').join('')+'</div><small class="muted">Locally generated placeholders. No GIF service is contacted.</small>':'<div class="ex-grid stickers">'+STICKERS.map(([l,o])=>'<button data-s="'+l+'" aria-label="'+l+'"><img src="'+ICH.Art.promo({a:o.a,b:o.b,seed:l,w:120,h:120,glyph:o.g,gs:.9,gx:14,gy:14,n:4})+'" alt=""></button>').join('')+'</div>')};
-  const ins=v=>{const t=$('#composer');if(t){t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus()}};
+  const ins=v=>{const t=$('#composer');if(/^<:/.test(v)&&ICH.Emoji)v=ICH.Emoji.toText(v)+' ';if(t){t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus()}};
   let bound=false;const bindE=()=>{if(tab==='emoji'&&!bound){bound=true;ICH.EmojiPicker.bind(p,(v,e)=>{ins(v);if(!e.shiftKey)ICH.popout.close()})}};
   draw();place();bindE();
   ICH.on(p,'click','.ex-tabs .tab',b=>{tab=b.dataset.t;draw();place();bindE()});
@@ -6145,6 +6420,20 @@ function findCustom(name,sid){name=String(name).toLowerCase();const order=[];if(
   if(online())R().emojiServers().forEach(x=>{if(!order.includes(x))order.push(x)});
   for(const x of order){const hit=emojiOf(x).find(e=>String(e.name).toLowerCase()===name);if(hit)return hit}return null}
 const tokenOf=e=>'<:'+e.name+':'+e.sid+':'+e.id+'>';
+/* v1.9.5: every custom emoji you can see gets ONE name for you (its server name, e.g. :test1:). If two of your
+ * servers both have :test1:, the later one becomes :test1_1: (then :test1_2: ...) - for you only. Names that clash
+ * with a standard emoji (:skull:) also get a _1. The composer shows these names, never the <:name:sid:id> code. */
+let aliasCache={sig:'',byAlias:new Map(),aliasOf:new Map()};
+function allCustom(){const order=[];myServers().forEach(s=>order.push(s.id));/* only servers you're in: viewing someone else's emoji never renames yours */
+  const out=[];order.forEach(sid=>{emojiOf(sid).slice().sort((a,b)=>(a.at||0)-(b.at||0)||String(a.id).localeCompare(String(b.id))).forEach(e=>out.push(e))});return out}
+function aliases(){const list=allCustom(),sig=list.map(e=>e.sid+':'+e.id+':'+e.name).join('|');if(sig===aliasCache.sig)return aliasCache;
+  const byAlias=new Map(),aliasOf=new Map();
+  list.forEach(e=>{const base=String(e.name);let a=base,n=0;while(BY.has(a.toLowerCase())||byAlias.has(a.toLowerCase())){n++;a=base+'_'+n}byAlias.set(a.toLowerCase(),e);aliasOf.set(e.sid+':'+e.id,a)});
+  aliasCache={sig,byAlias,aliasOf};return aliasCache}
+const aliasOf=e=>aliases().aliasOf.get(e.sid+':'+e.id)||e.name;
+const byAlias=name=>aliases().byAlias.get(String(name).toLowerCase())||null;
+/* turn stored codes back into the names you type: '<:test1:sid:id>' -> ':test1_1:' */
+function toText(v){return String(v==null?'':v).replace(/<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>/g,(all,n,sid,id)=>{const e=(sid!=='_'&&emojiOf(sid).find(x=>x.id===id))||(online()&&R().emojiById?R().emojiById(id):null);return ':'+(e&&e.sid?aliasOf(e):e?e.name:n)+':'})}
 const imgTag=(e,cls)=>'<img class="cemoji'+(cls?' '+cls:'')+'" src="'+esc(e.img)+'" alt=":'+esc(e.name)+':" data-tip=":'+esc(e.name)+':" draggable="false">';
 /* ================= rendering emoji inside rendered markdown (text nodes only) ================= */
 const RX=/<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]{1,40}):([A-Za-z0-9_-]{1,40})>|:([a-zA-Z0-9_+\-]{1,40}):/g;
@@ -6170,15 +6459,18 @@ function richify(html,raw,sid){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))ret
 const _md=ICH.md;
 ICH.md=function(text,opts){const h=_md(text,opts);try{return richify(h,text,curSid())}catch(e){console.warn('[rich] emoji render',e);return h}};
 /* a reaction or any single emoji value -> html */
-ICH.emojiHtml=function(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(m){const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);return e?imgTag(e,'rx'):':'+esc(m[1])+':'}return esc(v)};
+function byToken(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(!m)return null;
+  let e=m[2]==='_'?null:emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online()){if(m[2]!=='_')R().watchEmoji(m[2]);e=R().emojiById&&R().emojiById(m[3])}return {m,e}}
+ICH.emojiHtml=function(v){const t=byToken(v);if(t)return t.e?imgTag(t.e,'rx'):'<span class="cemoji-miss" data-tip=":'+esc(t.m[1])+':">:'+esc(t.m[1])+':</span>';return esc(v)};
 /* ================= typed :shortcodes: -> emoji when sending / editing ================= */
 function convertOut(text){if(!text||text.indexOf(':')<0)return text;const sid=curSid();
   return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code||!name)return all;
-    const o=BY.get(name);if(o)return o.e;const e=findCustom(name,sid);if(!e)return all;
-    if(e.sid===sid)return ':'+e.name+':';return hasNitro()?tokenOf(e):all})}
+    const o=BY.get(name);if(o)return o.e;const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
+    if(e.sid===sid&&String(e.name).toLowerCase()===String(name).toLowerCase()&&findCustom(e.name,sid)===e)return ':'+e.name+':';
+    return (e.sid===sid||hasNitro())?tokenOf(e):all})}
 const _send=S().sendMessage;S().sendMessage=function(chId,o){if(o&&o.text)o=Object.assign({},o,{text:convertOut(o.text)});return _send.call(this,chId,o)};
 const _edit=S().editMessage;if(_edit)S().editMessage=function(id,text){return _edit.call(this,id,convertOut(text))};
-ICH.Emoji={ALL,BY,nameOf,emojiOf,findCustom,convertOut,tokenOf,hasNitro};
+ICH.Emoji={ALL,BY,nameOf,emojiOf,findCustom,convertOut,tokenOf,hasNitro,toText,aliasOf,byAlias};
 /* ================= the picker ================= */
 const arrOf=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
 const recentList=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string');return (r.length?r:['💀','😭','☠️','😂','❤️','🔥','👍','😩','🙏']).slice(0,27)};
@@ -6187,7 +6479,7 @@ ICH.Emoji.pushRecent=pushRecent;
 function customGroups(){watchMine();const sid=curSid(),list=myServers().map(s=>({s,e:emojiOf(s.id)})).filter(g=>g.e.length);
   list.sort((a,b)=>(a.s.id===sid?-1:b.s.id===sid?1:0));return list}
 function canUse(e){return e.sid===curSid()||hasNitro()}
-function insertOf(e){return e.sid===curSid()?':'+e.name+':':tokenOf(e)}
+function insertOf(e){return tokenOf(e)}/* stored as the code (recents/reactions); the composer shows it as :name: */
 const CATS=['people','nature','food','activities','travel','objects','symbols','flags'];
 const CAT_SVG={clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l3.2 1.9-1 1.7L11 12.7V7h2Z"/>',smile:'<path fill-rule="evenodd" d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7.3 14.1a1 1 0 0 1 1.3.3A4 4 0 0 0 12 16a4 4 0 0 0 3.4-1.6 1 1 0 1 1 1.6 1.2A6 6 0 0 1 12 18a6 6 0 0 1-5-2.4 1 1 0 0 1 .3-1.5Z"/>',
   leaf:'<path d="M20 3S6 3 4.5 13.2c-.3 2 .2 3.6 1 4.8L3 20.5 4.5 22l2.6-2.6c1.2.8 2.8 1.2 4.7.9C22 18.8 20 3 20 3Zm-9 13-1.4-1.4C12 12 15 9.5 17 8c-1.5 2-4 5-6 8Z"/>',food:'<path d="M4 11h16a8 8 0 0 1-16 0Zm1-2a7 7 0 0 1 14 0H5Zm3 11h8v2H8z"/>',
@@ -6200,8 +6492,8 @@ function pickerHtml(){const groups=customGroups();
   groups.forEach(g=>{nav+='<button class="ep-nav srv" data-jump="s_'+esc(g.s.id)+'" data-tip="'+esc(g.s.name)+'" data-tip-side="right">'+ui.srvIcon(g.s,24)+'</button>'});
   nav+='<span class="ep-navsep"></span>'+CATS.map(k=>'<button class="ep-nav" data-jump="'+k+'" data-tip="'+CAT_META[k][0]+'" data-tip-side="right">'+catIc(CAT_META[k][1])+'</button>').join('');
   const btn=(v,label,html,lock)=>'<button class="ep-e'+(lock?' locked':'')+'" data-e="'+esc(v)+'" data-n="'+esc(label)+'"'+(lock?' data-lock="1"':'')+'>'+html+'</button>';
-  let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v);const n=c?(/^<:([^:]+):/.exec(v)||[])[1]:nameOf(v);return btn(v,n||v,c?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
-  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),e.name,imgTag(e),!canUse(e))).join('')+'</div></section>'});
+  let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v);const n=c?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,c?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
+  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'});
   CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4><div class="ep-grid">'+ALL.filter(o=>o.cat===k).map(o=>btn(o.e,o.names[0],esc(o.e))).join('')+'</div></section>'});
   return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div></div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot"><span class="ep-big">'+esc(recentList()[0])+'</span><b>:'+esc(nameOf(recentList()[0])||'')+':</b></div></div>'}
 function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#epFoot',root);
@@ -6221,7 +6513,7 @@ let ac=null;
 function acClose(){if(ac){ac.el.remove();ac=null}}
 function acUpdate(t){const pos=t.selectionStart,before=t.value.slice(0,pos),m=/(^|\s):([a-zA-Z0-9_+\-]{2,30})$/.exec(before);if(!m)return acClose();
   const q=m[2].toLowerCase(),sid=curSid();const out=[];
-  customGroups().forEach(g=>g.e.forEach(e=>{if(e.name.toLowerCase().includes(q)&&canUse(e))out.push({v:insertOf(e),n:e.name,h:imgTag(e)})}));
+  customGroups().forEach(g=>g.e.forEach(e=>{const a=aliasOf(e);if(a.toLowerCase().includes(q)&&canUse(e))out.push({v:':'+a+':',n:a,h:imgTag(e)})}));
   for(const o of ALL){if(out.length>=40)break;if(o.names.some(n=>n.startsWith(q)))out.push({v:o.e,n:o.names.find(n=>n.startsWith(q)),h:esc(o.e)})}
   for(const o of ALL){if(out.length>=40)break;if(!o.names.some(n=>n.startsWith(q))&&o.names.some(n=>n.includes(q)))out.push({v:o.e,n:o.names.find(n=>n.includes(q)),h:esc(o.e)})}
   if(!out.length)return acClose();const list=out.slice(0,10);
@@ -6229,7 +6521,7 @@ function acUpdate(t){const pos=t.selectionStart,before=t.value.slice(0,pos),m=/(
   ac.list=list;ac.start=pos-m[2].length-1;ac.t=t;ac.i=Math.min(ac.i,list.length-1);
   ac.el.innerHTML='<div class="eac-h">Emoji matching <b>:'+esc(m[2])+'</b></div>'+list.map((x,i)=>'<div class="eac-r'+(i===ac.i?' on':'')+'" data-i="'+i+'"><span class="eac-e">'+x.h+'</span><span>:'+esc(x.n)+':</span></div>').join('');
   const r=(t.closest('.composer')||t).getBoundingClientRect();ac.el.style.left=r.left+'px';ac.el.style.width=r.width+'px';ac.el.style.top=(r.top-ac.el.offsetHeight-8)+'px'}
-function acPick(i){if(!ac)return;const x=ac.list[i],t=ac.t;if(!x)return;const end=t.selectionStart;t.setRangeText(x.v+' ',ac.start,end,'end');pushRecent(x.v);acClose();t.dispatchEvent(new Event('input'));t.focus()}
+function acPick(i){if(!ac)return;const x=ac.list[i],t=ac.t;if(!x)return;const end=t.selectionStart;t.setRangeText(x.v+' ',ac.start,end,'end');{const e=/^:[^:]+:$/.test(x.v)&&byAlias(x.v.slice(1,-1));pushRecent(e?tokenOf(e):x.v)}acClose();t.dispatchEvent(new Event('input'));t.focus()}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='composer')acUpdate(e.target)},true);
 document.addEventListener('keydown',e=>{if(!ac||e.target!==ac.t)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();ac.i=(ac.i+(e.key==='ArrowDown'?1:-1)+ac.list.length)%ac.list.length;acUpdate(ac.t)}

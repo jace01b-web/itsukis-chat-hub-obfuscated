@@ -358,3 +358,8 @@ html.reduce-motion .av .ldeco{animation:none!important}
 .upd-bar .upd-go{border:0;border-radius:6px;padding:6px 14px;background:#fff;color:#1a6334;font-weight:700;cursor:pointer}
 .upd-bar .upd-go:hover{background:#e7ffe9}
 .upd-bar .upd-x{border:0;background:none;color:#fff;font-size:20px;line-height:1;width:28px;height:28px;border-radius:6px;cursor:pointer;opacity:.8}.upd-bar .upd-x:hover{opacity:1;background:rgba(255,255,255,.15)}
+/* v1.9.5: custom emoji in the hover toolbar / menus never spill out as text */
+.mtool .qre{display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.mtool .qre .cemoji{width:20px;height:20px;margin:0;vertical-align:0}
+.menu .mt .cemoji{width:20px;height:20px;vertical-align:-5px;margin:0}
+.cemoji-miss{display:inline-block;font-size:12px;color:var(--text-muted);vertical-align:2px}

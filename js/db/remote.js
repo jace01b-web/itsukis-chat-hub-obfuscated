@@ -95,10 +95,11 @@ function wantUser(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||userWant.has(i
   const off=FB.onValue(FB.ref(db,'users/'+id),s=>{const v=s.val();if(v){raw.users[id]=v;refreshUser(id);saveUsers()}else{delete raw.users[id];cache.users.delete(id);emit('users','del',id)}},()=>{});
   unsubs.set('u:'+id,off);
   FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{})}
-const bannerWant=new Set();
+const bannerWant=new Set(),bannerPending={};
 function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
   /* live, so a banner someone sets after you looked at them still shows up */
-  listenRaw('avatars/'+id+'/b',v=>{const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
+  listenRaw('avatars/'+id+'/b',(v,err)=>{if(err)return;const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;
+    if(bannerPending[id]!=null&&nv!==bannerPending[id])return;/* an older value arriving while yours is still uploading */raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
 const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEach(id=>{o[id]={u:raw.users[id],a:(raw.avatars[id]||{}).a||null}});return o},4000);
 /* ---------- the official server, built from v54's own nodes ---------- */
 /* staff (owners/admin/mods), custom roles (customroles/) and the Daily Spin flairs (roles/ + flair/), like v54's member list.
@@ -175,7 +176,7 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
 /* ---------- messages ---------- */
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
-  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length)rx[dec(e)]=l});
+  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
@@ -188,21 +189,24 @@ function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
-  const go=()=>{rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
-    rawListen('reactions/'+key,v=>{raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
+    rawListen('reactions/'+key,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
-function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
+function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
 /* ---------- DMs ---------- */
 function dmRows(){const rows=[];const me=ME;
   Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
     rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
   Object.entries(raw.dmReq).forEach(([from,x])=>{if(!isObj(x)||x.ignored)return;const k=dmKey(from,me);if(rows.some(r=>r.id===k))return;wantUser(from);
     rows.push({id:k,type:'dm',members:[String(from),me].sort((a,b)=>a-b),name:'',lastAt:N(x.at)||0,hidden:{},created:N(x.at)||0,request:{from:String(from),msg:String(x.msg||''),at:N(x.at)||0}})});
-  setSeg('dms','dms',rows);[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
+  const sig=JSON.stringify(rows.map(r=>[r.id,r.otherJoined,r.request&&r.request.at]));
+  /* rows that are already in the cache keep their local fields (lastAt), so nothing re-sorts or flickers */
+  rows.forEach((r,i)=>{const c=cache.dms.get(r.id);if(c&&!c.local)rows[i]=Object.assign({},c,{members:r.members,otherJoined:r.otherJoined,request:r.request||null,hidden:c.hidden||{}})});
+  if(sig!==dmRows.sig||!segs.dms){dmRows.sig=sig;setSeg('dms','dms',rows)}[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
 /* ---------- MAP: app rows -> v54 paths ---------- */
 const MAP={
   users:{write(r,p){const out={},id=r.id;if(id!==ME&&!isOwnerId(ME))return null;
@@ -211,7 +215,13 @@ const MAP={
       const pst=p&&{displayName:p.display,pronouns:p.pronouns,description:p.bio,customStatus:p.customStatus,status:p.status==='offline'?'invisible':p.status};
       Object.keys(st).forEach(k=>{if(!pst||pst[k]!==st[k])out['users/'+id+'/style/'+k]=st[k]});
       if((r.avatarImg||null)!==((p&&p.avatarImg)||null)){if(!r.avatarImg)out['avatars/'+id+'/a']='';else if(/^data:image\/jpeg;base64,/.test(r.avatarImg))out['avatars/'+id+'/a']=r.avatarImg;else toJpeg(r.avatarImg,400,0.85).then(j=>R.update({['avatars/'+id+'/a']:j})).catch(()=>ICH.toast&&ICH.toast('Couldn’t save that picture.','err'))}
-      const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){if(!bi)out['avatars/'+id+'/b']='';else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000)out['avatars/'+id+'/b']=bi;else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)})).catch(e=>ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err'))}
+      const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){
+        /* v1.9.5: the new banner is shown straight away and stays shown. It used to snap back to the old one (or to
+           none) whenever any profile update arrived before the slow resize+upload had finished. */
+        const oldB=(raw.avatars[id]||{}).b||'';raw.avatars[id]=Object.assign({},raw.avatars[id],{b:bi});bannerPending[id]=bi;
+        if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
+        else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
+          .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
       const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:r.themeColors||null,bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null};
       const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:p.themeColors||null,bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
@@ -245,7 +255,7 @@ const MAP={
         return out}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
-      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(e)+'/'+ME]=has?true:null});
+      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
       return out},
     del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
@@ -355,17 +365,21 @@ function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:ne
   seg.ids.forEach(id=>{if(!next.has(id)){let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
 function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));tries=tries||0;
-  let inner=null,dead=false;
-  inner=FB.onValue(q,s=>cb(s.val()),err=>{console.warn('[remote] cannot read',path,err&&err.message);cb(null,err);
-    if(tries<3&&!dead)setTimeout(()=>{if(dead||!ME)return;inner=onv(path,cb,opts,tries+1)},1500*(tries+1))});
+  let inner=null,dead=false,got=!!(opts&&opts.__got);
+  /* v1.9.5: a listener that errors (a token refresh, a dropped connection, a rules hiccup) used to hand back null,
+     which wiped everything it fed - every DM vanished from the list and whole chats emptied for a moment. Now the
+     last good value stays on screen and the listener quietly reconnects. Only a listener that never got anything
+     reports the error. */
+  inner=FB.onValue(q,s=>{got=true;cb(s.val())},err=>{console.warn('[remote] cannot read',path,err&&err.message);if(!got)cb(null,err);
+    if(tries<8&&!dead)setTimeout(()=>{if(dead||!ME)return;inner=onv(path,cb,Object.assign({},opts,{__got:got}),tries+1)},Math.min(15000,1500*(tries+1)))});
   return ()=>{dead=true;try{inner&&inner()}catch(_){}}}
-function listen(path,store,toRows,opts){if(unsubs.has(path))return;unsubs.set(path,onv(path,v=>setSeg(store,path,toRows(isObj(v)?v:{})),opts))}
-function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;unsubs.set(key,onv(path,v=>cb(v),opts))}
+function listen(path,store,toRows,opts){if(unsubs.has(path))return;unsubs.set(path,onv(path,(v,err)=>{if(err&&segs[path])return;setSeg(store,path,toRows(isObj(v)?v:{}))},opts))}
+function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;unsubs.set(key,onv(path,(v,err)=>cb(v,err),opts))}
 const rawListen=listenRaw;
 function unlistenKey(k){const off=unsubs.get(k);if(off){try{off()}catch(_){}unsubs.delete(k)}}
 function unlisten(path){const off=unsubs.get(path);if(off){try{off()}catch(_){}unsubs.delete(path)}const seg=segs[path];if(seg){setSeg(seg.store,path,[]);delete segs[path]}}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,v=>{raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -375,10 +389,21 @@ const emoSubs=new Set();
 const safeEmoImg=s=>typeof s==='string'&&s.length>30&&s.length<=120000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
 function watchEmoji(sid){if(!FB||!sid||sid===OFFICIAL||emoSubs.has(sid))return;emoSubs.add(sid);listenRaw('serverEmoji/'+sid,v=>{raw.emoji[sid]=v||{};emit('emoji','emoji',sid)})}
 function emojiOf(sid){return Object.entries(raw.emoji[sid]||{}).map(([id,e])=>Object.assign({id,sid},e)).filter(e=>/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
+/* v1.9.5 custom emoji REACTIONS. The rules only accept reaction keys that are a unicode emoji or 1-20 of [0-9a-zA-Z_+-],
+   so '<:name:sid:id>' was refused (the reaction vanished and its code stuck around on screen). A custom emoji is now
+   stored under its id alone (a 20-character push id, which the rules already allow) and turned back into
+   '<:name:sid:id>' when read. Ids from servers you're not in are looked up once from serverEmoji. */
+const EID=/^-[A-Za-z0-9_-]{19}$/;
+function emojiById(id){for(const sid in raw.emoji){const e=(raw.emoji[sid]||{})[id];if(isObj(e))return Object.assign({id,sid},e)}const x=emoAll[id];return x?Object.assign({id},x):null}
+const emoAll={};let emoAllAsked=false;
+function askAllEmoji(){if(emoAllAsked||!FB||!ME)return;emoAllAsked=true;FB.get(FB.ref(db,'serverEmoji')).then(sn=>{const v=sn.val()||{};Object.entries(v).forEach(([sid,list])=>{if(isObj(list))Object.entries(list).forEach(([id,e])=>{if(isObj(e)&&/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img))emoAll[id]=Object.assign({sid},e)})});
+  Object.keys(raw.msgs).forEach(seg=>{const key=seg.replace(/^[mp]:/,'');pushMsgs(key,seg)});emit('emoji','all')}).catch(()=>{emoAllAsked=false})}
+function rxIn(k){if(!EID.test(k))return k;const e=emojiById(k);if(e)return '<:'+e.name+':'+e.sid+':'+k+'>';askAllEmoji();return '<:emoji:_:'+k+'>'}
+function rxOut(v){const m=/^<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:([A-Za-z0-9_-]+)>$/.exec(v);return m&&EID.test(m[1])?m[1]:v}
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
@@ -420,11 +445,11 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listen('ich2/notifs/'+ME,'notifications',v=>Object.entries(v).map(([k,x])=>Object.assign({id:k,userId:ME},x)),{last:60});
   listenRaw('serverDiscovery',v=>{raw.discovery=v||{};discRows();Object.keys(raw.srv).forEach(sid=>{if(srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])])})});
   listenRaw('userServers/'+ME,v=>{raw.mySrv=v||{};const want=new Set(Object.keys(raw.mySrv).filter(k=>raw.mySrv[k]));want.forEach(watchServer);[...srvSubs].forEach(sid=>{if(!want.has(sid))unwatchServer(sid)})});
-  listenRaw('dmMembers',v=>{raw.dmm=v||{};dmRows();
+  listenRaw('dmMembers',(v,err)=>{if(err)return;raw.dmm=v||{};dmRows();
     /* a friend opened a DM with me: join it (v54's ensureDmMemberships) */
     const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
     if(Object.keys(p).length)R.update(p).catch(()=>{})});
-  listenRaw('dmRequests/'+ME,v=>{raw.dmReq=v||{};dmRows()});
+  listenRaw('dmRequests/'+ME,(v,err)=>{if(err)return;raw.dmReq=v||{};dmRows()});
   ['global','announcements','shitpost'].forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
@@ -452,7 +477,7 @@ R.srvStats=function(sid){const st=stats[sid];
   if(!statWant.has(sid)&&FB&&ME){statWant.add(sid);FB.get(FB.ref(db,'serverMembers/'+sid)).then(sn=>{const v=sn.val()||{};stats[sid]={ids:Object.keys(v)};emit('servers','stats',sid)}).catch(()=>{stats[sid]={ids:null};emit('servers','stats',sid)})}
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
-R.stop=function(){junkDone=false;emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(!R.ipHash||sid===OFFICIAL)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
