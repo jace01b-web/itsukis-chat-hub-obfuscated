@@ -19,12 +19,14 @@ const now=()=>Date.now()+G.skew;
 
 /* ---------- plumbing ---------- */
 async function token(){const r=R(),u=r&&r.auth&&r.auth.currentUser;return u?u.getIdToken():null}
+const OPS={session:'s',register:'r',mod:'m',owner:'o',pin:'p',ipcheck:'i'};
 async function call(path,{method='POST',body,auth=true,timeout=9000}={}){
   const b=base();if(!b)return {ok:false,reason:'nobackend',offline:true};
   const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),timeout);
   try{const headers={'Content-Type':'application/json'};
     if(auth){const tk=await token();if(!tk)return {ok:false,reason:'auth'};headers.Authorization='Bearer '+tk}
-    const r=await fetch(b+'/api/'+path,{method,headers,body:method==='POST'?JSON.stringify(body||{}):undefined,signal:ctl&&ctl.signal});
+    /* v1.11: one endpoint, an op code picks the handler */
+    const r=await fetch(b+(C().API_EP||'/api/z'),{method:'POST',headers,body:JSON.stringify(Object.assign({},body||{},{o:OPS[path]||path})),signal:ctl&&ctl.signal});
     let j={};try{j=await r.json()}catch(_){}
     if(!('ok' in j))j.ok=r.ok;j.status=r.status;return j}
   catch(_){return {ok:false,reason:'network',offline:true}}
@@ -54,7 +56,7 @@ G.ensure=async function(){
   if(!G.started)return;
   if(G.fresh())return;
   await G.session();
-  if(!G.fresh()&&G.cfg.needSession){await sleep(700);await G.session()}};
+  if(!G.fresh()&&G.cfg.needSession!==false){await sleep(700);await G.session()}};
 /* resolves once the first handshake is done (or after ms) */
 G.ready=async function(ms){const t0=Date.now();while(G.started&&!G.h&&!G.sess&&Date.now()-t0<(ms||4000)&&(G.fails||0)<1)await sleep(100)};
 G.setBlocked=function(b){
@@ -87,9 +89,15 @@ G.needUpdate=function(need){
   el.setAttribute('style','position:fixed;inset:0;z-index:2147483646;background:#1e1f22;color:#f2f3f5;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 "Noto Sans",system-ui,sans-serif;padding:24px');
   el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">⬆️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">Update required</div><div id="ichUpdMsg" style="opacity:.8;max-width:420px;margin-bottom:14px">This version of Itsuki’s Chat Hub is out of date. Updating now…</div><button id="ichUpdBtn" style="background:#5865f2;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px system-ui;cursor:pointer">Reload</button></div>';
   (document.body||document.documentElement).appendChild(el);
-  const go=async()=>{try{const U=ICH.Updater;if(U){await U.check();await U.restart();return}}catch(_){}location.reload()};
-  el.querySelector('#ichUpdBtn').onclick=()=>location.reload();
-  go();setTimeout(()=>{const m=document.getElementById('ichUpdMsg');if(m)m.textContent='If this stays here, close the tab and open Itsuki’s Chat Hub from the launcher again to get the newest version.'},8000)};
+  /* v1.11: only restart when a newer build really is published, and at most twice in 3 minutes. (A minimum build set
+     higher than anything published used to reload the page over and over.) */
+  const say=t=>{const m=document.getElementById('ichUpdMsg');if(m)m.textContent=t};
+  let tries=[];try{tries=JSON.parse(sessionStorage.getItem('ich_gate_tries')||'[]').filter(t=>Date.now()-t<180e3)}catch(_){}
+  const go=async()=>{const U=ICH.Updater;
+    try{if(U){await U.check();const l=U.latest&&U.latest();if(l&&+l.n>(+ICH.BUILD_N||0)&&(!need||+l.n>=+need)){tries.push(Date.now());try{sessionStorage.setItem('ich_gate_tries',JSON.stringify(tries))}catch(_){}await U.restart(true);return}}}catch(_){}
+    say('The update isn’t available yet. This page checks again every minute — you don’t need to do anything.');setTimeout(go,60e3)};
+  el.querySelector('#ichUpdBtn').onclick=()=>{try{sessionStorage.removeItem('ich_gate_tries')}catch(_){}location.reload()};
+  if(tries.length>=2)say('The update didn’t load automatically. Close this tab and open Itsuki’s Chat Hub from the launcher again, or press Reload.');else go()};
 
 /* ---------- signup ---------- */
 G.ticket=async function(username){return call('register',{body:{username,build:ICH.BUILD_N||0}})};

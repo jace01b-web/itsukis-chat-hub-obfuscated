@@ -3,17 +3,20 @@
 'use strict';
 const ICH=window.ICH=window.ICH||{};
 const q=new URLSearchParams(location.search);
+/* v1.11: backend address and keys are stored scrambled so a quick search of the page doesn't turn them up */
+const un=a=>a.map(c=>String.fromCharCode(c^23)).join('');
 ICH.CONFIG={
   /* Firebase project (same database as the v54 site; the new site writes under ich2/) */
   FIREBASE:{apiKey:"AIzaSyCns_X-7DF2aQawb2Q3p4YsoaQmvBMuAgM",authDomain:"itsuki-chat.firebaseapp.com",databaseURL:"https://itsuki-chat-default-rtdb.firebaseio.com",projectId:"itsuki-chat",storageBucket:"itsuki-chat.firebasestorage.app",messagingSenderId:"1028361304425",appId:"1:1028361304425:web:6c21e0fdce02c2bccce5f8"},
   FIREBASE_SDK:'10.12.2',
   /* Invite links are built on this address (the site usually runs in an about:blank launcher window). */
   SITE_URL:'https://itsukis-chat-hub.vercel.app/',
-  /* GET /api/ipcheck -> {h} : a scrambled network fingerprint used for per-server IP bans. '' = off. */
-  IP_API:'https://itsukis-chat-hub.vercel.app',
+  /* the security backend (Vercel): one endpoint, see api/z.js. '' = off. */
+  IP_API:un([127, 99, 99, 103, 100, 45, 56, 56, 126, 99, 100, 98, 124, 126, 100, 58, 116, 127, 118, 99, 58, 127, 98, 117, 57, 97, 114, 101, 116, 114, 123, 57, 118, 103, 103]),
+  API_EP:un([56, 118, 103, 126, 56, 109]),
   /* GIPHY (100 calls/hour on this key). Results are cached per search so typing doesn't burn calls. */
   SELLER_USERNAME:'suki',  /* purchases: 'DM Suki' opens a DM with this account */
-  GIPHY_KEY:'rSfMofm8bePWkD83uXERpzIQ9pJPIxfD',
+  GIPHY_KEY:un([101, 68, 113, 90, 120, 113, 122, 47, 117, 114, 71, 64, 124, 83, 47, 36, 98, 79, 82, 69, 103, 109, 94, 70, 46, 103, 93, 71, 94, 111, 113, 83]),
   /* The official server. Bans there only stop chatting (no kick, no IP ban). */
   OFFICIAL_SERVER:'ich',
   /* Auth alias for username-only accounts (unchanged from v54 so every existing account signs in). */

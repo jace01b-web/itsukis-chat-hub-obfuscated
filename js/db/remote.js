@@ -42,11 +42,14 @@ const ICH_CHANNELS=[
   {id:'global',cid:'general',name:'general',cat:'text',type:'text',pos:0,topic:'The main chat. Everyone is here.'},
   {id:'announcements',cid:'announcements',name:'announcements',cat:'text',type:'announce',pos:1,topic:'Updates from the owners.',locked:true,gate:'owner'},
   {id:'shitpost',cid:'shitpost',name:'shitpost',cat:'text',type:'text',pos:2,topic:'Staff post, everyone reads.',locked:true,gate:'staff'},
-  {id:'vip',cid:'vip',name:'vip-lounge',cat:'perks',type:'text',pos:0,topic:'Nitro Basic and Nitro members.',gate:'vip'},
-  {id:'mvp',cid:'mvp',name:'mvp-lounge',cat:'perks',type:'text',pos:1,topic:'Nitro members.',gate:'mvp'},
+  /* v1.11: the VIP / MVP lounges are gone; three community channels instead (the database rules know these keys too) */
+  {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
+  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
+  {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
-const ICH_CATS=[['text','Text Channels',0],['perks','Perks',1],['voice','Voice Channels',2]];
-const RESERVED=new Set(['global','announcements','shitpost','vip','mvp']);
+const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','polls','promote'];
+const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));
 const PERM_MAP={admin:'administrator',view:'viewChannels',manageCh:'manageChannels',manageRoles:'manageRoles',manageSrv:'manageServer',invite:'createInvite',changeNick:'changeNickname',manageNick:'manageNicknames',kick:'kick',ban:'ban',timeout:'timeout',send:'sendMessages',files:'attachFiles',react:'addReactions',history:'readHistory',mentionAll:'mentionEveryone',manageMsg:'manageMessages',voiceJoin:'connect',voiceSpeak:'speak',voiceMute:'muteMembers',manageEmoji:'manageExpressions',manageEvents:'manageEvents',viewAudit:'viewAuditLog'};
 const REV_PERM=Object.fromEntries(Object.entries(PERM_MAP).map(([a,b])=>[b,a]));
 const permsIn=p=>{const o={};if(isObj(p))Object.entries(p).forEach(([k,v])=>{if(v&&PERM_MAP[k])o[PERM_MAP[k]]=true});return o};
@@ -65,7 +68,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -77,7 +80,7 @@ const firstOwner=()=>Object.keys(raw.owners).filter(isOwnerId).sort((a,b)=>a-b)[
 const LEGACY_THEMES={midnight:['#1e2a4a','#0d1326'],dusk:['#4a2a52','#1b1030'],ember:['#6b2a1e','#2a0f0c'],forest:['#1f4435','#0c1c16'],ocean:['#15486b','#07202f'],rose:['#6d2742','#2a0d1a'],sand:['#6b5a33','#2a2314'],mono:['#3a3d44','#17181b'],candy:['#b14fa0','#4a1d6b'],lagoon:['#1c6b63','#08282a'],violet:['#4b3fa8','#191544']};
 function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.style)?u.style:{},x=raw.extras[id]||{},av=raw.avatars[id]||{},set=isObj(u.settings)?u.settings:{};
   const uname=u.deleted?'Deleted User':(u.username||('user'+id));
-  const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'hsl('+hue(uname)+',60%,45%)'))},x.themeColors?{grad:x.themeColors}:{});
+  const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'#000000'))},x.themeColors?{grad:x.themeColors}:{});
   const bimg=av.b||(typeof st.banner==='string'&&st.banner?st.banner:'');if(bimg)banner.img=bimg;
   const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:'');
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
@@ -105,7 +108,7 @@ function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.h
   /* live, so a banner someone sets after you looked at them still shows up */
   listenRaw('avatars/'+id+'/b',(v,err)=>{if(err)return;const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;
     if(bannerPending[id]!=null&&nv!==bannerPending[id])return;/* an older value arriving while yours is still uploading */raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
-const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEach(id=>{o[id]={u:raw.users[id],a:(raw.avatars[id]||{}).a||null}});return o},4000);
+const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEach(id=>{o[id]={u:raw.users[id],a:(raw.avatars[id]||{}).a||null}});return o},15000);/* v1.11: every 15 s at most - this copies every loaded profile picture, which was heavy while people load */
 /* ---------- the official server, built from v54's own nodes ---------- */
 /* staff (owners/admin/mods), custom roles (customroles/) and the Daily Spin flairs (roles/ + flair/), like v54's member list.
    Nitro / Nitro Basic are badges, not roles. */
@@ -116,27 +119,36 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else
   const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
   return out}
 function buildOfficial(){const sid=OFFICIAL;
-  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:firstOwner(),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},memberCount:Object.keys(raw.names).length||undefined}]);
+  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,semi:!!c.semi})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
-    {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{administrator:true}},
-    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
+    /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
+       accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */
+    {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
+    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
   Object.keys(raw.users).forEach(refreshUser)}
+/* ---------- v1.11 server boosts: Nitro includes 2. ich2/boostSlots/<me>/<0|1> = server, ich2/boosts/<server>/<me>_<slot> = true.
+   A boost only counts while the slot really points at that server and the booster still has Nitro. ---------- */
+const nitroOn=id=>mvpOn(id)||(typeof raw.trial[id]==='number'&&raw.trial[id]>Date.now()+SKEW)||String(id)===String(ICH.SUPER_ID||'3000');
+function boostCount(sid){let n=0;Object.keys(raw.boosts[sid]||{}).forEach(k=>{const m=/^(\d+)_([01])$/.exec(k);if(m&&raw.boosts[sid][k]===true&&(raw.slots[m[1]]||{})[m[2]]===sid&&nitroOn(m[1]))n++});return n}
+const boostSubs=new Set();
+function watchBoosts(sid){if(!FB||boostSubs.has(sid))return;boostSubs.add(sid);listenRaw('ich2/boosts/'+sid,v=>{raw.boosts[sid]=isObj(v)?v:{};boostsChanged(sid)})}
+function boostsChanged(sid){if(sid===OFFICIAL){buildOfficial();return}if(raw.srv[sid]&&srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])]);else emit('servers','boosts',sid)}
 /* ---------- servers ---------- */
 function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.assign({text:typeof s.icon==='string'&&s.icon&&!/^data:/.test(s.icon)?s.icon:nm.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},colors(nm));
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
-  return {id:sid,name:nm,ownerId:String(s.ownerId),createdAt:N(s.createdAt)||0,desc:(d&&d.desc)||s.desc||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome}}
+  return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:(d&&d.desc)||s.desc||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome}}
 /* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
  * serverChannels/ich that copies a builtin's name (optionally with -N) or points at a builtin's history.
  * Builtin override records (cid = builtin id) are hidden too: they are settings for a builtin, not channels. */
-const ICH_NAMES=ICH_CHANNELS.map(c=>c.name.toLowerCase()),ICH_KEYS=['global','announcements','shitpost','vip','mvp','voice','ich_voice'];
+const ICH_NAMES=ICH_CHANNELS.map(c=>c.name.toLowerCase()),ICH_KEYS=ICH_TEXT_KEYS.concat(['vip','mvp','voice','ich_voice']);
 const ichOverride=(sid,cid)=>sid===OFFICIAL&&ICH_CHANNELS.some(c=>c.cid===cid||c.id===cid);
 function ichStray(sid,cid,x){if(sid!==OFFICIAL||!isObj(x)||ichOverride(sid,cid))return false;const n=String(x.name||'').toLowerCase().trim(),base=n.replace(/-\d+$/,'');
   return ICH_NAMES.includes(n)||(base!==n&&ICH_NAMES.includes(base))||(x.key!=null&&ICH_KEYS.includes(String(x.key)))}
@@ -157,7 +169,7 @@ function channelRows(sid){const out=[];const cs=raw.chans[sid]||{},ks=raw.cats[s
     out.push({id:key,cid,serverId:sid,name:String(x.name||cid),type:t==='voice'?'voice':(t==='announce'||t==='news')?'announce':'text',pos:N(x.pos)||0,parent:parentOf(x.cat),topic:String(x.topic||''),nsfw:!!x.nsfw,ov:x.ov||null})});
   return out}
 const srvSubs=new Set();
-function watchServer(sid){if(srvSubs.has(sid)||sid===OFFICIAL)return;srvSubs.add(sid);watchEmoji(sid);
+function watchServer(sid){if(srvSubs.has(sid)||sid===OFFICIAL)return;srvSubs.add(sid);watchEmoji(sid);watchBoosts(sid);
   discRows();listenRaw('servers/'+sid,v=>{if(v)raw.srv[sid]=v;else delete raw.srv[sid];setSeg('servers','srv:'+sid,v?[serverRow(sid,v)]:[])});
   listenRaw('serverChannels/'+sid,v=>{raw.chans[sid]=v||{};setSeg('channels','ch:'+sid,channelRows(sid));grantAccess(sid)});
   listenRaw('serverCats/'+sid,v=>{raw.cats[sid]=v||{};setSeg('channels','ch:'+sid,channelRows(sid))});
@@ -182,7 +194,8 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
-  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  const fl=(raw.flags[key]||{})[mid];
+  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -194,6 +207,7 @@ function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
+  listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
   const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
@@ -245,17 +259,18 @@ const MAP={
       if(!p&&o&&!cache.friends.has([ME,o].sort().join('|')))out['dmRequests/'+o+'/'+ME]={at:Date.now()};if(p&&p.request)out['dmRequests/'+ME+'/'+p.request.from]=null;return out},
     del(){return null}},
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;
-      if(!p){const at=Math.round(Date.now()+SKEW-400);const m={senderId:N(r.authorId),at};if(r.text)m.text=r.text;
+      if(!p){const at=Math.round(Date.now()+SKEW-400);const m={senderId:N(r.authorId),at};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
+        const slow=key==='promote'?{['ich2/slow/promote/'+r.authorId]:{'.sv':'timestamp'}}:{};
         const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
         (r.attach||[]).forEach(a=>{if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
         if(files.length)m.files=files.slice(0,5);
         if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:String(t.text||'').slice(0,200)}}
         if(!m.text&&!imgs.length&&!m.files)return null;
-        const out={['rate/'+r.authorId+'/'+at]:at,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m};
+        const out=Object.assign({['rate/'+r.authorId+'/'+at]:at,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow);
         if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;
-        if(imgs.length){const allJpeg=imgs.every(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000);if(allJpeg)m.images=imgs;else{delete out['messages/'+key+'/'+r.id];delete out['rate/'+r.authorId+'/'+at];delete out['lastSend/'+r.authorId];
+        if(imgs.length){const allJpeg=imgs.every(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000);if(allJpeg)m.images=imgs;else{delete out['messages/'+key+'/'+r.id];delete out['rate/'+r.authorId+'/'+at];delete out['lastSend/'+r.authorId];Object.keys(slow).forEach(k=>delete out[k]);
           Promise.all(imgs.map(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000?s:toJpeg(s,1600,0.82))).then(js=>{m.images=js;const at2=Math.round(Date.now()+SKEW-400);m.at=at2;if(!m.text&&!m.images.length&&!m.files)return;
-            return R.update({['rate/'+r.authorId+'/'+at2]:at2,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m})}).catch(e=>{console.warn('[remote] image send',e&&e.message);ICH.toast&&ICH.toast('Your image could not be sent.','err')});
+            return R.update(Object.assign({['rate/'+r.authorId+'/'+at2]:at2,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow))}).catch(e=>{console.warn('[remote] image send',e&&e.message);ICH.toast&&ICH.toast('Your image could not be sent.','err')});
           return Object.keys(out).length?out:{['dmMembers/'+key+'/'+ME]:true}}}
         return out}
       const out={};
@@ -291,7 +306,8 @@ const MAP={
   bans:{write(r){if(r.serverId===OFFICIAL)return {['ich2/bans/ich/'+r.userId]:{at:Date.now(),by:ME,reason:String(r.reason||'').slice(0,200)}};
       return {['serverBans/'+r.serverId+'/'+r.userId]:{at:Math.round(Date.now()+SKEW),by:N(ME),reason:String(r.reason||'').slice(0,200)}}},
     del(r){return r.serverId===OFFICIAL?{['ich2/bans/ich/'+r.userId]:null}:{['serverBans/'+r.serverId+'/'+r.userId]:null}},after:ipBanHook},
-  mutes:{write(r){const until=r.until||Date.now()+3600e3;if(r.serverId===OFFICIAL)return {['muted/'+r.userId]:Math.round(until+SKEW)};return {['serverMutes/'+r.serverId+'/'+r.userId]:Math.min(Math.round(until+SKEW),Date.now()+SKEW+2419100000)}},
+  mutes:{after(op,row){if(row.serverId!==OFFICIAL)return;try{if(ICH.Guard){op==='put'?ICH.Guard.ipBlock(row.userId,'mute'):ICH.Guard.ipUnblock(row.userId)}}catch(_){}},
+    write(r){const until=r.until||Date.now()+3600e3;if(r.serverId===OFFICIAL)return {['muted/'+r.userId]:Math.round(until+SKEW)};return {['serverMutes/'+r.serverId+'/'+r.userId]:Math.min(Math.round(until+SKEW),Date.now()+SKEW+2419100000)}},
     del(r){return r.serverId===OFFICIAL?{['muted/'+r.userId]:null}:{['serverMutes/'+r.serverId+'/'+r.userId]:null}}},
   modLog:{write(r){if(r.serverId===OFFICIAL||r.serverId==='platform')return null;const e={by:N(ME),at:Math.round(Date.now()+SKEW),act:String(r.type||'action').slice(0,32)};if(r.target)e.target=String(r.target).slice(0,64);if(r.detail)e.reason=String(r.detail).slice(0,200);
       return {['auditLog/'+r.serverId+'/'+pushId()]:e}},del(){return null}},
@@ -453,6 +469,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>({id:ME+'>'+b,a:ME,b,at:(x||{}).at||0})));
   listen('ich2/prefs/'+ME,'settings',v=>Object.entries(v).map(([k,x])=>({id:ME+':'+dec(k),value:(x||{}).value})));
   listenRaw('ich2/nitroTrial',v=>{raw.trial=v||{};entRows()});
+  listenRaw('ich2/boostSlots',v=>{raw.slots=isObj(v)?v:{};buildOfficial();[...srvSubs].forEach(boostsChanged);emit('settings','boosts')});watchBoosts(OFFICIAL);
   wantBanner(ME);listenRaw('lastRead/'+ME,v=>{raw.lastRead=isObj(v)?v:{};emit('settings','reads')});
   listen('ich2/orbs/'+ME,'wallet',v=>[{id:ME,orbs:N(v.n)||0,spinAt:typeof v.spinAt==='number'?v.spinAt:null,last:v.last||null}]);
   listen('ich2/inventory/'+ME,'inventory',v=>Object.entries(v).map(([i,x])=>Object.assign({id:ME+':'+dec(i),userId:ME,itemId:dec(i)},x)));
@@ -465,7 +482,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
     const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
     if(Object.keys(p).length)R.update(p).catch(()=>{})});
   listenRaw('dmRequests/'+ME,(v,err)=>{if(err)return;raw.dmReq=v||{};dmRows()});
-  ['global','announcements','shitpost'].forEach(watchPreview);
+  ICH_TEXT_KEYS.forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
@@ -474,15 +491,24 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   /* v1.10 presence: one slot per open tab (sec/pres/<me>/<2 hex>), each removed by the server when that tab's connection drops.
      (v1.9 used one shared flag, so closing one of two tabs - or a ghost left by a dead connection - made people look offline/online wrongly.)
      Suspended / deleted accounts and slots older than a day are ignored. */
-  if(FB.onDisconnect&&FB.set){const slot=Math.floor(Math.random()*256).toString(16).padStart(2,'0'),pref=FB.ref(db,'sec/pres/'+ME+'/'+slot);R._pres=pref;
-    listenRaw('.info/connected',c=>{if(c===true&&ME===String(me)){FB.onDisconnect(pref).remove().catch(()=>{});const put=(n)=>{FB.set(pref,FB.serverTimestamp?FB.serverTimestamp():Date.now()).catch(e=>{ /* a brand-new account's idToUid may land a moment later: retry a few times */
+  /* v1.11 presence that heals itself: every tab rewrites its slot once a minute, puts it back straight away if it vanishes
+     (for example when sec/pres was wiped from the Firebase console) and only slots refreshed in the last 3 minutes count
+     as online - so the count is right even after a reset, and dead connections stop showing as online within minutes. */
+  if(FB.onDisconnect&&FB.set){const slot=Math.floor(Math.random()*256).toString(16).padStart(2,'0'),pref=FB.ref(db,'sec/pres/'+ME+'/'+slot);R._pres=pref;let live=false,healT=0;
+    const put=(n)=>{if(ME!==String(me))return;FB.set(pref,FB.serverTimestamp?FB.serverTimestamp():Date.now()).catch(e=>{ /* a brand-new account's idToUid may land a moment later: retry a few times */
       if(n<3&&ME===String(me))setTimeout(()=>put(n+1),[1500,4000,9000][n]);else console.warn('[remote] presence',e&&e.message)})};
-      put(0)}})}
-  listenRaw('sec/pres',v=>{v=v||{};const t=Date.now()+SKEW,on=new Set();
-    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<864e5))on.add(id)});
-    on.add(ME);raw.online=on;R.online=on;let n=0;for(const id of on){if(n++>=60)break;wantUser(id)}
+    const claim=()=>{try{FB.onDisconnect(pref).remove().catch(()=>{})}catch(_){}put(0)};
+    listenRaw('.info/connected',c=>{live=c===true;if(live&&ME===String(me))claim()});
+    listenRaw('sec/pres/'+ME+'/'+slot,v=>{if(v==null&&live&&ME===String(me)&&!healT)healT=setTimeout(()=>{healT=0;if(live&&ME===String(me))claim()},400+Math.random()*1600)});
+    clearInterval(R._hb);R._hb=setInterval(()=>{if(live&&ME===String(me))put(0)},60e3)}
+  const PRES_MS=180e3;
+  const presCompute=()=>{const v=raw.presRaw||{},t=Date.now()+SKEW,on=new Set();
+    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<PRES_MS&&ts-t<PRES_MS))on.add(id)});
+    if(ME)on.add(ME);const same=raw.online&&raw.online.size===on.size&&[...on].every(x=>raw.online.has(x));raw.online=on;R.online=on;return !same};
+  listenRaw('sec/pres',v=>{raw.presRaw=v||{};presCompute();let n=0;for(const id of raw.online){if(n++>=60)break;wantUser(id)}
     /* v1.10: presence churns constantly on a busy site, so redraw at most every 3 s and never repaint the chat for it */
     if(!presT){const run=()=>{presT=0;emit('presence','sync')};presT=setTimeout(run,Date.now()-presLast>3000?150:3000);presLast=Date.now()}});
+  clearInterval(R._presT);R._presT=setInterval(()=>{if(ME&&presCompute())emit('presence','sync')},30e3);
   listenRaw('sec/cfg',v=>{try{ICH.Guard&&ICH.Guard.setCfg(v)}catch(_){}});
   R.ready=true;
   /* v1.10: the backend handshake gives us a session AND records the real network (clients can no longer write their own fingerprint) */
@@ -495,6 +521,10 @@ function entRows(){const rows=[];new Set(Object.keys(raw.vip).concat(Object.keys
   Object.entries(raw.trial).forEach(([id,u])=>{if(typeof u!=='number'||u<=t||have.has(id))return;const i=rows.findIndex(r=>r.id===id);if(i>=0)rows.splice(i,1);rows.push({id,tier:'nitro',legacy:'trial',since:u-259200000-SKEW,until:u-SKEW,source:'orbs'})});
   setSeg('entitlements','ent',rows)}
 R.online=new Set();
+R.myBoosts=()=>Object.assign({},raw.slots[ME]||{});
+R.boostCount=boostCount;R.nitroOn=nitroOn;
+R.boost=function(sid,slot){slot=String(slot);const cur=(raw.slots[ME]||{})[slot],p={['ich2/boostSlots/'+ME+'/'+slot]:sid,['ich2/boosts/'+sid+'/'+ME+'_'+slot]:true};if(cur&&cur!==sid)p['ich2/boosts/'+cur+'/'+ME+'_'+slot]=null;return R.update(p)};
+R.unboost=function(slot){slot=String(slot);const cur=(raw.slots[ME]||{})[slot],p={['ich2/boostSlots/'+ME+'/'+slot]:null};if(cur)p['ich2/boosts/'+cur+'/'+ME+'_'+slot]=null;return R.update(p)};
 R.trialOf=id=>{const u=raw.trial[id];return typeof u==='number'&&u>Date.now()+SKEW?u-SKEW:0};
 /* member + online counts for Discover (the stored count in serverDiscovery goes stale, so count serverMembers) */
 const stats={},statWant=new Set();
@@ -503,7 +533,7 @@ R.srvStats=function(sid){const st=stats[sid];
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
-R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};

@@ -14,7 +14,7 @@ const ICH=window.ICH,D=()=>ICH.IDB;
 const PERKS={
   badge:          {label:'Nitro badge on your profile',               icon:'nitro',   live:true},
   uploads50:      {label:'50 MB uploads',                              icon:'upload',  live:true},
-  emojiAnywhere:  {label:'Custom emoji anywhere',                      icon:'smile',   live:false},
+  emojiAnywhere:  {label:'Custom emoji and custom emoji reactions',     icon:'smile',   live:true},
   stickersAnywhere:{label:'Custom stickers anywhere',                  icon:'sparkle', live:false},
   uploads500:     {label:'500 MB uploads',                             icon:'upload',  live:true},
   longMessages:   {label:'Longer messages (up to 4,000 characters)',   icon:'text',    live:true},

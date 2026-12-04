@@ -9,6 +9,11 @@ const ok=(x)=>Object.assign({ok:true},x||{}), fail=(error)=>({ok:false,error});
 const dmKey=(a,b)=>'dm_'+[a,b].sort((x,y)=>/^[0-9]+$/.test(x)&&/^[0-9]+$/.test(y)?x-y:(x<y?-1:x>y?1:0)).join('_');
 const everyoneId=sid=>'r_everyone_'+sid;
 
+/* v1.11: per-channel message index, rebuilt lazily after the messages store changes */
+let _mv=0,_mi=null,_miv=-1,_mon=false;
+function msgIndex(){const d=ICH.IDB;if(!_mon&&d&&d.onChange){_mon=true;d.onChange(s=>{if(s==='messages'||s==='*')_mv++})}
+  if(_mi&&_miv===_mv&&_mon)return _mi;const map=new Map();for(const m of d.all('messages')){if(!m||m.chId==null)continue;let l=map.get(m.chId);if(!l)map.set(m.chId,l=[]);l.push(m)}
+  map.forEach(l=>l.sort((a,b)=>a.at-b.at));_mi=map;_miv=_mv;return map}
 const Store={
   dmKey,everyoneId,
   /* ---------- identity ---------- */
@@ -124,7 +129,10 @@ const Store={
   reopenDm(id){const c=Store.pref('closedDms',{})||{};if(c[id]){const n=Object.assign({},c);delete n[id];Store.setPref('closedDms',n)}},
   togglePinDm(id){const p=Store.pref('pinnedDms',[]);Store.setPref('pinnedDms',p.includes(id)?p.filter(x=>x!==id):p.concat(id))},
   /* ---------- messages ---------- */
-  messages(chId){const me=Store.meId();return D().all('messages').filter(m=>m.chId===chId&&(!m.visibleTo||m.visibleTo===me)).sort((a,b)=>a.at-b.at)},
+  /* v1.11 speed: messages are indexed by channel once per change of the messages store (unread / mention counts used to
+     copy and scan every cached message for every channel on every redraw) */
+  byChannel(chId){return msgIndex().get(chId)||[]},
+  messages(chId){const me=Store.meId();return Store.byChannel(chId).filter(m=>!m.visibleTo||m.visibleTo===me)},
   lastMessage(chId){let l=null;D().all('messages').forEach(m=>{if(m.chId===chId&&(!l||m.at>l.at))l=m});return l},
   reads(){return Store.pref('reads',{})},
   readBase(){return 0},
@@ -141,11 +149,11 @@ const Store={
   notifLevel(id,sid){const n=Store.notifOf(id);if(n.level)return n.level;if(sid&&sid!==id){const s=Store.notifOf(sid);if(s.level)return s.level}return 'all'},
   serverUnread(sid){let un=0,men=0;const lvl=Store.notifLevel(sid);Store.channels(sid).forEach(c=>{if(c.type==='category'||c.type==='voice'||Store.notifMuted(c.id))return;un+=Store.unreadCount(c.id);if(lvl!=='nothing'&&Store.notifLevel(c.id,sid)!=='nothing')men+=Store.mentionCount(c.id)});
     if(Store.notifMuted(sid))un=0;return {un,men}},
-  unreadCount(chId){const t=Store.readOf(chId),me=Store.meId();return D().all('messages').filter(m=>m.chId===chId&&m.at>t&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
-  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('@('+me.username+(ne?'':'|everyone|here')+')\\b','i');return D().all('messages').filter(m=>m.chId===chId&&m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
+  unreadCount(chId){const t=Store.readOf(chId),me=Store.meId();return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
+  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('@('+me.username+(ne?'':'|everyone|here')+')\\b','i');return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
   repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return !!r&&r.authorId===Store.meId()},
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
-  sendMessage(chId,{text,replyTo,attach,mentionReply}){
+  sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){
     const me=Store.meId();text=(text||'').trim();if(!text&&!(attach&&attach.length))return fail('Empty message');
     const maxLen=Store.limit('msgLength');if(text.length>maxLen)return fail('Messages are limited to '+maxLen.toLocaleString()+' characters'+(maxLen<4000?' (Nitro: 4,000).':'.'));
     const ch=D().get('channels',chId),dm=D().get('dms',chId);
@@ -166,7 +174,7 @@ const Store={
           D().put('messages',fm);Store.systemNotice(chId,Store.UNDELIVERABLE);
           return Object.assign(fail(Store.UNDELIVERABLE),{undeliverable:true,message:fm})}}
     }else return fail('Unknown channel');
-    const m={id:uid('m'),chId,authorId:me,at:now(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;
+    const m={id:uid('m'),chId,authorId:me,at:now(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
     D().put('messages',m);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));
     Store.markRead(chId);Store.track('message');
     return ok({message:m});
@@ -189,7 +197,8 @@ const Store={
   toggleReaction(id,emoji){const m=D().get('messages',id);if(!m)return;const me=Store.meId(),sid=Store.channelServerId(m.chId);
     if(sid&&!Store.can(sid,me,'addReactions'))return fail('No permission to add reactions.');
     {const t=/^<:[^:]+:([^:]+):[^>]+>$/.exec(String(emoji)),had=((m.reactions||{})[emoji]||[]).includes(me);
-     if(t&&!had){const tier=ICH.Entitlements&&ICH.Entitlements.tier(me);if(tier!=='nitro'&&tier!=='basic'&&String(t[1])!==String(sid||''))return fail('Custom emoji from other servers need Nitro or Nitro Basic.')}}
+     /* v1.11: custom emoji reactions are Nitro / Nitro Basic only, unless someone already put that reaction on the message */
+     if(t&&!had){const tier=ICH.Entitlements&&ICH.Entitlements.tier(me),there=((m.reactions||{})[emoji]||[]).length>0;if(tier!=='nitro'&&tier!=='basic'&&!there)return fail('Custom emoji reactions need Nitro or Nitro Basic. You can add to one that’s already on the message.')}}
     const r=Object.assign({},m.reactions||{}),l=(r[emoji]||[]).slice(),i=l.indexOf(me);if(i>=0)l.splice(i,1);else{l.push(me);Store.track('react')}
     if(l.length)r[emoji]=l;else delete r[emoji];D().put('messages',Object.assign({},m,{reactions:r}));return ok()},
   togglePin(id){const m=D().get('messages',id);if(!m)return;const sid=Store.channelServerId(m.chId);

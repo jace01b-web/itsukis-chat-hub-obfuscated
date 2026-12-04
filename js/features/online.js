@@ -38,8 +38,10 @@ Auth.register=async function({username,display,password,dob}){
   /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
      If the backend can't be reached the signup carries on (the rules decide, once the owner has switched tickets on). */
   if(ICH.Guard){const tk=await ICH.Guard.ticket(username);
-    if(!tk.ok&&!tk.offline&&tk.reason!=='nobackend'&&tk.reason!=='auth'){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}
-      if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:ICH.Guard.signupMessage(tk)}}}}
+    /* v1.11: tickets are always required (unless account 3000 switched them off in an emergency) */
+    let need=true;if(!tk.ok&&(tk.offline||tk.reason==='nobackend')){try{need=(await R.get('sec/cfg/needTicket'))!==false}catch(_){}}
+    if(!tk.ok&&tk.reason!=='auth'&&(need||!(tk.offline||tk.reason==='nobackend'))){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}
+      if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:tk.offline||tk.reason==='nobackend'?'Couldn’t reach the sign-up check. Check your connection and try again in a minute.':ICH.Guard.signupMessage(tk)}}}}
   try{
     /* same id claim + account plumbing as v54 (counters / idToUid / uidToId, then usernames + users + usernameLogin) */
     let id=await R.get('uidToId/'+cred.user.uid);
@@ -72,6 +74,11 @@ ICH.onlineBoot=async function(){
       const dob=R.registering&&R.registering.dob;R.registering=null;
       if(dob)await R.update({['ich2/private/'+id+'/dob']:fmtDob(dob)}).catch(()=>{});
       else if(!(await R.get('ich2/private/'+id+'/dob').catch(()=>null))){const ok=await dobGate(id);if(!ok)return}
+      /* v1.11 extra password: a 6-digit code checked by the backend after the password (the rules need it too) */
+      if(ICH.Pin){let j=await ICH.Pin.call('status').catch(()=>null);
+        if(!j||!j.ok){let on=false;try{on=(await R.get('sec/pinOn/'+id))===true}catch(_){}j={ok:true,on,verified:false}}
+        ICH.Pin.state.on=!!j.on;ICH.Pin.state.ok=!!j.verified;
+        if(j.on&&!j.verified){if(loading&&loading.isConnected)loading.remove();const ok=await ICH.pinGate();if(!ok)return}}
       ICH.IDB.put('accounts',{id});ICH.startApp();
     }catch(e){console.error(e);if(loading)loading.innerHTML='<div class="boot-err"><h2>Couldn’t load your account</h2><p>'+esc(e.message)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>'}
   });
@@ -99,7 +106,7 @@ async function checkSusp(id){let b=null;try{b=await R.get('banned/'+id)}catch(_)
   let d=null;try{d=await R.get('ich2/suspensions/'+id)}catch(_){}d=d&&typeof d==='object'?d:{};
   const until=+d.until||0;if(until&&until<=Date.now()+(+R.skew||0)){try{await R.update({['banned/'+id]:null,['ich2/suspensions/'+id]:null});return null}catch(_){}}
   return {reason:String(d.reason||''),until,at:+d.at||0}}
-function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};
+function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};try{ICH.onSuspended&&ICH.onSuspended(me,sp)}catch(_){}
   const del=!sp.at&&me&&me.deleted,until=sp.until?new Date(sp.until-(+R.skew||0)):null;
   $('#app').innerHTML='<div class="auth"><main class="auth-card mode-register susp"><div class="susp-ic">'+icon('lock',40)+'</div><h1>'+(del?'Account deleted':'Account suspended')+'</h1>'+
     '<p class="sub">'+(del?'Your account <b>'+esc(me.username)+'</b> was removed by the Itsuki’s Chat Hub owners and can’t be used anymore.':'Your account <b>'+esc(me.username||'')+'</b> has been suspended by the Itsuki’s Chat Hub owners.')+'</p>'+
@@ -251,7 +258,7 @@ function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card mute
       (sp?chip('bad','Suspended'+(sp.until?' · '+left(sp.until-now)+' left':' · permanent')):'')+(ban?chip('bad','Banned from ICH chat'):'')+(mute?chip('warn','Timed out'+(mrow&&mrow.until?' · '+left(mrow.until-now)+' left':'')):'')+(u.deleted?chip('bad','Deleted'):'')+'</div></div>'+
       '<button class="ibtn" data-act="otClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
     (sp&&sp.reason?'<div class="ot-note">'+icon('info',16)+' Suspended for: <b>'+esc(sp.reason)+'</b></div>':'')+
-    (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div></div>':'')+
+    (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div><div class="ot-btns" style="margin-top:8px"><button class="btn secondary sm" data-act="otPinReset">Reset their extra password</button></div></div>':'')+
     (own?'<p class="muted">Owners can’t be moderated, suspended or deleted from here.</p>':
     '<div class="ot-grid">'+
       '<section><h4>'+icon('shield',16)+' ICH moderation</h4><p>Only affects chatting in Itsuki’s Chat Hub.</p><div class="ot-btns">'+
@@ -260,12 +267,12 @@ function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card mute
       '<section><h4>'+icon('lock',16)+' Account</h4><p>A suspension locks them out of the whole site (old and new) until it ends.</p><div class="ot-btns">'+
         (sp?'<button class="btn green" data-act="otUnsuspend">Unsuspend</button>':'<button class="btn danger" data-act="otSuspend">Suspend…</button>')+
         (u.deleted?'':'<button class="btn ghost danger-t" data-act="otDelete">Delete forever…</button>')+'</div></section>'+
-      '<section><h4>'+icon('crown',16)+' ICH staff</h4><p>Mods time people out. Admins also ban from chat.</p><div class="ot-seg">'+
+      (St.meId()!==SUPER?'<section class="ot-wide"><h4>'+icon('info',16)+' Site owner only</h4><p>Only account 3000 can give Orbs, Nitro, staff roles or cosmetics.</p></section>':'<section><h4>'+icon('crown',16)+' ICH staff</h4><p>Mods time people out. Admins also ban from chat.</p><div class="ot-seg">'+
         [['none','Member'],['mod','Mod'],['admin','Admin']].map(([k,l])=>'<button class="'+((k==='admin'&&adm)||(k==='mod'&&mod&&!adm)||(k==='none'&&!adm&&!mod)?'on':'')+'" data-act="otStaff" data-k="'+k+'">'+l+'</button>').join('')+'</div></section>'+
       '<section><h4>'+icon('nitro',16)+' Plan</h4><p>One-time purchases. Set it after they pay you.</p><div class="ot-seg">'+
         [['','None'],['basic','Nitro Basic'],['nitro','Nitro']].map(([k,l])=>'<button class="'+((tier||'')===k?'on':'')+'" data-act="otPlan" data-k="'+k+'">'+l+'</button>').join('')+'</div></section>'+
       '<section><h4>'+icon('gift',16)+' Give a cosmetic</h4><div class="ot-row"><select class="input" id="ogItem">'+items.map(i=>'<option value="'+i.id+'">'+esc(i.label+': '+i.name)+(St.owns&&false?'':'')+'</option>').join('')+'</select><button class="btn primary" data-act="ownGrant">Give</button><button class="btn ghost" data-act="ownRevoke">Take back</button></div></section>'+
-      '<section><h4>'+ui.orb(null,16)+' Orbs</h4><div class="ot-row"><input class="input" id="ogOrbs" type="number" placeholder="Amount (minus takes away)"><button class="btn primary" data-act="ownOrbs">Give Orbs</button></div></section>'+
+      '<section><h4>'+ui.orb(null,16)+' Orbs</h4><div class="ot-row"><input class="input" id="ogOrbs" type="number" placeholder="Amount (minus takes away)"><button class="btn primary" data-act="ownOrbs">Give Orbs</button></div></section>')+
     '</div>')+'</div>'}
 ICH.ownerPage=function(){if(!OT.lists||Date.now()-(OT.at||0)>15000){OT.at=Date.now();loadLists()}const L=OT.lists,users=St.users().filter(u=>!u.deleted);
   const stat=(n,l,ic)=>'<div class="ot-stat">'+icon(ic,18)+'<b>'+n+'</b><small>'+l+'</small></div>';
@@ -273,13 +280,15 @@ ICH.ownerPage=function(){if(!OT.lists||Date.now()-(OT.at||0)>15000){OT.at=Date.n
   return '<h2>Owner Tools</h2><div class="ot-stats">'+stat(Object.keys(users).length,'accounts loaded','friends')+stat((R.online&&R.online.size)||0,'online now','compass')+
       stat(L?L.susp.length:'…','suspended','lock')+stat(L?L.bans.length:'…','banned from ICH chat','shield')+stat(L?L.mutes.length:'…','timed out','clock')+'</div>'+
     '<h3>Find a member</h3><div class="ot-find">'+icon('search',18)+'<input class="input" id="ogName" placeholder="Username, e.g. bob" value="'+esc(OT.q)+'" list="ogUsers" autocomplete="off"><datalist id="ogUsers">'+users.slice(0,400).map(u=>'<option value="'+esc(u.username)+'">').join('')+'</datalist><button class="btn primary" data-act="otFind">Look up</button></div>'+
-    (OT.uid?userCard(OT.uid):'<p class="muted">Look someone up to time them out, ban them from ICH chat, suspend them, change their staff role or plan, or give them items and Orbs.</p>')+
+    (OT.uid?userCard(OT.uid):'<p class="muted">'+(St.meId()===SUPER?'Look someone up to time them out, ban them from ICH chat, suspend them, change their staff role or plan, or give them items and Orbs.':'Look someone up to time them out, ban them from ICH chat, suspend or delete their account. (You can also right-click anyone, or use the ⋯ on their profile.)')+'</p>')+
     '<h3>Suspended accounts <button class="lnk" data-act="otReload">Refresh</button></h3>'+list(L&&L.susp,'Nobody is suspended.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+' · '+(x.until?left(x.until-Date.now())+' left':'permanent')+'</span><button class="btn secondary sm" data-act="otUnsuspend" data-id="'+esc(x.id)+'">Unsuspend</button></div>')+
     '<h3>Banned from chatting in ICH</h3>'+list(L&&L.bans,'Nobody is banned.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+(x.by?' · by '+esc(St.displayName(String(x.by))):'')+'</span><button class="btn secondary sm" data-act="otUnban" data-id="'+esc(x.id)+'">Unban</button></div>')+
     '<h3>Timed out in ICH</h3>'+list(L&&L.mutes,'Nobody is timed out.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+left(x.until-Date.now()-(+R.skew||0))+' left</span><button class="btn secondary sm" data-act="otUnmute" data-id="'+esc(x.id)+'">Remove</button></div>')+
-    '<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>'};
+    (St.meId()===SUPER?'<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>':'')};
 ICH.ownerExtra=null;
 const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
+/* v1.11: Orbs, Nitro, staff roles, owners, cosmetics and clean-up are the site owner's (3000) alone. The rules say the same. */
+const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};
 const otDone=(msg)=>{ICH.toast(msg,'ok');OT.lists=null;if(OT.uid)St.suspensionOf(OT.uid).then(x=>{OT.susp=x;ICH.render()});ICH.render()};
 const otFail=e=>ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that. Publish the latest rules.':(e&&e.message)||'Couldn’t do that','err');
 A.otFind=async()=>{OT.at=0;const q=($('#ogName').value||'').trim().replace(/^@/,'');OT.q=q;if(!q)return ICH.toast('Type a username.','err');const id=await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');
@@ -288,27 +297,30 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ogName')OT.q=e.target.value});
 A.otClose=()=>{OT.uid=null;OT.susp=undefined;ICH.render()};A.otReload=()=>{OT.lists=null;loadLists()};
 A.otTimeout=()=>ICH.Servers.modDialog(OFF,OT.uid,'mute');A.otBan=()=>ICH.Servers.modDialog(OFF,OT.uid,'ban');
+ICH.ownerLookup=async id=>{OT.uid=String(id);OT.susp=await St.suspensionOf(OT.uid);ICH.go('settings/owner')};
 ICH.IDB.onChange(st=>{if((st==='mutes'||st==='bans')&&OT.lists&&ICH.route&&ICH.route.page==='settings'&&ICH.route.a==='owner'){OT.lists=null;loadLists()}});
 A.otUnban=async el=>{const id=otId(el);try{await R.update({['ich2/bans/ich/'+id]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(id)}catch(_){}otDone('Unbanned')}catch(e){otFail(e)}};
 A.otUnmute=async el=>{const id=otId(el);try{await R.update({['muted/'+id]:null});otDone('Timeout removed')}catch(e){otFail(e)}};
 A.otUnsuspend=async el=>{const id=otId(el);try{await St.unsuspendAccount(id);otDone(St.displayName(id)+' is unsuspended')}catch(e){otFail(e)}};
-A.otSuspend=()=>{const id=OT.uid,nm=St.displayName(id);ICH.modal.open({title:'Suspend '+nm,cls:'sm moddlg',
+A.otSuspend=(el)=>{const id=(el&&el.dataset&&el.dataset.id)||OT.uid,nm=St.displayName(id);ICH.modal.open({title:'Suspend '+nm,cls:'sm moddlg',
   html:'<div class="md-user">'+ui.avatar(St.user(id),40,{deco:false})+'<div><b>'+esc(nm)+'</b><small>@'+esc((St.user(id)||{}).username||'')+'</small></div></div><p class="md-p">They’re signed out of both versions of the site and see why, and until when. They can’t chat, add friends or edit their profile while suspended.</p><label class="lbl">Length</label><div class="to-grid">'+SUSP_LEN.map(([l,ms],i)=>'<button class="to-opt'+(i===2?' on':'')+'" data-ms="'+ms+'">'+l+'</button>').join('')+'</div><label class="lbl">Reason (they’ll see this)</label><textarea class="input" id="spReason" maxlength="300" rows="2" placeholder="e.g. Spamming"></textarea>',
   footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn danger" data-ok>Suspend</button>',
   mount:(el,close)=>{let ms=6048e5;el.querySelectorAll('.to-opt').forEach(b=>b.onclick=()=>{el.querySelectorAll('.to-opt').forEach(x=>x.classList.toggle('on',x===b));ms=+b.dataset.ms});
     $('[data-ok]',el).onclick=async()=>{try{await St.suspendAccount(id,{reason:$('#spReason',el).value,ms});close();otDone(nm+' is suspended')}catch(e){otFail(e)}}}})};
-A.otDelete=async()=>{const id=OT.uid,u=St.user(id);const v=await ICH.modal.prompt({title:'Delete '+St.displayName(id)+' forever?',label:'Type their username ('+u.username+') to confirm. Their name becomes “Deleted User” and they can’t sign in. Use Suspend if you might want them back.',placeholder:u.username});
+A.otDelete=async(el)=>{const id=(el&&el.dataset&&el.dataset.id)||OT.uid,u=St.user(id);if(!u)return;const v=await ICH.modal.prompt({title:'Delete '+St.displayName(id)+' forever?',label:'Type their username ('+u.username+') to confirm. Their name becomes “Deleted User” and they can’t sign in. Use Suspend if you might want them back.',placeholder:u.username});
   if(v===null)return;if(v.trim().toLowerCase()!==String(u.username).toLowerCase())return ICH.toast('Username didn’t match','err');const r=St.ownerDeleteAccount(St.meId(),id);r.ok?otDone('Account deleted'):ICH.toast(r.error,'err')};
-A.otStaff=async el=>{const id=OT.uid,k=el.dataset.k;try{await R.update({['admin/'+id]:k==='admin'?1:null,['mods/'+id]:k==='mod'?1:null});otDone(k==='none'?'Staff role removed':St.displayName(id)+' is now '+(k==='admin'?'an Admin':'a Mod'))}catch(e){otFail(e)}};
-A.otOwner=async el=>{const id=OT.uid,yes=el.dataset.k==='yes';if(!yes&&!await ICH.modal.confirm({title:'Remove owner?',text:St.displayName(id)+' loses Owner Tools and every owner power.',ok:'Remove Owner',danger:true}))return;try{await R.update({['owners/'+id]:yes?1:null});otDone(yes?St.displayName(id)+' is now an owner':'Owner removed')}catch(e){otFail(e)}};
-A.otPlan=el=>{const id=OT.uid,t=el.dataset.k;t?ICH.Entitlements.grant(id,t,'owner'):ICH.Entitlements.revoke(id);otDone(t?'Plan set':'Plan removed')};
+A.otStaff=async el=>{if(!superOnly())return;const id=OT.uid,k=el.dataset.k;try{await R.update({['admin/'+id]:k==='admin'?1:null,['mods/'+id]:k==='mod'?1:null});otDone(k==='none'?'Staff role removed':St.displayName(id)+' is now '+(k==='admin'?'an Admin':'a Mod'))}catch(e){otFail(e)}};
+A.otOwner=async el=>{if(!superOnly())return;const id=OT.uid,yes=el.dataset.k==='yes';if(!yes&&!await ICH.modal.confirm({title:'Remove owner?',text:St.displayName(id)+' loses Owner Tools and every owner power.',ok:'Remove Owner',danger:true}))return;try{await R.update({['owners/'+id]:yes?1:null});otDone(yes?St.displayName(id)+' is now an owner':'Owner removed')}catch(e){otFail(e)}};
+A.otPinReset=async()=>{if(!superOnly())return;const id=OT.uid;if(!await ICH.modal.confirm({title:'Reset '+St.displayName(id)+'’s extra password?',text:'Their 6-digit extra password is turned off, so they can sign in with just their password. Only do this when you’re sure it’s really them asking.',ok:'Reset',danger:true}))return;
+  const j=ICH.Guard?await ICH.Guard.owner('pinReset',{id}):null;j&&j.ok?ICH.toast('Extra password reset','ok'):ICH.toast('The backend refused that ('+((j&&(j.reason||j.status))||'offline')+').','err')};
+A.otPlan=el=>{if(!superOnly())return;const id=OT.uid,t=el.dataset.k;t?ICH.Entitlements.grant(id,t,'owner'):ICH.Entitlements.revoke(id);otDone(t?'Plan set':'Plan removed')};
 async function ogUser(){if(OT.uid)return OT.uid;const n=(($('#ogName')||{}).value||'').trim().replace(/^@/,'');if(!n){ICH.toast('Type a username first.','err');return null}const id=await R.findLegacyName(n);if(!id){ICH.toast('No account called '+n,'err');return null}return id}
-A.ownGrant=async()=>{const u=await ogUser();if(!u)return;const i=$('#ogItem').value,it=ICH.Shop.items.find(x=>x.id===i);ICH.IDB.put('inventory',{id:u+':'+i,userId:u,itemId:i,type:it.type,at:Date.now(),by:St.meId()});ICH.toast('Gave '+it.name+' to '+St.displayName(u),'ok')};
-A.ownRevoke=async()=>{const u=await ogUser();if(!u)return;const i=$('#ogItem').value;R.update({['ich2/inventory/'+u+'/'+R.enc(i)]:null}).then(()=>ICH.toast('Taken back','ok'),()=>ICH.toast('Not allowed','err'))};
-A.ownPlan=async()=>{const u=await ogUser();if(!u)return;const t=$('#ogPlan').value;t?ICH.Entitlements.grant(u,t,'owner'):ICH.Entitlements.revoke(u);ICH.toast(t?'Plan set':'Plan removed','ok')};
-A.ownOrbs=async()=>{const u=await ogUser();if(!u)return;try{const n=await ICH.Orbs.give(u,$('#ogOrbs').value);ICH.toast(St.displayName(u)+' now has '+n.toLocaleString()+' Orbs','ok')}catch(e){ICH.toast(e.message,'err')}};
+A.ownGrant=async()=>{if(!superOnly())return;const u=await ogUser();if(!u)return;const i=$('#ogItem').value,it=ICH.Shop.items.find(x=>x.id===i);ICH.IDB.put('inventory',{id:u+':'+i,userId:u,itemId:i,type:it.type,at:Date.now(),by:St.meId()});ICH.toast('Gave '+it.name+' to '+St.displayName(u),'ok')};
+A.ownRevoke=async()=>{if(!superOnly())return;const u=await ogUser();if(!u)return;const i=$('#ogItem').value;R.update({['ich2/inventory/'+u+'/'+R.enc(i)]:null}).then(()=>ICH.toast('Taken back','ok'),()=>ICH.toast('Not allowed','err'))};
+A.ownPlan=async()=>{if(!superOnly())return;const u=await ogUser();if(!u)return;const t=$('#ogPlan').value;t?ICH.Entitlements.grant(u,t,'owner'):ICH.Entitlements.revoke(u);ICH.toast(t?'Plan set':'Plan removed','ok')};
+A.ownOrbs=async()=>{if(!superOnly())return;const u=await ogUser();if(!u)return;try{const n=await ICH.Orbs.give(u,$('#ogOrbs').value);ICH.toast(St.displayName(u)+' now has '+n.toLocaleString()+' Orbs','ok')}catch(e){ICH.toast(e.message,'err')}};
 const LEGACY_CLEANUP=['ipBans','ipSeen','serverIpBans','tosLog','tosAccepted','rulesAgreed','attest','sessions','spinWin','spinClaims','spinPayouts','lastSpin','customroleLog','ownerLog'];
-A.ownCleanup=async()=>{if(!await ICH.modal.confirm({title:'Delete retired v54 data?',text:'Unbans everyone (site bans and IP bans) and deletes the old IP and rules/TOS logs. This can’t be undone.',ok:'Delete',danger:true}))return;
+A.ownCleanup=async()=>{if(!superOnly())return;if(!await ICH.modal.confirm({title:'Delete retired v54 data?',text:'Unbans everyone (site bans and IP bans) and deletes the old IP and rules/TOS logs. This can’t be undone.',ok:'Delete',danger:true}))return;
   const p={};LEGACY_CLEANUP.forEach(k=>p[k]=null);try{await R.update(p);ICH.toast('Retired data deleted','ok')}catch(e){ICH.toast('Refused: '+e.message,'err')}};
 /* ---------------- read state = v54 lastRead/$me/$key (shared with the old site) ---------------- */
 const readLocal={},readForce={};

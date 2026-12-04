@@ -3,7 +3,7 @@
 'use strict';
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui;
 const voice=ICH.voice={mute:false,deaf:false,channel:null,cam:false,share:false,joinedAt:0};
-const HOME_PAGES=['friends','dm','nitro','shop','quests','plans'];
+const HOME_PAGES=['friends','dm','nitro','shop','quests','plans','christmas'];
 const isHome=()=>HOME_PAGES.includes(ICH.route.page);
 function buildSkeleton(){
   $('#app').innerHTML=
@@ -53,10 +53,12 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+nav('quests','quest','Quests','quests/all');
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+nav('quests','quest','Quests','quests/all')+
+    /* v1.11: the Christmas event (coming soon) sits right under Quests */
+    '<button class="navrow xmas-nav'+(pg==='christmas'?' active':'')+'" data-act="go" data-to="christmas"><span class="xmas-ic">'+(ICH.TREE_SVG||icon('gift',20))+'</span><span class="nv-l">Christmas</span><span class="chip xmas-soon">SOON</span></button>';
   h+='</div><div class="sb-sep"></div><div class="sb-head"><span>Direct Messages</span><button class="ibtn sm" data-act="newDm" data-tip="Create DM" aria-label="Create DM">'+icon('plus',16)+'</button></div><div class="dm-list">';
   const dms=S().dms();
-  dms.forEach(d=>{h+=dmRow(d,pg==='dm'&&R.a===d.id)});
+  dms.forEach(d=>{try{h+=dmRow(d,pg==='dm'&&R.a===d.id)}catch(e){console.error('[ich] DM row',d&&d.id,e)}});
   if(!dms.length)h+='<div class="muted pad">No conversations yet. Find a friend and say hi.</div>';
   return h+'</div>';
 }
@@ -135,11 +137,13 @@ const Shell=ICH.Shell={
     const all=!ch||ch.has('*');
     /* v1.10: only touch the DOM when the html really changed (every message used to rebuild the rail + sidebar) */
     const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;el.innerHTML=h;el.__h=h;el.scrollTop=k;return true};
-    put($('#rail'),railHtml());
+    /* v1.11.1: each part is drawn on its own, so one broken row can never blank the whole app again; the error is shown */
+    const safe=(what,fn)=>{try{return fn()}catch(e){return ICH.renderError(what,e)}};
+    put($('#rail'),safe('server list',railHtml));
     const sb=$('#sbBody'),pg=ICH.route.page;
-    put(sb,pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar());
+    put(sb,safe('sidebar',()=>pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar()));
     if(pg==='discover'||pg==='server')ICH.Store.pref('lastHome');
-    if(put($('#userArea'),userArea()))$('#layout').style.setProperty('--ua-h',$('#userArea').offsetHeight+'px');renderYouBar();
+    if(put($('#userArea'),safe('user panel',userArea)))$('#layout').style.setProperty('--ua-h',$('#userArea').offsetHeight+'px');try{renderYouBar()}catch(e){console.error(e)}
     const un=S().unreadNotifs(),dot=$('#inboxDot');if(dot)dot.hidden=!un;
     $('#sidebar').classList.toggle('server-mode',pg==='server'||pg==='favorites');
   },

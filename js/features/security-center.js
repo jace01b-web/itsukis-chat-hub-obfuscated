@@ -12,7 +12,9 @@ const SEC={cfg:{},blocks:null,log:null,tamper:null,hashes:{},health:null,look:nu
 const ago=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1e3));return s<90?s+'s ago':s<5400?Math.round(s/60)+'m ago':s<172800?Math.round(s/3600)+'h ago':Math.round(s/86400)+'d ago'};
 const left=ms=>{const m=Math.max(1,Math.ceil(ms/6e4));return m>=90?Math.round(m/60)+' h':m+' min'};
 const nameOf=id=>{const u=S().user(id);return u?esc(S().displayName(id)):'#'+esc(id)};
-const cfgOn=k=>SEC.cfg[k]===true;
+/* v1.11: the protections are ALWAYS ON unless account 3000 switched one off in an emergency (false) */
+const ALWAYS=new Set(['needSession','needTicket','autoMod']);
+const cfgOn=k=>ALWAYS.has(k)?SEC.cfg[k]!==false:SEC.cfg[k]===true;
 
 async function load(){
   if(SEC.loading)return;SEC.loading=true;SEC.at=Date.now();
@@ -27,7 +29,8 @@ async function load(){
 
 const sw=(k,label,help,{superOnly=false}={})=>{const on=cfgOn(k),dis=superOnly&&!isSuper();
   return '<label class="sc-row'+(dis?' dis':'')+'"><span><b>'+label+'</b><small>'+help+'</small></span><button type="button" class="sc-sw'+(on?' on':'')+'" '+(dis?'disabled ':'')+'data-act="secToggle" data-k="'+k+'" aria-pressed="'+on+'"><i></i></button></label>'};
-const sel=(k,label,help,opts,{superOnly=false}={})=>{const cur=SEC.cfg[k],dis=superOnly&&!isSuper();
+const DEFV={ipBlockMs:'900000',regPerIpHour:'6',newAcctMs:'600000',devtools:'hard'};
+const sel=(k,label,help,opts,{superOnly=false}={})=>{const cur=SEC.cfg[k]!=null?SEC.cfg[k]:DEFV[k],dis=superOnly&&!isSuper();
   return '<div class="sc-row'+(dis?' dis':'')+'"><span><b>'+label+'</b><small>'+help+'</small></span><select class="input sc-sel" '+(dis?'disabled ':'')+'data-act="secSet" data-k="'+k+'">'+opts.map(([v,l])=>'<option value="'+v+'"'+(String(cur)===String(v)||(cur==null&&v==='def')?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'};
 
 function panel(){
@@ -42,20 +45,20 @@ function panel(){
     '<div class="ot-stat">'+icon('info',18)+'<b>'+(SEC.log?SEC.log.length:'…')+'</b><small>recent auto-mod actions</small></div></div>';
   if(sup){
     h+='<div class="ot-card"><h4>'+icon('crown',16)+' Protection (site owner only)</h4>';
-    if(!prot)h+='<div class="ot-note">'+icon('info',16)+' Protection is not fully on yet. First deploy the backend (SETUP_SECURITY.md), press <b>Check backend</b>, then <b>Turn on full protection</b>. Until then the new rules are published but the sign-up ticket, session and network-block checks stay switched off so nobody gets locked out.</div>';
-    h+='<div class="ot-btns"><button class="btn secondary" data-act="secHealth"'+(SEC.busy?' disabled':'')+'>'+(SEC.busy==='health'?'Checking…':'Check backend')+'</button><button class="btn primary" data-act="secEnable"'+(SEC.busy?' disabled':'')+'>Turn on full protection</button>'+(prot?'<button class="btn ghost" data-act="secDisable">Turn off (emergency)</button>':'')+'</div>';
+    h+='<div class="ot-note">'+icon('info',16)+(prot?' Protection is always on: chat needs a live backend session, sign-ups need a ticket (6 per network per hour by default), the auto-mod mutes floods and raids (5 minutes first, longer for repeats, then a suspension), and any ICH timeout, ban or suspension blocks that network from ICH chat for 15 minutes. Use <b>Check backend</b> if people report they can’t chat.':' Protection is switched OFF in an emergency. Chat and sign-ups don’t need the backend right now. Press <b>Turn protection back on</b> once the backend check is green.')+'</div>';
+    h+='<div class="ot-btns"><button class="btn secondary" data-act="secHealth"'+(SEC.busy?' disabled':'')+'>'+(SEC.busy==='health'?'Checking…':'Check backend')+'</button>'+(prot?'':'<button class="btn primary" data-act="secEnable"'+(SEC.busy?' disabled':'')+'>Turn protection back on</button>')+(prot?'<button class="btn ghost" data-act="secDisable">Emergency off</button>':'')+'</div>';
     if(SEC.health)h+='<ul class="sc-checks">'+SEC.health.checks.map(c=>'<li class="'+(c.ok?'ok':'bad')+'">'+(c.ok?'✓':'✗')+' <b>'+esc(c.k)+'</b> — '+esc(c.msg)+'</li>').join('')+'</ul>';
     h+=sw('needSession','Chat needs a live session','Every message needs a session from the backend (30 min, auto-renewed). Old or modded copies that skip the handshake can’t chat, and this is what makes the 1-hour network block work.',{superOnly:true})+
        sw('needTicket','Sign-up needs a ticket','New accounts only work if the backend approved them (network limit, lockdown, name check). Direct scripts against Firebase can’t make accounts.',{superOnly:true})+
        sw('forceLatest','Always require the newest version','Anyone on an older build than the newest release (after a 10 minute grace) is stopped and updated.',{superOnly:true})+
        '<div class="sc-row"><span><b>Lock out older versions now</b><small>Sets the minimum build to the one you are running ('+esc(String(ICH.BUILD_N||''))+'). Currently: '+(SEC.cfg.minBuild?esc(String(SEC.cfg.minBuild)):'none')+'.</small></span><button class="btn secondary" data-act="secMinBuild">Set to this build</button></div>'+
        sel('devtools','Developer tools','What happens when someone opens developer tools. You are always exempt.',[['hard','Cover + report + sign out'],['soft','Cover the page'],['off','Allowed']],{superOnly:true})+
-       sel('ipBlockMs','Network block length','How long a network can’t chat in ICH after a ban / suspension / deletion.',[['900000','15 minutes'],['3600000','1 hour'],['10800000','3 hours'],['86400000','24 hours']],{superOnly:true})+
-       sel('regPerIpHour','New accounts per network','Per hour. (A school or house shares one network, so don’t go too low.)',[['6','6'],['12','12'],['25','25'],['60','60']],{superOnly:true})+
+       sel('ipBlockMs','Network block length','How long a network can’t chat in ICH after a timeout / ban / suspension / deletion. Default 15 minutes.',[['900000','15 minutes'],['3600000','1 hour'],['10800000','3 hours'],['86400000','24 hours']],{superOnly:true})+
+       sel('regPerIpHour','New accounts per network','Per hour. Default 6. (A school or house shares one network, so don’t go too low.)',[['6','6'],['12','12'],['25','25'],['60','60']],{superOnly:true})+
        '</div>'}
   h+='<div class="ot-card"><h4>'+icon('lock',16)+' Raid controls</h4>'+
     sw('lockdown','Lockdown','No new accounts, and accounts under 6 hours old can’t post in ICH chat. (It also switches itself on for 15 minutes during a raid.)')+
-    sw('autoMod','Auto-mute','Mutes floods, copy-paste swarms, link spam from new accounts and slur usernames, and blocks the networks of raids. Never touches staff.')+
+    '<div class="sc-row"><span><b>Auto-mute</b><small>Always on. Mutes floods, copy-paste swarms, link spam from new accounts and slur usernames (5 min, then 30 min, 6 h, then a 1-day and 7-day suspension for repeat offenders), and blocks the networks of raids. Never touches staff.</small></span><span class="chip ok">ON</span></div>'+
     sel('newAcctMs','New-account limits','How long a new account can’t post links or files in ICH and waits 4 s between messages.',[['0','Off'],['300000','5 minutes'],['600000','10 minutes'],['1800000','30 minutes'],['3600000','1 hour']])+'</div>';
   if(sup)h+=lookupCard();
   h+='<div class="ot-card"><h4>'+icon('compass',16)+' Blocked networks <button class="lnk" data-act="secReload">Refresh</button></h4>'+
@@ -85,13 +88,13 @@ A.secToggle=el=>{const k=el.dataset.k;upd({['sec/cfg/'+k]:!cfgOn(k)},null)};
 A.secSet=el=>{const k=el.dataset.k;let v=el.value;if(k!=='devtools')v=+v;upd({['sec/cfg/'+k]:v},null)};
 A.secMinBuild=()=>upd({'sec/cfg/minBuild':+ICH.BUILD_N||0},'Older versions are locked out');
 A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.owner('health');SEC.busy='';
-  SEC.health=j&&j.checks?j:{checks:[{k:'backend',ok:false,msg:j&&j.reason==='nobackend'?'No IP_API address in config.js':'Could not reach /api/owner ('+((j&&(j.reason||j.status))||'network')+'). Is the api folder deployed on Vercel and the environment variable set?'}]};
+  SEC.health=j&&j.checks?j:{checks:[{k:'backend',ok:false,msg:j&&j.reason==='nobackend'?'No IP_API address in config.js':'Could not reach the backend ('+((j&&(j.reason||j.status))||'network')+'). Is the api folder (with z.js) deployed on Vercel and FIREBASE_SERVICE_ACCOUNT set?'}]};
   SEC.healthOk=!!(j&&j.ok);ICH.render()};
 A.secEnable=async()=>{await A.secHealth();if(!SEC.healthOk)return ICH.toast('The backend check failed, so protection stays off. Fix the red items first.','err');
-  if(!await ICH.modal.confirm({title:'Turn on full protection?',text:'Chat will need a live session, sign-ups will need a ticket, older versions are locked out and developer tools are blocked. Old copies of the site update themselves; copies that can’t will be told to reload.',ok:'Turn on'}))return;
-  upd({'sec/cfg/needSession':true,'sec/cfg/needTicket':true,'sec/cfg/forceLatest':true,'sec/cfg/autoMod':true,'sec/cfg/devtools':SEC.cfg.devtools||'hard','sec/cfg/minBuild':+ICH.BUILD_N||0},'Full protection is on')};
-A.secDisable=async()=>{if(!await ICH.modal.confirm({title:'Turn protection off?',text:'Sessions, tickets and forced updates stop being required. Name and address filters and the new-account limits stay.',ok:'Turn off',danger:true}))return;
-  upd({'sec/cfg/needSession':false,'sec/cfg/needTicket':false,'sec/cfg/forceLatest':false},'Protection is off')};
+  if(!await ICH.modal.confirm({title:'Turn protection back on?',text:'Chat will need a live session and sign-ups will need a ticket again.',ok:'Turn on'}))return;
+  upd({'sec/cfg/needSession':null,'sec/cfg/needTicket':null,'sec/cfg/autoMod':null,'sec/cfg/devtools':SEC.cfg.devtools||'hard'},'Protection is on')};
+A.secDisable=async()=>{if(!await ICH.modal.confirm({title:'Emergency: turn protection off?',text:'Only for when the backend is broken and nobody can chat or sign up. Sessions and sign-up tickets stop being required until you turn it back on. Name / address filters, new-account limits, network blocks from earlier and the auto-mod stay.',ok:'Turn off',danger:true}))return;
+  upd({'sec/cfg/needSession':false,'sec/cfg/needTicket':false},'Protection is off (emergency)')};
 A.secLookup=async()=>{const q=(($('#scName')||{}).value||'').trim().replace(/^@/,'');if(!q)return ICH.toast('Type a username or ID.','err');
   let id=/^\d+$/.test(q)?q:await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');id=String(id);R.wantUser(id);
   try{const log=(await R.get('sec/ipLog/'+id))||{};const rows=[];

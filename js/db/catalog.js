@@ -28,7 +28,7 @@ const THEMES=[
  {id:'orchid',name:'Orchid',grad:['#2a0a3a','#d63384'],angle:150},{id:'forest',name:'Forest',grad:['#04170d','#2e8b57'],angle:170},
  {id:'dusk',name:'Dusk',grad:['#1a1033','#ff7e5f'],angle:200},{id:'slate',name:'Slate',grad:['#14161a','#4b5563'],angle:180},
 ];
-const BANNER_COLORS=['#ff3d9a','#5865f2','#23a55a','#f0b232','#f23f43','#00b0f4','#9b59b6','#1e1f22'];
+const BANNER_COLORS=['#000000','#ff3d9a','#5865f2','#23a55a','#f0b232','#f23f43','#00b0f4','#9b59b6','#1e1f22'];
 const AVATAR_PRESETS=[
  {c1:'#5865f2',c2:'#eb459e',glyph:'bolt'},{c1:'#0f766e',c2:'#22d3ee',glyph:'moon'},{c1:'#14532d',c2:'#84cc16',glyph:'leaf'},
  {c1:'#7f1d1d',c2:'#f97316',glyph:'skull'},{c1:'#312e81',c2:'#818cf8',glyph:'ghost'},{c1:'#9d174d',c2:'#fb7185',glyph:'paw'},

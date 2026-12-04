@@ -1,0 +1,109 @@
+/* css/v111.css - v1.11: image grids + sensitive blur, composer bars for ICH channels, resizable panes, Christmas page,
+   extra password, boosts, Orbs pack, moderation button. Colours come from tokens.css. */
+
+/* ---------- pictures in one message: a Discord-style grid ---------- */
+.att-grid{display:grid;gap:4px;margin-top:6px;border-radius:var(--r-md);overflow:hidden;width:min(100%,520px);max-width:520px}
+.att-grid.g1{width:auto;max-width:min(100%,var(--mw,420px));display:inline-grid}
+.att-grid.g2{grid-template-columns:1fr 1fr}
+.att-grid.g3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.att-grid.g3 .gcell:first-child{grid-row:1 / span 2}
+.att-grid.g4{grid-template-columns:1fr 1fr}
+.att-grid.g5{grid-template-columns:repeat(6,1fr)}.att-grid.g5 .gcell:nth-child(-n+2){grid-column:span 3}.att-grid.g5 .gcell:nth-child(n+3){grid-column:span 2}
+.att-grid .gcell{position:relative;margin:0;overflow:hidden;background:var(--bg-card);min-height:60px;cursor:zoom-in}
+.att-grid:not(.g1) .gcell{aspect-ratio:1/1}.att-grid.g2 .gcell{aspect-ratio:4/5}.att-grid.g3 .gcell:first-child{aspect-ratio:auto}
+.att-grid .gcell img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none}
+.att-grid.g1 .gcell img{width:auto;max-width:100%;height:auto;max-height:350px;object-fit:contain;border-radius:var(--r-md)}
+.att-grid.g1 .gcell{background:none;border-radius:var(--r-md)}
+/* sensitive / not checked yet: blurred, click to show */
+.gcell.sens{cursor:pointer}
+.gcell.sens img{filter:blur(28px) saturate(.6);transform:scale(1.15)}
+.gcell.sens-pending img{filter:blur(18px) saturate(.6)}
+.sens-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(0,0,0,.25);color:#fff;text-align:center;padding:8px}
+.sens-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.7);border-radius:999px;padding:6px 12px;font:700 13px var(--font)}
+.sens-cover small{font:600 12px var(--font);opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.gcell.sens:hover .sens-pill{background:rgba(0,0,0,.85)}
+.att-grid.g1 .gcell.sens{min-width:220px;min-height:160px}
+.composer .sendbtn.busy{opacity:.5;pointer-events:none}
+
+/* ---------- composer: polls-only bar, slowmode / channel notes ---------- */
+.composer.special .cin.special-bar{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;min-height:56px;background:var(--bg-composer)}
+.special-bar .sb-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;flex:none}
+.special-bar .sb-t{display:flex;flex-direction:column;flex:1;min-width:0}.special-bar .sb-t b{font-size:var(--fs-md);color:var(--text)}.special-bar .sb-t small{color:var(--text-muted);font-size:var(--fs-sm)}
+.cnote{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--text-muted);padding:0 4px 6px}
+
+/* ---------- resizable sidebar / side panel ---------- */
+#sidebar{position:relative}
+.pane-grip{position:relative;flex:none;width:0;z-index:6}
+.pane-grip::before{content:"";position:absolute;top:0;bottom:0;left:-4px;width:8px;cursor:col-resize}
+#sidebar>.pane-grip{position:absolute;top:0;bottom:0;right:0}
+.pane-grip::after{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:var(--accent);opacity:0;transition:opacity .15s}
+.pane-grip:hover::after,body.resizing .pane-grip::after{opacity:.7}
+.pane-grip.left:has(+ #aside[hidden]){display:none}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+@media (max-width:899px){.pane-grip{display:none}}
+
+/* ---------- moderation button on profiles ---------- */
+.modbtn{color:var(--yellow)}
+
+/* ---------- Christmas ---------- */
+.xmas-nav .xmas-ic{display:grid;place-items:center;width:20px;height:20px;color:#3ba55d;flex:none!important}
+.xmas-nav .xmas-soon{margin-left:auto;background:linear-gradient(90deg,#c0392b,#e74c3c);color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em}
+.xmas-nav:hover .xmas-ic svg{animation:xmasWiggle .6s ease}
+@keyframes xmasWiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg)}60%{transform:rotate(10deg)}}
+.xmas-top{gap:10px}.xmas-top svg{color:#3ba55d}.xmas-chip{background:#c0392b;color:#fff;font-weight:800;font-size:10px}
+.xmas{padding:24px;max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.xmas-hero{position:relative;overflow:hidden;border-radius:16px;min-height:380px;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(120% 90% at 50% 0%,#1d4d36 0,#0e2a1e 45%,#081510 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),var(--shadow-lg)}
+.xmas-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:radial-gradient(60% 100% at 30% 100%,#f4f7fb 0,#f4f7fb 55%,transparent 56%),radial-gradient(55% 100% at 80% 100%,#e8eef6 0,#e8eef6 55%,transparent 56%);opacity:.95}
+.xmas-inner{position:relative;z-index:2;padding:40px 24px 90px;color:#fff;max-width:560px}
+.xmas-tree{color:#4fd18b;filter:drop-shadow(0 6px 20px rgba(79,209,139,.35));margin-bottom:8px}
+.xmas-tree svg{animation:xmasGlow 3s ease-in-out infinite}
+@keyframes xmasGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,214,102,0))}50%{filter:drop-shadow(0 0 14px rgba(255,214,102,.55))}}
+.xmas-kicker{display:block;font:800 11px var(--font);letter-spacing:.18em;color:#ffd666;opacity:.9;margin-bottom:6px}
+.xmas-inner h1{font:900 34px/1.1 var(--font-display);margin:0 0 10px;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.xmas-inner p{margin:0 auto 18px;color:#d8efe2;font-size:15px;max-width:440px}
+.xmas-count{display:inline-flex;align-items:baseline;gap:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 18px;margin-bottom:16px}
+.xmas-count b{font:900 28px var(--font-display);color:#ffd666}.xmas-count span{font-weight:700;color:#fff}
+.xmas-btn{display:flex;align-items:center;gap:8px;margin:0 auto;background:linear-gradient(90deg,#b3261e,#e5483d);color:#fff;border-radius:999px;padding:10px 22px;font-weight:800;opacity:.9;cursor:not-allowed;box-shadow:0 6px 18px rgba(229,72,61,.35)}
+.xmas-snow{position:absolute;inset:0;pointer-events:none;z-index:1}
+.xmas-snow i{position:absolute;top:-10px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.85;animation:xmasSnow var(--d) linear infinite;animation-delay:var(--l)}
+@keyframes xmasSnow{to{transform:translate3d(20px,420px,0)}}
+.xmas-lights{position:absolute;top:0;left:0;right:0;height:34px;display:flex;justify-content:space-around;z-index:2;pointer-events:none;border-top:2px solid rgba(255,255,255,.15)}
+.xmas-lights span{width:10px;height:14px;border-radius:50% 50% 45% 45%;margin-top:6px;background:hsl(calc(var(--i)*67),85%,60%);box-shadow:0 0 10px hsl(calc(var(--i)*67),85%,60%);animation:xmasBlink 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.23s)}
+@keyframes xmasBlink{0%,100%{opacity:1}50%{opacity:.35}}
+.xmas-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.xmas-card{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border)}
+.xmas-card .xc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#1d4d36,#2f7a55);color:#ffd666;margin-bottom:6px}
+.xmas-card b{color:var(--text)}.xmas-card small{color:var(--text-muted)}
+.xmas-card .xc-lock{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:4px;font:800 10px var(--font);letter-spacing:.06em;color:var(--text-muted);text-transform:uppercase}
+.reduce-motion .xmas-snow i,.reduce-motion .xmas-lights span,.reduce-motion .xmas-tree svg,.lite .xmas-lights span,.lite .xmas-tree svg{animation:none}
+.reduce-motion .xmas-snow{display:none}
+
+/* ---------- extra password ---------- */
+.pin-boxes{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
+.pin-boxes input{width:44px;height:54px;text-align:center;font:800 24px var(--font);border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-input);color:var(--text);outline:none}
+.pin-boxes input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(88,101,242,.35)}
+.pin-card{text-align:center}.pin-card .pin-ic{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;margin:0 auto 10px;background:var(--accent);color:#fff}
+.pin-modal .pin-boxes{justify-content:flex-start}
+
+/* ---------- boosts ---------- */
+.bslots{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bslot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);text-align:left;cursor:pointer}
+.bslot:hover{background:var(--bg-card-hover)}.bslot.here{border-color:#ff73fa}
+.bslot .bs-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff73fa,#b473f5);color:#fff;flex:none}
+.bslot>span:nth-child(2){display:flex;flex-direction:column;flex:1}.bslot small{color:var(--text-muted)}
+.bslot .bs-act{font-weight:700;color:var(--text-link)}
+
+/* ---------- Orbs pack ---------- */
+.orb-pack{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 10px;font-size:18px}
+.orb-pack b{display:inline-flex;align-items:center}
+.orb-buy .on-ic{background:linear-gradient(135deg,#5865f2,#9b59b6)}
+.pm-need{color:var(--text-muted);font-size:var(--fs-sm);margin:6px 0}
+.hs-orbs{font-size:20px;font-weight:800;margin-bottom:6px}
+
+/* ---------- v1.11 speed, every device: skip drawing off-screen list rows and pause decoration loops in hidden tabs ---------- */
+.members .mrow,.dm-list .dmrow,.pgrid .pcard2,.ot-list .ot-li{content-visibility:auto;contain-intrinsic-size:auto 44px}
+.pgrid .pcard2{contain-intrinsic-size:auto 260px}
+html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-play-state:paused!important}
+.bsrv{display:flex!important;align-items:center;gap:8px}
+.render-err{margin:12px;padding:12px 14px;border-radius:8px;background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.4);color:var(--text);display:flex;flex-direction:column;gap:4px;font-size:13px}
+.render-err small{color:var(--text-muted);word-break:break-word}.render-err .re-st{font-family:monospace;font-size:11px;opacity:.8}.render-err .btn{align-self:flex-start;margin-top:4px}

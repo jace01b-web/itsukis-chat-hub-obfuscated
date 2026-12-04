@@ -16,7 +16,8 @@ const FILTER = require('./_filter.json');
 const SUPER_ID = '3000';
 const SESSION_MS = 30 * 60 * 1000;
 const TICKET_MS = 10 * 60 * 1000;
-const DEFAULTS = { ipBlockMs: 3600e3, regPerIpHour: 12, regPerIpDay: 40, spikeRegs: 40, ipLogDays: 30, newAcctMs: 600e3 };
+/* v1.11: 15-minute network block after any ICH punishment, 6 sign-ups per network per hour */
+const DEFAULTS = { ipBlockMs: 15 * 60e3, regPerIpHour: 6, regPerIpDay: 30, spikeRegs: 40, ipLogDays: 30, newAcctMs: 600e3 };
 
 let _admin = null, _db = null, _auth = null;
 function admin() {
@@ -79,6 +80,7 @@ async function readBody(req) {
   });
 }
 /* wraps a handler: CORS, OPTIONS, JSON body, one catch-all so a crash never leaks details */
+/* v1.11: every endpoint answers on ONE obscure address (api/z.js) and is picked by an op code in the body */
 const route = (fn, { method = 'POST' } = {}) => async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }

@@ -81,14 +81,27 @@ owner(){const me=S().meId();if(!S().isOwner(me))return '<h2>Owner Tools</h2><div
   return '<h2>Owner Tools</h2>'+(ICH.ownerExtra?ICH.ownerExtra():'')+(ICH.MODE==='online'?'<h3>Delete (suspend) accounts</h3><p class="muted">Only owners can do this. The person sees an \u201cAccount suspended\u201d screen with a Log Out button. Banning is separate: admins ban people from chatting in the ICH server.</p>':'<div class="scope-note">'+icon('crown',16)+'<span>Platform owner actions are separate from server moderation. Account deletion is <b>simulated</b> here and can only be done by an owner.</span></div><h3>Delete account (simulated)</h3>')+'<div class="mtable">'+S().users().filter(u=>u.id!==me&&!u.deleted).map(u=>'<div class="mmrow">'+ui.avatar(u,28)+'<div class="mm-n"><b>'+esc(u.display)+'</b><small>'+esc(u.username)+'</small></div><div class="mm-r"></div><button class="btn danger sm" data-act="ownerDelete" data-id="'+u.id+'">Delete</button></div>').join('')+'</div><h3>Deleted accounts</h3>'+(S().users().filter(u=>u.deleted).map(u=>'<div class="srow"><div><b>'+esc(u.username)+'</b><small>deleted '+ICH.stamp(u.deletedAt)+' by '+esc(S().displayName(u.deletedBy))+'</small></div>'+(ICH.MODE==='online'?'<button class="btn secondary sm" data-act="ownerRestore" data-id="'+u.id+'">Restore</button>':'')+'</div>').join('')||'<p class="muted">None.</p>')}
 };ICH.settingsSections=P;
 A.previewPlan=el=>{const r=S().setPreviewPlan(el.dataset.tier||null);if(!r.ok)return ICH.toast(r.error,'err');ICH.toast(el.dataset.tier?'Preview plan active: '+ICH.Entitlements.PLANS[el.dataset.tier].name:'Preview plan removed','ok')};
-ICH.pages.settings={watch:['users','settings','accounts','blocks','backups','owners','entitlements','mutes','bans'],title:R=>icon('settings',16)+' User Settings',docTitle:()=>'Settings',top:()=>'',
-  main(R){const sec=R.a&&P[R.a]?R.a:'account',me=S().me();
+let lastSec=null,lastHtml='',deferSoft=false;
+const secOf=R=>R.a&&P[R.a]?R.a:'account';
+ICH.pages.settings={watch:['users','settings','accounts','blocks','backups','owners','entitlements','mutes','bans','wallet','inventory'],title:R=>icon('settings',16)+' User Settings',docTitle:()=>'Settings',top:()=>'',
+  /* v1.11: background changes patch the open section instead of rebuilding the page, and never while you're typing in it */
+  update(R,ch){if(ch&&!ch.has('*')&&!this.watch.some(k=>ch.has(k)))return true;return this.soft(R)},
+  soft(R){const page=$('#page'),shell=page&&$('.settings-shell',page),sec=secOf(R);if(!shell||shell.dataset.sec!==sec)return false;
+    const inner=$('.sinner',shell);if(!inner)return false;
+    const ae=document.activeElement;
+    if(ae&&inner.contains(ae)&&(/^(TEXTAREA|SELECT)$/.test(ae.tagName)||(ae.tagName==='INPUT'&&!/^(checkbox|radio|button|submit)$/.test(ae.type)))){
+      if(!deferSoft){deferSoft=true;ae.addEventListener('blur',()=>{deferSoft=false;setTimeout(()=>{if(ICH.route.page==='settings')ICH.render()},0)},{once:true})}return true}
+    let html;try{html=P[sec]()}catch(e){console.error('[settings]',e);return true}
+    if(html===lastHtml)return true;lastHtml=html;
+    const body=$('.sbody',shell),top=body?body.scrollTop:0;inner.innerHTML=html;if(body)body.scrollTop=top;
+    try{this.mount(R,page)}catch(e){console.error(e)}return true},
+  main(R){const sec=secOf(R),me=S().me();lastSec=sec;
     const navHtml=NAV.map(([h,items])=>{const its=items.filter(([k])=>k!=='owner'||S().isOwner(S().meId()));if(!its.length)return '';
       return (h?'<div class="snav-h">'+h+'</div>':'')+its.map(([k,l,i])=>'<button class="snav-i'+(sec===k?' active':'')+'" data-act="go" data-to="settings/'+k+'" data-q="'+l.toLowerCase()+'">'+icon(i,20)+'<span>'+l+'</span></button>'+(sec===k?'<div class="snav-sub" id="snavSub"></div>':'')).join('')+'<div class="snav-sep"></div>'}).join('');
-    return '<div class="settings-shell"><nav class="snav"><div class="snav-top"><button class="snav-user" data-act="editProfile">'+ui.avatar(me,48)+'<div><b>'+esc(me.display)+'</b><small>Edit Profiles '+icon('edit',12)+'</small></div></button><div class="snav-search">'+icon('search',16)+'<input id="sq" placeholder="Search" aria-label="Search settings"></div></div><div class="snav-scroll">'+navHtml+
+    lastHtml=P[sec]();return '<div class="settings-shell" data-sec="'+sec+'"><nav class="snav"><div class="snav-top"><button class="snav-user" data-act="editProfile">'+ui.avatar(me,48)+'<div><b>'+esc(me.display)+'</b><small>Edit Profiles '+icon('edit',12)+'</small></div></button><div class="snav-search">'+icon('search',16)+'<input id="sq" placeholder="Search" aria-label="Search settings"></div></div><div class="snav-scroll">'+navHtml+
       '<button class="snav-i danger" data-act="logout">'+icon('logout',20)+'<span>Log Out</span></button><div class="snav-foot">Itsuki\u2019s Chat Hub '+esc(ICH.VERSION||'')+' ('+(ICH.MODE==='online'?'web':'offline preview')+')</div></div></nav>'+
-      '<div class="sbody-wrap"><header class="shead"><b>'+esc(NAVLBL[sec]||'Settings')+'</b><button class="shead-x" data-act="exitSettings" aria-label="Close settings">'+icon('x',22)+'</button></header><div class="sbody" data-keep="sbody"><div class="sinner">'+P[sec]()+'</div></div></div></div>'},
-  mount(R,p){const sub=$('#snavSub',p),body=$('.sbody',p),hs=$$('.sinner h3',p).filter(h=>!h.closest('.acc-card,.pcard,.msg-sample,.modal'));
+      '<div class="sbody-wrap"><header class="shead"><b>'+esc(NAVLBL[sec]||'Settings')+'</b><button class="shead-x" data-act="exitSettings" aria-label="Close settings">'+icon('x',22)+'</button></header><div class="sbody" data-keep="sbody"><div class="sinner">'+lastHtml+'</div></div></div></div>'},
+  mount(R,p){{const b0=$('.sbody',p),sc=secOf(R);if(b0&&this._mounted!==sc){b0.scrollTop=0;this._mounted=sc}}const sub=$('#snavSub',p),body=$('.sbody',p),hs=$$('.sinner h3',p).filter(h=>!h.closest('.acc-card,.pcard,.msg-sample,.modal'));
     if(sub&&hs.length>1){hs.forEach((h,i)=>{h.id='ss'+i});sub.innerHTML=hs.map((h,i)=>'<button class="snav-s'+(i?'':' on')+'" data-ss="'+i+'">'+esc(h.textContent)+'</button>').join('');
       sub.onclick=e=>{const b=e.target.closest('[data-ss]');if(b){const h=$('#ss'+b.dataset.ss,p);body.scrollTo({top:h.offsetTop-24,behavior:'smooth'})}};
       body.onscroll=()=>{let cur=0;hs.forEach((h,i)=>{if(h.offsetTop-80<=body.scrollTop)cur=i});if(body.scrollTop+body.clientHeight>=body.scrollHeight-4)cur=hs.length-1;$$('.snav-s',sub).forEach((b,i)=>b.classList.toggle('on',i===cur))}}

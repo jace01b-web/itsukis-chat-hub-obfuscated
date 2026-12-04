@@ -11,7 +11,13 @@
  *   swarm           the same text from 3+ different accounts in 60 s       -> 30 min each + their networks blocked 1 h;
  *                                                                              5+ accounts also starts a 15 min signup lockdown
  *   bad username    a slur in the username                                 -> 7 days (until the owner purges it)
- * Staff (mods and up) are never touched. Turn the whole thing off with sec/cfg/autoMod = false. */
+ * Staff (mods and up) are never touched.
+ *
+ * v1.11 - always on, and it escalates. Each auto-mute is a strike (sec/strikes/<id>, forgotten after 24 h quiet):
+ *   1st 5 min · 2nd 30 min · 3rd 6 h · 4th a 1-day suspension · 5th+ a 7-day suspension
+ * (the flood / raid reasons above only pick which strike counts; the length comes from the strike number). Every
+ * auto-mute also blocks the offender's network from ICH chat for 15 minutes. All official channels are watched
+ * (#general, #semi-moderated, #polls, #promote-your-server). Tamper reports for a modified page / foreign script are a strike too. */
 'use strict';
 const L = require('./_lib');
 
@@ -21,7 +27,7 @@ const nameMemo = new Map();
 
 async function tick({ budgetMs = 2500, force = false } = {}) {
   const c = await L.cfg();
-  if (c.autoMod === false && !force) return { skipped: 'off' };
+  /* v1.11: always on (sec/cfg/autoMod is ignored) */
   const t = Date.now(); let got = false;
   await L.db().ref('sec/auto/tick').transaction(cur => { if (!force && cur && t - cur.at < 25e3) return; got = true; return { at: t } });
   if (!got) return { skipped: 'recent' };
@@ -32,10 +38,12 @@ async function tick({ budgetMs = 2500, force = false } = {}) {
 }
 
 async function scan(c, t) {
-  const snap = await L.db().ref('messages/global').orderByChild('at').startAt(t - WINDOW).get();
-  const raw = snap.val() || {};
-  const msgs = Object.values(raw).filter(m => m && m.senderId != null && m.at <= t + 5e3).map(m => ({ id: String(m.senderId), at: +m.at, text: String(m.text || ''), media: !!(m.images || m.files) }));
-  if (!msgs.length) return { scanned: 0, muted: 0 };
+  const CHANS = ['global', 'chill', 'polls', 'promote'];
+  const snaps = await Promise.all(CHANS.map(k => L.db().ref('messages/' + k).orderByChild('at').startAt(t - WINDOW).get().catch(() => null)));
+  const msgs = [];
+  snaps.forEach(snap => Object.values((snap && snap.val()) || {}).forEach(m => { if (m && m.senderId != null && m.at <= t + 5e3) msgs.push({ id: String(m.senderId), at: +m.at, text: String(m.text || ''), media: !!(m.images || m.files) }) }));
+  const tamper = await tamperStrikes(t);
+  if (!msgs.length && !tamper.length) return { scanned: 0, muted: 0 };
   const by = new Map(); msgs.forEach(m => { if (!by.has(m.id)) by.set(m.id, []); by.get(m.id).push(m) });
 
   const roleMemo = new Map(), info = new Map();
@@ -66,18 +74,38 @@ async function scan(c, t) {
     if (u.age < 3600e3 && list.filter(m => L.hasLink(m.text)).length >= 2) flag(id, 30 * 60e3, 'link spam from a new account');
     if (L.badName(u.name)) flag(id, 7 * 86400e3, 'offensive username');
   }
+  for (const id of tamper) { const u = await who(id); if (!L.isStaffRole(u.role)) flag(id, 5 * 60e3, 'modified copy of the site') }
   let swarm = new Set();
   for (const [k, ids] of textSenders) if (ids.size >= 3) ids.forEach(id => { if (!L.isStaffRole(info.get(id) && info.get(id).role)) { flag(id, 30 * 60e3, 'raid: same message from ' + ids.size + ' accounts'); swarm.add(id) } });
 
-  const up = {}; let muted = 0;
+  const up = {}; let muted = 0, suspended = 0; const punishedNets = new Set();
   for (const [id, f] of flags) {
-    const u = info.get(id), until = t + f.dur;
-    if (u.mutedUntil >= until - 1000) continue;                // already muted at least that long
-    up['muted/' + id] = until; muted++;
-    const sample = (by.get(id).find(m => m.text) || {}).text || '';
-    up['sec/auto/log/' + L.pushKey()] = { at: t, kind: 'mute', uid: Number(id), name: String(u.name).slice(0, 24), why: f.why, until, h: u.h || null, sample: sample.slice(0, 80) };
+    const u = info.get(id);
+    if (u.mutedUntil > t && f.why !== 'offensive username') continue;          // already serving a timeout: no new strike
+    const sample = ((by.get(id) || []).find(m => m.text) || {}).text || '';
+    const st = f.why === 'offensive username' ? null : await strike(id, t);
+    const step = st ? STEPS[Math.min(STEPS.length - 1, st - 1)] : { mute: f.dur };
+    if (step.suspend) {
+      if ((await L.get('banned/' + id)) === true) continue;
+      up['banned/' + id] = true;
+      up['ich2/suspensions/' + id] = { at: t, by: 3000, reason: ('Auto-mod: ' + f.why + ' (strike ' + st + ')').slice(0, 300), until: t + step.suspend };
+      up['sec/auto/log/' + L.pushKey()] = { at: t, kind: 'suspend', uid: Number(id), name: String(u.name).slice(0, 24), why: f.why, strike: st, until: t + step.suspend, h: u.h || null, sample: sample.slice(0, 80) };
+      suspended++;
+    } else {
+      const until = t + step.mute;
+      if (u.mutedUntil >= until - 1000) continue;
+      up['muted/' + id] = until; muted++;
+      up['sec/auto/log/' + L.pushKey()] = { at: t, kind: 'mute', uid: Number(id), name: String(u.name).slice(0, 24), why: f.why + (st ? ' (strike ' + st + ')' : ''), until, h: u.h || null, sample: sample.slice(0, 80) };
+    }
+    if (u.h) punishedNets.add(u.h);
   }
   if (Object.keys(up).length) await L.db().ref().update(up);
+  /* v1.11: any auto-mute / suspension also blocks that network from ICH chat for 15 minutes (never a staff member's network) */
+  if (punishedNets.size) {
+    const ok = [];
+    for (const h of punishedNets) { if (!(await staffOn(h, t))) ok.push(h) }
+    if (ok.length) { const n = await L.blockHashes(ok, { until: t + (c.ipBlockMs || 15 * 60e3), uid: 0, by: 'auto', why: 'automod' }); if (n) await L.autoLog({ kind: 'ipblock', why: 'automod', nets: n, until: t + (c.ipBlockMs || 15 * 60e3) }) }
+  }
 
   /* networks: 3+ flagged accounts on one network, or any swarm -> block those networks for the usual hour */
   const perNet = new Map();
@@ -99,7 +127,30 @@ async function scan(c, t) {
     await L.db().ref('sec/cfg/lockUntil').set(t + 15 * 60e3);
     await L.autoLog({ kind: 'lockdown', why: 'raid: ' + swarm.size + ' accounts posting the same message', until: t + 15 * 60e3 });
   }
-  return { scanned: msgs.length, senders: by.size, muted, blocked, swarm: swarm.size };
+  return { scanned: msgs.length, senders: by.size, muted, suspended, blocked, swarm: swarm.size };
+}
+/* strikes: 1 -> 5 min, 2 -> 30 min, 3 -> 6 h, 4 -> 1-day suspension, 5+ -> 7-day suspension. A day without one resets them. */
+const STEPS = [{ mute: 5 * 60e3 }, { mute: 30 * 60e3 }, { mute: 6 * 3600e3 }, { suspend: 86400e3 }, { suspend: 7 * 86400e3 }];
+async function strike(id, t) {
+  let n = 1;
+  await L.db().ref('sec/strikes/' + id).transaction(cur => { cur = cur && t - (cur.at || 0) < 86400e3 ? cur : { n: 0 }; cur.n = (cur.n || 0) + 1; cur.at = t; n = cur.n; return cur });
+  return n;
+}
+async function staffOn(h, t) {
+  const users = await L.get('sec/ipUsers/' + h) || {};
+  for (const [u, ts] of Object.entries(users)) { if (t - ts < 24 * 3600e3 && L.isStaffRole(await L.role(u))) return true }
+  return false;
+}
+/* tamper reports the page sends about itself (a modified copy, a foreign script): each one is a strike, once */
+async function tamperStrikes(t) {
+  const all = await L.get('sec/tamper') || {}, out = [], up = {};
+  for (const [id, v] of Object.entries(all)) {
+    if (!v || v.done || t - (v.at || 0) > 10 * 60e3) continue;
+    if (!/modified page|foreign script/.test(String(v.why || ''))) continue;
+    out.push(String(id)); up['sec/tamper/' + id + '/done'] = t;
+  }
+  if (Object.keys(up).length) await L.db().ref().update(up);
+  return out;
 }
 
 /* ---------- housekeeping (hourly): keep the security tree small and drop old IP logs ---------- */
@@ -110,7 +161,12 @@ async function prune({ force = false } = {}) {
   const c = await L.cfg(), day = 86400e3, up = {}, n = { pres: 0, sess: 0, reg: 0, ip: 0, blocks: 0, rl: 0, log: 0, tamper: 0 };
   const del = (p, k) => { up[p] = null; n[k]++ };
   const pres = await L.get('sec/pres') || {};
-  for (const [id, conns] of Object.entries(pres)) for (const [k, ts] of Object.entries(conns || {})) if (t - ts > day) del('sec/pres/' + id + '/' + k, 'pres');
+  /* v1.11: tabs refresh their slot every minute, so anything 10 minutes old is a dead connection */
+  for (const [id, conns] of Object.entries(pres)) for (const [k, ts] of Object.entries(conns || {})) if (typeof ts !== 'number' || t - ts > 10 * 60e3) del('sec/pres/' + id + '/' + k, 'pres');
+  const pok = await L.get('sec/pinok') || {};
+  for (const [uid, m] of Object.entries(pok)) for (const [k, v] of Object.entries(m || {})) if (!v || t - v > 90 * day) up['sec/pinok/' + uid + '/' + k] = null;
+  const strikes = await L.get('sec/strikes') || {};
+  for (const [id, v] of Object.entries(strikes)) if (!v || t - (v.at || 0) > 2 * day) up['sec/strikes/' + id] = null;
   const sess = await L.get('sec/sess') || {};
   for (const [uid, s] of Object.entries(sess)) if (!s || t - (s.exp || 0) > day) del('sec/sess/' + uid, 'sess');
   const reg = await L.get('sec/reg') || {};

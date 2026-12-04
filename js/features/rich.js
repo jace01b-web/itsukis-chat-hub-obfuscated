@@ -53,7 +53,7 @@ function richify(html,raw,sid,gate){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)
       const frag=document.createDocumentFragment();let last=0,m;
       while((m=RX.exec(txt))){let node=null;
         if(m[1]){if(gate&&!gate(m[2])){node=document.createTextNode(':'+m[1]+':')}else{const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);node=e?customNode(e):document.createTextNode(':'+m[1]+':')}}
-        else{const o=BY.get(m[4]);if(o)node=document.createTextNode(o.e);else{const e=findCustom(m[4],sid);if(e)node=customNode(e)}}
+        else{const o=BY.get(m[4]);if(o)node=document.createTextNode(o.e);else{const e=findCustom(m[4],sid);if(e&&(!gate||gate(e.sid)))node=customNode(e)}}
         if(node){frag.appendChild(document.createTextNode(txt.slice(last,m.index)));frag.appendChild(node);last=RX.lastIndex}}
       frag.appendChild(document.createTextNode(txt.slice(last)));c.replaceWith(frag)}
     else if(c.nodeType===1&&!['CODE','PRE','A'].includes(c.tagName))walk(c)}};
@@ -64,7 +64,8 @@ function richify(html,raw,sid,gate){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)
   return jumbo?'<span class="jumbo">'+out+'</span>':out}
 const _md=ICH.md;
 /* opts.emoAuthor / opts.emoSid: who wrote it and which server it was written in. Anyone without Nitro / Nitro Basic only gets that server's own emoji drawn. */
-ICH.md=function(text,opts){const h=_md(text,opts);try{const au=opts&&opts.emoAuthor;const gate=au!=null?(s=>{const t=ICH.Entitlements.tier(au);return t==='nitro'||t==='basic'||String(s)===String(opts.emoSid||'')}):null;return richify(h,text,curSid(),gate)}catch(e){console.warn('[rich] emoji render',e);return h}};
+/* v1.11: custom emoji are a Nitro / Nitro Basic perk everywhere (their own server included): from anyone else they show as :name: text */
+ICH.md=function(text,opts){const h=_md(text,opts);try{const au=opts&&opts.emoAuthor;const gate=au!=null?(()=>{const t=ICH.Entitlements.tier(au);return t==='nitro'||t==='basic'}):null;return richify(h,text,curSid(),gate)}catch(e){console.warn('[rich] emoji render',e);return h}};
 /* a reaction or any single emoji value -> html */
 function byToken(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(!m)return null;
   let e=m[2]==='_'?null:emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online()){if(m[2]!=='_')R().watchEmoji(m[2]);e=R().emojiById&&R().emojiById(m[3])}return {m,e}}
@@ -73,10 +74,10 @@ ICH.emojiHtml=function(v){const t=byToken(v);if(t)return t.e?imgTag(t.e,'rx'):'<
 function convertOut(text){if(!text||text.indexOf(':')<0)return text;const sid=curSid();
   return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code)return all;
     if(!name){ /* a pasted/copied emoji code: only kept when you are allowed to use it (Nitro / Nitro Basic, or this server's own emoji) */
-      const t=/^<:([^:]+):([^:]+):([^>]+)>$/.exec(all);return t&&(t[2]===sid||hasNitro())?all:(t?':'+t[1]+':':all)}
+      const t=/^<:([^:]+):([^:]+):([^>]+)>$/.exec(all);return t&&hasNitro()?all:(t?':'+t[1]+':':all)}
     const o=BY.get(name);if(o)return o.e;const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
     if(e.sid===sid&&String(e.name).toLowerCase()===String(name).toLowerCase()&&findCustom(e.name,sid)===e)return ':'+e.name+':';
-    return (e.sid===sid||hasNitro())?tokenOf(e):all})}
+    return hasNitro()?tokenOf(e):all})}
 const _send=S().sendMessage;S().sendMessage=function(chId,o){if(o&&o.text)o=Object.assign({},o,{text:convertOut(o.text)});return _send.call(this,chId,o)};
 const _edit=S().editMessage;if(_edit)S().editMessage=function(id,text){return _edit.call(this,id,convertOut(text))};
 ICH.Emoji={ALL,BY,nameOf,emojiOf,findCustom,convertOut,tokenOf,hasNitro,toText,aliasOf,byAlias};
@@ -87,7 +88,7 @@ function pushRecent(v){const l=[v].concat(arrOf(S().pref('recentEmoji',[])).filt
 ICH.Emoji.pushRecent=pushRecent;
 function customGroups(){watchMine();const sid=curSid(),list=myServers().map(s=>({s,e:emojiOf(s.id)})).filter(g=>g.e.length);
   list.sort((a,b)=>(a.s.id===sid?-1:b.s.id===sid?1:0));return list}
-function canUse(e){return e.sid===curSid()||hasNitro()}
+function canUse(e){return hasNitro()}
 function insertOf(e){return tokenOf(e)}/* stored as the code (recents/reactions); the composer shows it as :name: */
 const CATS=['people','nature','food','activities','travel','objects','symbols','flags'];
 const CAT_SVG={clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l3.2 1.9-1 1.7L11 12.7V7h2Z"/>',smile:'<path fill-rule="evenodd" d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7.3 14.1a1 1 0 0 1 1.3.3A4 4 0 0 0 12 16a4 4 0 0 0 3.4-1.6 1 1 0 1 1 1.6 1.2A6 6 0 0 1 12 18a6 6 0 0 1-5-2.4 1 1 0 0 1 .3-1.5Z"/>',
@@ -108,7 +109,7 @@ function pickerHtml(){const groups=customGroups();
 function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#epFoot',root);
   root.addEventListener('mouseover',e=>{const b=e.target.closest('.ep-e'),f=foot();if(!b||!f)return;f.innerHTML='<span class="ep-big">'+b.innerHTML+'</span><b>:'+esc(b.dataset.n)+':</b>'+(b.dataset.lock?'<small>'+icon('nitro',12)+' Get Nitro to use this here</small>':'')});
   root.addEventListener('click',e=>{const j=e.target.closest('[data-jump]'),bd=body();if(j&&bd){const s=bd.querySelector('[data-sec="'+j.dataset.jump+'"]');if(s)bd.scrollTop=s.offsetTop-bd.offsetTop;return}
-    const b=e.target.closest('.ep-e');if(!b)return;e.stopPropagation();if(b.dataset.lock)return ICH.toast('Custom emoji from other servers need Nitro or Nitro Basic.','err');pushRecent(b.dataset.e);onPick(b.dataset.e,e)});
+    const b=e.target.closest('.ep-e');if(!b)return;e.stopPropagation();if(b.dataset.lock)return ICH.toast('Custom emoji and custom reactions are for Nitro and Nitro Basic. You can still add to a custom reaction that’s already on a message.','err');pushRecent(b.dataset.e);onPick(b.dataset.e,e)});
   root.addEventListener('input',e=>{if(!e.target||e.target.id!=='emq')return;const bd=body();if(!bd)return;const v=e.target.value.trim().toLowerCase().replace(/:/g,'');let any=false;
     bd.querySelectorAll('.ep-sec').forEach(sec=>{let n=0;sec.querySelectorAll('.ep-e').forEach(b=>{let hit=!v;if(v){const o=BYE.get(b.dataset.e);hit=b.dataset.n.toLowerCase().includes(v)||!!(o&&(o.names.some(x=>x.includes(v))||o.tags.includes(v)))}b.hidden=!hit;if(hit)n++});sec.hidden=!n||(!!v&&sec.dataset.sec==='recent');if(n&&!sec.hidden)any=true});
     const no=root.querySelector('.ep-none');if(no)no.hidden=any;bd.scrollTop=0});
@@ -211,7 +212,7 @@ function squareImg(file){return new Promise((res,rej)=>{if(!file||!/^image\//.te
     const im=new Image();im.onerror=()=>rej(new Error('That image could not be opened.'));im.onload=()=>{const N=96,c=document.createElement('canvas');c.width=N;c.height=N;const x=c.getContext('2d'),sd=Math.min(im.width,im.height);x.drawImage(im,(im.width-sd)/2,(im.height-sd)/2,sd,sd,0,0,N,N);res(c.toDataURL('image/png'))};im.src=d};fr.readAsDataURL(file)})}
 ICH.serverEmojiSection=function(s){const me=S().meId(),can=S().can(s.id,me,'manageExpressions')||s.ownerId===me||S().isOwner(me),list=emojiOf(s.id);
   if(online())R().watchEmoji(s.id);
-  return '<h2>Emoji</h2><p class="muted">Add up to 50 custom emoji that anyone can use in this server. Members with Nitro or Nitro Basic can use them in every server and in DMs, and everyone sees them.</p>'+
+  return '<h2>Emoji</h2><p class="muted">Add up to 50 custom emoji. Members with Nitro or Nitro Basic can use them (and react with them) here, in every other server and in DMs, and everyone sees them. Without Nitro you can still add to a custom reaction that’s already on a message.</p>'+
     (can?'<div class="emo-up"><input class="input" id="emoName" maxlength="32" placeholder="emoji_name"><label class="btn primary">'+icon('upload',16)+' Upload Emoji<input type="file" id="emoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div>':'')+
     '<div class="emo-h"><span>Image</span><span>Name</span><span>Uploaded by</span><span></span></div>'+(list.length?list.map(e=>'<div class="emo-row"><span>'+imgTag(e,'big')+'</span><span>:'+esc(e.name)+':</span><span>'+esc(e.by!=null?S().displayName(String(e.by)):'')+'</span><span>'+(can?'<button class="ibtn sm" data-act="emoDel" data-sid="'+esc(s.id)+'" data-id="'+esc(e.id)+'" aria-label="Delete emoji">'+icon('trash',16)+'</button>':'')+'</span></div>').join(''):'<div class="muted pad">No custom emoji yet.</div>')+
     '<p class="muted sm">'+list.length+' of 50 slots used.</p>'};

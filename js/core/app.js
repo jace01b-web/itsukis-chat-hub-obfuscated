@@ -25,19 +25,27 @@ actions.go=el=>ICH.go(el.dataset.to);
 /* ---- render orchestration ---- */
 let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
 function keepScroll(root,fn){const saved=$$('[data-keep]',root).map(e=>[e.dataset.keep,e.scrollTop]);fn();saved.forEach(([k,v])=>{const e=$('[data-keep="'+k+'"]',root);if(e)e.scrollTop=v})}
+/* v1.11.1: a part of the page that fails to draw shows what went wrong instead of leaving the screen blank */
+ICH.renderError=function(what,e){console.error('[ich] could not draw '+what,e);ICH.lastRenderError={what,msg:String(e&&e.message||e),stack:String(e&&e.stack||'').split('\n').slice(0,4).join(' | '),at:Date.now(),v:ICH.BUILD_ID};
+  return '<div class="render-err"><b>Couldn’t draw the '+esc(what)+'.</b><small>'+esc(ICH.lastRenderError.msg)+'</small><small class="re-st">'+esc(ICH.lastRenderError.stack.slice(0,300))+'</small><button class="btn secondary sm" onclick="location.reload()">Reload</button></div>'};
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
   const R=ICH.route,pg=pages[R.page]||pages.friends;ICH.currentPage=pg;
+  /* v1.11: pages that can patch themselves (Settings) do so for every redraw that isn't a navigation. Settings used to be
+     torn down and rebuilt whenever anyone's presence, a read marker or a preference changed - every few seconds on a busy
+     site - which reset sliders, dropped what you were typing and made the page look like it kept reloading. */
+  if(!full&&pg.soft&&pg.soft(R))return;
   ICH.Shell.renderChrome();
   const page=$('#page');
   page.className='page page-'+R.page;page.dataset.page=R.page;
-  $('#topbar').innerHTML=pg.top?pg.top(R):'';
-  keepScroll(page,()=>{page.innerHTML=pg.main(R)});
-  const aside=$('#aside'),a=pg.aside?pg.aside(R):'';aside.innerHTML=a;aside.hidden=!a;
+  const tryP=(what,fn,d)=>{try{return fn()}catch(e){return d!==undefined?(console.error('[ich] '+what,e),d):ICH.renderError(what,e)}};
+  $('#topbar').innerHTML=tryP('top bar',()=>pg.top?pg.top(R):'','');
+  keepScroll(page,()=>{page.innerHTML=tryP('page',()=>pg.main(R))});
+  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.hidden=!a;
   $('#main').classList.toggle('has-aside',!!a);
-  $('#titlebarTitle').innerHTML=pg.title?pg.title(R):'ICH';
-  document.title=(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH';
-  if(pg.mount)pg.mount(R,page);
+  $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
+  document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
+  if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null);
   ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
 };
 ICH.refresh=function(stores){
@@ -46,16 +54,16 @@ ICH.refresh=function(stores){
   const gap=180-(Date.now()-lastRun);
   if(gap>0&&!changed.has('*')){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},gap);return}
   scheduled=requestAnimationFrame(()=>{scheduled=null;lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
-    const pg=ICH.currentPage;ICH.Shell.renderChrome(ch);
+    const pg=ICH.currentPage;try{ICH.Shell.renderChrome(ch)}catch(e){console.error('[ich] chrome',e)}
     if(!pg)return;
-    if(pg.update&&pg.update(ICH.route,ch))return;
+    try{if(pg.update&&pg.update(ICH.route,ch))return}catch(e){console.error('[ich] update',e);return}
     const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)||(s==='users'&&ch.has('presence'))))ICH.render()});
 };
 ICH.IDB&&0;
 /* ---- appearance (theme / density / accent / motion) ---- */
 /* v1.10 lite mode: on by default for Chromebooks and other weak devices (few cores / little memory). Setting appearance.lite = true/false overrides. */
 ICH.isLite=function(){if(window.ICH_FORCE_LITE!=null)return !!window.ICH_FORCE_LITE;const v=(ICH.Store&&ICH.Store.pref?ICH.Store.pref('appearance',{}):{}).lite;if(v===true||v===false)return v;
-  const n=navigator;return /\bCrOS\b/.test(n.userAgent||'')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4};
+  const n=navigator;return /\bCrOS\b/.test(n.userAgent||'')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4||!!(n.connection&&n.connection.saveData)};
 const AP_DEFAULT={theme:'ash',density:'default',msgStyle:'cozy',accent:'#5865f2',reduceMotion:false,fontScale:100,saturation:100,contrast:false,sidebarCompact:false};
 ICH.appearance=()=>Object.assign({},AP_DEFAULT,ICH.Store.pref('appearance',{}),ICH.Store.pref('appearance',{}).density==='cozy'?{density:'default'}:{});
 ICH.applyAppearance=function(){

@@ -31,14 +31,14 @@ function avatarUri(u){
 function bannerCss(b){
   b=b||{};if(b.img)return 'background:center/cover url('+b.img+')';
   if(b.grad)return 'background:linear-gradient('+(b.angle||160)+'deg,'+b.grad.join(',')+')';
-  return 'background:'+(b.color||'#5865f2');
+  return 'background:'+(b.color||'#000000');
 }
 /* v1.3 profile look (Discord rules): banner IMAGE = Nitro (profileBanner), banner COLOR = free,
    two-colour profile THEME = Nitro (profileThemes). Old data with banner.grad is read as a theme. */
 function profileLook(u,preview){u=u||{};const b=u.banner||{},E=ICH.Entitlements,has=p=>preview||!!(E&&u.id&&E.has(u.id,p));
   const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&has('profileThemes');
   const img=!!b.img&&has('profileBanner');
-  const color=b.color||(theme?theme[0]:null)||'#5865f2';
+  const color=b.color||(theme?theme[0]:null)||'#000000';
   return {img,themed,a:themed?theme[0]:null,b:themed?(theme[1]||theme[0]):null,banner:img?'background:center/cover no-repeat url('+b.img+')':'background:'+color,color}}
 /* promo artwork: layered gradient + seeded shapes; opts {a,b,c,seed,title,sub,mood} */
 function promo(o){

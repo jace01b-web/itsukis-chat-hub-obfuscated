@@ -60,7 +60,7 @@ function boosts(s){
   return '<div class="boost-hero"><div class="bh-ic">'+icon('boost',40)+'</div><div><h2>'+esc(s.name)+'</h2><p>'+b+' Boost'+(b===1?'':'s')+' • '+LEVELS[lvl][1]+'</p></div><button class="btn primary" data-act="boostServer" data-id="'+s.id+'">'+icon('boost',16)+'Boost This Server</button></div>'+
     '<div class="boost-bar"><div class="bb-track"><i style="width:'+pct+'%"></i></div><div class="bb-steps">'+LEVELS.slice(1).map(l=>'<span class="'+(b>=l[0]?'on':'')+'">'+l[1]+'<small>'+l[0]+' Boosts</small></span>').join('')+'</div></div>'+
     '<div class="perk-grid">'+LEVELS.slice(1).map((l,i)=>'<div class="perk-col'+(lvl>=i+1?' on':'')+'"><h4>'+icon('boost',16)+l[1]+(lvl>=i+1?'<span class="chip ok">UNLOCKED</span>':'')+'</h4><ul>'+l[2].map(p=>'<li>'+icon(lvl>=i+1?'check':'lock',14)+p+'</li>').join('')+'</ul></div>').join('')+'</div>'+
-    '<p class="muted sm pad">Boost counts are local demo data. Members with <b>Nitro</b> would get Boosts included once payments exist.</p>';
+    '<p class="muted sm pad">'+(ICH.MODE==='online'?'Every <b>Nitro</b> member has 2 Server Boosts to put on any server (Settings → Server Boost to move them).':'Boost counts are local demo data.')+'</p>';
 }
 A.boostServer=()=>ICH.noPayments('Server Boosts');
 })();

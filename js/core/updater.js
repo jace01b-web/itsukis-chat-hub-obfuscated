@@ -38,10 +38,15 @@ let latest=null,bar=null,restarting=false;
 function showBar(v){if(bar||!document.body)return;bar=document.createElement('div');bar.className='upd-bar';bar.setAttribute('role','status');
   bar.innerHTML='<span class="upd-dot"></span><span class="upd-t"><b>Update ready.</b> A new version of Itsuki’s Chat Hub is out'+(v.version?' ('+String(v.version).replace(/[<>&"]/g,'')+')':'')+'.</span><button class="upd-go" type="button">Restart</button><button class="upd-x" type="button" aria-label="Later">×</button>';
   document.body.appendChild(bar);requestAnimationFrame(()=>bar.classList.add('in'));
-  bar.querySelector('.upd-go').onclick=()=>restart();bar.querySelector('.upd-x').onclick=()=>{bar.classList.remove('in');setTimeout(()=>{bar&&bar.remove();bar=null},250)}}
+  bar.querySelector('.upd-go').onclick=()=>restart(true);bar.querySelector('.upd-x').onclick=()=>{bar.classList.remove('in');setTimeout(()=>{bar&&bar.remove();bar=null},250)}}
 /* while a message is being typed or a modal is open, wait */
 const busy=()=>{const c=document.getElementById('composer');return !!(c&&c.value.trim())||!!document.querySelector('.modal-back')};
-async function restart(){if(restarting)return;restarting=true;
+/* v1.11: never loop. A restart that comes back on the same old build (a CDN still serving the old file) is only tried
+   again after 10 minutes; until then the bar stays up and the person can restart by hand. */
+const SK='ich_upd_try';
+function triedRecently(target){try{const t=JSON.parse(sessionStorage.getItem(SK)||'null');return !!(t&&t.b===target&&Date.now()-t.at<10*60e3)}catch(_){return false}}
+function markTry(target){try{sessionStorage.setItem(SK,JSON.stringify({b:target,at:Date.now()}))}catch(_){}}
+async function restart(manual){if(restarting)return;if(!manual&&latest&&triedRecently(latest.n)){showBar(latest);return}if(latest)markTry(latest.n);restarting=true;
   if(!ICH_BUNDLED()){location.reload();return}
   /* launcher first */
   let answered=false;const onMsg=e=>{if(e.data&&e.data.type==='ich:update-ok')answered=true};window.addEventListener('message',onMsg);
@@ -60,7 +65,7 @@ async function check(){if(restarting||!cur()||ICH.MODE==='local')return;let v;tr
   if(document.hidden&&!busy())return restart();showBar(v)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&latest&&!busy())restart();else if(!document.hidden)check()});
 setTimeout(check,20e3);setInterval(check,EVERY);
-ICH.Updater={check,restart,repoText,latestSha,REPO};
+ICH.Updater={check,restart,repoText,latestSha,REPO,latest:()=>latest,triedRecently};
 /* the launcher hands over invite links: {type:'ich:open', invite:CODE} once we say we're ready */
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='ich:open'||!d.invite||!/^[A-Za-z0-9_-]{4,40}$/.test(d.invite))return;
   const go=()=>{if(ICH.ready){location.hash='#/invite/'+d.invite}else setTimeout(go,300)};go()});
