@@ -1,17 +1,19 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.9.5+20261130.124842">
+<meta name="ich-build" content="1.10.6+20261204.203205">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Itsuki's Chat Hub - Rebuild Preview</title>
 <meta name="color-scheme" content="dark light">
 <meta name="ich-build" content="1.4.0 standalone rebuild">
+<!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: launch.html is one big inline bundle.) -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800;900&family=Archivo+Black&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=BioRhyme:wght@700&family=Cherry+Bomb+One&family=Chicle&family=MuseoModerno:wght@700&family=Pixelify+Sans:wght@600&family=Zilla+Slab:wght@700&family=Pacifico&family=Orbitron:wght@700&family=Creepster&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800;900&family=Archivo+Black&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=BioRhyme:wght@700&family=Cherry+Bomb+One&family=Chicle&family=MuseoModerno:wght@700&family=Pixelify+Sans:wght@600&family=Zilla+Slab:wght@700&family=Pacifico&family=Orbitron:wght@700&family=Creepster&display=swap" media="print" onload="this.media='all'">
 <style data-src="css/tokens.css">
 /* tokens.css - the single source of truth for color, type, spacing, radii, layers, motion.
    Four real Discord-style themes: Ash (default), Dark, Onyx, Light. Nothing else hardcodes a color. */
@@ -1512,6 +1514,19 @@ html.reduce-motion .av .ldeco{animation:none!important}
 .menu .mt .cemoji{width:20px;height:20px;vertical-align:-5px;margin:0}
 .cemoji-miss{display:inline-block;font-size:12px;color:var(--text-muted);vertical-align:2px}
 
+/* ---- v1.10 Security Center ---- */
+.sc{margin-bottom:28px}.sc h2{display:flex;align-items:center;gap:8px}
+.sc .ot-card{margin-bottom:14px}.sc .ot-card h4{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.sc-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--border)}
+.sc-row:first-of-type{border-top:0}.sc-row.dis{opacity:.45}
+.sc-row>span{display:flex;flex-direction:column;gap:2px;min-width:0}.sc-row small{color:var(--text-muted);font-size:12.5px;line-height:1.4}
+.sc-sel{width:auto;min-width:170px;flex:none}
+.sc-sw{flex:none;width:44px;height:24px;border-radius:12px;border:0;background:var(--bg-tertiary,#4e5058);position:relative;cursor:pointer;transition:background .15s}
+.sc-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sc-sw.on{background:#23a559}.sc-sw.on i{transform:translateX(20px)}.sc-sw:disabled{cursor:not-allowed}
+.sc-checks{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;font-size:13.5px}.sc-checks .ok{color:#23a559}.sc-checks .bad{color:#f23f43}
+@media (max-width:640px){.sc-row{flex-direction:column;align-items:stretch}.sc-sel{width:100%}.sc-sw{align-self:flex-start}}
+
 </style>
 <style data-src="css/controls.css">
 /* controls.css - v1.9.5: every native control gets the site's own look (Discord-style), no OS defaults.
@@ -1626,7 +1641,8 @@ input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{-webkit
   #drawerBack{display:none;position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:calc(var(--z-drawer) - 1)}.drawer-open #drawerBack{display:block}
   #main{border-radius:0;border-left:0}
   #aside,#aside:has(.members){position:absolute;right:0;top:var(--topbar-h);bottom:0;z-index:5;background:var(--bg-float);width:min(300px,86vw);box-shadow:var(--shadow-lg)}
-  #aside:has(.members){display:none}
+  #layout:not(.members-open) #aside:has(.members){display:none}
+  #layout.members-open #aside:has(.members){display:block;overflow-y:auto}
   .msg{padding-left:60px}.mgut{left:10px}.composer{margin:0 8px 12px}.tsearch input,.tsearch input:focus{width:110px}
   .snav{flex:0 0 100%;padding:12px;align-items:stretch;display:none}.snav>*{width:100%}.settings-shell{background:none}.sinner{padding:20px 16px 80px}
   body[data-page="settings"] .snav,body[data-page="serversettings"] .snav{display:flex;flex:none;max-height:44vh;border-bottom:1px solid var(--border)}
@@ -1664,6 +1680,19 @@ input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{-webkit
 }
 
 </style>
+<style data-src="css/lite.css">
+/* css/lite.css - v1.10 "lite mode": automatic on Chromebooks and other weak devices (see ICH.isLite).
+   Stops the decorative infinite animations, drops blur effects and lets the browser skip drawing messages and member
+   rows that are off screen. Nothing changes in how the site works. */
+.lite .av .deco,.lite .av .ldeco,.lite .deco svg *,.lite .npbg::before,.lite .npbg i{animation:none!important}
+.lite .npbg i{display:none}
+.lite [class*="deco-"],.lite [class*="fx-"],.lite [class*="nameeff"],.lite [class*="ne-"]{animation:none!important}
+.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lite .msgs>.msg{content-visibility:auto;contain-intrinsic-size:auto 56px}
+.lite .members .mrow{content-visibility:auto;contain-intrinsic-size:auto 44px}
+.lite .msg .mtool,.lite .mrow,.lite .chrow{transition:none}
+
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1671,15 +1700,106 @@ input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill{-webkit
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
 <!-- Load order matters: each file may only use things defined above it at load time. -->
+<script data-src="js/core/shield.js">
+/* js/core/shield.js - the page's own defences (v1.10). Loaded FIRST.
+ *
+ * Be straight about what this is: anything that runs in a browser can be taken apart by the person sitting at it, so
+ * this layer only makes casual tampering hard and noisy. The things that actually stop abuse are the database rules and
+ * the Vercel backend (see SETUP_SECURITY.md) - they don't care what the page says.
+ *
+ *   - devtools: shortcuts and the right-click menu are blocked; an open developer-tools window is detected (debugger
+ *     timing, a console getter, window size). Mode (sec/cfg/devtools): off | soft (cover the page until it's closed) |
+ *     hard (cover the page, report it, sign the account out). Account 3000 is exempt. Default: hard.
+ *   - a Content-Security-Policy in index.html refuses scripts from any host except Firebase and jsDelivr
+ *   - foreign <script> tags added after load are removed and reported
+ *   - Shield / Guard are locked so a pasted snippet can't swap them out
+ *   - a warning in the console against pasting code
+ */
+(function(){
+'use strict';
+if(window.__ICH_SHIELD)return;
+const ICH=window.ICH=window.ICH||{};
+const S={mode:'hard',released:false,open:false,covered:false,loggedIn:()=>!!(ICH.Remote&&ICH.Remote.ready)};
+window.__ICH_SHIELD=1;
+const ALLOWED=/^https:\/\/(www\.gstatic\.com|cdn\.jsdelivr\.net|fastly\.jsdelivr\.net)\//;
+const log=console.log.bind(console),dbg=console.debug.bind(console),clr=console.clear.bind(console);
+
+/* ---- 1. shortcuts + right-click ---- */
+addEventListener('keydown',e=>{
+  if(S.released||S.mode==='off')return;
+  const k=String(e.key||'').toLowerCase(),c=e.ctrlKey||e.metaKey;
+  if(e.key==='F12'||(c&&e.shiftKey&&(k==='i'||k==='j'||k==='c'))||(c&&k==='u')||(e.metaKey&&e.altKey&&(k==='i'||k==='u'||k==='j'||k==='c'))){e.preventDefault();e.stopPropagation()}
+},true);
+addEventListener('contextmenu',e=>{
+  if(S.released||S.mode==='off')return;
+  const t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;
+  e.preventDefault()},true);
+
+/* ---- 2. detecting an open devtools window ---- */
+const probe=new Image();let hit=false;
+Object.defineProperty(probe,'id',{get(){hit=true;return ''}});
+function devtoolsOpen(){
+  let open=false;
+  const t=performance.now();(function(){debugger})();                       // pauses only while devtools is open
+  if(performance.now()-t>250)open=true;
+  hit=false;dbg(probe);if(hit)open=true;                                     // formatted only when the console is visible
+  try{clr()}catch(_){}
+  const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+  if(!touch&&(outerWidth-innerWidth>480||outerHeight-innerHeight>520))open=true;
+  return open}
+function cover(on,msg){
+  let el=document.getElementById('ichShieldCover');
+  if(!on){if(el)el.remove();S.covered=false;return}
+  S.covered=true;if(el)return;
+  el=document.createElement('div');el.id='ichShieldCover';
+  el.setAttribute('style','position:fixed;inset:0;z-index:2147483647;background:#1e1f22;color:#f2f3f5;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 "Noto Sans",system-ui,sans-serif;padding:24px');
+  el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">🛡️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">Developer tools are not allowed here</div><div style="opacity:.75;max-width:420px">'+msg+'</div></div>';
+  (document.body||document.documentElement).appendChild(el)}
+let streak=0;
+function enforce(){
+  if(S.released||S.mode==='off'||document.hidden)return;
+  /* slow school laptops stall now and then: only act after 3 checks in a row (about 4.5 s) all say "open" */
+  const open=devtoolsOpen();
+  if(!open){streak=0;if(S.open){S.open=false;cover(false)}return}
+  if(++streak<3)return;
+  S.open=true;
+  if(!S.loggedIn())return;                                                   // before sign-in the shortcuts are blocked, nothing else
+  if(S.mode==='soft'){cover(true,'Close the developer tools and this page comes back by itself.');return}
+  cover(true,'You were signed out. Close the developer tools and sign in again.');
+  if(!S.reported){S.reported=true;try{ICH.Guard&&ICH.Guard.tamper('devtools open')}catch(_){}
+    setTimeout(()=>{try{ICH.Auth&&ICH.Auth.logout&&ICH.Auth.logout()}catch(_){}},400)}}
+if(window.top===window.self&&!window.ICH_NO_SHIELD)setInterval(enforce,1500);
+
+/* ---- 3. scripts that weren't ours ---- */
+try{new MutationObserver(ms=>{if(S.released)return;
+  for(const m of ms)for(const n of m.addedNodes){if(!n||n.nodeType!==1)continue;
+    const list=n.tagName==='SCRIPT'?[n]:(n.querySelectorAll?Array.from(n.querySelectorAll('script')):[]);
+    for(const s of list){const src=s.getAttribute('src');
+      if(src&&!ALLOWED.test(new URL(src,location.href).href)&&!/^(blob:|data:)/.test(src)&&new URL(src,location.href).origin!==location.origin){s.remove();try{ICH.Guard&&ICH.Guard.tamper('foreign script')}catch(_){}}
+      else if(!src&&!s.hasAttribute('data-src')&&!s.hasAttribute('data-ich')&&S.loggedIn()){try{ICH.Guard&&ICH.Guard.tamper('inline script added')}catch(_){}}}}
+}).observe(document.documentElement,{childList:true,subtree:true})}catch(_){}
+
+/* ---- 4. the console warning ---- */
+try{log('%cStop!','color:#ed4245;font:900 44px system-ui');
+  log('%cThis is a browser feature for developers. If someone told you to paste something here, they are trying to steal your account or break the site. Nothing pasted here can give you anything - the real checks happen on the server - and abuse gets your network blocked.','font:600 14px system-ui')}catch(_){}
+
+/* ---- API ---- */
+S.setMode=m=>{if(m==='off'||m==='soft'||m==='hard'){S.mode=m;if(m==='off')cover(false)}};
+S.release=()=>{S.released=true;cover(false)};          // account 3000: full devtools
+S.ALLOWED=ALLOWED;
+try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:false})}catch(_){}
+})();
+
+</script>
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.9.5';
+window.ICH.VERSION='1.10.6';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-11-30';
+window.ICH.BUILT='2026-12-04';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.9.5+20261130.124842';
-window.ICH.BUILD_N=20261130124842;
+window.ICH.BUILD_ID='1.10.6+20261204.203205';
+window.ICH.BUILD_N=20261204203205;
 
 </script>
 <script data-src="js/core/config.js">
@@ -1709,6 +1829,164 @@ ICH.CONFIG={
 /* the site owner's account id: always an owner, can never be banned/suspended (the rules say the same) */
 ICH.SUPER_ID='3000';
 ICH.MODE=(q.get('mode')==='local'||window.ICH_FORCE_LOCAL)?'local':'online';
+})();
+
+</script>
+<script data-src="js/core/filter-data.js">
+/* js/core/filter-data.js - GENERATED by tools/sync_filter.py from firebase/filter.json. Don't edit. */
+(function(){var ICH=window.ICH=window.ICH||{};ICH.FILTER_SRC={"name": "n[i1l!|y]+[gq6]{2}|nibb(a|er)|f[a@4][gq6]{2}[o0e3]t|kik[e3]s?|tr[a@4]nn(y|[i1]e)|ch[i1]nks?|wetback", "ipv4": "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}", "phone": "(\\+?1[ .-]?)?\\(?[0-9]{3}\\)?[ .-][0-9]{3}[ .-][0-9]{4}", "street": "[0-9]{1,5} [a-z0-9. ]{2,30} (st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|ct|court|way|pl|place|cir|circle|terrace|trail)[^a-z]", "link": "(https?:\\/\\/|www\\.|discord\\.gg|discord\\.com\\/invite|\\.(com|net|org|gg|io|xyz|ru|tk)[^a-z])"};})();
+
+</script>
+<script data-src="js/core/guard.js">
+/* js/core/guard.js - the page's side of the security backend (v1.10).
+ *   handshake  POST /api/session proves who we are + which build we run; the database rules require a live session before
+ *              any message is accepted, and the backend sees our real network (for the IP-hour block after a ban)
+ *   tickets    new accounts get a signup ticket from the backend before they can claim an account number
+ *   updates    a build older than sec/cfg/minBuild (or than the newest release, with forceLatest) is stopped and updated
+ *   ban hooks  after staff ban / suspend / delete someone, the backend blocks their network from official-server chat
+ *   integrity  the running page is compared with the published launch.html every 12 h; a modified copy is replaced
+ * Everything fails OPEN while the switches in sec/cfg are off, so a backend that isn't set up yet never locks anyone out. */
+(function(){
+'use strict';
+const ICH=window.ICH=window.ICH||{};
+const G={cfg:{},sess:null,skew:0,blocked:null,h:null,lastActive:Date.now(),started:false};
+const C=()=>ICH.CONFIG||{};
+const R=()=>ICH.Remote;
+const base=()=>String(C().IP_API||'').replace(/\/+$/,'');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const now=()=>Date.now()+G.skew;
+['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,()=>{G.lastActive=Date.now()},{passive:true,capture:true}));
+
+/* ---------- plumbing ---------- */
+async function token(){const r=R(),u=r&&r.auth&&r.auth.currentUser;return u?u.getIdToken():null}
+async function call(path,{method='POST',body,auth=true,timeout=9000}={}){
+  const b=base();if(!b)return {ok:false,reason:'nobackend',offline:true};
+  const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),timeout);
+  try{const headers={'Content-Type':'application/json'};
+    if(auth){const tk=await token();if(!tk)return {ok:false,reason:'auth'};headers.Authorization='Bearer '+tk}
+    const r=await fetch(b+'/api/'+path,{method,headers,body:method==='POST'?JSON.stringify(body||{}):undefined,signal:ctl&&ctl.signal});
+    let j={};try{j=await r.json()}catch(_){}
+    if(!('ok' in j))j.ok=r.ok;j.status=r.status;return j}
+  catch(_){return {ok:false,reason:'network',offline:true}}
+  finally{if(t)clearTimeout(t)}}
+G.call=call;
+
+/* ---------- the session ---------- */
+const expIn=()=>G.sess?G.sess.exp-now():-1;
+G.fresh=()=>expIn()>2*60e3;
+let inflight=null;
+G.session=function(){
+  if(inflight)return inflight;
+  inflight=(async()=>{
+    const j=await call('session',{body:{build:ICH.BUILD_N||0}});
+    if(j.ok){G.skew=(j.now||Date.now())-Date.now();G.sess={exp:j.exp};G.h=j.h||null;
+      if(j.h&&R())R().ipHash=String(j.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
+      G.setBlocked(j.blocked);G.fails=0}
+    else if(j.reason==='old')G.needUpdate(j.need);
+    else if(j.offline)G.fails=(G.fails||0)+1;
+    if(!j.ok&&j.reason!=='old'&&R()&&!R().ipHash){ /* backend session failed: still learn the network hash for per-server IP bans */
+      const k=await call('ipcheck',{method:'GET',auth:false,timeout:5000});
+      if(k&&k.h)R().ipHash=String(k.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)}
+    return j})().finally(()=>{inflight=null});
+  return inflight};
+/* called before a message is written: renew when the session is about to run out (a no-op when it's fresh) */
+G.ensure=async function(){
+  if(!G.started)return;
+  if(G.fresh())return;
+  await G.session();
+  if(!G.fresh()&&G.cfg.needSession){await sleep(700);await G.session()}};
+/* resolves once the first handshake is done (or after ms) */
+G.ready=async function(ms){const t0=Date.now();while(G.started&&!G.h&&!G.sess&&Date.now()-t0<(ms||4000)&&(G.fails||0)<1)await sleep(100)};
+G.setBlocked=function(b){
+  const was=!!(G.blocked&&G.blocked.until>now());
+  G.blocked=b&&b.until>now()?b:null;
+  if(G.blocked&&!was&&ICH.toast)ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err')};
+G.minLeft=()=>G.blocked?Math.max(1,Math.ceil((G.blocked.until-now())/6e4)):0;
+
+/* ---------- start / stop (called from remote.js once signed in) ---------- */
+G.start=function(){
+  if(G.started)return;G.started=true;G.fails=0;
+  G.session().then(()=>G.integrity().catch(()=>{}));
+  G._timer=setInterval(()=>{
+    if(!R()||!R().ready)return;
+    const idle=Date.now()-G.lastActive>25*60e3;
+    if(!idle&&expIn()<8*60e3)G.session();
+    else if(G.sess==null&&(G.fails||0)>0&&(G.fails||0)<6)G.session()},60e3)};
+G.stop=function(){G.started=false;G.sess=null;G.h=null;G.blocked=null;clearInterval(G._timer)};
+/* sec/cfg arrives live from the database */
+G.setCfg=function(v){
+  G.cfg=v&&typeof v==='object'?v:{};
+  if(ICH.Shield){const m=G.cfg.devtools;if(m)ICH.Shield.setMode(m)}
+  if(+G.cfg.minBuild>(+ICH.BUILD_N||0))G.needUpdate(+G.cfg.minBuild)};
+
+/* ---------- too old: update, never let it carry on ---------- */
+let updating=false;
+G.needUpdate=function(need){
+  if(updating||ICH.MODE==='local')return;updating=true;
+  const el=document.createElement('div');el.id='ichUpdateGate';
+  el.setAttribute('style','position:fixed;inset:0;z-index:2147483646;background:#1e1f22;color:#f2f3f5;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 "Noto Sans",system-ui,sans-serif;padding:24px');
+  el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">⬆️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">Update required</div><div id="ichUpdMsg" style="opacity:.8;max-width:420px;margin-bottom:14px">This version of Itsuki’s Chat Hub is out of date. Updating now…</div><button id="ichUpdBtn" style="background:#5865f2;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px system-ui;cursor:pointer">Reload</button></div>';
+  (document.body||document.documentElement).appendChild(el);
+  const go=async()=>{try{const U=ICH.Updater;if(U){await U.check();await U.restart();return}}catch(_){}location.reload()};
+  el.querySelector('#ichUpdBtn').onclick=()=>location.reload();
+  go();setTimeout(()=>{const m=document.getElementById('ichUpdMsg');if(m)m.textContent='If this stays here, close the tab and open Itsuki’s Chat Hub from the launcher again to get the newest version.'},8000)};
+
+/* ---------- signup ---------- */
+G.ticket=async function(username){return call('register',{body:{username,build:ICH.BUILD_N||0}})};
+G.signupMessage=function(j){
+  switch(j&&j.reason){
+    case 'lockdown':return 'Sign-ups are paused for a few minutes. Please try again soon.';
+    case 'ratelimit':return 'Too many accounts have been made from your network. Try again in about '+(j.retryMin>=1440?'a day':'an hour')+'.';
+    case 'name':return 'That username isn’t allowed. Pick another one.';
+    case 'old':return 'Your copy of the site is out of date. Reload it and try again.';
+    case 'slow':return 'Slow down a little, then try again.';
+    default:return 'Couldn’t create the account right now. Try again in a minute.'}};
+
+/* ---------- moderation hooks ---------- */
+G.ipBlock=async function(target,why){
+  if(!base())return;
+  for(let i=0;i<5;i++){
+    const j=await call('mod',{body:{action:'ipblock',target:String(target),why}});
+    if(j.ok||j.offline||j.status===403)return j;
+    await sleep(1300)}};   // 409 = the ban hasn't reached the database yet
+G.ipUnblock=function(target){return base()?call('mod',{body:{action:'ipunblock',target:String(target)}}):null};
+G.owner=(action,extra)=>call('owner',{body:Object.assign({action},extra||{}),timeout:25000});
+
+/* ---------- tamper evidence ---------- */
+let lastTamper=0;
+G.tamper=function(why){
+  if(Date.now()-lastTamper<60e3)return;lastTamper=Date.now();
+  const r=R();if(!r||!r.ready||!r.FB||!r.db||!r.me)return;
+  try{r.FB.set(r.FB.ref(r.db,'sec/tamper/'+r.me),{at:r.FB.serverTimestamp?r.FB.serverTimestamp():Date.now(),why:String(why).slice(0,80)}).catch(()=>{})}catch(_){}};
+
+/* ---------- is this still the published page? ---------- */
+async function sigOf(root){
+  const parts=Array.from(root.querySelectorAll('script[data-src]')).map(s=>s.textContent);
+  const buf=new TextEncoder().encode(parts.join('\u0000'));
+  const d=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));
+  return Array.from(d).map(b=>b.toString(16).padStart(2,'0')).join('')}
+G.integrity=async function(){
+  if(!window.ICH_BUNDLED||ICH.MODE==='local'||!ICH.Updater||!crypto.subtle)return;
+  let last=0;try{last=+localStorage.getItem('ich_int_at')||0}catch(_){}
+  if(Date.now()-last<12*3600e3)return;
+  const html=await ICH.Updater.repoText('launch.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
+  try{localStorage.setItem('ich_int_at',String(Date.now()))}catch(_){}
+  const off=new DOMParser().parseFromString(html,'text/html');
+  const offBuild=(off.querySelector('meta[name="ich-build"]')||{}).content;
+  if(offBuild!==ICH.BUILD_ID)return;                       // the published build is newer: that's an update, the updater handles it
+  if(await sigOf(document)===await sigOf(off))return;      // identical: fine
+  G.tamper('modified page');
+  let again=false;try{again=sessionStorage.getItem('ich_int_swap')==='1';sessionStorage.setItem('ich_int_swap','1')}catch(_){}
+  if(again)return;                                         // one swap per tab, never a loop
+  ICH.toast&&ICH.toast('This copy of the site was modified. Loading the official version…','err');
+  setTimeout(()=>ICH.Updater.restart(),1200)};
+
+/* ---------- name / text filters (same rules the database enforces) ---------- */
+(function(){const F=ICH.FILTER_SRC;if(!F){ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false};return}
+  const name=new RegExp(F.name),txt=['ipv4','phone','street'].map(k=>new RegExp(F[k])),link=new RegExp(F.link);
+  ICH.Filter={badName:s=>name.test(String(s||'').toLowerCase().replace(/[._\- ]/g,'')),badText:s=>{const t=String(s||'').toLowerCase()+' ';return txt.some(r=>r.test(t))},hasLink:s=>link.test(String(s||'').toLowerCase()+' ')}})();
+
+try{Object.defineProperty(ICH,'Guard',{value:G,writable:false,configurable:false})}catch(_){ICH.Guard=G}
 })();
 
 </script>
@@ -2099,7 +2377,7 @@ window.ICH=window.ICH||{};window.ICH.IDB=api;
  *   userServers, servers, serverChannels, serverCats, serverRoles, serverMembers, serverBans, serverMutes,
  *   invites/inviteCodes, auditLog, serverDiscovery -> servers / channels / roles / members / bans / mutes / invites / modLog
  *   dmMembers + dmRequests -> dms     friends / friendRequests / sentRequests / blocked / blockedBy / notes
- *   vip / mvp -> entitlements          owners / admin / mods -> ICH staff roles       onlineUsers -> presence
+ *   vip / mvp -> entitlements          owners / admin / mods -> ICH staff roles       sec/pres (one slot per tab) -> presence
  * Only things v54 never had live under ich2/: profile cosmetics, inventory, prefs, DOB, ICH chat bans, IP list.
  * Reads are synchronous against a cache kept fresh by onValue listeners; writes are optimistic and rolled back
  * if the database rules refuse them. */
@@ -2183,11 +2461,16 @@ function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   const roles=ichRolesOf(id);
   cache.members.set(OFFICIAL+':'+id,{id:OFFICIAL+':'+id,serverId:OFFICIAL,userId:id,roles,nick:'',joinedAt:N(raw.users[id].createdAt)||0,virtual:true});
   emit('users','sync',id);emit('members','sync',id)}
+const nameAsked=new Set();let presT=0,presLast=0;
 const userWant=new Set();
 function wantUser(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||userWant.has(id))return;userWant.add(id);
   const off=FB.onValue(FB.ref(db,'users/'+id),s=>{const v=s.val();if(v){raw.users[id]=v;refreshUser(id);saveUsers()}else{delete raw.users[id];cache.users.delete(id);emit('users','del',id)}},()=>{});
   unsubs.set('u:'+id,off);
-  FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{})}
+  avQ.push(id);if(!avT)avT=setTimeout(avPump,0)}
+/* avatar pictures can be big: fetch them a few at a time instead of hundreds at once */
+const avQ=[];let avT=0;
+function avPump(){avT=0;const batch=avQ.splice(0,6);batch.forEach(id=>FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{}));
+  if(avQ.length)avT=setTimeout(avPump,120)}
 const bannerWant=new Set(),bannerPending={};
 function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
   /* live, so a banner someone sets after you looked at them still shows up */
@@ -2283,9 +2566,9 @@ function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
-      if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}pushMsgs(key,seg);
+      if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
-    rawListen('reactions/'+key,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
+    };
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
@@ -2401,7 +2684,7 @@ function syncPerms(sid,uids){if(!ICH.Store||sid===OFFICIAL)return;const St=ICH.S
   if(Object.keys(patch).length)R.update(patch).catch(()=>{})}
 /* ban on a normal server -> every network that account used is banned from that server too (v54 serverIpBans);
    unbanning ANY account lifts the network bans it caused. The official server never IP-bans. */
-function ipBanHook(op,row){if(row.serverId===OFFICIAL)return;
+function ipBanHook(op,row){if(row.serverId===OFFICIAL){try{if(ICH.Guard){op==='put'?ICH.Guard.ipBlock(row.userId,'icban'):ICH.Guard.ipUnblock(row.userId)}}catch(_){}return}
   if(op==='put')R.get('ich2/userIps/'+row.userId).then(v=>{const p={};Object.keys(v||{}).forEach(h=>p['serverIpBans/'+row.serverId+'/'+h]={at:Math.round(Date.now()+SKEW),by:N(ME),uid:N(row.userId)});if(Object.keys(p).length)R.update(p).catch(()=>{})}).catch(()=>{});
   else R.get('serverIpBans/'+row.serverId).then(v=>{const p={};Object.entries(v||{}).forEach(([h,x])=>{if(x&&String(x.uid)===String(row.userId))p['serverIpBans/'+row.serverId+'/'+h]=null});if(Object.keys(p).length)R.update(p).catch(()=>{})}).catch(()=>{})}
 /* pictures must be JPEG data URLs for v54's rules */
@@ -2419,7 +2702,7 @@ const sv=v=>{if(isObj(v)&&v['.sv']==='timestamp')return FB.serverTimestamp?FB.se
 const prep=p=>{const n=normalize(p),o={};Object.keys(n).forEach(k=>o[k]=sv(n[k]));return o};
 let inflight=Promise.resolve(),pending=0;
 function flushBatch(){const b=batch;batch=null;if(!b)return;pending++;
-  inflight=inflight.then(()=>FB.update(FB.ref(db),prep(b.patch))).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
+  inflight=inflight.then(async()=>{if(ICH.Guard&&Object.keys(b.patch).some(k=>k.startsWith('messages/')))await ICH.Guard.ensure().catch(()=>{});return FB.update(FB.ref(db),prep(b.patch))}).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
     /* a profile save is many fields: save what the rules allow one by one, and only report the ones refused */
     const keys=Object.keys(b.patch);if(keys.length>1&&keys.every(k=>/^(users\/|ich2\/users\/|avatars\/)/.test(k))){const bad={};
       for(const k of keys){try{await FB.update(FB.ref(db),prep({[k]:b.patch[k]}))}catch(e){bad[k]=b.patch[k]}}
@@ -2457,7 +2740,8 @@ function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:ne
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
   seg.ids.forEach(id=>{if(!next.has(id)){let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
-function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));tries=tries||0;
+function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));
+  else if(opts&&opts.from&&FB.query&&FB.orderByKey&&FB.startAt)q=FB.query(q,FB.orderByKey(),FB.startAt(opts.from));tries=tries||0;
   let inner=null,dead=false,got=!!(opts&&opts.__got);
   /* v1.9.5: a listener that errors (a token refresh, a dropped connection, a rules hiccup) used to hand back null,
      which wiped everything it fed - every DM vanished from the list and whole chats emptied for a moment. Now the
@@ -2471,8 +2755,13 @@ function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;uns
 const rawListen=listenRaw;
 function unlistenKey(k){const off=unsubs.get(k);if(off){try{off()}catch(_){}unsubs.delete(k)}}
 function unlisten(path){const off=unsubs.get(path);if(off){try{off()}catch(_){}unsubs.delete(path)}const seg=segs[path];if(seg){setSeg(seg.store,path,[]);delete segs[path]}}
+/* v1.10: reactions are only downloaded for the messages that are loaded (they used to be the whole channel's history) */
+const rxFrom={};
+function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length?ks.reduce((a,b)=>a<b?a:b):null,k='reactions/'+key;
+  if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
+  rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key]});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -2506,7 +2795,9 @@ const R=ICH.Remote={
   getLast:async(p,n)=>{const s=await FB.get(FB.query(FB.ref(db,p),FB.limitToLast(n)));return s.val()},
   update:patch=>FB.update(FB.ref(db),prep(patch)),
   toJpeg,syncPerms,grantAccess,seg:(st,k,rows)=>setSeg(st,k,rows),
-  idOf:name=>raw.names[String(name||'').toLowerCase()]!=null?String(raw.names[String(name||'').toLowerCase()]):null,
+  /* v1.10: the whole usernames/ map (every account ever made) is no longer downloaded at start; names are looked up one at a time */
+  idOf:name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;if(raw.names[k]!=null)return String(raw.names[k]);
+    if(!nameAsked.has(k)&&nameAsked.size<400){nameAsked.add(k);FB.get(FB.ref(db,'usernames/'+k.replace(/[.#$\[\]\/]/g,'_'))).then(s=>{const v=s.val();if(v!=null){raw.names[k]=v;wantUser(v);emit('users','names')}}).catch(()=>{})}return null},
 };
 R.start=async function(me,uid){ME=String(me);UID=uid;
   try{const cu=await Promise.race([KV.get(ME+':users'),new Promise(r=>setTimeout(()=>r(null),600))]);if(isObj(cu))Object.entries(cu).forEach(([id,x])=>{if(isObj(x)&&isObj(x.u)&&!raw.users[id]){raw.users[id]=x.u;if(x.a)raw.avatars[id]={a:x.a};refreshUser(id)}})}catch(_){}
@@ -2518,8 +2809,10 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
-  listenRaw('usernames',v=>{raw.names=v||{};emit('users','names')});
-  listenRaw('ich2/users',v=>{raw.extras=v||{};Object.keys(raw.users).forEach(refreshUser)});
+  raw.names=raw.names||{};
+  listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
+    /* only the users whose cosmetics really changed are rebuilt (this used to rebuild every account on every change) */
+    Object.keys(raw.users).forEach(id=>{if(prev[id]!==v[id]&&JSON.stringify(prev[id])!==JSON.stringify(v[id]))refreshUser(id)})});
   listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
   listenRaw('muted',v=>{raw.muted=v||{};setSeg('mutes','ichmutes',Object.entries(raw.muted).filter(([,t])=>typeof t==='number'&&t>Date.now()+SKEW).map(([u,t])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,until:t-SKEW,at:0,by:'',reason:''})))});
   listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
@@ -2549,12 +2842,22 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
   buildOfficial();
   /* presence, shared with the v54 site */
-  if(FB.onDisconnect&&FB.set){const pref=FB.ref(db,'onlineUsers/'+ME);R._pres=pref;
-    listenRaw('.info/connected',c=>{if(c===true&&ME===String(me)){FB.onDisconnect(pref).remove().catch(()=>{});FB.set(pref,true).catch(e=>console.warn('[remote] presence',e&&e.message))}})}
-  listenRaw('onlineUsers',v=>{v=v||{};raw.online=new Set(Object.keys(v).filter(k=>v[k]));raw.online.add(ME);R.online=raw.online;raw.online.forEach(wantUser);emit('users','presence')});
+  /* v1.10 presence: one slot per open tab (sec/pres/<me>/<2 hex>), each removed by the server when that tab's connection drops.
+     (v1.9 used one shared flag, so closing one of two tabs - or a ghost left by a dead connection - made people look offline/online wrongly.)
+     Suspended / deleted accounts and slots older than a day are ignored. */
+  if(FB.onDisconnect&&FB.set){const slot=Math.floor(Math.random()*256).toString(16).padStart(2,'0'),pref=FB.ref(db,'sec/pres/'+ME+'/'+slot);R._pres=pref;
+    listenRaw('.info/connected',c=>{if(c===true&&ME===String(me)){FB.onDisconnect(pref).remove().catch(()=>{});const put=(n)=>{FB.set(pref,FB.serverTimestamp?FB.serverTimestamp():Date.now()).catch(e=>{ /* a brand-new account's idToUid may land a moment later: retry a few times */
+      if(n<3&&ME===String(me))setTimeout(()=>put(n+1),[1500,4000,9000][n]);else console.warn('[remote] presence',e&&e.message)})};
+      put(0)}})}
+  listenRaw('sec/pres',v=>{v=v||{};const t=Date.now()+SKEW,on=new Set();
+    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<864e5))on.add(id)});
+    on.add(ME);raw.online=on;R.online=on;let n=0;for(const id of on){if(n++>=60)break;wantUser(id)}
+    /* v1.10: presence churns constantly on a busy site, so redraw at most every 3 s and never repaint the chat for it */
+    if(!presT){const run=()=>{presT=0;emit('presence','sync')};presT=setTimeout(run,Date.now()-presLast>3000?150:3000);presLast=Date.now()}});
+  listenRaw('sec/cfg',v=>{try{ICH.Guard&&ICH.Guard.setCfg(v)}catch(_){}});
   R.ready=true;
-  try{const base=(ICH.CONFIG&&ICH.CONFIG.IP_API)||'';if(base){const r=await fetch(base+'/api/ipcheck');const j=await r.json();if(j&&j.h){const h=String(j.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);R.ipHash=h;
-    FB.update(FB.ref(db),{['ich2/ipOf/'+uid]:h,['ich2/userIps/'+ME+'/'+h]:{at:Date.now()}}).catch(()=>{})}}}catch(_){}
+  /* v1.10: the backend handshake gives us a session AND records the real network (clients can no longer write their own fingerprint) */
+  try{ICH.Guard&&ICH.Guard.start();if(ICH.Shield&&String(me)===String(ICH.SUPER_ID||'3000'))ICH.Shield.release()}catch(_){}
 };
 function discRows(){setSeg('servers','disc',Object.entries(raw.discovery).filter(([sid,x])=>isObj(x)&&!srvSubs.has(sid)).map(([sid,x])=>({id:sid,name:String(x.name||'Server'),desc:String(x.desc||''),ownerId:'',createdAt:N(x.at)||0,community:true,discoverOnly:true,memberCount:N(x.members)||0,tags:String(x.tags||''),category:String(x.cat||''),
   icon:Object.assign({text:typeof x.icon==='string'&&x.icon?x.icon:String(x.name||'S').slice(0,2).toUpperCase()},colors(x.name),typeof x.img==='string'&&x.img?{img:x.img}:{})})))}
@@ -2570,10 +2873,11 @@ R.srvStats=function(sid){const st=stats[sid];
   if(!statWant.has(sid)&&FB&&ME){statWant.add(sid);FB.get(FB.ref(db,'serverMembers/'+sid)).then(sn=>{const v=sn.val()||{};stats[sid]={ids:Object.keys(v)};emit('servers','stats',sid)}).catch(()=>{stats[sid]={ids:null};emit('servers','stats',sid)})}
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
-R.stop=function(){junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+Object.defineProperty(R,'skew',{get:()=>SKEW});
+R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
-R.isIpBanned=async sid=>{if(!R.ipHash||sid===OFFICIAL)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
+R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
 R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[sid]=s;setSeg('servers','peek:'+sid,[serverRow(sid,s)])}const b=await R.get('serverBans/'+sid).catch(()=>null);
   setSeg('bans','peek:'+sid,Object.entries(b||{}).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,by:String((x||{}).by||''),reason:'',at:N((x||{}).at)||0})));return s}catch(_){return null}};
 R.findLegacyName=async name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;let id=raw.names[k];if(id==null){try{id=await R.get('usernames/'+k)}catch(_){}}if(id==null)return null;id=String(id);wantUser(id);
@@ -2983,6 +3287,8 @@ const Store={
     D().del('messages',id);if(sid)Store.logMod(sid,'message_delete',m.authorId,'Deleted a message');return ok()},
   toggleReaction(id,emoji){const m=D().get('messages',id);if(!m)return;const me=Store.meId(),sid=Store.channelServerId(m.chId);
     if(sid&&!Store.can(sid,me,'addReactions'))return fail('No permission to add reactions.');
+    {const t=/^<:[^:]+:([^:]+):[^>]+>$/.exec(String(emoji)),had=((m.reactions||{})[emoji]||[]).includes(me);
+     if(t&&!had){const tier=ICH.Entitlements&&ICH.Entitlements.tier(me);if(tier!=='nitro'&&tier!=='basic'&&String(t[1])!==String(sid||''))return fail('Custom emoji from other servers need Nitro or Nitro Basic.')}}
     const r=Object.assign({},m.reactions||{}),l=(r[emoji]||[]).slice(),i=l.indexOf(me);if(i>=0)l.splice(i,1);else{l.push(me);Store.track('react')}
     if(l.length)r[emoji]=l;else delete r[emoji];D().put('messages',Object.assign({},m,{reactions:r}));return ok()},
   togglePin(id){const m=D().get('messages',id);if(!m)return;const sid=Store.channelServerId(m.chId);
@@ -3351,12 +3657,12 @@ ICH.on=(root,ev,sel,fn)=>root.addEventListener(ev,e=>{const t=e.target.closest(s
 /* ---- routing: #/page/a/b ---- */
 function parse(){const p=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);return {page:p[0]||'friends',a:p[1]||null,b:p[2]||null}}
 ICH.go=function(path){const h='#/'+path.split('/').map(encodeURIComponent).join('/');if(location.hash===h){ICH.render();return}location.hash=h};
-window.addEventListener('hashchange',()=>{ICH.route=parse();if(!pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
+window.addEventListener('hashchange',()=>{{const l=document.getElementById('layout');if(l)l.classList.remove('members-open')}ICH.route=parse();if(!pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
   ICH.IDB.meta.set('lastRoute',location.hash);ICH.render(true)});
 actions.back=()=>history.back();actions.fwd=()=>history.forward();
 actions.go=el=>ICH.go(el.dataset.to);
 /* ---- render orchestration ---- */
-let scheduled=null,changed=new Set(),fullNext=false;
+let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
 function keepScroll(root,fn){const saved=$$('[data-keep]',root).map(e=>[e.dataset.keep,e.scrollTop]);fn();saved.forEach(([k,v])=>{const e=$('[data-keep="'+k+'"]',root);if(e)e.scrollTop=v})}
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
@@ -3375,20 +3681,27 @@ ICH.render=function(full){
 };
 ICH.refresh=function(stores){
   (stores||['*']).forEach(s=>changed.add(s));if(scheduled)return;
-  scheduled=requestAnimationFrame(()=>{scheduled=null;const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
+  /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second */
+  const gap=180-(Date.now()-lastRun);
+  if(gap>0&&!changed.has('*')){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},gap);return}
+  scheduled=requestAnimationFrame(()=>{scheduled=null;lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
     const pg=ICH.currentPage;ICH.Shell.renderChrome(ch);
     if(!pg)return;
     if(pg.update&&pg.update(ICH.route,ch))return;
-    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)))ICH.render()});
+    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)||(s==='users'&&ch.has('presence'))))ICH.render()});
 };
 ICH.IDB&&0;
 /* ---- appearance (theme / density / accent / motion) ---- */
+/* v1.10 lite mode: on by default for Chromebooks and other weak devices (few cores / little memory). Setting appearance.lite = true/false overrides. */
+ICH.isLite=function(){if(window.ICH_FORCE_LITE!=null)return !!window.ICH_FORCE_LITE;const v=(ICH.Store&&ICH.Store.pref?ICH.Store.pref('appearance',{}):{}).lite;if(v===true||v===false)return v;
+  const n=navigator;return /\bCrOS\b/.test(n.userAgent||'')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4};
 const AP_DEFAULT={theme:'ash',density:'default',msgStyle:'cozy',accent:'#5865f2',reduceMotion:false,fontScale:100,saturation:100,contrast:false,sidebarCompact:false};
 ICH.appearance=()=>Object.assign({},AP_DEFAULT,ICH.Store.pref('appearance',{}),ICH.Store.pref('appearance',{}).density==='cozy'?{density:'default'}:{});
 ICH.applyAppearance=function(){
   const ap=ICH.appearance(),r=document.documentElement;let th=ap.theme;if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'ash';if(th==='dark'&&ap.theme==='dark')th='dark';
   r.dataset.theme=th;r.dataset.density=ap.density;r.dataset.msgstyle=ap.msgStyle;r.style.setProperty('--accent',ap.accent);
   r.style.setProperty('--font-scale',ap.fontScale/100);r.style.setProperty('--sat',ap.saturation/100);
+  r.classList.toggle('lite',ICH.isLite());
   r.classList.toggle('reduce-motion',!!ap.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches);
   r.classList.toggle('hi-contrast',!!ap.contrast);r.classList.toggle('compact-sidebar',!!ap.sidebarCompact);
   r.classList.toggle('ul-links',!!ap.underline);r.classList.toggle('no-gif-btn',ap.gifButton===false);r.classList.toggle('no-emoji-btn',ap.emojiButton===false);r.classList.toggle('no-name-styles',ap.nameStyles===false);
@@ -3768,7 +4081,7 @@ ui.coverStyle=(o)=>'background-image:url('+ICH.Art.promo(o)+')';
 'use strict';
 const ICH=window.ICH;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>document.documentElement.classList.contains('reduce-motion')||document.documentElement.classList.contains('lite')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* cached soft glow sprites */
 const SPR={};
 function glow(color,size){const k=color+size;if(SPR[k])return SPR[k];const c=document.createElement('canvas');c.width=c.height=size*2;const x=c.getContext('2d'),g=x.createRadialGradient(size,size,0,size,size,size);
@@ -3959,7 +4272,7 @@ function cardHtml(mode,pre){
     field('auDisp','DISPLAY NAME','text',pre.display,'nickname',0)+'<p class="hint-under">This is how others see you. You can use special characters and emoji.</p>'+
     field('auUser','USERNAME','text',pre.username,'username',1)+'<p class="hint-under">Please only use numbers, letters, underscores _ , or periods.</p>'+
     field('auPass','PASSWORD','password','','new-password',1)+dobField()+
-    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+
+    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+'<p class="sub" style="font-size:12px;opacity:.7;margin:10px 0 0">To stop spam and ban evasion, your network address (IP) is kept privately for 30 days and only the site owner can see it.</p>'+
     '<p class="legal">By clicking Continue, you agree to the community guidelines and understand that during the preview your account is stored only in this browser.</p>'+
     '<p class="au-switch"><a href="#" data-act="authMode" data-m="login">Already have an account?</a></p></form>';
   return '<form id="authForm" class="ac-form" novalidate><h1>Welcome back!</h1><p class="sub">We’re so excited to see you again!</p>'+
@@ -4158,19 +4471,21 @@ function userArea(){
 }
 function renderYouBar(){
   const yb=$('#youbar'),me=S().me();if(!yb||!me)return;
-  yb.innerHTML='<button class="yb-av" data-act="youAv" aria-label="Open settings (long press) / profile">'+ui.avatar(me,40,{status:true})+'</button><button class="yb-id" data-act="accountPop" aria-label="Profile and account"><b>'+ui.name(me)+'</b><small>'+esc(me.customStatus||ui.statusText(me))+'</small></button><button class="yb-n" data-act="go" data-to="friends/pending" aria-label="Notifications">'+icon('bell',22)+(S().unreadNotifs()?'<i class="dotbadge"></i>':'')+'</button>';
+  const h='<button class="yb-av" data-act="youAv" aria-label="Open settings (long press) / profile">'+ui.avatar(me,40,{status:true})+'</button><button class="yb-id" data-act="accountPop" aria-label="Profile and account"><b>'+ui.name(me)+'</b><small>'+esc(me.customStatus||ui.statusText(me))+'</small></button><button class="yb-n" data-act="go" data-to="friends/pending" aria-label="Notifications">'+icon('bell',22)+(S().unreadNotifs()?'<i class="dotbadge"></i>':'')+'</button><button class="yb-n" data-act="go" data-to="settings/account" aria-label="Settings">'+icon('settings',22)+'</button>';
+  if(yb.__h!==h){yb.innerHTML=h;yb.__h=h}
 }
 const Shell=ICH.Shell={
   build(){buildSkeleton()},
   renderChrome(ch){
     if(!$('#sbBody'))return;
     const all=!ch||ch.has('*');
-    const rail=$('#rail');if(rail){const k=rail.scrollTop;rail.innerHTML=railHtml();rail.scrollTop=k;}
+    /* v1.10: only touch the DOM when the html really changed (every message used to rebuild the rail + sidebar) */
+    const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;el.innerHTML=h;el.__h=h;el.scrollTop=k;return true};
+    put($('#rail'),railHtml());
     const sb=$('#sbBody'),pg=ICH.route.page;
-    const sbk=sb.dataset.mode;const mode=pg==='server'?'server':'home';
-    const top=sb.scrollTop;sb.innerHTML=pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar();sb.scrollTop=top;
+    put(sb,pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar());
     if(pg==='discover'||pg==='server')ICH.Store.pref('lastHome');
-    $('#userArea').innerHTML=userArea();$('#layout').style.setProperty('--ua-h',$('#userArea').offsetHeight+'px');renderYouBar();
+    if(put($('#userArea'),userArea()))$('#layout').style.setProperty('--ua-h',$('#userArea').offsetHeight+'px');renderYouBar();
     const un=S().unreadNotifs(),dot=$('#inboxDot');if(dot)dot.hidden=!un;
     $('#sidebar').classList.toggle('server-mode',pg==='server'||pg==='favorites');
   },
@@ -4617,7 +4932,7 @@ function msgHtml(m,prev,i,list,ctx){
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
   const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(ICH.Emoji?ICH.Emoji.toText(m.text):m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
-    (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text)+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
+    (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text,{emoAuthor:m.authorId,emoSid:S().channelServerId(m.chId)})+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
   const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
@@ -4737,7 +5052,7 @@ const chatPage={
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
-    if(ch.has('users')||ch.has('friends')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);a.innerHTML=h}}
+    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);if(a.__h!==h){a.innerHTML=h;a.__h=h}}}
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
     if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
@@ -4892,7 +5207,11 @@ A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.cli
 A.showPins=el=>{const c=ctxInfo(ICH.route),p=S().pinned(c.id).reverse();
   ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(m.text||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
-A.toggleMembers=()=>{S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
+A.toggleMembers=()=>{
+  /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */
+  if(window.matchMedia&&matchMedia('(max-width:900px)').matches){const l=$('#layout');if(!l)return;const on=!l.classList.contains('members-open');
+    if(on&&S().pref('memberAside',true)===false)S().setPref('memberAside',true);l.classList.toggle('members-open',on);ICH.render();return}
+  S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
 A.startCall=A.startVideo=el=>ICH.modal.open({title:'Simulated call',cls:'sm',html:'<p class="muted">Calls aren\u2019t wired up in the browser-only preview, so nothing was started and nobody was rung. The real voice stack (Agora) is untouched.</p>',footer:'<button class="btn primary" data-close>OK</button>'});
 A.addPeople=el=>ICH.Social.newDmPicker(el,true);
 A.chNotif=el=>ICH.menu.openFor(el,[{label:'All Messages',checked:true,onClick:()=>ICH.toast('Saved')},{label:'Only @mentions',checked:false,onClick:()=>ICH.toast('Saved')},{label:'Nothing',checked:false,onClick:()=>ICH.toast('Saved')}],{align:'right'});
@@ -5000,7 +5319,9 @@ V.memberList=function(sid){
   if(on.length)groups.push(['Online \u2014 '+on.length,on]);if(off.length)groups.push(['Offline \u2014 '+off.length,off]);
   const row=x=>{const col=(S().memberRoles(sid,x.u.id).filter(r=>r.color)[0]||{}).color,muted=S().isMuted(sid,x.u.id);
     const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.name(x.u,{nick:x.m.nick})+(x.u.bot?'<span class="botTag">BOT</span>':'')+(S().server(sid).ownerId===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+esc(x.u.activity.name)+'</small>':'')+'</div></div>'};
-  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+esc(g[0])+'</div>'+g[1].map(row).join('')).join('')+'</div>';
+  /* v1.10: a big server has thousands of members; drawing them all froze weak laptops. Show the first rows of each group. */
+  const cap=g=>/^Offline/.test(g[0])?40:150;
+  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+esc(g[0])+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
 };
 ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};
@@ -5621,6 +5942,7 @@ accessibility(){const a=ICH.appearance(),me=S().me(),px=Math.round(16*a.fontScal
    row('Always underline links','Make links stand out more.',ui.toggle(!!a.underline,'apSwitch','underline'))+row('Display Name Styles','Show display name styles (fonts, effects, colours) across ICH.',ui.toggle(a.nameStyles!==false,'apSwitchDef','nameStyles'))+
    '<h3>Visual Density</h3><p class="ap-sub2"><b>UI Density</b><small>Adjust the space between server, channel, and member lists.</small></p><div class="opts">'+[['compact','Compact'],['default','Default'],['spacious','Spacious']].map(([d,l])=>'<button class="opt'+(a.density===d?' sel':'')+'" data-act="setAp" data-k="density" data-v="'+d+'"><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>'+
    '<h3>Color & Contrast</h3>'+row('Saturation','<span id="satv">'+a.saturation+'%</span>','<input type="range" min="0" max="100" step="10" value="'+a.saturation+'" id="satRange" aria-label="Saturation">')+row('High contrast','Stronger borders and text.',ui.toggle(a.contrast,'apSwitch','contrast'))+
+   '<h3>Performance</h3>'+row('Lite mode','Stops animated avatar decorations, effects and blur so the site runs smoother on Chromebooks and older devices. It switches on by itself on weaker devices.',ui.toggle(ICH.isLite(),'apSwitch','lite'))+
    '<h3>Reduced Motion</h3>'+row('Enable Reduced Motion','Turns off non-essential animation. Your device setting is also respected.',ui.toggle(a.reduceMotion,'apSwitch','reduceMotion'))},
 gifts(){const me=S().meId(),inv=IDB.all('inventory').filter(i=>i.userId===me),items=(ICH.Shop&&ICH.Shop.items)||[],p=EN().plan(me);
   const tile=i=>{const it=items.find(x=>x.id===i.itemId);return it?'<div class="gift-tile"><div class="gift-ic">'+icon('gift',22)+'</div><div><b>'+esc(it.name)+'</b><small>'+esc(it.label||it.type)+(i.by?' \u00b7 given by '+esc(S().displayName(i.by)):'')+'</small></div></div>':''};
@@ -5684,7 +6006,7 @@ A.setAp=el=>{const v=['accent','theme','density','msgStyle'].includes(el.dataset
 A.apSwitchDef=el=>{const k=el.dataset.id;ICH.setAppearance({[k]:ICH.appearance()[k]===false});ICH.render()};
 A.apTheme=()=>{const a=ICH.appearance();ICH.setAppearance({theme:a.theme==='system'?'ash':'system'});ICH.render()};
 A.setCTheme=el=>{const g=el.dataset.v,me=S().meId();if(g&&!(EN().hasPerk?EN().hasPerk(me,'profileThemes'):EN().plan(me)))return ICH.noPayments?ICH.noPayments('Nitro (color themes)'):ICH.toast('Color themes are a Nitro perk.');ICH.setAppearance({colorTheme:g});ICH.render()};
-A.apSwitch=el=>{ICH.setAppearance({[el.dataset.id]:!ICH.appearance()[el.dataset.id]});ICH.render()};
+A.apSwitch=el=>{const id=el.dataset.id,cur=id==='lite'?ICH.isLite():ICH.appearance()[id];ICH.setAppearance({[id]:!cur});ICH.render()};
 A.unblockU=el=>S().unblock(el.dataset.id);
 A.switchTo=el=>{S().switchAccount(el.dataset.id);ICH.applyAppearance();ICH.toast('Switched account','ok');ICH.refresh(['*'])};
 A.removeAcc=async el=>{if(await ICH.modal.confirm({title:'Remove this local account?',text:'It is removed from the switcher only. Its data stays in the database.',ok:'Remove',danger:true}))IDB.del('accounts',el.dataset.id)};
@@ -5907,7 +6229,7 @@ const OFFICIAL=()=>C().OFFICIAL_SERVER;
 const authMsg=e=>{const c=String(e&&(e.code||e.message)||'');if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return 'Login or password is invalid.';if(/too-many-requests/.test(c))return 'Too many attempts. Wait a minute and try again.';if(/email-already-in-use/.test(c))return 'Username is unavailable. Try adding numbers, letters, underscores _, or periods.';if(/network/.test(c))return 'Network error. Check your connection.';return 'Something went wrong ('+c.replace(/^auth\//,'')+').'};
 /* ---------------- auth (replaces the local PBKDF2 auth) ---------------- */
 const Auth=ICH.Auth;
-Auth.validateUsername=u=>{u=String(u||'').trim();if(!u)return 'This field is required';if(!C().USERNAME_RE.test(u))return 'Use 1-20 letters, numbers, ".", "_" or "-"';return null};
+Auth.validateUsername=u=>{u=String(u||'').trim();if(!u)return 'This field is required';if(!C().USERNAME_RE.test(u))return 'Use 1-20 letters, numbers, ".", "_" or "-"';if(ICH.Filter&&ICH.Filter.badName(u))return 'That username isn’t allowed. Pick another one.';return null};
 Auth.validatePassword=p=>{if(!p)return 'This field is required';if(p.length<6)return 'Must be at least 6 characters';if(p.length>128)return 'Must be 128 or fewer in length';return null};
 Auth.login=async function(username,password){
   username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
@@ -5927,6 +6249,11 @@ Auth.register=async function({username,display,password,dob}){
   try{if(await R.get('usernameLogin/'+key))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(_){}
   let cred;R.registering={display:(display||'').trim(),dob,username};
   try{cred=await FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password)}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
+  /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
+     If the backend can't be reached the signup carries on (the rules decide, once the owner has switched tickets on). */
+  if(ICH.Guard){const tk=await ICH.Guard.ticket(username);
+    if(!tk.ok&&!tk.offline&&tk.reason!=='nobackend'&&tk.reason!=='auth'){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}
+      if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:ICH.Guard.signupMessage(tk)}}}}
   try{
     /* same id claim + account plumbing as v54 (counters / idToUid / uidToId, then usernames + users + usernameLogin) */
     let id=await R.get('uidToId/'+cred.user.uid);
@@ -6007,8 +6334,8 @@ const _user=St.user;St.user=function(id){const u=_user.call(St,id);if(!u&&id&&R.
 const _byName=St.userByName;St.userByName=function(n){const u=_byName.call(St,n);if(u)return u;const id=R.idOf(n);if(id){R.wantUser(id);return St.user(id)}return u};
 St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
   const t=Math.round(Date.now()+(+R.skew||0)),rec={at:t,by:Number(St.meId())||St.meId(),reason:String(reason||'').slice(0,300),until:ms?t+ms:0};
-  await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});return rec};
-St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null})};
+  await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});try{ICH.Guard&&ICH.Guard.ipBlock(target,'suspend')}catch(_){}return rec};
+St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(target)}catch(_){}};
 St.suspensionOf=async function(target){const b=await R.get('banned/'+target).catch(()=>null);if(b!==true)return null;const d=await R.get('ich2/suspensions/'+target).catch(()=>null);return Object.assign({reason:'',until:0,at:0},d||{})};
 /* ---------- the site owner (account 3000): Nitro, every item and unlimited Orbs, hardcoded (the rules agree) ---------- */
 const SUPER=String(ICH.SUPER_ID||'3000'),isSuper=id=>String(id)===SUPER;
@@ -6024,7 +6351,7 @@ const _kick=St.kickMember;St.kickMember=function(sid,t){if(sid===OFF)return fail
 const _leave=St.leaveServer;St.leaveServer=function(sid){if(sid===OFF)return fail('You can’t leave the official server.');return _leave.call(St,sid)};
 St.bannedScreen=(sid,u)=>sid!==OFF&&St.isBanned(sid,u);
 St.ownerDeleteAccount=function(actor,target){if(!St.isOwner(actor))return fail('Only ICH owners can delete accounts.');const t=St.user(target);if(!t)return fail('No such account.');
-  if(St.isOwner(target))return fail('Owners can’t be deleted here.');ICH.IDB.put('users',Object.assign({},t,{deleted:true}));return okr()};
+  if(St.isOwner(target))return fail('Owners can’t be deleted here.');ICH.IDB.put('users',Object.assign({},t,{deleted:true}));try{ICH.Guard&&ICH.Guard.ipBlock(target,'delete')}catch(_){}return okr()};
 /* servers: created and joined in the same stages v54 uses (its rules need them in this order) */
 const LEGACY_EVERYONE={view:true,send:true,files:true,react:true,history:true,changeNick:true,invite:true,voiceJoin:true,voiceSpeak:true};
 const chanKey=(sid,cid)=>'c'+String(sid).replace(/[^A-Za-z0-9]/g,'').slice(-12)+'_'+String(cid).replace(/[^A-Za-z0-9]/g,'').slice(0,10)+'_'+Math.random().toString(36).slice(2,6);
@@ -6071,7 +6398,12 @@ const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,othe
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
   return _open.call(St,other)};
 R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
-  if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');return ICH.toast('Your message could not be sent. You may be muted or sending too fast.','err')}
+  if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');const G=ICH.Guard;
+    if(G&&G.blocked&&G.blocked.until>Date.now()+G.skew&&/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys))return ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err');
+    let txt='';Object.values(patch).forEach(v=>{if(v&&typeof v==='object'&&typeof v.text==='string')txt=v.text});
+    if(txt&&ICH.Filter&&ICH.Filter.badText(txt))return ICH.toast('Public chat doesn’t allow addresses, phone numbers or IP addresses.','err');
+    if(txt&&ICH.Filter&&ICH.Filter.hasLink(txt))return ICH.toast('Brand-new accounts can’t post links or files for the first few minutes. Hang out a bit first.','err');
+    return ICH.toast('Your message could not be sent. You may be muted, sending too fast, or the site needs an update.','err')}
   if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
   if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
     const what=[...new Set(Object.keys(patch).map(k=>NAMES[k.split('/').pop()]||k.split('/').pop()))].join(', ');return ICH.toast('Couldn’t save: '+what+'. The database refused it — make sure the latest rules are published.','err')}
@@ -6171,7 +6503,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='ogName')OT.q=e
 A.otClose=()=>{OT.uid=null;OT.susp=undefined;ICH.render()};A.otReload=()=>{OT.lists=null;loadLists()};
 A.otTimeout=()=>ICH.Servers.modDialog(OFF,OT.uid,'mute');A.otBan=()=>ICH.Servers.modDialog(OFF,OT.uid,'ban');
 ICH.IDB.onChange(st=>{if((st==='mutes'||st==='bans')&&OT.lists&&ICH.route&&ICH.route.page==='settings'&&ICH.route.a==='owner'){OT.lists=null;loadLists()}});
-A.otUnban=async el=>{const id=otId(el);try{await R.update({['ich2/bans/ich/'+id]:null});otDone('Unbanned')}catch(e){otFail(e)}};
+A.otUnban=async el=>{const id=otId(el);try{await R.update({['ich2/bans/ich/'+id]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(id)}catch(_){}otDone('Unbanned')}catch(e){otFail(e)}};
 A.otUnmute=async el=>{const id=otId(el);try{await R.update({['muted/'+id]:null});otDone('Timeout removed')}catch(e){otFail(e)}};
 A.otUnsuspend=async el=>{const id=otId(el);try{await St.unsuspendAccount(id);otDone(St.displayName(id)+' is unsuspended')}catch(e){otFail(e)}};
 A.otSuspend=()=>{const id=OT.uid,nm=St.displayName(id);ICH.modal.open({title:'Suspend '+nm,cls:'sm moddlg',
@@ -6215,8 +6547,148 @@ V.invitePreview=async function(raw){const c=codeOf(raw);if(!c)return _preview.ca
   if(got&&!St.isMember(got.sid,St.meId())&&await R.isIpBanned(got.sid))return banMsg(got.sid);
   return _preview.call(V,St.inviteLink(c))};
 const openHashInvite=()=>{const m=/^#\/invite\/([A-Za-z0-9_-]+)/.exec(location.hash);if(m&&ICH.ready){ICH.setHash('#/friends/online');V.invitePreview(St.inviteLink(m[1]))}};
+
+/* v1.10.3: change your username (same rules as the old site: once every 7 days, the old name is freed, you keep signing in the same way) */
+A.editUsername=async()=>{
+  const me=S().me(),id=String(S().meId());if(!me)return;
+  let last=0;try{last=+(await R.get('users/'+id+'/lastNameChange'))||0}catch(_){}
+  const now=Date.now()+(+(R.SKEW||R.skew)||0),wait=last+604800000-now;
+  if(last>0&&wait>0&&!S().isOwner(id))return ICH.toast('You can change your username again in '+(wait>=864e5?Math.ceil(wait/864e5)+' day(s)':Math.ceil(wait/36e5)+' hour(s)')+'.','err');
+  const v=await ICH.modal.prompt({title:'Change username',label:'New username (you can change it once every 7 days)',value:me.username,max:20,ok:'Change'});
+  if(!v)return;const nu=String(v).trim();if(nu===me.username)return;
+  const bad=Auth.validateUsername(nu);if(bad)return ICH.toast(bad,'err');
+  const oldKey=String(me.username).toLowerCase(),key=nu.toLowerCase();
+  try{
+    if(key!==oldKey&&(await R.get('usernameLogin/'+key)||await R.get('usernames/'+key)))return ICH.toast('That username is taken.','err');
+    let rec=null;try{rec=await R.get('usernameLogin/'+oldKey)}catch(_){}
+    const login=rec&&(rec.email||rec.alias||rec.server)?rec:{alias:oldKey};
+    const patch={['users/'+id+'/username']:nu,['users/'+id+'/lastNameChange']:Math.round(now),['usernames/'+key]:Number(id)||id,['usernameLogin/'+key]:login};
+    if(key!==oldKey){patch['usernames/'+oldKey]=null;patch['usernameLogin/'+oldKey]=null}
+    await R.update(patch);ICH.toast('Username changed to '+nu,'ok');
+  }catch(e){ICH.toast(/denied/i.test(String(e&&e.message))?'That username can\u2019t be used (or you changed it too recently).':'Couldn\u2019t change the username. Try again.','err')}};
 window.addEventListener('hashchange',openHashInvite);
 ICH.IDB.onChange(()=>{if(ICH.ready&&/^#\/invite\//.test(location.hash))openHashInvite()});
+})();
+
+</script>
+<script data-src="js/features/security-center.js">
+/* js/features/security-center.js - the Security Center, shown at the top of Owner Tools (v1.10).
+ *   every owner : lockdown switch, auto-mod switch, new-account limit, the auto-mod log, active network blocks, tamper reports
+ *   account 3000: backend check + "Turn on full protection", the protection switches, minimum build, devtools mode,
+ *                 IP lookup (raw IPs and the other accounts on the same network), block / lift a network, clean-up tools
+ * Raw IP addresses only ever load for account 3000: the database refuses to send them to anyone else. */
+(function(){
+'use strict';
+const ICH=window.ICH;if(!ICH||ICH.MODE!=='online'||!ICH.ownerPage)return;
+const {$,esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,R=ICH.Remote,A=ICH.actions;
+const isSuper=()=>String(S().meId())===String(ICH.SUPER_ID);
+const SEC={cfg:{},blocks:null,log:null,tamper:null,hashes:{},health:null,look:null,busy:'',open:true,at:0};
+const ago=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1e3));return s<90?s+'s ago':s<5400?Math.round(s/60)+'m ago':s<172800?Math.round(s/3600)+'h ago':Math.round(s/86400)+'d ago'};
+const left=ms=>{const m=Math.max(1,Math.ceil(ms/6e4));return m>=90?Math.round(m/60)+' h':m+' min'};
+const nameOf=id=>{const u=S().user(id);return u?esc(S().displayName(id)):'#'+esc(id)};
+const cfgOn=k=>SEC.cfg[k]===true;
+
+async function load(){
+  if(SEC.loading)return;SEC.loading=true;SEC.at=Date.now();
+  try{
+    const [cfg,blocks,log,tamper]=await Promise.all(['sec/cfg','sec/ipBlocks','sec/auto/log','sec/tamper'].map(p=>R.get(p).catch(()=>null)));
+    SEC.cfg=cfg||{};SEC.blocks=Object.entries(blocks||{}).map(([h,b])=>Object.assign({h},b)).filter(b=>b.until>Date.now()+(+R.skew||0)-0).sort((a,b)=>b.until-a.until);
+    SEC.log=Object.values(log||{}).sort((a,b)=>b.at-a.at).slice(0,40);
+    SEC.tamper=Object.entries(tamper||{}).map(([id,t])=>Object.assign({id},t)).sort((a,b)=>b.at-a.at).slice(0,20);
+    if(isSuper()){SEC.hashes=(await R.get('sec/ipHashes').catch(()=>null))||{}}
+    new Set([].concat(SEC.log.map(x=>x.uid),SEC.blocks.map(x=>x.uid),SEC.tamper.map(x=>x.id)).filter(Boolean).map(String)).forEach(id=>R.wantUser(id));
+  }finally{SEC.loading=false;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}
+
+const sw=(k,label,help,{superOnly=false}={})=>{const on=cfgOn(k),dis=superOnly&&!isSuper();
+  return '<label class="sc-row'+(dis?' dis':'')+'"><span><b>'+label+'</b><small>'+help+'</small></span><button type="button" class="sc-sw'+(on?' on':'')+'" '+(dis?'disabled ':'')+'data-act="secToggle" data-k="'+k+'" aria-pressed="'+on+'"><i></i></button></label>'};
+const sel=(k,label,help,opts,{superOnly=false}={})=>{const cur=SEC.cfg[k],dis=superOnly&&!isSuper();
+  return '<div class="sc-row'+(dis?' dis':'')+'"><span><b>'+label+'</b><small>'+help+'</small></span><select class="input sc-sel" '+(dis?'disabled ':'')+'data-act="secSet" data-k="'+k+'">'+opts.map(([v,l])=>'<option value="'+v+'"'+(String(cur)===String(v)||(cur==null&&v==='def')?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'};
+
+function panel(){
+  if(!SEC.blocks||Date.now()-SEC.at>20000)load();
+  const sup=isSuper(),lock=cfgOn('lockdown')||(+SEC.cfg.lockUntil>Date.now()+(+R.skew||0));
+  const prot=cfgOn('needSession')&&cfgOn('needTicket');
+  let h='<section class="sc"><h2>'+icon('shield',22)+' Security Center</h2>';
+  h+='<div class="ot-stats">'+
+    '<div class="ot-stat">'+icon('shield',18)+'<b>'+(prot?'ON':'OFF')+'</b><small>full protection</small></div>'+
+    '<div class="ot-stat">'+icon('lock',18)+'<b>'+(lock?'ON':'off')+'</b><small>lockdown</small></div>'+
+    '<div class="ot-stat">'+icon('compass',18)+'<b>'+(SEC.blocks?SEC.blocks.length:'…')+'</b><small>networks blocked now</small></div>'+
+    '<div class="ot-stat">'+icon('info',18)+'<b>'+(SEC.log?SEC.log.length:'…')+'</b><small>recent auto-mod actions</small></div></div>';
+  if(sup){
+    h+='<div class="ot-card"><h4>'+icon('crown',16)+' Protection (site owner only)</h4>';
+    if(!prot)h+='<div class="ot-note">'+icon('info',16)+' Protection is not fully on yet. First deploy the backend (SETUP_SECURITY.md), press <b>Check backend</b>, then <b>Turn on full protection</b>. Until then the new rules are published but the sign-up ticket, session and network-block checks stay switched off so nobody gets locked out.</div>';
+    h+='<div class="ot-btns"><button class="btn secondary" data-act="secHealth"'+(SEC.busy?' disabled':'')+'>'+(SEC.busy==='health'?'Checking…':'Check backend')+'</button><button class="btn primary" data-act="secEnable"'+(SEC.busy?' disabled':'')+'>Turn on full protection</button>'+(prot?'<button class="btn ghost" data-act="secDisable">Turn off (emergency)</button>':'')+'</div>';
+    if(SEC.health)h+='<ul class="sc-checks">'+SEC.health.checks.map(c=>'<li class="'+(c.ok?'ok':'bad')+'">'+(c.ok?'✓':'✗')+' <b>'+esc(c.k)+'</b> — '+esc(c.msg)+'</li>').join('')+'</ul>';
+    h+=sw('needSession','Chat needs a live session','Every message needs a session from the backend (30 min, auto-renewed). Old or modded copies that skip the handshake can’t chat, and this is what makes the 1-hour network block work.',{superOnly:true})+
+       sw('needTicket','Sign-up needs a ticket','New accounts only work if the backend approved them (network limit, lockdown, name check). Direct scripts against Firebase can’t make accounts.',{superOnly:true})+
+       sw('forceLatest','Always require the newest version','Anyone on an older build than the newest release (after a 10 minute grace) is stopped and updated.',{superOnly:true})+
+       '<div class="sc-row"><span><b>Lock out older versions now</b><small>Sets the minimum build to the one you are running ('+esc(String(ICH.BUILD_N||''))+'). Currently: '+(SEC.cfg.minBuild?esc(String(SEC.cfg.minBuild)):'none')+'.</small></span><button class="btn secondary" data-act="secMinBuild">Set to this build</button></div>'+
+       sel('devtools','Developer tools','What happens when someone opens developer tools. You are always exempt.',[['hard','Cover + report + sign out'],['soft','Cover the page'],['off','Allowed']],{superOnly:true})+
+       sel('ipBlockMs','Network block length','How long a network can’t chat in ICH after a ban / suspension / deletion.',[['900000','15 minutes'],['3600000','1 hour'],['10800000','3 hours'],['86400000','24 hours']],{superOnly:true})+
+       sel('regPerIpHour','New accounts per network','Per hour. (A school or house shares one network, so don’t go too low.)',[['6','6'],['12','12'],['25','25'],['60','60']],{superOnly:true})+
+       '</div>'}
+  h+='<div class="ot-card"><h4>'+icon('lock',16)+' Raid controls</h4>'+
+    sw('lockdown','Lockdown','No new accounts, and accounts under 6 hours old can’t post in ICH chat. (It also switches itself on for 15 minutes during a raid.)')+
+    sw('autoMod','Auto-mute','Mutes floods, copy-paste swarms, link spam from new accounts and slur usernames, and blocks the networks of raids. Never touches staff.')+
+    sel('newAcctMs','New-account limits','How long a new account can’t post links or files in ICH and waits 4 s between messages.',[['0','Off'],['300000','5 minutes'],['600000','10 minutes'],['1800000','30 minutes'],['3600000','1 hour']])+'</div>';
+  if(sup)h+=lookupCard();
+  h+='<div class="ot-card"><h4>'+icon('compass',16)+' Blocked networks <button class="lnk" data-act="secReload">Refresh</button></h4>'+
+    (SEC.blocks&&SEC.blocks.length?'<div class="ot-list">'+SEC.blocks.map(b=>{const ip=sup&&SEC.hashes[b.h]?esc(SEC.hashes[b.h].ip):'network '+esc(b.h.slice(0,8));
+      return '<div class="ot-li"><span class="ot-who"><b>'+ip+'</b><small>'+(b.uid?'because of '+nameOf(String(b.uid)):'auto-mod')+' · '+esc(b.why||'')+'</small></span><span class="ot-meta">'+left(b.until-Date.now()-(+R.skew||0))+' left</span>'+(sup?'<button class="btn secondary sm" data-act="secLift" data-h="'+esc(b.h)+'">Lift</button>':'')+'</div>'}).join('')+'</div>':'<p class="muted pad">'+(SEC.blocks?'No networks are blocked.':'Loading…')+'</p>')+'</div>';
+  h+='<div class="ot-card"><h4>'+icon('info',16)+' Auto-mod log</h4>'+
+    (SEC.log&&SEC.log.length?'<div class="ot-list">'+SEC.log.map(e=>'<div class="ot-li"><span class="ot-who"><b>'+esc(e.kind==='mute'?'Muted '+(e.name||('#'+e.uid)):e.kind==='ipblock'?'Blocked '+(e.nets||0)+' network(s)':e.kind==='lockdown'?'Lockdown started':e.kind==='purge'?'Purged '+(e.count||0)+' accounts':e.kind)+'</b><small>'+esc(e.why||'')+(e.sample?' · “'+esc(e.sample)+'”':'')+'</small></span><span class="ot-meta">'+ago(e.at)+'</span></div>').join('')+'</div>':'<p class="muted pad">'+(SEC.log?'Nothing yet.':'Loading…')+'</p>')+'</div>';
+  if(SEC.tamper&&SEC.tamper.length)h+='<div class="ot-card"><h4>'+icon('shield',16)+' Tamper reports</h4><div class="ot-list">'+SEC.tamper.map(t=>'<div class="ot-li"><span class="ot-who"><b>'+nameOf(String(t.id))+'</b><small>'+esc(t.why||'')+'</small></span><span class="ot-meta">'+ago(t.at)+'</span></div>').join('')+'</div></div>';
+  if(sup)h+='<div class="ot-card"><h4>'+icon('trash',16)+' Clean-up</h4><p class="muted">Both tools show you the count first and ask before anything is changed. Staff are never touched.</p><div class="ot-btns"><button class="btn secondary" data-act="secPurgeNames"'+(SEC.busy?' disabled':'')+'>Find accounts with slur usernames</button></div></div>';
+  return h+'</section>'}
+
+function lookupCard(){
+  const L=SEC.look;
+  let h='<div class="ot-card"><h4>'+icon('search',16)+' Network lookup (site owner only — kept for legal reasons, deleted after 30 days)</h4>'+
+    '<div class="ot-find">'+icon('search',18)+'<input class="input" id="scName" placeholder="Username or ID, e.g. bob" value="'+esc((L&&L.q)||'')+'" autocomplete="off"><button class="btn primary" data-act="secLookup">Look up</button></div>';
+  if(L&&L.rows){
+    h+=L.rows.length?'<div class="ot-list">'+L.rows.map(r=>'<div class="ot-li" style="flex-wrap:wrap"><span class="ot-who"><b>'+esc(r.ip)+'</b><small>'+esc(S().displayName(L.id))+' · first '+ago(r.first)+' · last '+ago(r.last)+' · seen '+(r.n||1)+'× · '+esc(String(r.ua||'').slice(0,60))+'</small></span>'+
+      '<span class="ot-meta">'+(r.shared.length?'also: '+r.shared.map(nameOf).join(', '):'no other accounts')+'</span>'+
+      '<button class="btn secondary sm" data-act="secBlockNet" data-h="'+esc(r.h)+'">Block 1 h</button>'+
+      (r.shared.length?'<button class="btn danger sm" data-act="secPurgeNet" data-h="'+esc(r.h)+'">Disable accounts made here (24 h)</button>':'')+'</div>').join('')+'</div>':
+      '<p class="muted pad">No network on record for '+esc(S().displayName(L.id))+' yet (it is recorded the next time they open the site with the backend running).</p>'}
+  return h+'</div>'}
+
+const upd=(o,msg)=>R.update(o).then(()=>{if(msg)ICH.toast(msg,'ok');SEC.at=0;load()},e=>ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that. Publish the latest rules.':(e&&e.message)||'Couldn’t do that','err'));
+A.secReload=()=>{SEC.at=0;load()};
+A.secToggle=el=>{const k=el.dataset.k;upd({['sec/cfg/'+k]:!cfgOn(k)},null)};
+A.secSet=el=>{const k=el.dataset.k;let v=el.value;if(k!=='devtools')v=+v;upd({['sec/cfg/'+k]:v},null)};
+A.secMinBuild=()=>upd({'sec/cfg/minBuild':+ICH.BUILD_N||0},'Older versions are locked out');
+A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.owner('health');SEC.busy='';
+  SEC.health=j&&j.checks?j:{checks:[{k:'backend',ok:false,msg:j&&j.reason==='nobackend'?'No IP_API address in config.js':'Could not reach /api/owner ('+((j&&(j.reason||j.status))||'network')+'). Is the api folder deployed on Vercel and the environment variable set?'}]};
+  SEC.healthOk=!!(j&&j.ok);ICH.render()};
+A.secEnable=async()=>{await A.secHealth();if(!SEC.healthOk)return ICH.toast('The backend check failed, so protection stays off. Fix the red items first.','err');
+  if(!await ICH.modal.confirm({title:'Turn on full protection?',text:'Chat will need a live session, sign-ups will need a ticket, older versions are locked out and developer tools are blocked. Old copies of the site update themselves; copies that can’t will be told to reload.',ok:'Turn on'}))return;
+  upd({'sec/cfg/needSession':true,'sec/cfg/needTicket':true,'sec/cfg/forceLatest':true,'sec/cfg/autoMod':true,'sec/cfg/devtools':SEC.cfg.devtools||'hard','sec/cfg/minBuild':+ICH.BUILD_N||0},'Full protection is on')};
+A.secDisable=async()=>{if(!await ICH.modal.confirm({title:'Turn protection off?',text:'Sessions, tickets and forced updates stop being required. Name and address filters and the new-account limits stay.',ok:'Turn off',danger:true}))return;
+  upd({'sec/cfg/needSession':false,'sec/cfg/needTicket':false,'sec/cfg/forceLatest':false},'Protection is off')};
+A.secLookup=async()=>{const q=(($('#scName')||{}).value||'').trim().replace(/^@/,'');if(!q)return ICH.toast('Type a username or ID.','err');
+  let id=/^\d+$/.test(q)?q:await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');id=String(id);R.wantUser(id);
+  try{const log=(await R.get('sec/ipLog/'+id))||{};const rows=[];
+    for(const [h,v] of Object.entries(log)){const us=(await R.get('sec/ipUsers/'+h).catch(()=>null))||{};const shared=Object.keys(us).filter(u=>u!==id);shared.forEach(u=>R.wantUser(u));rows.push(Object.assign({h,shared},v))}
+    rows.sort((a,b)=>b.last-a.last);SEC.look={q,id,rows};ICH.render()}
+  catch(e){ICH.toast('The database refused that (only account 3000 can read IPs).','err')}};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='scName'){e.preventDefault();A.secLookup()}});
+A.secBlockNet=async el=>{const h=el.dataset.h,ms=+SEC.cfg.ipBlockMs||3600e3,t=Math.round(Date.now()+(+R.skew||0));
+  upd({['sec/ipBlocks/'+h]:{until:t+3600e3,uid:Number(SEC.look&&SEC.look.id)||0,by:3000,why:'owner',at:t}},'Network blocked from ICH chat for 1 hour')};
+A.secLift=el=>upd({['sec/ipBlocks/'+el.dataset.h]:null},'Network unblocked');
+async function purge(call,label){
+  SEC.busy='purge';ICH.render();const dry=await call(true);SEC.busy='';ICH.render();
+  if(!dry||!dry.ok)return ICH.toast('The backend said no ('+((dry&&(dry.reason||dry.status))||'network')+').','err');
+  if(!dry.count)return ICH.toast('Nothing to clean up.','ok');
+  if(!await ICH.modal.confirm({title:label+': '+dry.count+' accounts',text:'They are suspended, renamed “Deleted User”, their usernames are freed and their logins are disabled. Staff are skipped. This can’t be undone from here.',ok:'Disable '+dry.count,danger:true}))return;
+  SEC.busy='purge';ICH.render();let total=0,more=true,guard=0;
+  while(more&&guard++<20){const r=await call(false);if(!r||!r.ok){ICH.toast('Stopped: '+((r&&(r.reason||r.status))||'network'),'err');break}total+=r.disabled||0;more=(r.remaining||0)>0}
+  SEC.busy='';ICH.toast('Disabled '+total+' accounts','ok');SEC.at=0;load()}
+A.secPurgeNames=()=>purge(dry=>ICH.Guard.owner('purgeNames',{dryRun:dry}),'Slur usernames');
+A.secPurgeNet=el=>purge(dry=>ICH.Guard.owner('purgeNetwork',{h:el.dataset.h,sinceMs:864e5,dryRun:dry}),'Accounts made from this network in 24 h');
+
+const _op=ICH.ownerPage;
+ICH.ownerPage=function(){return panel()+_op.apply(this,arguments)};
 })();
 
 </script>
@@ -6440,13 +6912,13 @@ const RX=/<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]{1,40}):([A-Za-z0-9_-]{1,40})>|:(
 const UNI=/\p{Extended_Pictographic}/u;
 const EMO_SEQ=/\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|⃣)*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
 function customNode(e){const s=document.createElement('span');s.innerHTML=imgTag(e);return s.firstChild}
-function richify(html,raw,sid){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))return html;
+function richify(html,raw,sid,gate){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))return html;
   const t=document.createElement('template');t.innerHTML=html;
   const walk=n=>{for(const c of [...n.childNodes]){
     if(c.nodeType===3){const txt=c.nodeValue;RX.lastIndex=0;if(!RX.test(txt))continue;RX.lastIndex=0;
       const frag=document.createDocumentFragment();let last=0,m;
       while((m=RX.exec(txt))){let node=null;
-        if(m[1]){const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);node=e?customNode(e):document.createTextNode(':'+m[1]+':')}
+        if(m[1]){if(gate&&!gate(m[2])){node=document.createTextNode(':'+m[1]+':')}else{const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);node=e?customNode(e):document.createTextNode(':'+m[1]+':')}}
         else{const o=BY.get(m[4]);if(o)node=document.createTextNode(o.e);else{const e=findCustom(m[4],sid);if(e)node=customNode(e)}}
         if(node){frag.appendChild(document.createTextNode(txt.slice(last,m.index)));frag.appendChild(node);last=RX.lastIndex}}
       frag.appendChild(document.createTextNode(txt.slice(last)));c.replaceWith(frag)}
@@ -6457,14 +6929,17 @@ function richify(html,raw,sid){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))ret
   const out=t.innerHTML.replace(/^<span class="jumbo">([\s\S]*)<\/span>$/,'$1');
   return jumbo?'<span class="jumbo">'+out+'</span>':out}
 const _md=ICH.md;
-ICH.md=function(text,opts){const h=_md(text,opts);try{return richify(h,text,curSid())}catch(e){console.warn('[rich] emoji render',e);return h}};
+/* opts.emoAuthor / opts.emoSid: who wrote it and which server it was written in. Anyone without Nitro / Nitro Basic only gets that server's own emoji drawn. */
+ICH.md=function(text,opts){const h=_md(text,opts);try{const au=opts&&opts.emoAuthor;const gate=au!=null?(s=>{const t=ICH.Entitlements.tier(au);return t==='nitro'||t==='basic'||String(s)===String(opts.emoSid||'')}):null;return richify(h,text,curSid(),gate)}catch(e){console.warn('[rich] emoji render',e);return h}};
 /* a reaction or any single emoji value -> html */
 function byToken(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(!m)return null;
   let e=m[2]==='_'?null:emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online()){if(m[2]!=='_')R().watchEmoji(m[2]);e=R().emojiById&&R().emojiById(m[3])}return {m,e}}
 ICH.emojiHtml=function(v){const t=byToken(v);if(t)return t.e?imgTag(t.e,'rx'):'<span class="cemoji-miss" data-tip=":'+esc(t.m[1])+':">:'+esc(t.m[1])+':</span>';return esc(v)};
 /* ================= typed :shortcodes: -> emoji when sending / editing ================= */
 function convertOut(text){if(!text||text.indexOf(':')<0)return text;const sid=curSid();
-  return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code||!name)return all;
+  return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code)return all;
+    if(!name){ /* a pasted/copied emoji code: only kept when you are allowed to use it (Nitro / Nitro Basic, or this server's own emoji) */
+      const t=/^<:([^:]+):([^:]+):([^>]+)>$/.exec(all);return t&&(t[2]===sid||hasNitro())?all:(t?':'+t[1]+':':all)}
     const o=BY.get(name);if(o)return o.e;const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
     if(e.sid===sid&&String(e.name).toLowerCase()===String(name).toLowerCase()&&findCustom(e.name,sid)===e)return ':'+e.name+':';
     return (e.sid===sid||hasNitro())?tokenOf(e):all})}

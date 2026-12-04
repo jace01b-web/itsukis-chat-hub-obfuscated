@@ -45,6 +45,7 @@ accessibility(){const a=ICH.appearance(),me=S().me(),px=Math.round(16*a.fontScal
    row('Always underline links','Make links stand out more.',ui.toggle(!!a.underline,'apSwitch','underline'))+row('Display Name Styles','Show display name styles (fonts, effects, colours) across ICH.',ui.toggle(a.nameStyles!==false,'apSwitchDef','nameStyles'))+
    '<h3>Visual Density</h3><p class="ap-sub2"><b>UI Density</b><small>Adjust the space between server, channel, and member lists.</small></p><div class="opts">'+[['compact','Compact'],['default','Default'],['spacious','Spacious']].map(([d,l])=>'<button class="opt'+(a.density===d?' sel':'')+'" data-act="setAp" data-k="density" data-v="'+d+'"><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>'+
    '<h3>Color & Contrast</h3>'+row('Saturation','<span id="satv">'+a.saturation+'%</span>','<input type="range" min="0" max="100" step="10" value="'+a.saturation+'" id="satRange" aria-label="Saturation">')+row('High contrast','Stronger borders and text.',ui.toggle(a.contrast,'apSwitch','contrast'))+
+   '<h3>Performance</h3>'+row('Lite mode','Stops animated avatar decorations, effects and blur so the site runs smoother on Chromebooks and older devices. It switches on by itself on weaker devices.',ui.toggle(ICH.isLite(),'apSwitch','lite'))+
    '<h3>Reduced Motion</h3>'+row('Enable Reduced Motion','Turns off non-essential animation. Your device setting is also respected.',ui.toggle(a.reduceMotion,'apSwitch','reduceMotion'))},
 gifts(){const me=S().meId(),inv=IDB.all('inventory').filter(i=>i.userId===me),items=(ICH.Shop&&ICH.Shop.items)||[],p=EN().plan(me);
   const tile=i=>{const it=items.find(x=>x.id===i.itemId);return it?'<div class="gift-tile"><div class="gift-ic">'+icon('gift',22)+'</div><div><b>'+esc(it.name)+'</b><small>'+esc(it.label||it.type)+(i.by?' \u00b7 given by '+esc(S().displayName(i.by)):'')+'</small></div></div>':''};
@@ -108,7 +109,7 @@ A.setAp=el=>{const v=['accent','theme','density','msgStyle'].includes(el.dataset
 A.apSwitchDef=el=>{const k=el.dataset.id;ICH.setAppearance({[k]:ICH.appearance()[k]===false});ICH.render()};
 A.apTheme=()=>{const a=ICH.appearance();ICH.setAppearance({theme:a.theme==='system'?'ash':'system'});ICH.render()};
 A.setCTheme=el=>{const g=el.dataset.v,me=S().meId();if(g&&!(EN().hasPerk?EN().hasPerk(me,'profileThemes'):EN().plan(me)))return ICH.noPayments?ICH.noPayments('Nitro (color themes)'):ICH.toast('Color themes are a Nitro perk.');ICH.setAppearance({colorTheme:g});ICH.render()};
-A.apSwitch=el=>{ICH.setAppearance({[el.dataset.id]:!ICH.appearance()[el.dataset.id]});ICH.render()};
+A.apSwitch=el=>{const id=el.dataset.id,cur=id==='lite'?ICH.isLite():ICH.appearance()[id];ICH.setAppearance({[id]:!cur});ICH.render()};
 A.unblockU=el=>S().unblock(el.dataset.id);
 A.switchTo=el=>{S().switchAccount(el.dataset.id);ICH.applyAppearance();ICH.toast('Switched account','ok');ICH.refresh(['*'])};
 A.removeAcc=async el=>{if(await ICH.modal.confirm({title:'Remove this local account?',text:'It is removed from the switcher only. Its data stays in the database.',ok:'Remove',danger:true}))IDB.del('accounts',el.dataset.id)};

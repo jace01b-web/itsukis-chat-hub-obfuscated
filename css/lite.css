@@ -1,0 +1,10 @@
+/* css/lite.css - v1.10 "lite mode": automatic on Chromebooks and other weak devices (see ICH.isLite).
+   Stops the decorative infinite animations, drops blur effects and lets the browser skip drawing messages and member
+   rows that are off screen. Nothing changes in how the site works. */
+.lite .av .deco,.lite .av .ldeco,.lite .deco svg *,.lite .npbg::before,.lite .npbg i{animation:none!important}
+.lite .npbg i{display:none}
+.lite [class*="deco-"],.lite [class*="fx-"],.lite [class*="nameeff"],.lite [class*="ne-"]{animation:none!important}
+.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lite .msgs>.msg{content-visibility:auto;contain-intrinsic-size:auto 56px}
+.lite .members .mrow{content-visibility:auto;contain-intrinsic-size:auto 44px}
+.lite .msg .mtool,.lite .mrow,.lite .chrow{transition:none}

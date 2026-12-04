@@ -1,0 +1,150 @@
+/* js/core/guard.js - the page's side of the security backend (v1.10).
+ *   handshake  POST /api/session proves who we are + which build we run; the database rules require a live session before
+ *              any message is accepted, and the backend sees our real network (for the IP-hour block after a ban)
+ *   tickets    new accounts get a signup ticket from the backend before they can claim an account number
+ *   updates    a build older than sec/cfg/minBuild (or than the newest release, with forceLatest) is stopped and updated
+ *   ban hooks  after staff ban / suspend / delete someone, the backend blocks their network from official-server chat
+ *   integrity  the running page is compared with the published launch.html every 12 h; a modified copy is replaced
+ * Everything fails OPEN while the switches in sec/cfg are off, so a backend that isn't set up yet never locks anyone out. */
+(function(){
+'use strict';
+const ICH=window.ICH=window.ICH||{};
+const G={cfg:{},sess:null,skew:0,blocked:null,h:null,lastActive:Date.now(),started:false};
+const C=()=>ICH.CONFIG||{};
+const R=()=>ICH.Remote;
+const base=()=>String(C().IP_API||'').replace(/\/+$/,'');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const now=()=>Date.now()+G.skew;
+['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,()=>{G.lastActive=Date.now()},{passive:true,capture:true}));
+
+/* ---------- plumbing ---------- */
+async function token(){const r=R(),u=r&&r.auth&&r.auth.currentUser;return u?u.getIdToken():null}
+async function call(path,{method='POST',body,auth=true,timeout=9000}={}){
+  const b=base();if(!b)return {ok:false,reason:'nobackend',offline:true};
+  const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),timeout);
+  try{const headers={'Content-Type':'application/json'};
+    if(auth){const tk=await token();if(!tk)return {ok:false,reason:'auth'};headers.Authorization='Bearer '+tk}
+    const r=await fetch(b+'/api/'+path,{method,headers,body:method==='POST'?JSON.stringify(body||{}):undefined,signal:ctl&&ctl.signal});
+    let j={};try{j=await r.json()}catch(_){}
+    if(!('ok' in j))j.ok=r.ok;j.status=r.status;return j}
+  catch(_){return {ok:false,reason:'network',offline:true}}
+  finally{if(t)clearTimeout(t)}}
+G.call=call;
+
+/* ---------- the session ---------- */
+const expIn=()=>G.sess?G.sess.exp-now():-1;
+G.fresh=()=>expIn()>2*60e3;
+let inflight=null;
+G.session=function(){
+  if(inflight)return inflight;
+  inflight=(async()=>{
+    const j=await call('session',{body:{build:ICH.BUILD_N||0}});
+    if(j.ok){G.skew=(j.now||Date.now())-Date.now();G.sess={exp:j.exp};G.h=j.h||null;
+      if(j.h&&R())R().ipHash=String(j.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
+      G.setBlocked(j.blocked);G.fails=0}
+    else if(j.reason==='old')G.needUpdate(j.need);
+    else if(j.offline)G.fails=(G.fails||0)+1;
+    if(!j.ok&&j.reason!=='old'&&R()&&!R().ipHash){ /* backend session failed: still learn the network hash for per-server IP bans */
+      const k=await call('ipcheck',{method:'GET',auth:false,timeout:5000});
+      if(k&&k.h)R().ipHash=String(k.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)}
+    return j})().finally(()=>{inflight=null});
+  return inflight};
+/* called before a message is written: renew when the session is about to run out (a no-op when it's fresh) */
+G.ensure=async function(){
+  if(!G.started)return;
+  if(G.fresh())return;
+  await G.session();
+  if(!G.fresh()&&G.cfg.needSession){await sleep(700);await G.session()}};
+/* resolves once the first handshake is done (or after ms) */
+G.ready=async function(ms){const t0=Date.now();while(G.started&&!G.h&&!G.sess&&Date.now()-t0<(ms||4000)&&(G.fails||0)<1)await sleep(100)};
+G.setBlocked=function(b){
+  const was=!!(G.blocked&&G.blocked.until>now());
+  G.blocked=b&&b.until>now()?b:null;
+  if(G.blocked&&!was&&ICH.toast)ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err')};
+G.minLeft=()=>G.blocked?Math.max(1,Math.ceil((G.blocked.until-now())/6e4)):0;
+
+/* ---------- start / stop (called from remote.js once signed in) ---------- */
+G.start=function(){
+  if(G.started)return;G.started=true;G.fails=0;
+  G.session().then(()=>G.integrity().catch(()=>{}));
+  G._timer=setInterval(()=>{
+    if(!R()||!R().ready)return;
+    const idle=Date.now()-G.lastActive>25*60e3;
+    if(!idle&&expIn()<8*60e3)G.session();
+    else if(G.sess==null&&(G.fails||0)>0&&(G.fails||0)<6)G.session()},60e3)};
+G.stop=function(){G.started=false;G.sess=null;G.h=null;G.blocked=null;clearInterval(G._timer)};
+/* sec/cfg arrives live from the database */
+G.setCfg=function(v){
+  G.cfg=v&&typeof v==='object'?v:{};
+  if(ICH.Shield){const m=G.cfg.devtools;if(m)ICH.Shield.setMode(m)}
+  if(+G.cfg.minBuild>(+ICH.BUILD_N||0))G.needUpdate(+G.cfg.minBuild)};
+
+/* ---------- too old: update, never let it carry on ---------- */
+let updating=false;
+G.needUpdate=function(need){
+  if(updating||ICH.MODE==='local')return;updating=true;
+  const el=document.createElement('div');el.id='ichUpdateGate';
+  el.setAttribute('style','position:fixed;inset:0;z-index:2147483646;background:#1e1f22;color:#f2f3f5;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 "Noto Sans",system-ui,sans-serif;padding:24px');
+  el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">⬆️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">Update required</div><div id="ichUpdMsg" style="opacity:.8;max-width:420px;margin-bottom:14px">This version of Itsuki’s Chat Hub is out of date. Updating now…</div><button id="ichUpdBtn" style="background:#5865f2;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px system-ui;cursor:pointer">Reload</button></div>';
+  (document.body||document.documentElement).appendChild(el);
+  const go=async()=>{try{const U=ICH.Updater;if(U){await U.check();await U.restart();return}}catch(_){}location.reload()};
+  el.querySelector('#ichUpdBtn').onclick=()=>location.reload();
+  go();setTimeout(()=>{const m=document.getElementById('ichUpdMsg');if(m)m.textContent='If this stays here, close the tab and open Itsuki’s Chat Hub from the launcher again to get the newest version.'},8000)};
+
+/* ---------- signup ---------- */
+G.ticket=async function(username){return call('register',{body:{username,build:ICH.BUILD_N||0}})};
+G.signupMessage=function(j){
+  switch(j&&j.reason){
+    case 'lockdown':return 'Sign-ups are paused for a few minutes. Please try again soon.';
+    case 'ratelimit':return 'Too many accounts have been made from your network. Try again in about '+(j.retryMin>=1440?'a day':'an hour')+'.';
+    case 'name':return 'That username isn’t allowed. Pick another one.';
+    case 'old':return 'Your copy of the site is out of date. Reload it and try again.';
+    case 'slow':return 'Slow down a little, then try again.';
+    default:return 'Couldn’t create the account right now. Try again in a minute.'}};
+
+/* ---------- moderation hooks ---------- */
+G.ipBlock=async function(target,why){
+  if(!base())return;
+  for(let i=0;i<5;i++){
+    const j=await call('mod',{body:{action:'ipblock',target:String(target),why}});
+    if(j.ok||j.offline||j.status===403)return j;
+    await sleep(1300)}};   // 409 = the ban hasn't reached the database yet
+G.ipUnblock=function(target){return base()?call('mod',{body:{action:'ipunblock',target:String(target)}}):null};
+G.owner=(action,extra)=>call('owner',{body:Object.assign({action},extra||{}),timeout:25000});
+
+/* ---------- tamper evidence ---------- */
+let lastTamper=0;
+G.tamper=function(why){
+  if(Date.now()-lastTamper<60e3)return;lastTamper=Date.now();
+  const r=R();if(!r||!r.ready||!r.FB||!r.db||!r.me)return;
+  try{r.FB.set(r.FB.ref(r.db,'sec/tamper/'+r.me),{at:r.FB.serverTimestamp?r.FB.serverTimestamp():Date.now(),why:String(why).slice(0,80)}).catch(()=>{})}catch(_){}};
+
+/* ---------- is this still the published page? ---------- */
+async function sigOf(root){
+  const parts=Array.from(root.querySelectorAll('script[data-src]')).map(s=>s.textContent);
+  const buf=new TextEncoder().encode(parts.join('\u0000'));
+  const d=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));
+  return Array.from(d).map(b=>b.toString(16).padStart(2,'0')).join('')}
+G.integrity=async function(){
+  if(!window.ICH_BUNDLED||ICH.MODE==='local'||!ICH.Updater||!crypto.subtle)return;
+  let last=0;try{last=+localStorage.getItem('ich_int_at')||0}catch(_){}
+  if(Date.now()-last<12*3600e3)return;
+  const html=await ICH.Updater.repoText('launch.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
+  try{localStorage.setItem('ich_int_at',String(Date.now()))}catch(_){}
+  const off=new DOMParser().parseFromString(html,'text/html');
+  const offBuild=(off.querySelector('meta[name="ich-build"]')||{}).content;
+  if(offBuild!==ICH.BUILD_ID)return;                       // the published build is newer: that's an update, the updater handles it
+  if(await sigOf(document)===await sigOf(off))return;      // identical: fine
+  G.tamper('modified page');
+  let again=false;try{again=sessionStorage.getItem('ich_int_swap')==='1';sessionStorage.setItem('ich_int_swap','1')}catch(_){}
+  if(again)return;                                         // one swap per tab, never a loop
+  ICH.toast&&ICH.toast('This copy of the site was modified. Loading the official version…','err');
+  setTimeout(()=>ICH.Updater.restart(),1200)};
+
+/* ---------- name / text filters (same rules the database enforces) ---------- */
+(function(){const F=ICH.FILTER_SRC;if(!F){ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false};return}
+  const name=new RegExp(F.name),txt=['ipv4','phone','street'].map(k=>new RegExp(F[k])),link=new RegExp(F.link);
+  ICH.Filter={badName:s=>name.test(String(s||'').toLowerCase().replace(/[._\- ]/g,'')),badText:s=>{const t=String(s||'').toLowerCase()+' ';return txt.some(r=>r.test(t))},hasLink:s=>link.test(String(s||'').toLowerCase()+' ')}})();
+
+try{Object.defineProperty(ICH,'Guard',{value:G,writable:false,configurable:false})}catch(_){ICH.Guard=G}
+})();

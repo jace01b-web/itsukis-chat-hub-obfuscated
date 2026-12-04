@@ -40,7 +40,9 @@ V.memberList=function(sid){
   if(on.length)groups.push(['Online \u2014 '+on.length,on]);if(off.length)groups.push(['Offline \u2014 '+off.length,off]);
   const row=x=>{const col=(S().memberRoles(sid,x.u.id).filter(r=>r.color)[0]||{}).color,muted=S().isMuted(sid,x.u.id);
     const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.name(x.u,{nick:x.m.nick})+(x.u.bot?'<span class="botTag">BOT</span>':'')+(S().server(sid).ownerId===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+esc(x.u.activity.name)+'</small>':'')+'</div></div>'};
-  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+esc(g[0])+'</div>'+g[1].map(row).join('')).join('')+'</div>';
+  /* v1.10: a big server has thousands of members; drawing them all froze weak laptops. Show the first rows of each group. */
+  const cap=g=>/^Offline/.test(g[0])?40:150;
+  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+esc(g[0])+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
 };
 ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};

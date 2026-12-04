@@ -1,0 +1,4 @@
+{
+  "functions": { "api/*.js": { "maxDuration": 15 } },
+  "crons": [ { "path": "/api/sentinel", "schedule": "17 4 * * *" } ]
+}

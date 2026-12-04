@@ -363,3 +363,16 @@ html.reduce-motion .av .ldeco{animation:none!important}
 .mtool .qre .cemoji{width:20px;height:20px;margin:0;vertical-align:0}
 .menu .mt .cemoji{width:20px;height:20px;vertical-align:-5px;margin:0}
 .cemoji-miss{display:inline-block;font-size:12px;color:var(--text-muted);vertical-align:2px}
+
+/* ---- v1.10 Security Center ---- */
+.sc{margin-bottom:28px}.sc h2{display:flex;align-items:center;gap:8px}
+.sc .ot-card{margin-bottom:14px}.sc .ot-card h4{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.sc-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--border)}
+.sc-row:first-of-type{border-top:0}.sc-row.dis{opacity:.45}
+.sc-row>span{display:flex;flex-direction:column;gap:2px;min-width:0}.sc-row small{color:var(--text-muted);font-size:12.5px;line-height:1.4}
+.sc-sel{width:auto;min-width:170px;flex:none}
+.sc-sw{flex:none;width:44px;height:24px;border-radius:12px;border:0;background:var(--bg-tertiary,#4e5058);position:relative;cursor:pointer;transition:background .15s}
+.sc-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sc-sw.on{background:#23a559}.sc-sw.on i{transform:translateX(20px)}.sc-sw:disabled{cursor:not-allowed}
+.sc-checks{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;font-size:13.5px}.sc-checks .ok{color:#23a559}.sc-checks .bad{color:#f23f43}
+@media (max-width:640px){.sc-row{flex-direction:column;align-items:stretch}.sc-sel{width:100%}.sc-sw{align-self:flex-start}}

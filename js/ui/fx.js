@@ -6,7 +6,7 @@
 'use strict';
 const ICH=window.ICH;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=()=>document.documentElement.classList.contains('reduce-motion')||document.documentElement.classList.contains('lite')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* cached soft glow sprites */
 const SPR={};
 function glow(color,size){const k=color+size;if(SPR[k])return SPR[k];const c=document.createElement('canvas');c.width=c.height=size*2;const x=c.getContext('2d'),g=x.createRadialGradient(size,size,0,size,size,size);

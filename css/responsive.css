@@ -11,7 +11,8 @@
   #drawerBack{display:none;position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:calc(var(--z-drawer) - 1)}.drawer-open #drawerBack{display:block}
   #main{border-radius:0;border-left:0}
   #aside,#aside:has(.members){position:absolute;right:0;top:var(--topbar-h);bottom:0;z-index:5;background:var(--bg-float);width:min(300px,86vw);box-shadow:var(--shadow-lg)}
-  #aside:has(.members){display:none}
+  #layout:not(.members-open) #aside:has(.members){display:none}
+  #layout.members-open #aside:has(.members){display:block;overflow-y:auto}
   .msg{padding-left:60px}.mgut{left:10px}.composer{margin:0 8px 12px}.tsearch input,.tsearch input:focus{width:110px}
   .snav{flex:0 0 100%;padding:12px;align-items:stretch;display:none}.snav>*{width:100%}.settings-shell{background:none}.sinner{padding:20px 16px 80px}
   body[data-page="settings"] .snav,body[data-page="serversettings"] .snav{display:flex;flex:none;max-height:44vh;border-bottom:1px solid var(--border)}

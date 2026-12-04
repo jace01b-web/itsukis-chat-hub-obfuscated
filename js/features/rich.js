@@ -46,13 +46,13 @@ const RX=/<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]{1,40}):([A-Za-z0-9_-]{1,40})>|:(
 const UNI=/\p{Extended_Pictographic}/u;
 const EMO_SEQ=/\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|⃣)*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
 function customNode(e){const s=document.createElement('span');s.innerHTML=imgTag(e);return s.firstChild}
-function richify(html,raw,sid){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))return html;
+function richify(html,raw,sid,gate){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))return html;
   const t=document.createElement('template');t.innerHTML=html;
   const walk=n=>{for(const c of [...n.childNodes]){
     if(c.nodeType===3){const txt=c.nodeValue;RX.lastIndex=0;if(!RX.test(txt))continue;RX.lastIndex=0;
       const frag=document.createDocumentFragment();let last=0,m;
       while((m=RX.exec(txt))){let node=null;
-        if(m[1]){const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);node=e?customNode(e):document.createTextNode(':'+m[1]+':')}
+        if(m[1]){if(gate&&!gate(m[2])){node=document.createTextNode(':'+m[1]+':')}else{const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);node=e?customNode(e):document.createTextNode(':'+m[1]+':')}}
         else{const o=BY.get(m[4]);if(o)node=document.createTextNode(o.e);else{const e=findCustom(m[4],sid);if(e)node=customNode(e)}}
         if(node){frag.appendChild(document.createTextNode(txt.slice(last,m.index)));frag.appendChild(node);last=RX.lastIndex}}
       frag.appendChild(document.createTextNode(txt.slice(last)));c.replaceWith(frag)}
@@ -63,14 +63,17 @@ function richify(html,raw,sid){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)))ret
   const out=t.innerHTML.replace(/^<span class="jumbo">([\s\S]*)<\/span>$/,'$1');
   return jumbo?'<span class="jumbo">'+out+'</span>':out}
 const _md=ICH.md;
-ICH.md=function(text,opts){const h=_md(text,opts);try{return richify(h,text,curSid())}catch(e){console.warn('[rich] emoji render',e);return h}};
+/* opts.emoAuthor / opts.emoSid: who wrote it and which server it was written in. Anyone without Nitro / Nitro Basic only gets that server's own emoji drawn. */
+ICH.md=function(text,opts){const h=_md(text,opts);try{const au=opts&&opts.emoAuthor;const gate=au!=null?(s=>{const t=ICH.Entitlements.tier(au);return t==='nitro'||t==='basic'||String(s)===String(opts.emoSid||'')}):null;return richify(h,text,curSid(),gate)}catch(e){console.warn('[rich] emoji render',e);return h}};
 /* a reaction or any single emoji value -> html */
 function byToken(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(!m)return null;
   let e=m[2]==='_'?null:emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online()){if(m[2]!=='_')R().watchEmoji(m[2]);e=R().emojiById&&R().emojiById(m[3])}return {m,e}}
 ICH.emojiHtml=function(v){const t=byToken(v);if(t)return t.e?imgTag(t.e,'rx'):'<span class="cemoji-miss" data-tip=":'+esc(t.m[1])+':">:'+esc(t.m[1])+':</span>';return esc(v)};
 /* ================= typed :shortcodes: -> emoji when sending / editing ================= */
 function convertOut(text){if(!text||text.indexOf(':')<0)return text;const sid=curSid();
-  return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code||!name)return all;
+  return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code)return all;
+    if(!name){ /* a pasted/copied emoji code: only kept when you are allowed to use it (Nitro / Nitro Basic, or this server's own emoji) */
+      const t=/^<:([^:]+):([^:]+):([^>]+)>$/.exec(all);return t&&(t[2]===sid||hasNitro())?all:(t?':'+t[1]+':':all)}
     const o=BY.get(name);if(o)return o.e;const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
     if(e.sid===sid&&String(e.name).toLowerCase()===String(name).toLowerCase()&&findCustom(e.name,sid)===e)return ':'+e.name+':';
     return (e.sid===sid||hasNitro())?tokenOf(e):all})}

@@ -18,12 +18,12 @@ ICH.on=(root,ev,sel,fn)=>root.addEventListener(ev,e=>{const t=e.target.closest(s
 /* ---- routing: #/page/a/b ---- */
 function parse(){const p=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);return {page:p[0]||'friends',a:p[1]||null,b:p[2]||null}}
 ICH.go=function(path){const h='#/'+path.split('/').map(encodeURIComponent).join('/');if(location.hash===h){ICH.render();return}location.hash=h};
-window.addEventListener('hashchange',()=>{ICH.route=parse();if(!pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
+window.addEventListener('hashchange',()=>{{const l=document.getElementById('layout');if(l)l.classList.remove('members-open')}ICH.route=parse();if(!pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
   ICH.IDB.meta.set('lastRoute',location.hash);ICH.render(true)});
 actions.back=()=>history.back();actions.fwd=()=>history.forward();
 actions.go=el=>ICH.go(el.dataset.to);
 /* ---- render orchestration ---- */
-let scheduled=null,changed=new Set(),fullNext=false;
+let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
 function keepScroll(root,fn){const saved=$$('[data-keep]',root).map(e=>[e.dataset.keep,e.scrollTop]);fn();saved.forEach(([k,v])=>{const e=$('[data-keep="'+k+'"]',root);if(e)e.scrollTop=v})}
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
@@ -42,20 +42,27 @@ ICH.render=function(full){
 };
 ICH.refresh=function(stores){
   (stores||['*']).forEach(s=>changed.add(s));if(scheduled)return;
-  scheduled=requestAnimationFrame(()=>{scheduled=null;const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
+  /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second */
+  const gap=180-(Date.now()-lastRun);
+  if(gap>0&&!changed.has('*')){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},gap);return}
+  scheduled=requestAnimationFrame(()=>{scheduled=null;lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
     const pg=ICH.currentPage;ICH.Shell.renderChrome(ch);
     if(!pg)return;
     if(pg.update&&pg.update(ICH.route,ch))return;
-    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)))ICH.render()});
+    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)||(s==='users'&&ch.has('presence'))))ICH.render()});
 };
 ICH.IDB&&0;
 /* ---- appearance (theme / density / accent / motion) ---- */
+/* v1.10 lite mode: on by default for Chromebooks and other weak devices (few cores / little memory). Setting appearance.lite = true/false overrides. */
+ICH.isLite=function(){if(window.ICH_FORCE_LITE!=null)return !!window.ICH_FORCE_LITE;const v=(ICH.Store&&ICH.Store.pref?ICH.Store.pref('appearance',{}):{}).lite;if(v===true||v===false)return v;
+  const n=navigator;return /\bCrOS\b/.test(n.userAgent||'')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4};
 const AP_DEFAULT={theme:'ash',density:'default',msgStyle:'cozy',accent:'#5865f2',reduceMotion:false,fontScale:100,saturation:100,contrast:false,sidebarCompact:false};
 ICH.appearance=()=>Object.assign({},AP_DEFAULT,ICH.Store.pref('appearance',{}),ICH.Store.pref('appearance',{}).density==='cozy'?{density:'default'}:{});
 ICH.applyAppearance=function(){
   const ap=ICH.appearance(),r=document.documentElement;let th=ap.theme;if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'ash';if(th==='dark'&&ap.theme==='dark')th='dark';
   r.dataset.theme=th;r.dataset.density=ap.density;r.dataset.msgstyle=ap.msgStyle;r.style.setProperty('--accent',ap.accent);
   r.style.setProperty('--font-scale',ap.fontScale/100);r.style.setProperty('--sat',ap.saturation/100);
+  r.classList.toggle('lite',ICH.isLite());
   r.classList.toggle('reduce-motion',!!ap.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches);
   r.classList.toggle('hi-contrast',!!ap.contrast);r.classList.toggle('compact-sidebar',!!ap.sidebarCompact);
   r.classList.toggle('ul-links',!!ap.underline);r.classList.toggle('no-gif-btn',ap.gifButton===false);r.classList.toggle('no-emoji-btn',ap.emojiButton===false);r.classList.toggle('no-name-styles',ap.nameStyles===false);

@@ -188,6 +188,8 @@ const Store={
     D().del('messages',id);if(sid)Store.logMod(sid,'message_delete',m.authorId,'Deleted a message');return ok()},
   toggleReaction(id,emoji){const m=D().get('messages',id);if(!m)return;const me=Store.meId(),sid=Store.channelServerId(m.chId);
     if(sid&&!Store.can(sid,me,'addReactions'))return fail('No permission to add reactions.');
+    {const t=/^<:[^:]+:([^:]+):[^>]+>$/.exec(String(emoji)),had=((m.reactions||{})[emoji]||[]).includes(me);
+     if(t&&!had){const tier=ICH.Entitlements&&ICH.Entitlements.tier(me);if(tier!=='nitro'&&tier!=='basic'&&String(t[1])!==String(sid||''))return fail('Custom emoji from other servers need Nitro or Nitro Basic.')}}
     const r=Object.assign({},m.reactions||{}),l=(r[emoji]||[]).slice(),i=l.indexOf(me);if(i>=0)l.splice(i,1);else{l.push(me);Store.track('react')}
     if(l.length)r[emoji]=l;else delete r[emoji];D().put('messages',Object.assign({},m,{reactions:r}));return ok()},
   togglePin(id){const m=D().get('messages',id);if(!m)return;const sid=Store.channelServerId(m.chId);

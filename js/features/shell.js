@@ -125,19 +125,21 @@ function userArea(){
 }
 function renderYouBar(){
   const yb=$('#youbar'),me=S().me();if(!yb||!me)return;
-  yb.innerHTML='<button class="yb-av" data-act="youAv" aria-label="Open settings (long press) / profile">'+ui.avatar(me,40,{status:true})+'</button><button class="yb-id" data-act="accountPop" aria-label="Profile and account"><b>'+ui.name(me)+'</b><small>'+esc(me.customStatus||ui.statusText(me))+'</small></button><button class="yb-n" data-act="go" data-to="friends/pending" aria-label="Notifications">'+icon('bell',22)+(S().unreadNotifs()?'<i class="dotbadge"></i>':'')+'</button>';
+  const h='<button class="yb-av" data-act="youAv" aria-label="Open settings (long press) / profile">'+ui.avatar(me,40,{status:true})+'</button><button class="yb-id" data-act="accountPop" aria-label="Profile and account"><b>'+ui.name(me)+'</b><small>'+esc(me.customStatus||ui.statusText(me))+'</small></button><button class="yb-n" data-act="go" data-to="friends/pending" aria-label="Notifications">'+icon('bell',22)+(S().unreadNotifs()?'<i class="dotbadge"></i>':'')+'</button><button class="yb-n" data-act="go" data-to="settings/account" aria-label="Settings">'+icon('settings',22)+'</button>';
+  if(yb.__h!==h){yb.innerHTML=h;yb.__h=h}
 }
 const Shell=ICH.Shell={
   build(){buildSkeleton()},
   renderChrome(ch){
     if(!$('#sbBody'))return;
     const all=!ch||ch.has('*');
-    const rail=$('#rail');if(rail){const k=rail.scrollTop;rail.innerHTML=railHtml();rail.scrollTop=k;}
+    /* v1.10: only touch the DOM when the html really changed (every message used to rebuild the rail + sidebar) */
+    const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;el.innerHTML=h;el.__h=h;el.scrollTop=k;return true};
+    put($('#rail'),railHtml());
     const sb=$('#sbBody'),pg=ICH.route.page;
-    const sbk=sb.dataset.mode;const mode=pg==='server'?'server':'home';
-    const top=sb.scrollTop;sb.innerHTML=pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar();sb.scrollTop=top;
+    put(sb,pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar());
     if(pg==='discover'||pg==='server')ICH.Store.pref('lastHome');
-    $('#userArea').innerHTML=userArea();$('#layout').style.setProperty('--ua-h',$('#userArea').offsetHeight+'px');renderYouBar();
+    if(put($('#userArea'),userArea()))$('#layout').style.setProperty('--ua-h',$('#userArea').offsetHeight+'px');renderYouBar();
     const un=S().unreadNotifs(),dot=$('#inboxDot');if(dot)dot.hidden=!un;
     $('#sidebar').classList.toggle('server-mode',pg==='server'||pg==='favorites');
   },

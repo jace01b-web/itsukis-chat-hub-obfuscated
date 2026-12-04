@@ -6,7 +6,7 @@
  *   userServers, servers, serverChannels, serverCats, serverRoles, serverMembers, serverBans, serverMutes,
  *   invites/inviteCodes, auditLog, serverDiscovery -> servers / channels / roles / members / bans / mutes / invites / modLog
  *   dmMembers + dmRequests -> dms     friends / friendRequests / sentRequests / blocked / blockedBy / notes
- *   vip / mvp -> entitlements          owners / admin / mods -> ICH staff roles       onlineUsers -> presence
+ *   vip / mvp -> entitlements          owners / admin / mods -> ICH staff roles       sec/pres (one slot per tab) -> presence
  * Only things v54 never had live under ich2/: profile cosmetics, inventory, prefs, DOB, ICH chat bans, IP list.
  * Reads are synchronous against a cache kept fresh by onValue listeners; writes are optimistic and rolled back
  * if the database rules refuse them. */
@@ -90,11 +90,16 @@ function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   const roles=ichRolesOf(id);
   cache.members.set(OFFICIAL+':'+id,{id:OFFICIAL+':'+id,serverId:OFFICIAL,userId:id,roles,nick:'',joinedAt:N(raw.users[id].createdAt)||0,virtual:true});
   emit('users','sync',id);emit('members','sync',id)}
+const nameAsked=new Set();let presT=0,presLast=0;
 const userWant=new Set();
 function wantUser(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||userWant.has(id))return;userWant.add(id);
   const off=FB.onValue(FB.ref(db,'users/'+id),s=>{const v=s.val();if(v){raw.users[id]=v;refreshUser(id);saveUsers()}else{delete raw.users[id];cache.users.delete(id);emit('users','del',id)}},()=>{});
   unsubs.set('u:'+id,off);
-  FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{})}
+  avQ.push(id);if(!avT)avT=setTimeout(avPump,0)}
+/* avatar pictures can be big: fetch them a few at a time instead of hundreds at once */
+const avQ=[];let avT=0;
+function avPump(){avT=0;const batch=avQ.splice(0,6);batch.forEach(id=>FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{}));
+  if(avQ.length)avT=setTimeout(avPump,120)}
 const bannerWant=new Set(),bannerPending={};
 function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
   /* live, so a banner someone sets after you looked at them still shows up */
@@ -190,9 +195,9 @@ function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
-      if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}pushMsgs(key,seg);
+      if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
-    rawListen('reactions/'+key,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)})};
+    };
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
@@ -308,7 +313,7 @@ function syncPerms(sid,uids){if(!ICH.Store||sid===OFFICIAL)return;const St=ICH.S
   if(Object.keys(patch).length)R.update(patch).catch(()=>{})}
 /* ban on a normal server -> every network that account used is banned from that server too (v54 serverIpBans);
    unbanning ANY account lifts the network bans it caused. The official server never IP-bans. */
-function ipBanHook(op,row){if(row.serverId===OFFICIAL)return;
+function ipBanHook(op,row){if(row.serverId===OFFICIAL){try{if(ICH.Guard){op==='put'?ICH.Guard.ipBlock(row.userId,'icban'):ICH.Guard.ipUnblock(row.userId)}}catch(_){}return}
   if(op==='put')R.get('ich2/userIps/'+row.userId).then(v=>{const p={};Object.keys(v||{}).forEach(h=>p['serverIpBans/'+row.serverId+'/'+h]={at:Math.round(Date.now()+SKEW),by:N(ME),uid:N(row.userId)});if(Object.keys(p).length)R.update(p).catch(()=>{})}).catch(()=>{});
   else R.get('serverIpBans/'+row.serverId).then(v=>{const p={};Object.entries(v||{}).forEach(([h,x])=>{if(x&&String(x.uid)===String(row.userId))p['serverIpBans/'+row.serverId+'/'+h]=null});if(Object.keys(p).length)R.update(p).catch(()=>{})}).catch(()=>{})}
 /* pictures must be JPEG data URLs for v54's rules */
@@ -326,7 +331,7 @@ const sv=v=>{if(isObj(v)&&v['.sv']==='timestamp')return FB.serverTimestamp?FB.se
 const prep=p=>{const n=normalize(p),o={};Object.keys(n).forEach(k=>o[k]=sv(n[k]));return o};
 let inflight=Promise.resolve(),pending=0;
 function flushBatch(){const b=batch;batch=null;if(!b)return;pending++;
-  inflight=inflight.then(()=>FB.update(FB.ref(db),prep(b.patch))).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
+  inflight=inflight.then(async()=>{if(ICH.Guard&&Object.keys(b.patch).some(k=>k.startsWith('messages/')))await ICH.Guard.ensure().catch(()=>{});return FB.update(FB.ref(db),prep(b.patch))}).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
     /* a profile save is many fields: save what the rules allow one by one, and only report the ones refused */
     const keys=Object.keys(b.patch);if(keys.length>1&&keys.every(k=>/^(users\/|ich2\/users\/|avatars\/)/.test(k))){const bad={};
       for(const k of keys){try{await FB.update(FB.ref(db),prep({[k]:b.patch[k]}))}catch(e){bad[k]=b.patch[k]}}
@@ -364,7 +369,8 @@ function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:ne
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
   seg.ids.forEach(id=>{if(!next.has(id)){let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
-function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));tries=tries||0;
+function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));
+  else if(opts&&opts.from&&FB.query&&FB.orderByKey&&FB.startAt)q=FB.query(q,FB.orderByKey(),FB.startAt(opts.from));tries=tries||0;
   let inner=null,dead=false,got=!!(opts&&opts.__got);
   /* v1.9.5: a listener that errors (a token refresh, a dropped connection, a rules hiccup) used to hand back null,
      which wiped everything it fed - every DM vanished from the list and whole chats emptied for a moment. Now the
@@ -378,8 +384,13 @@ function listenRaw(path,cb,opts,key){key=key||path;if(unsubs.has(key))return;uns
 const rawListen=listenRaw;
 function unlistenKey(k){const off=unsubs.get(k);if(off){try{off()}catch(_){}unsubs.delete(k)}}
 function unlisten(path){const off=unsubs.get(path);if(off){try{off()}catch(_){}unsubs.delete(path)}const seg=segs[path];if(seg){setSeg(seg.store,path,[]);delete segs[path]}}
+/* v1.10: reactions are only downloaded for the messages that are loaded (they used to be the whole channel's history) */
+const rxFrom={};
+function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length?ks.reduce((a,b)=>a<b?a:b):null,k='reactions/'+key;
+  if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
+  rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key]});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -413,7 +424,9 @@ const R=ICH.Remote={
   getLast:async(p,n)=>{const s=await FB.get(FB.query(FB.ref(db,p),FB.limitToLast(n)));return s.val()},
   update:patch=>FB.update(FB.ref(db),prep(patch)),
   toJpeg,syncPerms,grantAccess,seg:(st,k,rows)=>setSeg(st,k,rows),
-  idOf:name=>raw.names[String(name||'').toLowerCase()]!=null?String(raw.names[String(name||'').toLowerCase()]):null,
+  /* v1.10: the whole usernames/ map (every account ever made) is no longer downloaded at start; names are looked up one at a time */
+  idOf:name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;if(raw.names[k]!=null)return String(raw.names[k]);
+    if(!nameAsked.has(k)&&nameAsked.size<400){nameAsked.add(k);FB.get(FB.ref(db,'usernames/'+k.replace(/[.#$\[\]\/]/g,'_'))).then(s=>{const v=s.val();if(v!=null){raw.names[k]=v;wantUser(v);emit('users','names')}}).catch(()=>{})}return null},
 };
 R.start=async function(me,uid){ME=String(me);UID=uid;
   try{const cu=await Promise.race([KV.get(ME+':users'),new Promise(r=>setTimeout(()=>r(null),600))]);if(isObj(cu))Object.entries(cu).forEach(([id,x])=>{if(isObj(x)&&isObj(x.u)&&!raw.users[id]){raw.users[id]=x.u;if(x.a)raw.avatars[id]={a:x.a};refreshUser(id)}})}catch(_){}
@@ -425,8 +438,10 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
-  listenRaw('usernames',v=>{raw.names=v||{};emit('users','names')});
-  listenRaw('ich2/users',v=>{raw.extras=v||{};Object.keys(raw.users).forEach(refreshUser)});
+  raw.names=raw.names||{};
+  listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
+    /* only the users whose cosmetics really changed are rebuilt (this used to rebuild every account on every change) */
+    Object.keys(raw.users).forEach(id=>{if(prev[id]!==v[id]&&JSON.stringify(prev[id])!==JSON.stringify(v[id]))refreshUser(id)})});
   listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
   listenRaw('muted',v=>{raw.muted=v||{};setSeg('mutes','ichmutes',Object.entries(raw.muted).filter(([,t])=>typeof t==='number'&&t>Date.now()+SKEW).map(([u,t])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,until:t-SKEW,at:0,by:'',reason:''})))});
   listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
@@ -456,12 +471,22 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
   buildOfficial();
   /* presence, shared with the v54 site */
-  if(FB.onDisconnect&&FB.set){const pref=FB.ref(db,'onlineUsers/'+ME);R._pres=pref;
-    listenRaw('.info/connected',c=>{if(c===true&&ME===String(me)){FB.onDisconnect(pref).remove().catch(()=>{});FB.set(pref,true).catch(e=>console.warn('[remote] presence',e&&e.message))}})}
-  listenRaw('onlineUsers',v=>{v=v||{};raw.online=new Set(Object.keys(v).filter(k=>v[k]));raw.online.add(ME);R.online=raw.online;raw.online.forEach(wantUser);emit('users','presence')});
+  /* v1.10 presence: one slot per open tab (sec/pres/<me>/<2 hex>), each removed by the server when that tab's connection drops.
+     (v1.9 used one shared flag, so closing one of two tabs - or a ghost left by a dead connection - made people look offline/online wrongly.)
+     Suspended / deleted accounts and slots older than a day are ignored. */
+  if(FB.onDisconnect&&FB.set){const slot=Math.floor(Math.random()*256).toString(16).padStart(2,'0'),pref=FB.ref(db,'sec/pres/'+ME+'/'+slot);R._pres=pref;
+    listenRaw('.info/connected',c=>{if(c===true&&ME===String(me)){FB.onDisconnect(pref).remove().catch(()=>{});const put=(n)=>{FB.set(pref,FB.serverTimestamp?FB.serverTimestamp():Date.now()).catch(e=>{ /* a brand-new account's idToUid may land a moment later: retry a few times */
+      if(n<3&&ME===String(me))setTimeout(()=>put(n+1),[1500,4000,9000][n]);else console.warn('[remote] presence',e&&e.message)})};
+      put(0)}})}
+  listenRaw('sec/pres',v=>{v=v||{};const t=Date.now()+SKEW,on=new Set();
+    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<864e5))on.add(id)});
+    on.add(ME);raw.online=on;R.online=on;let n=0;for(const id of on){if(n++>=60)break;wantUser(id)}
+    /* v1.10: presence churns constantly on a busy site, so redraw at most every 3 s and never repaint the chat for it */
+    if(!presT){const run=()=>{presT=0;emit('presence','sync')};presT=setTimeout(run,Date.now()-presLast>3000?150:3000);presLast=Date.now()}});
+  listenRaw('sec/cfg',v=>{try{ICH.Guard&&ICH.Guard.setCfg(v)}catch(_){}});
   R.ready=true;
-  try{const base=(ICH.CONFIG&&ICH.CONFIG.IP_API)||'';if(base){const r=await fetch(base+'/api/ipcheck');const j=await r.json();if(j&&j.h){const h=String(j.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);R.ipHash=h;
-    FB.update(FB.ref(db),{['ich2/ipOf/'+uid]:h,['ich2/userIps/'+ME+'/'+h]:{at:Date.now()}}).catch(()=>{})}}}catch(_){}
+  /* v1.10: the backend handshake gives us a session AND records the real network (clients can no longer write their own fingerprint) */
+  try{ICH.Guard&&ICH.Guard.start();if(ICH.Shield&&String(me)===String(ICH.SUPER_ID||'3000'))ICH.Shield.release()}catch(_){}
 };
 function discRows(){setSeg('servers','disc',Object.entries(raw.discovery).filter(([sid,x])=>isObj(x)&&!srvSubs.has(sid)).map(([sid,x])=>({id:sid,name:String(x.name||'Server'),desc:String(x.desc||''),ownerId:'',createdAt:N(x.at)||0,community:true,discoverOnly:true,memberCount:N(x.members)||0,tags:String(x.tags||''),category:String(x.cat||''),
   icon:Object.assign({text:typeof x.icon==='string'&&x.icon?x.icon:String(x.name||'S').slice(0,2).toUpperCase()},colors(x.name),typeof x.img==='string'&&x.img?{img:x.img}:{})})))}
@@ -477,10 +502,11 @@ R.srvStats=function(sid){const st=stats[sid];
   if(!statWant.has(sid)&&FB&&ME){statWant.add(sid);FB.get(FB.ref(db,'serverMembers/'+sid)).then(sn=>{const v=sn.val()||{};stats[sid]={ids:Object.keys(v)};emit('servers','stats',sid)}).catch(()=>{stats[sid]={ids:null};emit('servers','stats',sid)})}
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
-R.stop=function(){junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres)}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+Object.defineProperty(R,'skew',{get:()=>SKEW});
+R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
-R.isIpBanned=async sid=>{if(!R.ipHash||sid===OFFICIAL)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
+R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
 R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[sid]=s;setSeg('servers','peek:'+sid,[serverRow(sid,s)])}const b=await R.get('serverBans/'+sid).catch(()=>null);
   setSeg('bans','peek:'+sid,Object.entries(b||{}).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,by:String((x||{}).by||''),reason:'',at:N((x||{}).at)||0})));return s}catch(_){return null}};
 R.findLegacyName=async name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;let id=raw.names[k];if(id==null){try{id=await R.get('usernames/'+k)}catch(_){}}if(id==null)return null;id=String(id);wantUser(id);

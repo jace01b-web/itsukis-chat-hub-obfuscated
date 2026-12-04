@@ -15,7 +15,7 @@ const OFFICIAL=()=>C().OFFICIAL_SERVER;
 const authMsg=e=>{const c=String(e&&(e.code||e.message)||'');if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return 'Login or password is invalid.';if(/too-many-requests/.test(c))return 'Too many attempts. Wait a minute and try again.';if(/email-already-in-use/.test(c))return 'Username is unavailable. Try adding numbers, letters, underscores _, or periods.';if(/network/.test(c))return 'Network error. Check your connection.';return 'Something went wrong ('+c.replace(/^auth\//,'')+').'};
 /* ---------------- auth (replaces the local PBKDF2 auth) ---------------- */
 const Auth=ICH.Auth;
-Auth.validateUsername=u=>{u=String(u||'').trim();if(!u)return 'This field is required';if(!C().USERNAME_RE.test(u))return 'Use 1-20 letters, numbers, ".", "_" or "-"';return null};
+Auth.validateUsername=u=>{u=String(u||'').trim();if(!u)return 'This field is required';if(!C().USERNAME_RE.test(u))return 'Use 1-20 letters, numbers, ".", "_" or "-"';if(ICH.Filter&&ICH.Filter.badName(u))return 'That username isn’t allowed. Pick another one.';return null};
 Auth.validatePassword=p=>{if(!p)return 'This field is required';if(p.length<6)return 'Must be at least 6 characters';if(p.length>128)return 'Must be 128 or fewer in length';return null};
 Auth.login=async function(username,password){
   username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
@@ -35,6 +35,11 @@ Auth.register=async function({username,display,password,dob}){
   try{if(await R.get('usernameLogin/'+key))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(_){}
   let cred;R.registering={display:(display||'').trim(),dob,username};
   try{cred=await FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password)}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
+  /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
+     If the backend can't be reached the signup carries on (the rules decide, once the owner has switched tickets on). */
+  if(ICH.Guard){const tk=await ICH.Guard.ticket(username);
+    if(!tk.ok&&!tk.offline&&tk.reason!=='nobackend'&&tk.reason!=='auth'){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}
+      if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:ICH.Guard.signupMessage(tk)}}}}
   try{
     /* same id claim + account plumbing as v54 (counters / idToUid / uidToId, then usernames + users + usernameLogin) */
     let id=await R.get('uidToId/'+cred.user.uid);
@@ -115,8 +120,8 @@ const _user=St.user;St.user=function(id){const u=_user.call(St,id);if(!u&&id&&R.
 const _byName=St.userByName;St.userByName=function(n){const u=_byName.call(St,n);if(u)return u;const id=R.idOf(n);if(id){R.wantUser(id);return St.user(id)}return u};
 St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
   const t=Math.round(Date.now()+(+R.skew||0)),rec={at:t,by:Number(St.meId())||St.meId(),reason:String(reason||'').slice(0,300),until:ms?t+ms:0};
-  await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});return rec};
-St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null})};
+  await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});try{ICH.Guard&&ICH.Guard.ipBlock(target,'suspend')}catch(_){}return rec};
+St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(target)}catch(_){}};
 St.suspensionOf=async function(target){const b=await R.get('banned/'+target).catch(()=>null);if(b!==true)return null;const d=await R.get('ich2/suspensions/'+target).catch(()=>null);return Object.assign({reason:'',until:0,at:0},d||{})};
 /* ---------- the site owner (account 3000): Nitro, every item and unlimited Orbs, hardcoded (the rules agree) ---------- */
 const SUPER=String(ICH.SUPER_ID||'3000'),isSuper=id=>String(id)===SUPER;
@@ -132,7 +137,7 @@ const _kick=St.kickMember;St.kickMember=function(sid,t){if(sid===OFF)return fail
 const _leave=St.leaveServer;St.leaveServer=function(sid){if(sid===OFF)return fail('You can’t leave the official server.');return _leave.call(St,sid)};
 St.bannedScreen=(sid,u)=>sid!==OFF&&St.isBanned(sid,u);
 St.ownerDeleteAccount=function(actor,target){if(!St.isOwner(actor))return fail('Only ICH owners can delete accounts.');const t=St.user(target);if(!t)return fail('No such account.');
-  if(St.isOwner(target))return fail('Owners can’t be deleted here.');ICH.IDB.put('users',Object.assign({},t,{deleted:true}));return okr()};
+  if(St.isOwner(target))return fail('Owners can’t be deleted here.');ICH.IDB.put('users',Object.assign({},t,{deleted:true}));try{ICH.Guard&&ICH.Guard.ipBlock(target,'delete')}catch(_){}return okr()};
 /* servers: created and joined in the same stages v54 uses (its rules need them in this order) */
 const LEGACY_EVERYONE={view:true,send:true,files:true,react:true,history:true,changeNick:true,invite:true,voiceJoin:true,voiceSpeak:true};
 const chanKey=(sid,cid)=>'c'+String(sid).replace(/[^A-Za-z0-9]/g,'').slice(-12)+'_'+String(cid).replace(/[^A-Za-z0-9]/g,'').slice(0,10)+'_'+Math.random().toString(36).slice(2,6);
@@ -179,7 +184,12 @@ const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,othe
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
   return _open.call(St,other)};
 R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
-  if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');return ICH.toast('Your message could not be sent. You may be muted or sending too fast.','err')}
+  if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');const G=ICH.Guard;
+    if(G&&G.blocked&&G.blocked.until>Date.now()+G.skew&&/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys))return ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err');
+    let txt='';Object.values(patch).forEach(v=>{if(v&&typeof v==='object'&&typeof v.text==='string')txt=v.text});
+    if(txt&&ICH.Filter&&ICH.Filter.badText(txt))return ICH.toast('Public chat doesn’t allow addresses, phone numbers or IP addresses.','err');
+    if(txt&&ICH.Filter&&ICH.Filter.hasLink(txt))return ICH.toast('Brand-new accounts can’t post links or files for the first few minutes. Hang out a bit first.','err');
+    return ICH.toast('Your message could not be sent. You may be muted, sending too fast, or the site needs an update.','err')}
   if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
   if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
     const what=[...new Set(Object.keys(patch).map(k=>NAMES[k.split('/').pop()]||k.split('/').pop()))].join(', ');return ICH.toast('Couldn’t save: '+what+'. The database refused it — make sure the latest rules are published.','err')}
@@ -279,7 +289,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='ogName')OT.q=e
 A.otClose=()=>{OT.uid=null;OT.susp=undefined;ICH.render()};A.otReload=()=>{OT.lists=null;loadLists()};
 A.otTimeout=()=>ICH.Servers.modDialog(OFF,OT.uid,'mute');A.otBan=()=>ICH.Servers.modDialog(OFF,OT.uid,'ban');
 ICH.IDB.onChange(st=>{if((st==='mutes'||st==='bans')&&OT.lists&&ICH.route&&ICH.route.page==='settings'&&ICH.route.a==='owner'){OT.lists=null;loadLists()}});
-A.otUnban=async el=>{const id=otId(el);try{await R.update({['ich2/bans/ich/'+id]:null});otDone('Unbanned')}catch(e){otFail(e)}};
+A.otUnban=async el=>{const id=otId(el);try{await R.update({['ich2/bans/ich/'+id]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(id)}catch(_){}otDone('Unbanned')}catch(e){otFail(e)}};
 A.otUnmute=async el=>{const id=otId(el);try{await R.update({['muted/'+id]:null});otDone('Timeout removed')}catch(e){otFail(e)}};
 A.otUnsuspend=async el=>{const id=otId(el);try{await St.unsuspendAccount(id);otDone(St.displayName(id)+' is unsuspended')}catch(e){otFail(e)}};
 A.otSuspend=()=>{const id=OT.uid,nm=St.displayName(id);ICH.modal.open({title:'Suspend '+nm,cls:'sm moddlg',
@@ -323,6 +333,25 @@ V.invitePreview=async function(raw){const c=codeOf(raw);if(!c)return _preview.ca
   if(got&&!St.isMember(got.sid,St.meId())&&await R.isIpBanned(got.sid))return banMsg(got.sid);
   return _preview.call(V,St.inviteLink(c))};
 const openHashInvite=()=>{const m=/^#\/invite\/([A-Za-z0-9_-]+)/.exec(location.hash);if(m&&ICH.ready){ICH.setHash('#/friends/online');V.invitePreview(St.inviteLink(m[1]))}};
+
+/* v1.10.3: change your username (same rules as the old site: once every 7 days, the old name is freed, you keep signing in the same way) */
+A.editUsername=async()=>{
+  const me=S().me(),id=String(S().meId());if(!me)return;
+  let last=0;try{last=+(await R.get('users/'+id+'/lastNameChange'))||0}catch(_){}
+  const now=Date.now()+(+(R.SKEW||R.skew)||0),wait=last+604800000-now;
+  if(last>0&&wait>0&&!S().isOwner(id))return ICH.toast('You can change your username again in '+(wait>=864e5?Math.ceil(wait/864e5)+' day(s)':Math.ceil(wait/36e5)+' hour(s)')+'.','err');
+  const v=await ICH.modal.prompt({title:'Change username',label:'New username (you can change it once every 7 days)',value:me.username,max:20,ok:'Change'});
+  if(!v)return;const nu=String(v).trim();if(nu===me.username)return;
+  const bad=Auth.validateUsername(nu);if(bad)return ICH.toast(bad,'err');
+  const oldKey=String(me.username).toLowerCase(),key=nu.toLowerCase();
+  try{
+    if(key!==oldKey&&(await R.get('usernameLogin/'+key)||await R.get('usernames/'+key)))return ICH.toast('That username is taken.','err');
+    let rec=null;try{rec=await R.get('usernameLogin/'+oldKey)}catch(_){}
+    const login=rec&&(rec.email||rec.alias||rec.server)?rec:{alias:oldKey};
+    const patch={['users/'+id+'/username']:nu,['users/'+id+'/lastNameChange']:Math.round(now),['usernames/'+key]:Number(id)||id,['usernameLogin/'+key]:login};
+    if(key!==oldKey){patch['usernames/'+oldKey]=null;patch['usernameLogin/'+oldKey]=null}
+    await R.update(patch);ICH.toast('Username changed to '+nu,'ok');
+  }catch(e){ICH.toast(/denied/i.test(String(e&&e.message))?'That username can\u2019t be used (or you changed it too recently).':'Couldn\u2019t change the username. Try again.','err')}};
 window.addEventListener('hashchange',openHashInvite);
 ICH.IDB.onChange(()=>{if(ICH.ready&&/^#\/invite\//.test(location.hash))openHashInvite()});
 })();

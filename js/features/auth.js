@@ -103,7 +103,7 @@ function cardHtml(mode,pre){
     field('auDisp','DISPLAY NAME','text',pre.display,'nickname',0)+'<p class="hint-under">This is how others see you. You can use special characters and emoji.</p>'+
     field('auUser','USERNAME','text',pre.username,'username',1)+'<p class="hint-under">Please only use numbers, letters, underscores _ , or periods.</p>'+
     field('auPass','PASSWORD','password','','new-password',1)+dobField()+
-    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+
+    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+'<p class="sub" style="font-size:12px;opacity:.7;margin:10px 0 0">To stop spam and ban evasion, your network address (IP) is kept privately for 30 days and only the site owner can see it.</p>'+
     '<p class="legal">By clicking Continue, you agree to the community guidelines and understand that during the preview your account is stored only in this browser.</p>'+
     '<p class="au-switch"><a href="#" data-act="authMode" data-m="login">Already have an account?</a></p></form>';
   return '<form id="authForm" class="ac-form" novalidate><h1>Welcome back!</h1><p class="sub">We’re so excited to see you again!</p>'+

@@ -43,7 +43,7 @@ function msgHtml(m,prev,i,list,ctx){
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
   const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(ICH.Emoji?ICH.Emoji.toText(m.text):m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
-    (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text)+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
+    (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text,{emoAuthor:m.authorId,emoSid:S().channelServerId(m.chId)})+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
   const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
@@ -163,7 +163,7 @@ const chatPage={
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
-    if(ch.has('users')||ch.has('friends')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);a.innerHTML=h}}
+    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);if(a.__h!==h){a.innerHTML=h;a.__h=h}}}
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
     if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
@@ -318,7 +318,11 @@ A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.cli
 A.showPins=el=>{const c=ctxInfo(ICH.route),p=S().pinned(c.id).reverse();
   ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(m.text||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
-A.toggleMembers=()=>{S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
+A.toggleMembers=()=>{
+  /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */
+  if(window.matchMedia&&matchMedia('(max-width:900px)').matches){const l=$('#layout');if(!l)return;const on=!l.classList.contains('members-open');
+    if(on&&S().pref('memberAside',true)===false)S().setPref('memberAside',true);l.classList.toggle('members-open',on);ICH.render();return}
+  S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
 A.startCall=A.startVideo=el=>ICH.modal.open({title:'Simulated call',cls:'sm',html:'<p class="muted">Calls aren\u2019t wired up in the browser-only preview, so nothing was started and nobody was rung. The real voice stack (Agora) is untouched.</p>',footer:'<button class="btn primary" data-close>OK</button>'});
 A.addPeople=el=>ICH.Social.newDmPicker(el,true);
 A.chNotif=el=>ICH.menu.openFor(el,[{label:'All Messages',checked:true,onClick:()=>ICH.toast('Saved')},{label:'Only @mentions',checked:false,onClick:()=>ICH.toast('Saved')},{label:'Nothing',checked:false,onClick:()=>ICH.toast('Saved')}],{align:'right'});

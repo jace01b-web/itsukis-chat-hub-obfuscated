@@ -6,10 +6,12 @@
 <title>Itsuki's Chat Hub - Rebuild Preview</title>
 <meta name="color-scheme" content="dark light">
 <meta name="ich-build" content="1.4.0 standalone rebuild">
+<!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: launch.html is one big inline bundle.) -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800;900&family=Archivo+Black&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=BioRhyme:wght@700&family=Cherry+Bomb+One&family=Chicle&family=MuseoModerno:wght@700&family=Pixelify+Sans:wght@600&family=Zilla+Slab:wght@700&family=Pacifico&family=Orbitron:wght@700&family=Creepster&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800;900&family=Archivo+Black&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=BioRhyme:wght@700&family=Cherry+Bomb+One&family=Chicle&family=MuseoModerno:wght@700&family=Pixelify+Sans:wght@600&family=Zilla+Slab:wght@700&family=Pacifico&family=Orbitron:wght@700&family=Creepster&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/shell.css">
@@ -24,6 +26,7 @@
 <link rel="stylesheet" href="css/discord.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/lite.css">
 </head>
 <body>
 <div id="app"></div>
@@ -31,8 +34,11 @@
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
 <!-- Load order matters: each file may only use things defined above it at load time. -->
+<script src="js/core/shield.js"></script>
 <script src="js/core/version.js"></script>
 <script src="js/core/config.js"></script>
+<script src="js/core/filter-data.js"></script>
+<script src="js/core/guard.js"></script>
 <script src="js/core/updater.js"></script>
 <script src="js/core/util.js"></script>
 <script src="js/core/icons.js"></script>
@@ -70,6 +76,7 @@
 <script src="js/db/legacy-import.js"></script>
 <script src="js/features/legacy-import-ui.js"></script>
 <script src="js/features/online.js"></script>
+<script src="js/features/security-center.js"></script>
 <script src="js/features/giphy.js"></script>
 <script src="js/features/orbs.js"></script>
 <script src="js/features/typing.js"></script>
