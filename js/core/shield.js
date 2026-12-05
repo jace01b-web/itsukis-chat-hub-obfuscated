@@ -7,7 +7,7 @@
  *   - devtools: shortcuts and the right-click menu are blocked; an open developer-tools window is detected (debugger
  *     timing, a console getter, window size). Mode (sec/cfg/devtools): off | soft (cover the page until it's closed) |
  *     hard (cover the page, report it, sign the account out). Account 3000 is exempt. Default: hard.
- *   - a Content-Security-Policy in index.html refuses scripts from any host except Firebase and jsDelivr
+ *   - a Content-Security-Policy in index.html refuses scripts from any host except Firebase (gstatic + the database) and jsDelivr
  *   - foreign <script> tags added after load are removed and reported
  *   - Shield / Guard are locked so a pasted snippet can't swap them out
  *   - a warning in the console against pasting code
@@ -18,7 +18,9 @@ if(window.__ICH_SHIELD)return;
 const ICH=window.ICH=window.ICH||{};
 const S={mode:'hard',released:false,open:false,covered:false,loggedIn:()=>!!(ICH.Remote&&ICH.Remote.ready)};
 window.__ICH_SHIELD=1;
-const ALLOWED=/^https:\/\/(www\.gstatic\.com|cdn\.jsdelivr\.net|fastly\.jsdelivr\.net)\//;
+/* v1.14.4: the database's long-polling fallback loads its replies as scripts from *.firebaseio.com (it does that inside a
+   hidden frame, but allow it here too so it can never be mistaken for tampering) */
+const ALLOWED=/^https:\/\/(www\.gstatic\.com|cdn\.jsdelivr\.net|fastly\.jsdelivr\.net|[a-z0-9-]+\.firebaseio\.com|[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app)\//;
 const log=console.log.bind(console),dbg=console.debug.bind(console),clr=console.clear.bind(console);
 
 /* ---- 1. shortcuts + right-click ---- */

@@ -582,7 +582,13 @@ R.loadSdk=async function(){
      sign-in timed out every time. After that happens once, this browser uses long-polling (plain HTTPS requests) instead. */
   if(R.longPoll()&&FB.forceLongPolling){try{FB.forceLongPolling()}catch(_){}}
   db=FB.getDatabase(app);R.FB=FB;R.auth=auth;R.db=db;return FB};
-R.longPoll=()=>{try{return localStorage.getItem('ich_db_lp')==='1'}catch(_){return false}};
+/* v1.14.4: until now long-polling could never connect: the page's Content-Security-Policy blocked the scripts it loads from
+   firebaseio.com. Worse, the switch was permanent, so a browser that had it on once (one bad Wi-Fi) failed on EVERY network
+   afterwards, hotspots included. Now the CSP allows it, and the switch lasts 3 days, then the normal connection is tried again
+   (if it still hangs, connCheck turns it back on). An old '1' from v1.14.0-1.14.3 counts as expired. */
+const LP_KEY='ich_db_lp',LP_MS=3*864e5;
+R.longPoll=()=>{try{const v=+localStorage.getItem(LP_KEY)||0;if(v>1&&Date.now()-v<LP_MS)return true;if(localStorage.getItem(LP_KEY)!=null)localStorage.removeItem(LP_KEY);return false}catch(_){return false}};
+R.setLongPoll=()=>{try{localStorage.setItem(LP_KEY,String(Date.now()))}catch(_){}};
 /* can this network reach the database server at all? (a plain HTTPS request, no WebSocket) */
 R.dbReachable=async function(){const u=(ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)||'';if(!u)return null;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
   try{await fetch(u+'/.json?shallow=true&ichping='+Date.now(),{cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
@@ -590,7 +596,7 @@ R.dbReachable=async function(){const u=(ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE
 R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;let up=false;
   try{FB.onValue(FB.ref(db,'.info/connected'),s=>{if(s.val()===true){up=true;R.connState='up'}})}catch(_){return}
   setTimeout(async()=>{if(up)return;const reach=await R.dbReachable();if(up)return;R.connState=reach?'stuck':'blocked';
-    if(reach&&!R.longPoll()){try{localStorage.setItem('ich_db_lp','1')}catch(_){}ICH.toast&&ICH.toast('Your network is slowing down the chat connection. Switching to a compatible mode…');setTimeout(()=>location.reload(),1800)}
+    if(reach&&!R.longPoll()){R.setLongPoll();ICH.toast&&ICH.toast('Your network is slowing down the chat connection. Switching to a compatible mode…');setTimeout(()=>location.reload(),1800)}
     else if(!reach)document.dispatchEvent(new CustomEvent('ich:dbblocked'))},R.longPoll()?20000:9000)};
 /* v1.12: a database read that gives up. FB.get() waits forever when the database can't be reached (a school filter, a
    captive Wi-Fi page), which left the login button spinning. err.code === 'db-timeout' then. */
