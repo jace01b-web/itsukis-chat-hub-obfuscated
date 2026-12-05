@@ -56,7 +56,12 @@ XMAS = {
 CANDY = ("(root.child('ich2').child('inventory').child($id).child('th_wfcandy').exists() && "
          "newData.child('0').val() === '#c8102e' && newData.child('1').val() === '#2a0a0e' && !newData.child('2').exists())")
 BUBBLE = ("newData.isString() && newData.val().matches(/^[a-z0-9]{1,20}$/) && (newData.val() === 'none' || "
+          "(auth != null && (root.child('uidToId').child(auth.uid).val() + '') === '3000') || $id === '3000' || "
+          "newData.val() === data.val() || "
           "root.child('ich2').child('inventory').child($id).child('bb_' + newData.val()).exists())")
+PIN = ("(!root.child('sec').child('pinOn').child((root.child('uidToId').child(auth.uid).val() + '')).exists() || "
+       "root.child('sec').child('pinok').child(auth.uid).child(auth.token.auth_time + '').exists())")
+PIN_OFF = "root.child('sec').child('cfg').child('needPin').val() === false"
 API_ALT = "newData.isString() && newData.val().length <= 300 && newData.val().matches(/^(https:\\/\\/[a-zA-Z0-9.-]+)(,https:\\/\\/[a-zA-Z0-9.-]+){0,3}$/)"
 
 CHANGES = []
@@ -145,6 +150,19 @@ def main():
     if cfg.get('apiAlt', {}).get('.validate') != API_ALT:
         cfg['apiAlt'] = {".validate": API_ALT}
         CHANGES.append('sec/cfg/apiAlt')
+
+    # 6. v1.12.2: the Security Center emergency switch also covers the extra password (needPin false). The code is
+    #    checked by the backend; with no backend nobody who turned it on could chat, edit their profile or spend Orbs.
+    if cfg.get('needPin', {}).get('.validate') != "newData.isBoolean()":
+        cfg['needPin'] = {".validate": "newData.isBoolean()"}
+        CHANGES.append('sec/cfg/needPin')
+    def pinwrap(x, path):
+        if PIN in x and PIN_OFF not in x and not path.startswith('/rules/xmas'):
+            CHANGES.append('extra password emergency switch')
+            return x.replace(PIN, "(" + PIN_OFF + " || " + PIN + ")")
+        return x
+    walk_strings(doc, pinwrap)
+    r = doc['rules']
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))

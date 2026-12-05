@@ -95,6 +95,8 @@ ICH.onlineBoot=async function(){
       if(ICH.Pin){let j=await ICH.Pin.call('status').catch(()=>null);
         if(!j||!j.ok){let on=false;try{on=(await R.getT('sec/pinOn/'+id,12000))===true}catch(_){}j={ok:true,on,verified:false}}
         ICH.Pin.state.on=!!j.on;ICH.Pin.state.ok=!!j.verified;
+        /* v1.12.2: Security Center's emergency switch (sec/cfg/needPin false) skips the code while the backend is down */
+        if(j.on&&!j.verified){let off=false;try{off=(await R.getT('sec/cfg/needPin',8000))===false}catch(_){}if(off)j.on=false}
         if(j.on&&!j.verified){if(loading&&loading.isConnected)loading.remove();const ok=await ICH.pinGate();if(!ok)return}}
       ICH.IDB.put('accounts',{id});ICH.startApp();
     }catch(e){console.error(e);bootFail('Couldn’t load your account',e&&e.code==='db-timeout'?DB_MSG:String(e&&e.message||e))}

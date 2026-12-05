@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.12.1+20261205.033415">
+<meta name="ich-build" content="1.12.2+20261205.034631">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2194,12 +2194,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.12.1';
+window.ICH.VERSION='1.12.2';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-05';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.12.1+20261205.033415';
-window.ICH.BUILD_N=20261205033415;
+window.ICH.BUILD_ID='1.12.2+20261205.034631';
+window.ICH.BUILD_N=20261205034631;
 
 </script>
 <script data-src="js/core/config.js">
@@ -7218,6 +7218,8 @@ ICH.onlineBoot=async function(){
       if(ICH.Pin){let j=await ICH.Pin.call('status').catch(()=>null);
         if(!j||!j.ok){let on=false;try{on=(await R.getT('sec/pinOn/'+id,12000))===true}catch(_){}j={ok:true,on,verified:false}}
         ICH.Pin.state.on=!!j.on;ICH.Pin.state.ok=!!j.verified;
+        /* v1.12.2: Security Center's emergency switch (sec/cfg/needPin false) skips the code while the backend is down */
+        if(j.on&&!j.verified){let off=false;try{off=(await R.getT('sec/cfg/needPin',8000))===false}catch(_){}if(off)j.on=false}
         if(j.on&&!j.verified){if(loading&&loading.isConnected)loading.remove();const ok=await ICH.pinGate();if(!ok)return}}
       ICH.IDB.put('accounts',{id});ICH.startApp();
     }catch(e){console.error(e);bootFail('Couldn’t load your account',e&&e.code==='db-timeout'?DB_MSG:String(e&&e.message||e))}
@@ -7561,8 +7563,8 @@ function panel(){
     '<div class="ot-stat">'+icon('info',18)+'<b>'+(SEC.log?SEC.log.length:'…')+'</b><small>recent auto-mod actions</small></div></div>';
   if(sup){
     h+='<div class="ot-card"><h4>'+icon('crown',16)+' Protection (site owner only)</h4>';
-    h+='<div class="ot-note">'+icon('info',16)+(prot?' Protection is always on: chat needs a live backend session, sign-ups need a ticket (6 per network per hour by default), the auto-mod mutes floods and raids (5 minutes first, longer for repeats, then a suspension), and any ICH timeout, ban or suspension blocks that network from ICH chat for 15 minutes. Use <b>Check backend</b> if people report they can’t chat.':' Protection is switched OFF in an emergency. Chat and sign-ups don’t need the backend right now. Press <b>Turn protection back on</b> once the backend check is green.')+'</div>';
-    h+='<div class="ot-btns"><button class="btn secondary" data-act="secHealth"'+(SEC.busy?' disabled':'')+'>'+(SEC.busy==='health'?'Checking…':'Check backend')+'</button>'+(prot?'':'<button class="btn primary" data-act="secEnable"'+(SEC.busy?' disabled':'')+'>Turn protection back on</button>')+(prot?'<button class="btn ghost" data-act="secDisable">Emergency off</button>':'')+'</div>';
+    h+='<div class="ot-note">'+icon('info',16)+(prot?' Protection is always on: chat needs a live backend session, sign-ups need a ticket (6 per network per hour by default), the auto-mod mutes floods and raids (5 minutes first, longer for repeats, then a suspension), and any ICH timeout, ban or suspension blocks that network from ICH chat for 15 minutes. Use <b>Check backend</b> if people report they can’t chat.':' Protection is switched OFF in an emergency. Chat, sign-ups and the extra password don’t need the backend right now. Press <b>Turn protection back on</b> once the backend check is green.')+'</div>';
+    h+='<div class="ot-btns"><button class="btn secondary" data-act="secHealth"'+(SEC.busy?' disabled':'')+'>'+(SEC.busy==='health'?'Checking…':'Check backend')+'</button>'+(prot?'':'<button class="btn primary" data-act="secEnable"'+(SEC.busy?' disabled':'')+'>Turn protection back on</button>')+(!prot&&SEC.cfg.needPin!==false?'<button class="btn secondary" data-act="secPinOff">Also skip the extra password</button>':'')+(prot?'<button class="btn ghost" data-act="secDisable">Emergency off</button>':'')+'</div>';
     if(SEC.health)h+='<ul class="sc-checks">'+SEC.health.checks.map(c=>'<li class="'+(c.ok?'ok':'bad')+'">'+(c.ok?'✓':'✗')+' <b>'+esc(c.k)+'</b> — '+esc(c.msg)+'</li>').join('')+'</ul>';
     h+=sw('needSession','Chat needs a live session','Every message needs a session from the backend (30 min, auto-renewed). Old or modded copies that skip the handshake can’t chat, and this is what makes the 1-hour network block work.',{superOnly:true})+
        sw('needTicket','Sign-up needs a ticket','New accounts only work if the backend approved them (network limit, lockdown, name check). Direct scripts against Firebase can’t make accounts.',{superOnly:true})+
@@ -7622,9 +7624,10 @@ A.secApiAlt=async()=>{const cur=String(SEC.cfg.apiAlt||'');const v=await ICH.mod
   try{await R.update({'sec/cfg/apiAlt':list.join(',')||null});ICH.toast(list.length?'Backup addresses saved':'Backup addresses removed','ok')}catch(e){ICH.toast('Couldn’t save: '+e.message,'err')}};
 A.secEnable=async()=>{await A.secHealth();if(!SEC.healthOk)return ICH.toast('The backend check failed, so protection stays off. Fix the red items first.','err');
   if(!await ICH.modal.confirm({title:'Turn protection back on?',text:'Chat will need a live session and sign-ups will need a ticket again.',ok:'Turn on'}))return;
-  upd({'sec/cfg/needSession':null,'sec/cfg/needTicket':null,'sec/cfg/autoMod':null,'sec/cfg/devtools':SEC.cfg.devtools||'hard'},'Protection is on')};
-A.secDisable=async()=>{if(!await ICH.modal.confirm({title:'Emergency: turn protection off?',text:'Only for when the backend is broken and nobody can chat or sign up. Sessions and sign-up tickets stop being required until you turn it back on. Name / address filters, new-account limits, network blocks from earlier and the auto-mod stay.',ok:'Turn off',danger:true}))return;
-  upd({'sec/cfg/needSession':false,'sec/cfg/needTicket':false},'Protection is off (emergency)')};
+  upd({'sec/cfg/needSession':null,'sec/cfg/needTicket':null,'sec/cfg/needPin':null,'sec/cfg/autoMod':null,'sec/cfg/devtools':SEC.cfg.devtools||'hard'},'Protection is on')};
+A.secDisable=async()=>{if(!await ICH.modal.confirm({title:'Emergency: turn protection off?',text:'Only for when the backend is broken and nobody can chat or sign up. Sessions, sign-up tickets and the extra password stop being required until you turn it back on. Name / address filters, new-account limits, network blocks from earlier and the auto-mod stay.',ok:'Turn off',danger:true}))return;
+  upd({'sec/cfg/needSession':false,'sec/cfg/needTicket':false,'sec/cfg/needPin':false},'Protection is off (emergency)')};
+A.secPinOff=()=>upd({'sec/cfg/needPin':false},'The extra password is skipped until protection is back on');
 A.secLookup=async()=>{const q=(($('#scName')||{}).value||'').trim().replace(/^@/,'');if(!q)return ICH.toast('Type a username or ID.','err');
   let id=/^\d+$/.test(q)?q:await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');id=String(id);R.wantUser(id);
   try{const log=(await R.get('sec/ipLog/'+id))||{};const rows=[];
