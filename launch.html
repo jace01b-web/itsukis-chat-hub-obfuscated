@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.14.5+20261205.183224">
+<meta name="ich-build" content="1.14.6+20261205.195840">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -492,6 +492,14 @@ body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-r
 .actcard{background:var(--bg-card);border-radius:8px;border:1px solid var(--border)}.ac-body{background:transparent}
 .aside-h{font-size:var(--fs-xl);font-weight:700;padding:16px 16px 12px}
 .ibtn[data-round]{background:var(--bg-card)}.ibtn[data-round]:hover{background:var(--bg-card-hover)}
+
+/* v1.14.6 Message Requests */
+.mreq-row .frow-n{align-items:baseline}.mreq-time{font-size:var(--fs-xs,12px);font-weight:400;color:var(--text-muted);margin-left:8px}
+.mreq-row .frow-a{align-items:center}.mreq-row .frow-a .btn{min-width:72px}
+.mreq-note{color:var(--text-muted);font-size:var(--fs-sm);margin:18px 8px 8px;max-width:640px;line-height:1.4}
+.mreq-bar .av{flex:none}.mreq-bar .btn{flex:none}
+@media (max-width:600px){.mreq-row .frow-a{flex-direction:column;gap:6px}.mreq-bar{flex-wrap:wrap}.mreq-bar .sb-t{flex-basis:calc(100% - 50px)}}
+.sb-nav .navrow .nv-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
 </style>
 <style data-src="css/chat.css">
@@ -2245,12 +2253,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.14.5';
+window.ICH.VERSION='1.14.6';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-05';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.14.5+20261205.183224';
-window.ICH.BUILD_N=20261205183224;
+window.ICH.BUILD_ID='1.14.6+20261205.195840';
+window.ICH.BUILD_N=20261205195840;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3331,7 +3339,7 @@ const msgSubs=new Set(),prevSubs=new Set();
 const pendingDm=new Set();
 const msgLimit={},msgLoaded=new Set(),msgMore={};
 function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!key||msgSubs.has(key))return;
-  if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])){pendingDm.add(key);return}
+  if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])&&!reqFrom(key)){pendingDm.add(key);return}
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
@@ -3366,6 +3374,15 @@ async function restPoll(){rpT=0;if(!ME)return;const key=openKey;
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
 function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
 /* ---------- DMs ---------- */
+/* v1.14.6 message requests: who is asking to DM me in this conversation (null if nobody / ignored) */
+function reqFrom(key){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME)return null;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;const x=o&&raw.dmReq[o];return isObj(x)&&!x.ignored?o:null}
+/* the sender's side: while the other person hasn't accepted (isn't in dmMembers) and you aren't friends, every message you
+   send refreshes your request with its text, so it shows up (with a preview) in their Message Requests */
+function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!FB)return;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;if(!o)return;
+  if((raw.dmm[key]||{})[o]||cache.friends.has([ME,o].sort().join('|')))return;
+  const msg=(String(r.text||'').trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
+  const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
+  FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
 function dmRows(){const rows=[];const me=ME;
   Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
     rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
@@ -3519,7 +3536,7 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
 function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending++;ready.catch(()=>{});
-  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
     if(denied(err))return R.onDenied&&R.onDenied({['messages/'+key+'/'+id]:{text:r.text||''}},err);
@@ -3619,7 +3636,7 @@ function rxOut(v){const m=/^<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:([A-Za-z0-9_-]+)
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
   loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
-  api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,
+  api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
   loaded:k=>msgSubs.has(k),lastOf:()=>null,
@@ -3637,7 +3654,9 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   ['meta','accounts','drafts','quests','events'].forEach(s=>{cache[s].clear();lsLoad(s)});
   ICH.Store&&(ICH.Store.dmKey=dmKey);
   listenRaw('.info/serverTimeOffset',v=>{SKEW=Number(v)||0});
-  listenRaw('.info/connected',v=>{CONNECTED=v===true});
+  /* v1.14.6: its own key. listenRaw skips a second listener on the same key, and in v1.14.5 this one (on '.info/connected')
+     took the key first, so the presence code below never heard 'connected' and nobody on 1.14.5 showed as online. */
+  listenRaw('.info/connected',v=>{CONNECTED=v===true},null,'conn:flag');
   wantUser(ME);
   listenRaw('owners',v=>{raw.owners=v||{};purgeJunk();setSeg('owners','owners',[...new Set(Object.keys(raw.owners).filter(isOwnerId).concat([String(ICH.SUPER_ID||'3000')]))].map(id=>({id})));buildOfficial()});
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
@@ -5705,7 +5724,7 @@ function ART(){
 'use strict';
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui;
 const voice=ICH.voice={mute:false,deaf:false,channel:null,cam:false,share:false,joinedAt:0};
-const HOME_PAGES=['friends','dm','nitro','shop','quests','plans','christmas'];
+const HOME_PAGES=['friends','dm','nitro','shop','quests','plans','christmas','requests'];
 const isHome=()=>HOME_PAGES.includes(ICH.route.page);
 function buildSkeleton(){
   $('#app').innerHTML=
@@ -5755,7 +5774,9 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+nav('quests','quest','Quests','quests/all')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
+    /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
+    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
     (()=>{const n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'};if(!n)return '';
@@ -6390,6 +6411,8 @@ function composerState(ctx){
     if(Chat.gate){const g=Chat.gate(ctx);if(g)return g}}
   /* only MY block disables the composer; if they blocked me (or privacy) the send fails like Discord, never revealing why */
   if(ctx.dm&&ctx.dm.type==='dm'){const o=S().dmOther(ctx.dm);if(S().iBlocked(o))return {blocked:o}}
+  /* v1.14.6: a message request you haven't accepted yet: Accept / Ignore / Block instead of the text box */
+  if(ctx.dm&&Chat.dmGate){const g=Chat.dmGate(ctx);if(g)return g}
   return null;
 }
 /* Discord-style filled composer icons (original drawings) */
@@ -6409,6 +6432,7 @@ function composerHtml(ctx){
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
   if(Chat.note)h=Chat.note(ctx)+h;
+  if(ctx.dm&&Chat.dmNote)h=Chat.dmNote(ctx)+h;
   return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
 }
 /* ---------- top bar / aside ---------- */
@@ -7838,7 +7862,7 @@ St.joinByInvite=function(raw){const c=codeOf(raw);if(!c)return fail('Paste the f
   return okr({server:p.server,pending:true})};
 /* other people's privacy lives on their public profile */
 const _prefOf=St.prefOf;St.prefOf=function(u,k,d){if(u!==St.meId()&&/^privacy\./.test(k)){const x=St.user(u);const v=x&&x.privacy&&x.privacy[k.slice(8)];return v||d}return _prefOf.call(St,u,k,d)};
-const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);if(d&&d.request){ICH.IDB.put('dms',Object.assign({},d,{request:null}))}R.watch(ch);return _msgs.call(St,ch)};
+const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);if(d&&d.request&&!(St.isMsgRequest&&St.isMsgRequest(d))){/* v1.14.6: a pending message request is only accepted with Accept */ICH.IDB.put('dms',Object.assign({},d,{request:null}))}R.watch(ch);return _msgs.call(St,ch)};
 /* DMs the rules would refuse (blocked / privacy) stay local so the failure looks like Discord's */
 const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,other),r=St.canDm(me,other);
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
@@ -8022,6 +8046,78 @@ A.editUsername=async()=>{
   }catch(e){ICH.toast(/denied/i.test(String(e&&e.message))?'That username can\u2019t be used (or you changed it too recently).':'Couldn\u2019t change the username. Try again.','err')}};
 window.addEventListener('hashchange',openHashInvite);
 ICH.IDB.onChange(()=>{if(ICH.ready&&/^#\/invite\//.test(location.hash))openHashInvite()});
+})();
+
+</script>
+<script data-src="js/features/requests.js">
+/* js/features/requests.js - v1.14.6 Message Requests, like Discord's.
+ * When someone you aren't friends with DMs you, the conversation doesn't land in your DM list: it waits under
+ * Home -> Message Requests (with a count). You can read it, then Accept (it becomes a normal DM and you can reply),
+ * Ignore (it disappears and they can't send you a new request) or Block.
+ * Data (v54 shape, nothing new): dmRequests/<me>/<them> = {at, msg?, ignored?}. The sender's page refreshes `msg` with each
+ * message they send until you accept (js/db/remote.js reqPing). Accepting = joining dmMembers (and the request is removed).
+ * Settings -> Privacy -> "Filter messages from people you don't know" off = the old behaviour (they go straight to your DMs). */
+(function(){
+'use strict';
+const ICH=window.ICH;if(ICH.MODE!=='online')return;
+const {esc,icon}=ICH,St=ICH.Store,ui=ICH.ui,A=ICH.actions,Chat=ICH.Chat||{};
+const RM=()=>ICH.Remote;
+
+/* ---------- store ---------- */
+St.isMsgRequest=function(d){
+  if(!d||d.type!=='dm'||!d.request||d.local)return false;const me=St.meId(),f=String(d.request.from);
+  if(!f||f===me||St.isFriend(me,f))return false;
+  return St.pref('privacy.requests',true)!==false};
+St.msgRequests=function(){
+  const rows=ICH.IDB.all('dms').filter(d=>St.isMsgRequest(d)&&!St.iBlocked(d.request.from)&&St.user(d.request.from));
+  if(!rows.length)return [];
+  const ids=new Set(rows.map(d=>d.id)),newest={};
+  ICH.IDB.all('messages').forEach(m=>{if(m&&ids.has(m.chId)&&!m.visibleTo&&(!newest[m.chId]||m.at>newest[m.chId].at))newest[m.chId]=m});
+  return rows.map(d=>{const n=newest[d.id],at=Math.max(+d.request.at||0,n?n.at:0);
+    const txt=d.request.msg||(n?(n.text||((n.attach||[]).length?'Sent an attachment':'')):'');
+    return Object.assign({},d,{reqAt:at,reqText:txt})}).sort((a,b)=>b.reqAt-a.reqAt)};
+/* pending requests are not in the DM list (or the unread avatars on the rail) */
+const _dms=St.dms;St.dms=function(){return _dms.apply(St,arguments).filter(d=>!St.isMsgRequest(d))};
+St.acceptMsgRequest=function(id){const d=ICH.IDB.get('dms',id);if(!d||!d.request)return false;
+  /* the dms writer turns "request cleared" into: join dmMembers + delete dmRequests/<me>/<them> */
+  ICH.IDB.put('dms',Object.assign({},d,{request:null,lastAt:Date.now()}));St.reopenDm&&St.reopenDm(id);return true};
+St.ignoreMsgRequest=function(id){const d=ICH.IDB.get('dms',id);if(!d||!d.request)return false;const me=St.meId(),from=String(d.request.from);
+  RM().update({['dmRequests/'+me+'/'+from]:{at:Date.now(),ignored:true}}).catch(e=>{console.warn('[requests] ignore',e&&e.message);ICH.toast('Couldn’t ignore that request. Try again in a moment.','err')});
+  const raw=RM().raw;if(raw&&raw.dmReq)raw.dmReq[from]=Object.assign({},raw.dmReq[from],{ignored:true});
+  ICH.IDB.del('dms',id);return true};
+
+/* ---------- page: Home -> Message Requests ---------- */
+function reqRow(d){const u=St.user(d.request.from);
+  return '<div class="frow mreq-row" data-act="openMsgReq" data-id="'+d.id+'" data-ctx="user:'+u.id+'" role="button" tabindex="0">'+
+    '<span data-act="profile" data-id="'+u.id+'" class="frow-av">'+ui.avatar(u,40,{status:true})+'</span>'+
+    '<div class="frow-t"><div class="frow-n">'+ui.name(u)+'<span class="mreq-time">'+esc(ICH.stamp(d.reqAt))+'</span></div><div class="frow-s">'+esc(d.reqText||'Wants to message you')+'</div></div>'+
+    '<div class="frow-a"><button class="btn secondary sm" data-act="ignoreMsgReq" data-id="'+d.id+'">Ignore</button><button class="btn primary sm" data-act="acceptMsgReq" data-id="'+d.id+'">Accept</button></div></div>'}
+ICH.pages.requests={watch:['dms','messages','users','blocks','friends','settings'],
+  title:()=>ICH.APP_ICON+' Direct Messages',docTitle:()=>'Message Requests',
+  top(){const n=St.msgRequests().length;
+    return '<div class="tb-left">'+icon('inbox',22)+'<h1>Message Requests</h1><span class="dotsep"></span><nav class="tabs"><button class="tab active">Requests'+(n?'<span class="nbadge inline">'+n+'</span>':'')+'</button></nav></div>'},
+  main(){const list=St.msgRequests();
+    return '<div class="list-wrap mreq">'+(list.length?'<div class="lh">Requests — '+list.length+'</div>'+list.map(reqRow).join(''):
+      ui.empty('inbox','No message requests','When someone you aren’t friends with messages you, it waits here until you decide.'))+
+      '<p class="mreq-note">Open a request to read it. Accept to reply, or Ignore and they can’t send you another one. Turn this off in Settings → Privacy (“Filter messages from people you don’t know”).</p></div>'}};
+
+/* ---------- inside a request: the composer becomes Accept / Ignore / Block ---------- */
+Chat.dmGate=function(ctx){const d=ctx&&ctx.dm;if(!St.isMsgRequest(d))return null;const u=St.user(d.request.from),nm=u?St.displayName(u.id):'This person';
+  return {custom:'<div class="cin special-bar mreq-bar">'+(u?ui.avatar(u,36):'')+'<span class="sb-t"><b>'+esc(nm)+' wants to message you</b><small>You aren’t friends. Accept to reply, or ignore it and it goes away.</small></span>'+
+    '<button class="btn secondary sm" data-act="blockMsgReq" data-id="'+d.id+'">Block</button><button class="btn secondary sm" data-act="ignoreMsgReq" data-id="'+d.id+'">Ignore</button><button class="btn primary sm" data-act="acceptMsgReq" data-id="'+d.id+'">Accept</button></div>'}};
+/* the sender's side: a quiet note until they accept */
+Chat.dmNote=function(ctx){const d=ctx&&ctx.dm;if(!d||d.type!=='dm'||d.request||d.local||d.otherJoined!==false)return '';const o=St.dmOther(d);
+  if(!o||St.isFriend(St.meId(),o))return '';
+  return '<div class="cnote mreq-sent">'+icon('inbox',14)+' You aren’t friends with '+esc(St.displayName(o))+', so your messages show up in their message requests until they accept.</div>'};
+
+/* ---------- actions ---------- */
+A.openMsgReq=el=>ICH.go('dm/'+el.dataset.id);
+A.acceptMsgReq=el=>{const id=el.dataset.id;if(!St.acceptMsgRequest(id))return;ICH.toast('Request accepted. You can reply now.','ok');if(ICH.route.page==='dm'&&ICH.route.a===id)ICH.render(true);else ICH.go('dm/'+id)};
+A.ignoreMsgReq=el=>{const id=el.dataset.id;const onIt=ICH.route.page==='dm'&&ICH.route.a===id;if(!St.ignoreMsgRequest(id))return;ICH.toast('Request ignored');
+  if(onIt)ICH.go(St.msgRequests().length?'requests':'friends/online');else ICH.render()};
+A.blockMsgReq=async el=>{const id=el.dataset.id,d=ICH.IDB.get('dms',id);if(!d||!d.request)return;const from=String(d.request.from);
+  if(!(await ICH.modal.confirm({title:'Block '+St.displayName(from)+'?',text:'They won’t be able to message you, and this request goes away.',ok:'Block',danger:true})))return;
+  const r=St.block(from);if(r&&!r.ok)return ICH.toast(r.error,'err');St.ignoreMsgRequest(id);ICH.toast('Blocked','ok');ICH.go(St.msgRequests().length?'requests':'friends/online')};
 })();
 
 </script>

@@ -33,3 +33,11 @@
 .actcard{background:var(--bg-card);border-radius:8px;border:1px solid var(--border)}.ac-body{background:transparent}
 .aside-h{font-size:var(--fs-xl);font-weight:700;padding:16px 16px 12px}
 .ibtn[data-round]{background:var(--bg-card)}.ibtn[data-round]:hover{background:var(--bg-card-hover)}
+
+/* v1.14.6 Message Requests */
+.mreq-row .frow-n{align-items:baseline}.mreq-time{font-size:var(--fs-xs,12px);font-weight:400;color:var(--text-muted);margin-left:8px}
+.mreq-row .frow-a{align-items:center}.mreq-row .frow-a .btn{min-width:72px}
+.mreq-note{color:var(--text-muted);font-size:var(--fs-sm);margin:18px 8px 8px;max-width:640px;line-height:1.4}
+.mreq-bar .av{flex:none}.mreq-bar .btn{flex:none}
+@media (max-width:600px){.mreq-row .frow-a{flex-direction:column;gap:6px}.mreq-bar{flex-wrap:wrap}.mreq-bar .sb-t{flex-basis:calc(100% - 50px)}}
+.sb-nav .navrow .nv-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

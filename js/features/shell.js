@@ -3,7 +3,7 @@
 'use strict';
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui;
 const voice=ICH.voice={mute:false,deaf:false,channel:null,cam:false,share:false,joinedAt:0};
-const HOME_PAGES=['friends','dm','nitro','shop','quests','plans','christmas'];
+const HOME_PAGES=['friends','dm','nitro','shop','quests','plans','christmas','requests'];
 const isHome=()=>HOME_PAGES.includes(ICH.route.page);
 function buildSkeleton(){
   $('#app').innerHTML=
@@ -53,7 +53,9 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+nav('quests','quest','Quests','quests/all')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
+    /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
+    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
     (()=>{const n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'};if(!n)return '';

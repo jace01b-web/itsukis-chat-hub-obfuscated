@@ -209,7 +209,7 @@ const msgSubs=new Set(),prevSubs=new Set();
 const pendingDm=new Set();
 const msgLimit={},msgLoaded=new Set(),msgMore={};
 function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!key||msgSubs.has(key))return;
-  if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])){pendingDm.add(key);return}
+  if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])&&!reqFrom(key)){pendingDm.add(key);return}
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
@@ -244,6 +244,15 @@ async function restPoll(){rpT=0;if(!ME)return;const key=openKey;
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
 function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
 /* ---------- DMs ---------- */
+/* v1.14.6 message requests: who is asking to DM me in this conversation (null if nobody / ignored) */
+function reqFrom(key){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME)return null;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;const x=o&&raw.dmReq[o];return isObj(x)&&!x.ignored?o:null}
+/* the sender's side: while the other person hasn't accepted (isn't in dmMembers) and you aren't friends, every message you
+   send refreshes your request with its text, so it shows up (with a preview) in their Message Requests */
+function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!FB)return;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;if(!o)return;
+  if((raw.dmm[key]||{})[o]||cache.friends.has([ME,o].sort().join('|')))return;
+  const msg=(String(r.text||'').trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
+  const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
+  FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
 function dmRows(){const rows=[];const me=ME;
   Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
     rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
@@ -397,7 +406,7 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
 function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending++;ready.catch(()=>{});
-  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
     if(denied(err))return R.onDenied&&R.onDenied({['messages/'+key+'/'+id]:{text:r.text||''}},err);
@@ -497,7 +506,7 @@ function rxOut(v){const m=/^<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:([A-Za-z0-9_-]+)
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
   loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
-  api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,
+  api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
   loaded:k=>msgSubs.has(k),lastOf:()=>null,
@@ -515,7 +524,9 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   ['meta','accounts','drafts','quests','events'].forEach(s=>{cache[s].clear();lsLoad(s)});
   ICH.Store&&(ICH.Store.dmKey=dmKey);
   listenRaw('.info/serverTimeOffset',v=>{SKEW=Number(v)||0});
-  listenRaw('.info/connected',v=>{CONNECTED=v===true});
+  /* v1.14.6: its own key. listenRaw skips a second listener on the same key, and in v1.14.5 this one (on '.info/connected')
+     took the key first, so the presence code below never heard 'connected' and nobody on 1.14.5 showed as online. */
+  listenRaw('.info/connected',v=>{CONNECTED=v===true},null,'conn:flag');
   wantUser(ME);
   listenRaw('owners',v=>{raw.owners=v||{};purgeJunk();setSeg('owners','owners',[...new Set(Object.keys(raw.owners).filter(isOwnerId).concat([String(ICH.SUPER_ID||'3000')]))].map(id=>({id})));buildOfficial()});
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});

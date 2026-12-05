@@ -213,7 +213,7 @@ St.joinByInvite=function(raw){const c=codeOf(raw);if(!c)return fail('Paste the f
   return okr({server:p.server,pending:true})};
 /* other people's privacy lives on their public profile */
 const _prefOf=St.prefOf;St.prefOf=function(u,k,d){if(u!==St.meId()&&/^privacy\./.test(k)){const x=St.user(u);const v=x&&x.privacy&&x.privacy[k.slice(8)];return v||d}return _prefOf.call(St,u,k,d)};
-const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);if(d&&d.request){ICH.IDB.put('dms',Object.assign({},d,{request:null}))}R.watch(ch);return _msgs.call(St,ch)};
+const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);if(d&&d.request&&!(St.isMsgRequest&&St.isMsgRequest(d))){/* v1.14.6: a pending message request is only accepted with Accept */ICH.IDB.put('dms',Object.assign({},d,{request:null}))}R.watch(ch);return _msgs.call(St,ch)};
 /* DMs the rules would refuse (blocked / privacy) stay local so the failure looks like Discord's */
 const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,other),r=St.canDm(me,other);
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}

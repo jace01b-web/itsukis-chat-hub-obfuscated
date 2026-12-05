@@ -135,6 +135,8 @@ function composerState(ctx){
     if(Chat.gate){const g=Chat.gate(ctx);if(g)return g}}
   /* only MY block disables the composer; if they blocked me (or privacy) the send fails like Discord, never revealing why */
   if(ctx.dm&&ctx.dm.type==='dm'){const o=S().dmOther(ctx.dm);if(S().iBlocked(o))return {blocked:o}}
+  /* v1.14.6: a message request you haven't accepted yet: Accept / Ignore / Block instead of the text box */
+  if(ctx.dm&&Chat.dmGate){const g=Chat.dmGate(ctx);if(g)return g}
   return null;
 }
 /* Discord-style filled composer icons (original drawings) */
@@ -154,6 +156,7 @@ function composerHtml(ctx){
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
   if(Chat.note)h=Chat.note(ctx)+h;
+  if(ctx.dm&&Chat.dmNote)h=Chat.dmNote(ctx)+h;
   return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
 }
 /* ---------- top bar / aside ---------- */
