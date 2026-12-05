@@ -208,18 +208,39 @@ const msgSubs=new Set(),prevSubs=new Set();
    a refused listener never comes back, so make sure first */
 const pendingDm=new Set();
 const msgLimit={},msgLoaded=new Set(),msgMore={};
-function watchMsgs(key){if(!FB||!key||msgSubs.has(key))return;
+function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!key||msgSubs.has(key))return;
   if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])){pendingDm.add(key);return}
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
-  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
     };
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
+/* v1.14.5: on a poor live connection (compatible mode, or not connected) new messages in the open channel could take ages to
+   show up. While that's the case, the open channel is also checked every few seconds with a small plain HTTPS request
+   (REST API, only messages newer than the newest one on screen). The live listener stays the source of truth: anything it
+   already has is dropped from this list. */
+let openKey=null,rpT=0,rpBusy=false;
+function rpSchedule(){clearTimeout(rpT);rpT=setTimeout(restPoll,4000)}
+/* by message time, not key: new-site ids (m_...) and v54 push ids (-...) don't sort together */
+const newestAt=o=>{let t=null;for(const k in o){const x=o[k];if(isObj(x)&&typeof x.at==='number'&&(t===null||x.at>t))t=x.at}return t};
+function pruneR(key){const rr=raw.msgs['r:'+key];if(!rr)return;const m=raw.msgs['m:'+key]||{},top=newestAt(m);let ch=false;
+  Object.keys(rr).forEach(k=>{const x=rr[k];if(k in m||(top!==null&&isObj(x)&&typeof x.at==='number'&&x.at<top-60000)){delete rr[k];ch=true}});if(ch)pushMsgs(key,'r:'+key)}
+async function restPoll(){rpT=0;if(!ME)return;const key=openKey;
+  if(rpBusy||!key||!msgSubs.has(key)||document.hidden||!restOk()||!poorLink())return rpSchedule();
+  rpBusy=true;try{const m=raw.msgs['m:'+key]||{},rr=raw.msgs['r:'+key]||{};const a=newestAt(m),b=newestAt(rr),top=a===null?b:(b===null||a>b?a:b);
+    const qs='orderBy='+encodeURIComponent('"at"')+(top!==null?'&startAt='+Math.floor(top-30000)+'&limitToFirst=80':'&limitToLast=50');
+    const v=await restCall('messages/'+key,null,qs);if(key!==openKey||!ME)return;
+    const add=isObj(v)?Object.entries(v).filter(([k,x])=>isObj(x)&&x.senderId!=null&&!(k in m)&&!(k in rr)):[];
+    if(add.length){const o=Object.assign({},rr);add.forEach(([k,x])=>o[k]=x);const ks=Object.keys(o).sort((x,y)=>(N(o[x].at)||0)-(N(o[y].at)||0));ks.slice(0,Math.max(0,ks.length-60)).forEach(k=>delete o[k]);raw.msgs['r:'+key]=o}
+    if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}
+    if(add.length)pushMsgs(key,'r:'+key);else emit('messages','sync','r:'+key)}
+  catch(e){if(!(e&&e.code==='rest-network'))console.warn('[remote] REST check',key,e&&(e.code||e.message))}
+  finally{rpBusy=false;if(ME)rpSchedule()}}
 /* the newest message of each DM / channel, for previews, ordering and unread dots (v54 did the same) */
 function watchPreview(key){if(!FB||!key||prevSubs.has(key)||msgSubs.has(key))return;if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME]))return;prevSubs.add(key);const seg='p:'+key;rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pushMsgs(key,seg)},{last:1},'prev:'+key)}
 /* ---------- DMs ---------- */
@@ -265,22 +286,16 @@ const MAP={
       if(!p&&o&&!cache.friends.has([ME,o].sort().join('|')))out['dmRequests/'+o+'/'+ME]={at:Date.now()};if(p&&p.request)out['dmRequests/'+ME+'/'+p.request.from]=null;return out},
     del(){return null}},
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
-      if(!p){const at=Math.round(Date.now()+SKEW-400);const m={senderId:N(r.authorId),at};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
-        const slow=key==='promote'?{['ich2/slow/promote/'+r.authorId]:{'.sv':'timestamp'}}:{};
+      if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
         const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
         (r.attach||[]).forEach(a=>{if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
         if(files.length)m.files=files.slice(0,5);
         if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:String(t.text||'').slice(0,200)}}
         if(!m.text&&!imgs.length&&!m.files)return null;
-        const out=Object.assign({['rate/'+r.authorId+'/'+at]:at,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow);
-        if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;
-        if(imgs.length){const allJpeg=imgs.every(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000);if(allJpeg)m.images=imgs;else{delete out['messages/'+key+'/'+r.id];delete out['rate/'+r.authorId+'/'+at];delete out['lastSend/'+r.authorId];Object.keys(slow).forEach(k=>delete out[k]);
-          Promise.all(imgs.map(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000?s:toJpeg(s,1600,0.82))).then(js=>{m.images=js;if(!m.text&&!m.images.length&&!m.files)return;
-            /* a fresh timestamp on every try (the rules want it within the last 20 s) */
-            return writeRetry(()=>{const at2=Math.round(Date.now()+SKEW-400);m.at=at2;return Object.assign({['rate/'+r.authorId+'/'+at2]:at2,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow)})})
-            .catch(e=>{console.warn('[remote] image send',e&&e.message);markFailed(r.id);ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err')});
-          return Object.keys(out).length?out:{['dmMembers/'+key+'/'+ME]:true}}}
-        return out}
+        /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
+        const ready=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
+        sendNew(r,key,ready,key==='promote'?'ich2/slow/promote/'+r.authorId:null);
+        return null}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
@@ -346,13 +361,47 @@ function toJpeg(src,max,q,lim){lim=lim||380000;return new Promise((res,rej)=>{co
 /* ---------- batching ---------- */
 let batch=null;
 function queue(store,patch,undo,newMsg){if(!patch||!Object.keys(patch).length)return;if(!batch){batch={patch:{},undo:[],msgs:[]};Promise.resolve().then(flushBatch)}Object.assign(batch.patch,patch);batch.undo.push(undo);if(newMsg)batch.msgs.push(newMsg)}
-/* v1.12: the rules refuse a message sent within 1.5 s of your last one (4 s for new accounts), and one written while the
-   backend session is being renewed. Those used to make the message (often a picture) vanish. Now it is retried twice, and
-   if it still can't be saved it stays in the chat as "Failed to send" with Retry, instead of disappearing. */
+/* v1.12: the rules refuse a message sent within 1.5 s of your last one (4 s for new accounts). Those are retried.
+   v1.14.5: messages "just disappeared" for people on slow / filtered networks (the long-polling "compatible mode"):
+   - the message's time was the browser's clock and the rules wanted it within 20 s of the server's, but on those networks a
+     write can take longer than that to arrive, so it was refused; and every retry re-sent the SAME old time.
+     Now the message is stamped with the server's own time (rules: at === now), so a slow arrival is fine. Until the new
+     rules are published, the old way is used automatically (with a fresh time on every try, and a 2-minute window).
+   - when the database refused a message, its live listener took it off the screen before the "Failed to send" mark could
+     be put on it, so it simply vanished. A message being sent now stays on screen until it is saved or marked failed.
+   - with a poor live connection (compatible mode, or not connected) a message is sent with one plain HTTPS request
+     (the database's REST API, same rules, same sign-in) instead of waiting in the live connection's queue. */
 const denied=e=>/permission|denied/i.test(String(e&&(e.code||e.message)||''));
-async function writeRetry(build){let err;for(const wait of [0,1700,4300]){if(wait)await new Promise(r=>setTimeout(r,wait));
+const pendingMsgs=new Map();let sendMode=null,CONNECTED=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function writeRetry(build){let err;for(const wait of [0,1700,4300]){if(wait)await sleep(wait);
   try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await FB.update(FB.ref(db),prep(build()));return}catch(e){err=e;if(!denied(e))break}}throw err}
-function markFailed(id){const m=cache.messages.get(id);if(!m)return;cache.messages.set(id,Object.assign({},m,{failed:true}));emit('messages','put',id)}
+function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;cache.messages.set(id,Object.assign({},m,{failed:true}));emit('messages','put',id)}
+/* the database's REST API: plain HTTPS requests that work on networks where the live connection is slow or stuck */
+const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!window.__ICH_FAKE_FB||!!window.__ICH_TEST_REST);
+const poorLink=()=>R.longPoll()||!CONNECTED;
+async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken();const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),12000);
+  const url=ICH.CONFIG.FIREBASE.databaseURL.replace(/\/+$/,'')+'/'+(path?path.split('/').map(encodeURIComponent).join('/'):'')+'.json?'+(qs?qs+'&':'')+'auth='+encodeURIComponent(tk);
+  let res;try{res=await fetch(url,Object.assign({cache:'no-store',signal:ctl&&ctl.signal},opt||{}))}catch(e){throw Object.assign(new Error('network'),{code:'rest-network'})}finally{if(t)clearTimeout(t)}
+  let j=null;try{j=await res.json()}catch(_){}
+  if(!res.ok)throw Object.assign(new Error((j&&j.error)||('HTTP '+res.status)),{code:res.status===401||res.status===403?'PERMISSION_DENIED':'rest-'+res.status});return j}
+async function writeAny(patch){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch))});return}
+    catch(e){if(denied(e))throw e;console.warn('[remote] REST write failed, using the live connection',e&&e.message)}}
+  await FB.update(FB.ref(db),prep(patch))}
+function buildSend(r,key,m,slowK,mode){const mm=Object.assign({},m),me=String(r.authorId),out={};
+  if(mode==='sv')mm.at={'.sv':'timestamp'};else{const at=Math.round(Date.now()+SKEW-1000);mm.at=at;out['rate/'+me+'/'+at]=at}
+  out['lastSend/'+me]={'.sv':'timestamp'};out['messages/'+key+'/'+r.id]=mm;if(slowK)out[slowK]={'.sv':'timestamp'};if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;return out}
+async function sendRetry(build){let err;const waits=[0,1700,4300];
+  for(let i=0;i<waits.length;i++){if(waits[i])await sleep(waits[i]);
+    const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
+    for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
+  throw err}
+function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending++;ready.catch(()=>{});
+  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+    console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
+    if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
+    if(denied(err))return R.onDenied&&R.onDenied({['messages/'+key+'/'+id]:{text:r.text||''}},err);
+    ICH.toast&&ICH.toast('Your message couldn’t reach the chat database. Check your connection, then press Retry on it.','err')})}
 function normalize(patch){const keys=Object.keys(patch).sort(),out={};
   keys.forEach(k=>{let anc=null;for(const a of Object.keys(out)){if(k.startsWith(a+'/')){anc=a;break}}const v=clean2(patch[k]);if(anc==null){out[k]=v;return}
     let base=out[anc];if(base==null||typeof base!=='object'){if(v===null)return;base=out[anc]={}}
@@ -400,7 +449,7 @@ const api={
 /* ---------- listeners ---------- */
 function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:new Set()});const next=new Set();
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
-  seg.ids.forEach(id=>{if(!next.has(id)){let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
+  seg.ids.forEach(id=>{if(!next.has(id)){if(store==='messages'&&pendingMsgs.has(id))return;let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
 function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));
   else if(opts&&opts.from&&FB.query&&FB.orderByKey&&FB.startAt)q=FB.query(q,FB.orderByKey(),FB.startAt(opts.from));tries=tries||0;
@@ -423,7 +472,7 @@ function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length
   if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
   rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key]});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -466,6 +515,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   ['meta','accounts','drafts','quests','events'].forEach(s=>{cache[s].clear();lsLoad(s)});
   ICH.Store&&(ICH.Store.dmKey=dmKey);
   listenRaw('.info/serverTimeOffset',v=>{SKEW=Number(v)||0});
+  listenRaw('.info/connected',v=>{CONNECTED=v===true});
   wantUser(ME);
   listenRaw('owners',v=>{raw.owners=v||{};purgeJunk();setSeg('owners','owners',[...new Set(Object.keys(raw.owners).filter(isOwnerId).concat([String(ICH.SUPER_ID||'3000')]))].map(id=>({id})));buildOfficial()});
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
@@ -550,7 +600,7 @@ R.srvStats=function(sid){const st=stats[sid];
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
-R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
