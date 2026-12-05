@@ -31,7 +31,7 @@ const ORB_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 const FREEZE_SVG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2C9 6 6 8.5 6 13a6 6 0 0 0 12 0c0-4.5-3-7-6-11Z" fill="#7fd6ff" stroke="#0e0e11" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 9v9M8.5 11.5l7 4M8.5 15.5l7-4" stroke="#f4f4f6" stroke-width="1.3" stroke-linecap="round"/></svg>';
 
 /* ======================= reading progress (the same formulas as the backend; display only) ======================= */
-function qProgress(u,qid,t){const c=u.c||{},p=(u.q&&u.q.p)||{};
+function qProgress(u,qid,t){if(FBM())return ICH.XmasFB.qProgress(qid);const c=u.c||{},p=(u.q&&u.q.p)||{};
   switch(qid){case 'gen10':return num(c.gen);case 'winter5':return num(c.win);case 'reply':return num(c.rep);case 'gif':return num(c.gif);
     case 'snow3':return u.sb&&u.sb.d===X.dayKey(t)?num(u.sb.n):0;
     case 'door':{const n=X.adventToday(t);return n&&u.adv&&u.adv[n]?1:0}
@@ -60,8 +60,11 @@ function V(){const base=XS.v||{},u=XS.u;const t=now(),d=X.dayKey(t),w=X.weekKey(
 ICH.Xmas.view=V;
 
 /* ======================= talking to the backend (or the local stand-in) ======================= */
+/* v1.13: no backend = the Firebase-only engine (js/features/xmas-fb.js), checked by the database rules */
+const FBM=()=>ONLINE&&!!(ICH.XmasFB&&ICH.XmasFB.on());
 async function call(a,extra){
   if(!ONLINE)return Local.call(a,extra||{});
+  if(FBM())return ICH.XmasFB.call(a,extra||{});
   if(!G()||!G().call)return {ok:false,reason:'nobackend',offline:true};
   return G().call('xmas',{body:Object.assign({a},extra||{}),timeout:a==='status'?15000:12000})}
 const REASON={claimed:'Already claimed.',locked:'You haven’t reached that tier yet.',gold:'That’s a Gold Pass reward.',notbought:'Gold isn’t on your account yet.',opened:'You already opened that door.',
@@ -70,7 +73,7 @@ const REASON={claimed:'Already claimed.',locked:'You haven’t reached that tier
   nogift:'There’s no gift for you.',target:'You can’t throw at that person.',busy:'Busy, try again.',auth:'Sign in again.',noaccount:'Account not found.'};
 const errMsg=j=>(j&&j.msg)||(j&&j.offline?'Event progress will catch up soon. The event server can’t be reached right now.':REASON[j&&j.reason]||'Something went wrong. Try again.');
 async function status(quiet){
-  if(XS.loading)return;if(quiet&&ONLINE&&G()&&G().down&&Date.now()-(G().downAt||0)<45e3){XS.err='down';XS.statusAt=Date.now();refresh();return}XS.loading=true;if(!quiet)refresh();
+  if(XS.loading)return;if(quiet&&ONLINE&&!FBM()&&G()&&G().down&&Date.now()-(G().downAt||0)<45e3){XS.err='down';XS.statusAt=Date.now();refresh();return}XS.loading=true;if(!quiet)refresh();
   const j=await call('status').catch(()=>({ok:false,offline:true}));
   XS.loading=false;XS.statusAt=Date.now();
   if(j&&j.ok){XS.err=false;XS.v=j;if(j.live)XS.live=Object.assign({},XS.live||{},j.live);if(j.santa)XS.santa=j.santa;if(!ONLINE)XS.u=Local.state().u}
@@ -90,7 +93,10 @@ function onState(v){const prev=XS.u;XS.u=v&&typeof v==='object'?v:null;
   refresh()}
 let meterW=null;
 function watchMeter(){const w=X.weekKey(now());if(w===meterW)return;if(meterW!=null)R().unlisten('xmas/pub/meter/'+meterW);meterW=w;R().listenRaw('xmas/pub/meter/'+w,v=>{XS.meter=num(v);refresh()})}
-function startOnline(){if(XS.started||!ONLINE||!R()||!R().ready||!R().listenRaw||!meId())return;XS.started=true;const me=meId();
+function startFB(){const F=ICH.XmasFB;F.hook();
+  const ok=F.start(()=>{const lv=F.view().live;XS.live={start:lv.start,end:lv.end,paused:lv.paused};R().setXmasLive&&R().setXmasLive(XS.live);XS.gold=F.gold;XS.meter=Math.round(F.meterTotal());onState(F.rich())});
+  if(!ok)return;XS.started=true;if(phase()!=='over')setTimeout(()=>status(true),4000)}
+function startOnline(){if(XS.started||!ONLINE||!R()||!R().ready||!R().listenRaw||!meId())return;if(FBM())return startFB();XS.started=true;const me=meId();
   R().listenRaw('xmas/pub/live',v=>{XS.live=v&&typeof v==='object'?v:null;R().setXmasLive&&R().setXmasLive(XS.live);refresh()});
   R().listenRaw('xmas/u/'+me,v=>onState(v));
   R().listenRaw('xmas/gold/'+me,v=>{XS.gold=v!=null;refresh()});
@@ -100,7 +106,7 @@ function startOnline(){if(XS.started||!ONLINE||!R()||!R().ready||!R().listenRaw|
 function startLocal(){if(XS.started||ONLINE||!meId())return;XS.started=true;XS.live=null;onState(Local.state().u);status(true)}
 /* sign-in / sign-out: (re)start once the app is up */
 setInterval(()=>{if(!ICH.ready||!meId()){if(XS.started&&!meId()){XS.started=false;XS.u=null;XS.v=null;XS.lastTier=null;XS.hitSeen=null}return}
-  if(ONLINE)startOnline();else startLocal();if(ONLINE&&XS.started)watchMeter()},1500);
+  if(ONLINE)startOnline();else startLocal();if(ONLINE&&XS.started&&!FBM())watchMeter()},1500);
 
 /* ======================= little celebrations ======================= */
 ICH.fx=ICH.fx||{};
@@ -133,7 +139,7 @@ function meterHtml(compact){const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter
   return '<div class="xm-meter'+(compact?' sm':'')+'" role="progressbar" aria-label="Snowball Meter" aria-valuenow="'+Math.round(pct)+'" aria-valuemin="0" aria-valuemax="100">'+
     (compact?'':'<div class="xm-meter-h"><b>'+icon('sparkle',14)+' Snowball Meter</b><span>'+fmtN(m)+' / '+fmtN(E.meter.goal)+' messages this week</span></div>')+
     '<div class="xm-meter-bar"><i style="width:'+pct.toFixed(1)+'%"></i>'+E.meter.steps.map(([p,n])=>'<span class="xm-mk'+(pct>=p?' on':'')+'" style="left:'+p+'%" data-tip="'+p+'%: +'+n+' '+SF+' for everyone with 50+ this week"></span>').join('')+'</div>'+
-    (compact?'':'<small class="muted">At 25%, 50%, 75% and 100% everyone who earned 50+ Snowflakes this week gets +50, +75, +100 and +200. Resets Monday.</small>')+'</div>'}
+    (compact?'':'<small class="muted">At 25%, 50%, 75% and 100% everyone who '+(FBM()?'chatted in ICH':'earned 50+ Snowflakes')+' this week gets +50, +75, +100 and +200. Resets Monday.</small>')+'</div>'}
 function ring(v){const t=v.tier||tierInfo(0),span=t.need!=null?t.need-t.from:1,into=t.need!=null?v.sf-t.from:span,p=Math.max(0,Math.min(1,into/span)),C=2*Math.PI*44;
   return '<div class="xm-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
     '<div class="xm-ring-in"><small>TIER</small><b>'+t.tier+'</b><span>'+SNOW_SVG+' '+fmtN(v.sf)+'</span></div></div>'+
@@ -192,7 +198,7 @@ function adventTab(v){const t=now(),today=X.dayKey(t),adv=v.adv||{};let h='';
       '<span class="xm-door-in">'+(o?'<span class="xm-door-prize">'+(o.o?ORB_SVG+'<b>+'+o.o+'</b>':o.sf?SNOW_SVG+'<b>+'+o.sf+'</b>':o.fz?FREEZE_SVG:o.i?rewardIcon({i:o.i},40):'')+'</span>':'')+'</span>'+
       '<span class="xm-door-front"><b>'+n+'</b>'+(can?'<small>'+(diff===0?'Open!':'Missed – open')+'</small>':gone?'<small>missed</small>':'')+'</span></button>'}
   return '<p class="muted">One door a day in December. Missed one? You can still open it for '+E.advent.missedDays+' days. Doors 24 and 25 are special.</p><div class="xm-advent">'+h+'</div>'}
-function lbTab(){const top=XS.top||{},me=meId(),L={wk:['This week',top.wk],all:['All event',top.all],hits:['Snowball MVP',top.hits],srv:['Servers',top.srv]};
+function lbTab(){const top=XS.top||{},me=meId(),L={wk:['This week',top.wk],all:['All event',top.all],hits:['Snowball MVP',top.hits],srv:['Servers',top.srv]};if(FBM())delete L.srv;
   const cur=L[XS.lb]||L.wk,list=cur[1]||[];
   const medal=i=>i<3?'<span class="xm-medal m'+i+'">'+(i+1)+'</span>':'<span class="xm-rank">'+(i+1)+'</span>';
   const rows=XS.lb==='srv'?list.map((x,i)=>'<div class="xm-lb-r">'+medal(i)+'<span class="xm-lb-n"><b>'+esc(x.name)+'</b><small>public server</small></span><span class="xm-lb-v">'+fmtN(x.n)+' msgs</span></div>').join(''):
@@ -245,7 +251,7 @@ ICH.pages.christmas={watch:['inventory','users','settings'],
     if(XS.tab==='lb'&&XS.top===null)loadTop()},
 };
 function doorReady(v){if(phase()!=='live')return false;const today=X.dayKey(now()),adv=v.adv||{};for(let n=1;n<=E.advent.doors;n++){const d=today-X.doorDay(n);if(!adv[n]&&d>=0&&d<=E.advent.missedDays)return true}return false}
-async function loadTop(){if(!ONLINE){XS.top=Local.top();refresh();return}XS.top=XS.top||null;try{XS.top=(await R().get('xmas/pub/top'))||{}}catch(_){XS.top={}}refresh()}
+async function loadTop(){if(!ONLINE){XS.top=Local.top();refresh();return}if(FBM()){XS.top=XS.top||null;try{XS.top=await ICH.XmasFB.top()}catch(_){XS.top={}}refresh();return}XS.top=XS.top||null;try{XS.top=(await R().get('xmas/pub/top'))||{}}catch(_){XS.top={}}refresh()}
 let rT=0;function refresh(){if(rT)return;rT=requestAnimationFrame(()=>{rT=0;const r=ICH.route||{};
   if(r.page==='christmas'||r.page==='quests'||(r.page==='server'&&r.a===OFF())||r.page==='settings'){try{ICH.render()}catch(_){}}else updateNav()})}
 
@@ -335,7 +341,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&XS.starte
 const O={busy:false};
 async function ownerCall(a,extra,ok,auto){if(O.busy)return null;O.busy=true;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));O.busy=false;
   if(j&&j.ok){O.err='';if(ok)ICH.toast(ok,'ok');if(a!=='oStats')await ownerCall('oStats');else{XS.ownerStats=j;ICH.render()}}
-  else{O.failAt=Date.now();O.err=j&&j.offline?'The event backend can’t be reached, so stats and buttons here won’t work. Owner Tools → Security Center → Check backend says why.':(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j));
+  else{O.failAt=Date.now();O.err=j&&j.offline?(FBM()?'Couldn’t read the event data. Check your connection, and that the latest rules are published.':'The event backend can’t be reached, so stats and buttons here won’t work. Owner Tools → Security Center → Check backend says why.'):(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j));
     if(!auto)ICH.toast(j&&j.reason==='super'?'Only account 3000 can do that.':j&&j.offline?'The event backend can’t be reached right now.':errMsg(j),'err');ICH.render()}return j}
 async function askUser(title){const v=await ICH.modal.prompt({title,label:'Username or account number',max:40,ok:'Next'});if(!v)return null;const s=String(v).trim();if(/^\d+$/.test(s))return s;
   const id=ONLINE&&R().findLegacyName?await R().findLegacyName(s):(S().userByName&&(S().userByName(s)||{}).id);if(!id){ICH.toast('No account called '+s,'err');return null}return String(id)}
@@ -363,7 +369,7 @@ function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'
   if(sup)h+='<div class="ot-card"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-btns"><button class="btn secondary" data-act="xmODates">Change the dates</button><button class="btn secondary" data-act="xmOGrant" data-k="sf">Give Snowflakes</button><button class="btn secondary" data-act="xmOGrant" data-k="gold">Give Gold</button></div><p class="muted sm">Other owners can’t grant (same as Orbs and cosmetics). Every grant is logged.</p></div>';
   if(st.removed&&st.removed.length)h+='<div class="ot-card"><h4>Removed</h4><div class="ot-list">'+st.removed.map(x=>'<div class="ot-li"><span class="ot-who"><b>'+esc(S().user(x.id)?S().displayName(x.id):'#'+x.id)+'</b><small>'+(x.event?'whole event':'leaderboards')+(x.why?' · '+esc(x.why):'')+'</small></span><button class="btn secondary sm" data-act="xmORestore" data-id="'+esc(x.id)+'">Restore</button></div>').join('')+'</div></div>';
   h+='<div class="ot-card"><h4>Log</h4>'+(st.log&&st.log.length?'<div class="ot-list">'+st.log.map(e=>'<div class="ot-li"><span class="ot-who"><b>'+esc(e.act)+(e.target?' · '+esc(S().user(String(e.target))?S().displayName(String(e.target)):'#'+e.target):'')+(e.n?' · '+e.n+' '+SF:'')+'</b><small>by '+esc(S().user(String(e.by))?S().displayName(String(e.by)):'#'+e.by)+(e.why?' · '+esc(e.why):'')+'</small></span><span class="ot-meta">'+f(e.at)+'</span></div>').join('')+'</div>':'<p class="muted">Nothing yet.</p>')+'</div>';
-  return h+'<p class="muted sm">Anti-cheat signals (cap streaks, many accounts on one network, repeated text) go to the Security Center auto-mod log as “Winterfest”.</p></section>'}
+  return h+'<p class="muted sm">'+(FBM()?'Every Snowflake, Orb and item is checked by the database rules: chat only counts real messages (30 s apart, 40 a day), one login reward a day, fixed amounts and daily limits for quests, doors and snowballs, and tier rewards only once reached.':'Anti-cheat signals (cap streaks, many accounts on one network, repeated text) go to the Security Center auto-mod log as “Winterfest”.')+'</p></section>'}
 if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){const h=_op.apply(this,arguments);return phase()==='over'?h:h+ownerPanel()}}
 
 /* ======================= ?mode=local: a stand-in for the backend ======================= */

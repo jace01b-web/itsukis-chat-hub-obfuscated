@@ -42,7 +42,7 @@ Auth.register=async function({username,display,password,dob}){
      If the backend can't be reached the signup carries on (the rules decide, once the owner has switched tickets on). */
   if(ICH.Guard){const tk=await ICH.Guard.ticket(username);
     /* v1.11: tickets are always required (unless account 3000 switched them off in an emergency) */
-    let need=true;if(!tk.ok&&(tk.offline||tk.reason==='nobackend')){try{need=(await R.get('sec/cfg/needTicket'))!==false}catch(_){}}
+    let need=true;if(!tk.ok&&(tk.offline||tk.reason==='nobackend')){try{need=(await R.get('sec/cfg/needTicket'))===true}catch(_){}}
     if(!tk.ok&&tk.reason!=='auth'&&(need||!(tk.offline||tk.reason==='nobackend'))){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}
       if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:tk.offline||tk.reason==='nobackend'?'Couldn’t reach the ICH sign-up check. Some school and work networks block it. Try again in a minute, or make the account on another network (like home Wi-Fi), then log in here.':ICH.Guard.signupMessage(tk)}}}}
   try{
@@ -93,7 +93,7 @@ ICH.onlineBoot=async function(){
       else if(!(await R.getT('ich2/private/'+id+'/dob',15000).catch(e=>{if(e&&e.code==='db-timeout')throw e;return null}))){const ok=await dobGate(id);if(!ok)return}
       /* v1.11 extra password: a 6-digit code checked by the backend after the password (the rules need it too) */
       if(ICH.Pin){let j=await ICH.Pin.call('status').catch(()=>null);
-        if(!j||!j.ok){let on=false;try{on=(await R.getT('sec/pinOn/'+id,12000))===true}catch(_){}j={ok:true,on,verified:false}}
+        if(!j||!j.ok){let on=false;try{on=(await R.getT('sec/pin2On/'+id,12000))===true}catch(_){}j={ok:true,on,verified:false}}
         ICH.Pin.state.on=!!j.on;ICH.Pin.state.ok=!!j.verified;
         /* v1.12.2: Security Center's emergency switch (sec/cfg/needPin false) skips the code while the backend is down */
         if(j.on&&!j.verified){let off=false;try{off=(await R.getT('sec/cfg/needPin',8000))===false}catch(_){}if(off)j.on=false}
@@ -218,7 +218,7 @@ R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
     let txt='';Object.values(patch).forEach(v=>{if(v&&typeof v==='object'&&typeof v.text==='string')txt=v.text});
     if(txt&&ICH.Filter&&ICH.Filter.badText(txt))return ICH.toast('Public chat doesn’t allow addresses, phone numbers or IP addresses.','err');
     if(txt&&ICH.Filter&&ICH.Filter.hasLink(txt))return ICH.toast('Brand-new accounts can’t post links or files for the first few minutes. Hang out a bit first.','err');
-    if(G&&G.cfg&&G.cfg.needSession!==false&&!(G.fresh&&G.fresh())&&ICH_KEYS_RE.test(keys))return ICH.toast(G.why==='network'?'Message not sent: your network is blocking Itsuki’s Chat Hub’s server, and ICH chat needs it. DMs and other servers may still work.':'Message not sent: Itsuki’s Chat Hub’s server isn’t answering, and ICH chat needs it. Try again in a few minutes.','err');
+    if(G&&G.cfg&&G.cfg.needSession===true&&!G.off()&&!(G.fresh&&G.fresh())&&ICH_KEYS_RE.test(keys))return ICH.toast(G.why==='network'?'Message not sent: your network is blocking Itsuki’s Chat Hub’s server, and ICH chat needs it. DMs and other servers may still work.':'Message not sent: Itsuki’s Chat Hub’s server isn’t answering, and ICH chat needs it. Try again in a few minutes.','err');
     return ICH.toast('Your message could not be sent. You may be muted, sending too fast, or the site needs an update.','err')}
   if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
   if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
@@ -335,7 +335,8 @@ A.otDelete=async(el)=>{const id=(el&&el.dataset&&el.dataset.id)||OT.uid,u=St.use
 A.otStaff=async el=>{if(!superOnly())return;const id=OT.uid,k=el.dataset.k;try{await R.update({['admin/'+id]:k==='admin'?1:null,['mods/'+id]:k==='mod'?1:null});otDone(k==='none'?'Staff role removed':St.displayName(id)+' is now '+(k==='admin'?'an Admin':'a Mod'))}catch(e){otFail(e)}};
 A.otOwner=async el=>{if(!superOnly())return;const id=OT.uid,yes=el.dataset.k==='yes';if(!yes&&!await ICH.modal.confirm({title:'Remove owner?',text:St.displayName(id)+' loses Owner Tools and every owner power.',ok:'Remove Owner',danger:true}))return;try{await R.update({['owners/'+id]:yes?1:null});otDone(yes?St.displayName(id)+' is now an owner':'Owner removed')}catch(e){otFail(e)}};
 A.otPinReset=async()=>{if(!superOnly())return;const id=OT.uid;if(!await ICH.modal.confirm({title:'Reset '+St.displayName(id)+'’s extra password?',text:'Their 6-digit extra password is turned off, so they can sign in with just their password. Only do this when you’re sure it’s really them asking.',ok:'Reset',danger:true}))return;
-  const j=ICH.Guard?await ICH.Guard.owner('pinReset',{id}):null;j&&j.ok?ICH.toast('Extra password reset','ok'):ICH.toast('The backend refused that ('+((j&&(j.reason||j.status))||'offline')+').','err')};
+  /* v1.13: straight to the database (3000 can write anywhere); the old backend copy is cleared too */
+  try{await R.update({['sec/pin2/'+id]:null,['sec/pin2On/'+id]:null,['sec/pinOn/'+id]:null});ICH.toast('Extra password reset','ok')}catch(e){ICH.toast('The database refused that. Publish the latest rules.','err')}};
 A.otPlan=el=>{if(!superOnly())return;const id=OT.uid,t=el.dataset.k;t?ICH.Entitlements.grant(id,t,'owner'):ICH.Entitlements.revoke(id);otDone(t?'Plan set':'Plan removed')};
 async function ogUser(){if(OT.uid)return OT.uid;const n=(($('#ogName')||{}).value||'').trim().replace(/^@/,'');if(!n){ICH.toast('Type a username first.','err');return null}const id=await R.findLegacyName(n);if(!id){ICH.toast('No account called '+n,'err');return null}return id}
 A.ownGrant=async()=>{if(!superOnly())return;const u=await ogUser();if(!u)return;const i=$('#ogItem').value,it=ICH.Shop.items.find(x=>x.id===i);ICH.IDB.put('inventory',{id:u+':'+i,userId:u,itemId:i,type:it.type,at:Date.now(),by:St.meId()});ICH.toast('Gave '+it.name+' to '+St.displayName(u),'ok')};

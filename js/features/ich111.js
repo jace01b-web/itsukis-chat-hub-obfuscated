@@ -164,7 +164,36 @@ ICH.TREE_SVG=TREE;
 /* =============================== Extra Password (6-digit code at sign-in) =============================== */
 const G=()=>ICH.Guard;
 const PIN={on:null,ok:false};
-async function pinCall(op,extra){if(!G()||!G().call)return {ok:false,reason:'nobackend',offline:true};return G().call('pin',{body:Object.assign({op},extra||{}),timeout:12000})}
+/* v1.13: checked by the database rules, no server. sec/pin2/<id> holds sha256("<id>:<code>"), which no page can read; a
+   sign-in is "passed" once it writes the same hash to sec/pin2ok/<uid>/<auth_time>. Each guess needs a "try" first
+   (sec/pin2try: one every 4 s, 12 an hour) and must land within 2 s of it, so codes can't be guessed by spamming. */
+const RM=()=>ICH.Remote;
+async function sha(id,code){const d=new TextEncoder().encode(String(id)+':'+String(code));const b=await crypto.subtle.digest('SHA-256',d);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function who(){const r=RM(),u=r&&r.auth&&r.auth.currentUser;if(!u)return null;let t=null;
+  try{if(u.getIdTokenResult){const x=await u.getIdTokenResult();t=x&&x.claims&&x.claims.auth_time}}catch(_){}
+  return {uid:u.uid,id:String(S().meId()),t:t==null?null:String(t)}}
+const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
+const SV={'.sv':'timestamp'};
+async function takeTry(w){const r=RM();let old=null;try{old=await r.getT('sec/pin2try/'+w.uid,8000)}catch(_){}
+  const sn=Date.now()+(+r.skew||0);const same=old&&+old.h+3600e3>sn+3000;
+  if(same&&+old.n>=12)return {ok:false,reason:'locked',retryMin:Math.max(1,Math.ceil((+old.h+3600e3-sn)/6e4))};
+  if(old&&+old.at+4000>sn)await new Promise(res=>setTimeout(res,+old.at+4200-sn));
+  try{await r.update({['sec/pin2try/'+w.uid]:same?{at:SV,h:+old.h,n:+old.n+1}:{at:SV,h:SV,n:1}});return {ok:true,left:12-(same?+old.n+1:1)}}
+  catch(e){if(!denied(e))return {ok:false,offline:true};
+    try{await r.update({['sec/pin2try/'+w.uid]:{at:SV,h:SV,n:1}});return {ok:true,left:11}}catch(_){return {ok:false,reason:'locked',retryMin:5}}}}
+async function verify(w,code){if(!w.t)return {ok:false,reason:'token'};const tr=await takeTry(w);if(!tr.ok)return tr;
+  try{await RM().update({['sec/pin2ok/'+w.uid+'/'+w.t]:await sha(w.id,code)});return {ok:true}}catch(e){return denied(e)?{ok:false,reason:'wrong',left:tr.left}:{ok:false,offline:true}}}
+async function pinCall(op,extra){extra=extra||{};const w=await who();if(!w)return {ok:false,reason:'auth'};const r=RM();
+  try{
+    if(op==='status'){const on=(await r.getT('sec/pin2On/'+w.id,10000))===true;return {ok:true,on,verified:!!PIN.ok}}
+    if(op==='verify')return await verify(w,extra.pin);
+    if(op==='set'){const h=await sha(w.id,extra.pin);
+      if(!extra.old){if(!w.t)return {ok:false,reason:'token'};await r.update({['sec/pin2/'+w.id]:h,['sec/pin2On/'+w.id]:true,['sec/pin2ok/'+w.uid+'/'+w.t]:h});return {ok:true}}
+      const v=await verify(w,extra.old);if(!v.ok)return v;
+      const tr=await takeTry(w);if(!tr.ok)return tr;await r.update({['sec/pin2/'+w.id]:h,['sec/pin2ok/'+w.uid+'/'+w.t]:h});return {ok:true}}
+    if(op==='off'){const v=await verify(w,extra.old);if(!v.ok)return v;await r.update({['sec/pin2/'+w.id]:null,['sec/pin2On/'+w.id]:null});return {ok:true}}
+  }catch(e){return denied(e)?{ok:false,reason:'denied'}:{ok:false,offline:true}}
+  return {ok:false,reason:'op'}}
 ICH.Pin={state:PIN,call:pinCall};
 const pinBoxes=(id)=>'<div class="pin-boxes" id="'+id+'">'+Array.from({length:6},(_,i)=>'<input inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Digit '+(i+1)+'" data-i="'+i+'">').join('')+'</div>';
 function bindBoxes(root,onFull){const ins=[...root.querySelectorAll('input')];const val=()=>ins.map(i=>i.value).join('');
@@ -179,7 +208,7 @@ ICH.pinGate=function(){return new Promise(res=>{
   const go=async v=>{v=v||b.val();if(busy)return;if(!/^\d{6}$/.test(v)){$('#pinErr').textContent='Type all 6 digits.';return}busy=true;$('#pinGo').disabled=true;$('#pinErr').textContent='';
     const j=await pinCall('verify',{pin:v});busy=false;$('#pinGo').disabled=false;
     if(j&&j.ok){PIN.ok=true;document.body.classList.remove('auth-ready');res(true);return}
-    $('#pinErr').textContent=j&&j.reason==='locked'?'Too many wrong tries. Wait '+(j.retryMin||15)+' minutes and try again.':j&&j.reason==='wrong'?'That code is wrong.'+(j.left!=null?' '+j.left+' tries left.':''):j&&j.offline?'Can’t reach the security server. Check your connection and try again.':'Couldn’t check the code ('+((j&&j.reason)||'error')+').';b.clear()};
+    $('#pinErr').textContent=j&&j.reason==='locked'?'Too many tries. Wait '+(j.retryMin||15)+' minutes and try again.':j&&j.reason==='wrong'?'That code is wrong.'+(j.left!=null?' '+j.left+' tries left this hour.':''):j&&j.offline?'Couldn’t reach the database. Check your connection and try again.':'Couldn’t check the code ('+((j&&j.reason)||'error')+').';b.clear()};
   $('#pinGo').onclick=()=>go();$('#pinOut').onclick=e=>{e.preventDefault();res(false);ICH.Auth.logout()}})};
 /* Settings > Account > Extra Password */
 function pinModal(mode){/* mode: set | change | off */
@@ -197,7 +226,7 @@ function pinModal(mode){/* mode: set | change | off */
         const btn=$('[data-ok]',el);btn.disabled=true;const j=await pinCall(mode==='off'?'off':'set',{pin:vals.new||null,old:vals.old||null});btn.disabled=false;
         if(j&&j.ok){PIN.on=mode!=='off';PIN.ok=true;close();ICH.toast(mode==='off'?'Extra password turned off':'Extra password saved. You’ll need it next time you sign in.','ok');ICH.render();return}
         i=0;Object.keys(vals).forEach(k=>delete vals[k]);$('#pmLbl',el).textContent=steps[0][1];box.clear();
-        err(j&&j.reason==='wrong'?'Your current code is wrong.':j&&j.reason==='locked'?'Too many wrong tries. Wait 15 minutes.':j&&j.offline?'Can’t reach the security server right now.':'Couldn’t save it ('+((j&&j.reason)||'error')+').')}}})}
+        err(j&&j.reason==='wrong'?'Your current code is wrong.':j&&j.reason==='locked'?'Too many tries. Wait '+(j.retryMin||15)+' minutes.':j&&j.offline?'Couldn’t reach the database right now.':j&&j.reason==='denied'?'The database refused it. Make sure the latest rules are published.':'Couldn’t save it ('+((j&&j.reason)||'error')+').')}}})}
 A.pinSet=()=>pinModal('set');A.pinChange=()=>pinModal('change');A.pinOff=()=>pinModal('off');
 if(ONLINE&&ICH.settingsSections){const SP=ICH.settingsSections,_acc=SP.account;
   SP.account=function(){let h=_acc.apply(this,arguments);if(PIN.on===null&&!PIN.asking){PIN.asking=true;pinCall('status').then(j=>{PIN.asking=false;if(j&&j.ok){PIN.on=!!j.on;PIN.ok=!!j.verified}else PIN.on=false;if(ICH.route.page==='settings')ICH.render()})}

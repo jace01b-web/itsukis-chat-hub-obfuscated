@@ -1,0 +1,180 @@
+/* tests/rules.fbonly.test.js - the v1.13 rules (Firebase only, no backend), run in tests/rulesim.js.
+ *   node tests/rules.fbonly.test.js */
+'use strict';
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { makeSim } = require('./rulesim');
+const X = require('../api/_xmas_config.js'), E = X.EVENT;
+const RULES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'firebase', 'rules.json'), 'utf8'));
+let pass = 0, fail = 0; const fails = [];
+const ok = (c, name, extra) => { if (c) pass++; else { fail++; fails.push(name + (extra ? ' :: ' + extra : '')); console.log('  ✗ ' + name + (extra ? ' :: ' + extra : '')) } };
+const DAY = 864e5, dayNum = t => Math.floor((t - 216e5) / DAY), weekNum = t => Math.floor((dayNum(t) + 3) / 7);
+const T0 = Date.UTC(2026, 11, 10, 18, 0, 0);   // Thu Dec 10, noon Central
+/* the reward table 3000's page writes (js/features/xmas-fb.js builds the same thing) */
+function table() {
+  const rw = {}; const conv = (rwd, need) => { if (!rwd) return undefined; const o = { need }; if (rwd.o) o.o = rwd.o; if (rwd.fz) o.fz = rwd.fz; if (rwd.i) { o.i = rwd.i; if (rwd.i === 'bd_wf26') o.b = 'wf26' } return o };
+  for (let n = 1; n <= E.pass.tiers + E.pass.bonusTiers; n++) { const c = conv(X.rewardOf('f', n), X.needFor(n)); if (c) rw['f' + n] = c }
+  for (let n = 1; n <= E.pass.tiers; n++) { const c = conv(X.rewardOf('g', n), X.needFor(n)); if (c) rw['g' + n] = c }
+  for (let d = 1; d <= 25; d++) rw['d' + d] = Object.assign({ at: X.ct(2026, 12, d, 0, 0) }, d >= E.advent.specialFrom ? { orn: true } : {});
+  return rw;
+}
+function seed() {
+  return {
+    uidToId: { u101: 101, u102: 102, u103: 103, u3000: 3000 }, idToUid: { 101: 'u101', 102: 'u102', 103: 'u103', 3000: 'u3000' },
+    users: { 101: { username: 'alice', createdAt: T0 - 90 * DAY }, 102: { username: 'bob', createdAt: T0 - 90 * DAY }, 103: { username: 'carol', createdAt: T0 - 90 * DAY }, 3000: { username: 'suki' } },
+    owners: { 103: 1 }, sec: { cfg: {} }, ich2: { orbs: { 101: { n: 2000 }, 102: { n: 300 } } }, xmas: { rw: table() }, messages: { global: {} },
+  };
+}
+const ZERO = () => { const z = {}; ['sf', 'sc', 'ca', 'cd', 'cn', 'xw', 'sl', 'ld', 'st', 'fz', 'sq', 'qd', 'qn', 'sw', 'wk', 'wn', 'sm', 'mw', 'sb', 'sbd', 'sbn', 'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb'].forEach(k => z[k] = 0); z.cls = ','; z.drs = ','; z.mbs = ','; return z };
+const sim = makeSim(RULES, seed());
+let now = T0;
+const U = id => sim.get('xmas/u/' + id) || ZERO();
+const SUMK = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg'];
+const withSum = u => { u.sf = SUMK.reduce((a, k) => a + (u[k] || 0), 0); return u };
+/* write my whole state (plus extra paths) the way the page does */
+function put(id, u, extra, at) { const up = Object.assign({ ['xmas/u/' + id]: withSum(u) }, extra || {}); return sim.update('u' + id, up, at || now) }
+function send(id, chan, text, at) { at = at || now; const key = '-M' + crypto.randomBytes(6).toString('hex'); const r = sim.update('u' + id, { ['rate/' + id + '/' + (at - 300)]: at - 300, ['lastSend/' + id]: { '.sv': 'timestamp' }, ['messages/' + chan + '/' + key]: { senderId: id, at: at - 300, text } }, at); return r.ok ? chan + '/' + key : null }
+function chat(id, ref, at) { at = at || now; const u = U(id), d = dayNum(at); u.sc += 2; u.ca = at; u.cn = u.cd === d ? u.cn + 2 : 2; u.cd = d; u.xw = weekNum(at); u.cm = ref; return put(id, u, null, at) }
+
+console.log('Firebase-only rules (simulated)');
+/* ---------- plain chat no longer needs a backend session ---------- */
+ok(!!send(101, 'global', 'hello there everyone'), 'a chat message goes through with no backend session');
+{ const s2 = makeSim(RULES, Object.assign(seed(), { sec: { cfg: { needSession: true } } })); const r = s2.update('u101', { ['rate/101/' + (T0 - 300)]: T0 - 300, 'lastSend/101': { '.sv': 'timestamp' }, 'messages/global/-Mx': { senderId: 101, at: T0 - 300, text: 'hi all' } }, T0); ok(!r.ok, 'needSession = true still turns the session check on'); }
+
+/* ---------- login ---------- */
+{ const u = ZERO(); u.ld = dayNum(now); u.st = 1; u.sl = 10; ok(put(101, u).ok, 'first login: +10'); }
+{ const u = U(101); u.sl += 10; ok(!put(101, u).ok, 'a second login reward the same day is refused'); }
+{ const u = U(101); u.sl += 15; u.ld = dayNum(now) + 1; u.st = 2; ok(!put(101, u).ok, 'a login reward for tomorrow is refused'); }
+now += DAY; { const u = U(101); u.sl += 15; u.ld = dayNum(now); u.st = 2; ok(put(101, u).ok, 'next day: streak 2 = +15'); }
+{ const u = U(101); u.sl += 15; u.ld = dayNum(now); u.st = 3; ok(!put(101, u).ok, 'can’t claim the same day twice by bumping the streak'); }
+now += 3 * DAY; { const u = U(101); u.sl += 20; u.ld = dayNum(now); u.st = 3; ok(!put(101, u).ok, 'a missed gap without freezes can’t keep the streak'); u.sl -= 10; u.st = 1; ok(put(101, u).ok, 'streak restarts at 1 (+10)'); }
+
+/* ---------- chat Snowflakes ---------- */
+let ref = send(101, 'global', 'merry christmas everyone here');
+ok(chat(101, ref).ok, 'chat: +2 for a real message just sent');
+ok(!chat(101, ref, now + 31e3).ok, 'the same message can’t be counted twice');
+ref = send(101, 'global', 'snow day is the best day', now + 10e3);
+ok(!chat(101, ref, now + 10e3).ok, '30-second gap enforced');
+now += 40e3; ref = send(101, 'global', 'ok cool', now); ok(!chat(101, ref).ok, 'two-word messages don’t count');
+ref = send(102, 'global', 'bob says hello to all', now); ok(!chat(101, ref).ok, 'someone else’s message doesn’t count');
+{ const r2 = send(101, 'global', 'old message from earlier today', now - 5 * 60e3); ok(!chat(101, r2).ok, 'a message older than 2 minutes doesn’t count'); }
+ref = send(101, 'winter', 'building a big snowman now'); { const r = chat(101, ref); ok(r.ok, '#winter-chat counts', ref + ' ' + r.why) }
+{ const u = U(101); u.sc += 4; u.ca = now + 1; ok(!put(101, u, null, now + 31e3).ok, '+4 in one go is refused'); }
+/* daily cap */
+{ const s3 = makeSim(RULES, sim.tree); let t = now, okN = 0; const save = sim.tree; sim.tree = s3.tree;
+  for (let i = 0; i < 25; i++) { t += 31e3; const r = send(101, 'global', 'chatting away message number ' + i, t); if (chat(101, r, t).ok) okN++ }
+  ok(U(101).cn <= E.chat.dailyCap && okN === (E.chat.dailyCap - 4) / 2, 'daily cap: stops at ' + E.chat.dailyCap + ' (' + okN + ' more counted)'); sim.tree = save; }
+/* ---------- the counters can't be reset ---------- */
+{ const u = U(101); u.cn = 0; ok(!put(101, u).ok, 'can’t reset today’s chat count'); }
+{ const u = U(101); delete u.cn; ok(!put(101, u).ok, 'can’t delete a counter'); }
+{ const u = U(101); u.sf += 500; ok(!sim.update('u101', { 'xmas/u/101': u }, now).ok, 'sf must equal the sum of its sources'); }
+{ const u = U(101); u.sg += 500; ok(!put(101, u).ok, 'only 3000 can grant Snowflakes'); ok(put(101, u, null).ok === false, '…still refused'); }
+{ const u = U(101); u.sg += 500; ok(sim.update('u3000', { 'xmas/u/101': withSum(u) }, now).ok, '3000 can grant Snowflakes'); }
+{ ok(!sim.update('u102', { 'xmas/u/101/sg': 9999 }, now).ok, 'nobody else can write my state'); }
+
+/* ---------- quests / weekly ---------- */
+for (let i = 1; i <= 3; i++) { const u = U(101); u.sq += 25; u.qn = u.qd === dayNum(now) ? u.qn + 1 : 1; u.qd = dayNum(now); ok(put(101, u).ok, 'quest ' + i + ': +25') }
+{ const u = U(101); u.sq += 25; u.qn = 4; ok(!put(101, u).ok, 'a 4th daily quest is refused') }
+for (let i = 1; i <= 2; i++) { const u = U(101); u.sw += 150; u.wn = u.wk === weekNum(now) ? u.wn + 1 : 1; u.wk = weekNum(now); ok(put(101, u).ok, 'weekly ' + i + ': +150') }
+{ const u = U(101); u.sw += 150; u.wn = 3; ok(!put(101, u).ok, 'a 3rd weekly is refused') }
+
+/* ---------- Snowball Meter bonus: once per step per week, only after chatting that week ---------- */
+{ const w = weekNum(now), u = U(101); u.mbs = (u.mbs || ',') + w + '_1,'; u.mk = w + '_1'; u.mw = w; u.sm += 50; ok(put(101, u).ok, 'meter step 1 bonus: +50');
+  const v = U(101); v.mbs += w + '_1,'; v.sm += 50; ok(!put(101, v).ok, 'the same step can’t be claimed twice');
+  const z = U(101); z.mbs += w + '_2,'; z.mk = w + '_2'; z.mw = w; z.sm += 200; ok(!put(101, z).ok, 'step 2 pays 75, not 200');
+  const q = U(102); Object.assign(q, ZERO()); q.mbs = ',' + w + '_1,'; q.mk = w + '_1'; q.mw = w; q.sm = 50; ok(!put(102, q).ok, 'no bonus without chatting this week'); }
+{ ok(sim.update('u101', { ['xmas/mt/' + weekNum(now) + '/101']: 2 }, now + 7).ok === false, 'meter points only come with a counted message'); }
+
+/* ---------- claims, Orbs, items, badge ---------- */
+function claim(id, k, opts) { opts = opts || {}; const u = U(id), rw = sim.get('xmas/rw/' + k); u.cls = (u.cls || ',') + k + ','; u.ck = k; u.ct = now; const extra = {};
+  if (rw.fz) u.fz += 1;
+  if (rw.o && !opts.noOrbs) { u.ol = { at: now, n: opts.orbs || rw.o, k }; const w = sim.get('ich2/orbs/' + id) || { n: 0 }; extra['ich2/orbs/' + id] = Object.assign({}, w, { n: (w.n || 0) + (opts.orbs || rw.o), last: 'xmas' }) }
+  if (rw.i) extra['ich2/inventory/' + id + '/' + (opts.item || rw.i)] = { at: now, type: 'event', ev: 'wf26', src: 'pass' };
+  if (rw.b) extra['ich2/users/' + id + '/badges/wf26'] = 'wf26';
+  return put(id, u, extra) }
+const orbs0 = sim.get('ich2/orbs/101/n');
+ok(claim(101, 'f1').ok && sim.get('ich2/orbs/101/n') === orbs0 + 50, 'claim tier 1: +50 Orbs in the same write');
+ok(!claim(101, 'f1').ok, 'can’t claim a tier twice');
+now += 1; ok(!claim(101, 'f4', { orbs: 500 }).ok, 'can’t take more Orbs than the tier gives');
+{ const w = sim.get('ich2/orbs/101'); ok(!sim.update('u101', { 'ich2/orbs/101': Object.assign({}, w, { n: w.n + 100, last: 'xmas' }) }, now + 1).ok, 'Orbs can’t go up without a claim'); }
+now += 1; ok(claim(101, 'f2').ok, 'claim tier 2');
+now += 1; ok(claim(101, 'f5').ok && sim.get('ich2/inventory/101/bd_wf26') && sim.get('ich2/users/101/badges/wf26') === 'wf26', 'tier 5: badge item + profile badge');
+now += 1; ok(!claim(101, 'f8', { item: 'deco_wfsleigh' }).ok, 'can’t swap a tier’s item for another');
+ok(!claim(101, 'f50').ok, 'can’t claim a tier you haven’t reached');
+now += 1; ok(!claim(101, 'g1').ok, 'Gold rows need Gold');
+{ const w = sim.get('ich2/orbs/101'); const r = sim.update('u101', { 'ich2/orbs/101': { n: w.n - E.pass.goldOrbs, last: 'xmas_gold' }, 'xmas/gold/101': { '.sv': 'timestamp' } }, now); ok(r.ok, 'buy Gold: 1,500 Orbs in the same write', r.why); }
+{ const w = sim.get('ich2/orbs/102'); ok(!sim.update('u102', { 'ich2/orbs/102': { n: w.n - 10, last: 'xmas_gold' }, 'xmas/gold/102': { '.sv': 'timestamp' } }, now).ok, 'Gold for 10 Orbs is refused'); }
+now += 1; ok(claim(101, 'g1').ok, 'Gold row claimed after buying');
+ok(!sim.update('u101', { 'ich2/inventory/101/deco_wfsleigh': { at: now } }, now + 5).ok, 'event items can’t be written without a claim');
+ok(!sim.update('u101', { 'ich2/users/101/badges/wf26gold': 'wf26gold' }, now + 5).ok, 'top-3 badges can’t be self-given');
+
+/* ---------- Advent ---------- */
+function door(id, n, k, v, at) { at = at || now; const u = U(id); u.drs = (u.drs || ',') + n + ','; u.dl = String(n); u.dk = k; u.dv = v; u.dt = at; const extra = {};
+  if (k === 's') u.sd += v; if (k === 'f') u.fz += 1; if (k === 'o') { u.ol = { at, n: v, k: 'd' + n }; const w = sim.get('ich2/orbs/' + id); extra['ich2/orbs/' + id] = Object.assign({}, w, { n: w.n + v, last: 'xmas' }) }
+  if (k === 'i') extra['ich2/inventory/' + id + '/' + v] = { at, type: 'event', ev: 'wf26', src: 'advent' };
+  return put(id, u, extra, at) }
+const dNow = new Date(now - 216e5).getUTCDate();
+now += 1; ok(door(101, dNow, 's', 40).ok, 'today’s door: +40 Snowflakes');
+now += 1; ok(!door(101, dNow, 's', 40).ok, 'a door opens once');
+now += 1; ok(!door(101, dNow - 1, 's', 99).ok, 'prize sizes are checked');
+now += 1; ok(door(101, dNow - 2, 'o', 25).ok, 'a missed door (2 days ago) still opens, Orbs added');
+now += 1; ok(!door(101, dNow - 5, 's', 30).ok, 'a door missed more than 3 days is closed');
+now += 1; ok(!door(101, dNow + 1, 's', 30).ok, 'tomorrow’s door is shut');
+now += 1; ok(!door(101, dNow - 1, 'i', 'fr_wfornament').ok, 'the ornament frame only comes from doors 24–25');
+now += 1; ok(door(101, dNow - 1, 'i', 'em_wfbell').ok && sim.get('ich2/inventory/101/em_wfbell'), 'emoji from a door');
+
+/* ---------- snowballs ---------- */
+function snow(from, to, at) { at = at || now; const u = U(from); const d = dayNum(at); u.sb += 1; u.sbn = u.sbd === d ? u.sbn + 1 : 1; u.sbd = d; u.sbl = String(to); u.sbt = Object.assign({}, u.sbt || {}, { [to]: at });
+  return put(from, u, { ['xmas/hits/' + to + '/' + from]: at, ['xmas/lbs/' + from]: u.sb }, at) }
+now += 1; ok(snow(101, 102).ok && sim.get('xmas/hits/102/101') === now, 'snowball at bob: +1 and bob’s hit list');
+ok(!snow(101, 102, now + 60e3).ok, 'same person again within the hour is refused');
+ok(snow(101, 102, now + 3601e3).ok, '…fine an hour later');
+ok(!snow(101, 101, now + 2).ok, 'can’t hit yourself');
+ok(!sim.update('u102', { 'xmas/hits/101/102': now + 3 }, now + 3).ok, 'a hit without the throw is refused');
+
+/* ---------- leaderboards ---------- */
+ok(sim.update('u101', { 'xmas/lb/101': U(101).sf }, now).ok, 'leaderboard entry = my real total');
+ok(!sim.update('u101', { 'xmas/lb/101': U(101).sf + 1 }, now).ok, 'a padded leaderboard entry is refused');
+{ const u = U(101); u.ww = weekNum(now); u.wb = u.sf; ok(put(101, u, { ['xmas/lbw/' + weekNum(now) + '/101']: 0 }).ok, 'weekly board starts from this week’s base'); }
+
+/* ---------- removal / pause / timeout ---------- */
+ok(sim.update('u103', { 'xmas/removed/102': { event: true, by: '103', at: now } }, now).ok, 'an owner removes someone from the event');
+ok(!snow(102, 101, now + 5).ok, 'a removed person can’t earn');
+ok(sim.update('u103', { 'xmas/cfgo/paused': true }, now).ok, 'an owner pauses earning');
+{ const r = send(101, 'global', 'paused but still chatting fine', now + 31e3 * 4); ok(!chat(101, r, now + 31e3 * 4).ok, 'paused: no chat Snowflakes'); }
+now += 1; ok(claim(101, 'f6').ok, 'paused: claims still work');
+ok(sim.update('u103', { 'xmas/cfgo/paused': false }, now).ok, 'resume');
+ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the dates');
+
+/* ---------- Secret Santa ---------- */
+{ const s4 = makeSim(RULES, seed()); const at = E.santa.signupEnd - DAY;
+  ok(s4.update('u101', { 'xmas/santa/in/101': true }, at).ok, 'Santa: sign up');
+  ok(!s4.update('u102', { 'xmas/santa/in/102': true }, E.santa.signupEnd + 1).ok, 'Santa: sign-ups close on time');
+  ok(s4.update('u103', { 'xmas/santa/to/101': '102', 'xmas/santa/from/102': '101', 'xmas/santa/to/102': '101', 'xmas/santa/from/101': '102' }, E.santa.pairAt + 1).ok, 'an owner’s page pairs people');
+  ok(!s4.update('u101', { 'xmas/santa/to/101': '103' }, E.santa.pairAt + 2).ok, 'you can’t pick your own match');
+  const g = (id, amt, n) => ({ ['xmas/santa/g/' + id]: { amt, at: E.santa.pairAt + 5 }, ['ich2/orbs/' + id]: { n, last: 'santa' } });
+  ok(!s4.update('u101', g(101, 300, 2000 - 100), E.santa.pairAt + 5).ok, 'gift must take exactly its Orbs');
+  ok(s4.update('u101', g(101, 300, 1700), E.santa.pairAt + 5).ok, 'gift of 300 Orbs held');
+  const open = Object.assign(ZERO(), { ss: 100, so: E.santa.openAt + 10, ol: { at: E.santa.openAt + 10, n: 300, k: 'santa' } }); open.sf = 100;
+  ok(!s4.update('u102', { 'xmas/u/102': open, 'ich2/orbs/102': { n: 600, last: 'xmas' } }, E.santa.openAt - 10).ok, 'can’t open before Christmas');
+  const r = s4.update('u102', { 'xmas/u/102': open, 'ich2/orbs/102': { n: 600, last: 'xmas' } }, E.santa.openAt + 10); ok(r.ok, 'open on Dec 25: +300 Orbs, +100', r.why);
+  const giver = Object.assign(ZERO(), { ss: 100, sv: E.santa.openAt + 20 }); giver.sf = 100; ok(s4.update('u101', { 'xmas/u/101': giver }, E.santa.openAt + 20).ok, 'the giver gets +100 once opened'); }
+
+/* ---------- extra password ---------- */
+{ const s5 = makeSim(RULES, seed()); const H = c => crypto.createHash('sha256').update('101:' + c).digest('hex'); const tok = { auth_time: 5000 };
+  ok(s5.update('u101', { 'sec/pin2/101': H('123456'), 'sec/pin2On/101': true, 'sec/pin2ok/u101/5000': H('123456') }, T0, { token: tok }).ok, 'turn the extra password on');
+  ok(!s5.read('u101', 'sec/pin2/101') && !s5.read('u103', 'sec/pin2/101'), 'nobody can read the stored code (not even owners)');
+  const t2 = { auth_time: 9000 }; const msg = { ['rate/101/' + (T0 - 300)]: T0 - 300, 'lastSend/101': { '.sv': 'timestamp' }, 'messages/global/-Mp': { senderId: 101, at: T0 - 300, text: 'hi there friends' } };
+  ok(!s5.update('u101', msg, T0, { token: t2 }).ok, 'a new sign-in can’t chat before the code');
+  ok(!s5.update('u101', { 'sec/pin2ok/u101/9000': H('123456') }, T0 + 10, { token: t2 }).ok, 'a guess needs a try first');
+  ok(s5.update('u101', { 'sec/pin2try/u101': { at: T0 + 20, h: T0 + 20, n: 1 } }, T0 + 20, { token: t2 }).ok, 'take a try');
+  ok(!s5.update('u101', { 'sec/pin2ok/u101/9000': H('000000') }, T0 + 30, { token: t2 }).ok, 'wrong code refused');
+  ok(!s5.update('u101', { 'sec/pin2try/u101': { at: T0 + 1000, h: T0 + 20, n: 2 } }, T0 + 1000, { token: t2 }).ok, 'tries are 4 s apart');
+  ok(!s5.update('u101', { 'sec/pin2try/u101': null }, T0 + 1000, { token: t2 }).ok, 'tries can’t be reset');
+  ok(s5.update('u101', { 'sec/pin2try/u101': { at: T0 + 5000, h: T0 + 20, n: 2 } }, T0 + 5000, { token: t2 }).ok && s5.update('u101', { 'sec/pin2ok/u101/9000': H('123456') }, T0 + 5500, { token: t2 }).ok, 'right code within 2 s of a try');
+  ok(s5.update('u101', msg, T0 + 6000, { token: t2 }).ok, 'then chat works');
+  let n = 2, t = T0 + 5000, okTries = 0; for (let i = 0; i < 15; i++) { t += 4001; if (s5.update('u101', { 'sec/pin2try/u101': { at: t, h: T0 + 20, n: n + 1 } }, t, { token: t2 }).ok) { n++; okTries++ } }
+  ok(okTries === 10, 'at most 12 tries an hour (' + okTries + ' more allowed)');
+  ok(s5.update('u3000', { 'sec/pin2/101': null, 'sec/pin2On/101': null }, T0).ok, '3000 can reset it');
+  ok(makeSim(RULES, Object.assign(seed(), { sec: { cfg: { needPin: false }, pin2On: { 101: true }, pin2: { 101: 'x'.repeat(64) } } })).update('u101', msg, T0, { token: t2 }).ok, 'Emergency off skips it'); }
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

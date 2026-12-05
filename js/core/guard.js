@@ -38,12 +38,14 @@ async function call1(b,path,{body,auth,timeout}){
   catch(_){return {ok:false,reason:'network',offline:true}}
   finally{if(t)clearTimeout(t)}}
 async function call(path,{method='POST',body,auth=true,timeout=9000}={}){
-  const list=G.bases();if(!list.length)return {ok:false,reason:'nobackend',offline:true};
+  const list=G.bases();if(!list.length)return {ok:false,reason:'nobackend',offline:true,off:true};
   let last=null;
   for(let i=0;i<list.length;i++){const j=await call1(list[i],path,{body,auth,timeout:i?Math.min(timeout,7000):timeout});
     if(!j.offline){if(i||G.down){try{localStorage.setItem('ich_api_base',list[i])}catch(_){}}G.down=false;return j}last=j}
   G.down=true;G.downAt=Date.now();return last}
 G.call=call;
+/* v1.13: with no backend address the site runs on Firebase alone: no handshakes, no tickets, nothing to warn about */
+G.off=()=>!G.bases().length;
 /* Owner Tools -> Check backend: for each address, can this network reach the HOST at all (a no-cors ping, so CORS and server
    errors don't matter), and does the API answer? reach false = this network blocks it; reach true + api false = the
    deployment is broken (missing api files, a crash, FIREBASE_SERVICE_ACCOUNT). */
@@ -57,7 +59,7 @@ let warnedAt=0;
 /* v1.12.1: a no-cors ping tells "this network blocks the address" apart from "the address works but the ICH server isn't
    there / crashed" (then it's not the person's network, and saying so sent people chasing the wrong problem) */
 G.reachable=async function(b){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);try{await fetch(b+'/?ichping='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
-G.warnBlocked=async function(){if(G.cfg.needSession===false||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
+G.warnBlocked=async function(){if(G.off()||G.cfg.needSession!==true||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
   const b=G.bases()[0];const reach=b?await G.reachable(b):false;G.why=reach?'server':'network';
   const St=ICH.Store,me=St&&St.meId&&St.meId(),owner=me&&(String(me)===String(ICH.SUPER_ID)||(St.isOwner&&St.isOwner(me)));
   ICH.toast&&ICH.toast(reach?(owner?'The ICH backend isn’t answering, so nobody can chat in ICH. Owner Tools → Security Center → Check backend shows what’s wrong; Emergency off lets people chat meanwhile.':'Itsuki’s Chat Hub’s server isn’t answering right now, so messages can’t be sent. It’s not your network. Try again in a few minutes.')
@@ -68,6 +70,7 @@ const expIn=()=>G.sess?G.sess.exp-now():-1;
 G.fresh=()=>expIn()>2*60e3;
 let inflight=null;
 G.session=function(){
+  if(G.off())return Promise.resolve({ok:false,reason:'nobackend',off:true});
   if(inflight)return inflight;
   inflight=(async()=>{
     const j=await call('session',{body:{build:ICH.BUILD_N||0}});
@@ -83,10 +86,10 @@ G.session=function(){
   return inflight};
 /* called before a message is written: renew when the session is about to run out (a no-op when it's fresh) */
 G.ensure=async function(){
-  if(!G.started)return;
+  if(!G.started||G.off()||G.cfg.needSession!==true)return;
   if(G.fresh())return;
   await G.session();
-  if(!G.fresh()&&G.cfg.needSession!==false){await sleep(700);await G.session()}};
+  if(!G.fresh()&&G.cfg.needSession===true){await sleep(700);await G.session()}};
 /* resolves once the first handshake is done (or after ms) */
 G.ready=async function(ms){const t0=Date.now();while(G.started&&!G.h&&!G.sess&&Date.now()-t0<(ms||4000)&&(G.fails||0)<1)await sleep(100)};
 G.setBlocked=function(b){
@@ -98,6 +101,7 @@ G.minLeft=()=>G.blocked?Math.max(1,Math.ceil((G.blocked.until-now())/6e4)):0;
 /* ---------- start / stop (called from remote.js once signed in) ---------- */
 G.start=function(){
   if(G.started)return;G.started=true;G.fails=0;
+  if(G.off())return;
   G.session().then(()=>G.integrity().catch(()=>{}));
   G._timer=setInterval(()=>{
     if(!R()||!R().ready)return;

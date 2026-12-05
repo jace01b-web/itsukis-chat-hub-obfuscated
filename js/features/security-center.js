@@ -13,7 +13,7 @@ const ago=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1e3));return s<90?s
 const left=ms=>{const m=Math.max(1,Math.ceil(ms/6e4));return m>=90?Math.round(m/60)+' h':m+' min'};
 const nameOf=id=>{const u=S().user(id);return u?esc(S().displayName(id)):'#'+esc(id)};
 /* v1.11: the protections are ALWAYS ON unless account 3000 switched one off in an emergency (false) */
-const ALWAYS=new Set(['needSession','needTicket','autoMod']);
+const ALWAYS=new Set(['autoMod']);   /* v1.13: sessions / tickets only when switched on (they need a backend) */
 const cfgOn=k=>ALWAYS.has(k)?SEC.cfg[k]!==false:SEC.cfg[k]===true;
 
 async function load(){
@@ -37,7 +37,19 @@ function panel(){
   if(!SEC.blocks||Date.now()-SEC.at>20000)load();
   const sup=isSuper(),lock=cfgOn('lockdown')||(+SEC.cfg.lockUntil>Date.now()+(+R.skew||0));
   const prot=cfgOn('needSession')&&cfgOn('needTicket');
+  const FBONLY=!!(ICH.Guard&&ICH.Guard.off&&ICH.Guard.off());
   let h='<section class="sc"><h2>'+icon('shield',22)+' Security Center</h2>';
+  /* v1.13: no backend - the database rules do the checking. Only the settings that work without one are shown. */
+  if(FBONLY){
+    h+='<div class="ot-card"><h4>'+icon('shield',16)+' Running on Firebase only</h4><div class="ot-note">'+icon('info',16)+' There’s no backend server, and nothing here needs one. The database rules check chat (bans, timeouts, mutes, slow mode, the word filter, new-account limits), the extra password and every Winterfest reward. Not available without a server: per-network sign-up limits, network blocks and automatic flood-muting.</div>'+
+      (sup?sw('forceLatest','Always require the newest version','Anyone on an older build than the newest release (after a 10 minute grace) is stopped and updated.',{superOnly:true})+
+        '<div class="sc-row"><span><b>Lock out older versions now</b><small>Sets the minimum build to the one you are running ('+esc(String(ICH.BUILD_N||''))+'). Currently: '+(SEC.cfg.minBuild?esc(String(SEC.cfg.minBuild)):'none')+'.</small></span><button class="btn secondary" data-act="secMinBuild">Set to this build</button></div>'+
+        sel('devtools','Developer tools','What happens when someone opens developer tools. You are always exempt.',[['hard','Cover + report + sign out'],['soft','Cover the page'],['off','Allowed']],{superOnly:true}):'')+'</div>';
+    h+='<div class="ot-card"><h4>'+icon('lock',16)+' Raid controls</h4>'+
+      sw('lockdown','Lockdown','No new accounts, and accounts under 6 hours old can’t post in ICH chat.')+
+      sel('newAcctMs','New-account limits','How long a new account can’t post links or files in ICH and waits 4 s between messages.',[['0','Off'],['300000','5 minutes'],['600000','10 minutes'],['1800000','30 minutes'],['3600000','1 hour']])+'</div>';
+    if(SEC.tamper&&SEC.tamper.length)h+='<div class="ot-card"><h4>'+icon('shield',16)+' Tamper reports</h4><div class="ot-list">'+SEC.tamper.map(t=>'<div class="ot-li"><span class="ot-who"><b>'+nameOf(String(t.id))+'</b><small>'+esc(t.why||'')+'</small></span><span class="ot-meta">'+ago(t.at)+'</span></div>').join('')+'</div></div>';
+    return h+'</section>'}
   h+='<div class="ot-stats">'+
     '<div class="ot-stat">'+icon('shield',18)+'<b>'+(prot?'ON':'OFF')+'</b><small>full protection</small></div>'+
     '<div class="ot-stat">'+icon('lock',18)+'<b>'+(lock?'ON':'off')+'</b><small>lockdown</small></div>'+

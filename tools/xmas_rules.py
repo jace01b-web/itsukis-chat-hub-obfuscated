@@ -1,188 +1,399 @@
 #!/usr/bin/env python3
-"""tools/xmas_rules.py - adds the v1.12 changes to firebase/rules.json (Winterfest + backup backend addresses).
+"""tools/xmas_rules.py - builds firebase/rules.json from tools/rules.base.json (the v1.11 rules) for v1.13: everything
+runs on Firebase alone, with the rules doing the checking a server used to do.
 
-Your build_rules.py isn't in the project zip, so this patches the generated rules.json directly. It is safe to run more than
-once (every change checks whether it is already there). It then checks the size limit and that every rule expression has
-balanced brackets and quotes.     python3 tools/xmas_rules.py
+  python3 tools/xmas_rules.py
 
-If you regenerate rules.json with build_rules.py later, run this again afterwards (or copy the same edits into the
-generator: 'winter' in ICH_NEW_KEYS / IS_ICH, the xmas tree, and the three ich2 edits listed in CHANGES below)."""
-import json, os, re, sys
+What it changes (nothing else is touched):
+  1. #winter-chat is an ICH channel like #general.
+  2. Backend protections are OFF unless switched on (sec/cfg/needSession / needTicket must be true to apply): there is no
+     backend to hand out sessions or sign-up tickets.
+  3. The extra password is checked by the rules: sec/pin2/<id> holds a SHA-256 of the code that no page can read; a
+     sign-in is "passed" when it writes the same hash to sec/pin2ok/<uid>/<auth_time>. Guesses need a "try" first
+     (sec/pin2try: one every 4 s, 12 an hour) and must land within 2 s of it. sec/cfg/needPin false skips it.
+  4. Winterfest: every Snowflake, Orb and item is validated by the rules (xmas/...): chat Snowflakes only for a real
+     3-word message you sent in an ICH channel in the last 2 minutes (+2, 30 s apart, 40 a day), one login reward a day
+     (streak maths checked), +25 quests (3 a day), +150 weekly (2 a week), +1 snowballs (10 a day, same person once an
+     hour, written to the target's hit list in the same write), Advent doors (one per day, within 3 days, prize ranges
+     checked), tier claims from the reward table xmas/rw (written by 3000's page), Orbs only in the same write as a
+     valid claim / door / Secret Santa opening, items and the badge likewise.
+  5. Event items still can't be bought; the Candy Cane theme and the chat bubble work for their owners.
+Checks: size under 256 KB and balanced brackets / quotes in every rule.
+"""
+import json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.join(ROOT, 'tools', 'rules.base.json')
 PATH = os.path.join(ROOT, 'firebase', 'rules.json')
 LIMIT = 256 * 1024
+
+CFG = json.loads(subprocess.check_output(['node', '-e', """
+const X=require(%r),E=X.EVENT;
+console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,signupEnd:E.santa.signupEnd,openAt:E.santa.openAt,
+  gold:E.pass.goldOrbs,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
+  wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
+  smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
 SIGNED_IN = "(auth != null && root.child('uidToId').child(auth.uid).exists())"
 OWNER = ("(auth != null && (root.child('owners').child(" + ME[1:-1] + ").val() === 1 || root.child('owners').child("
          + ME[1:-1] + ").val() === true || " + ME + " === '3000'))")
+SUPER = "(auth != null && " + ME + " === '3000')"
 SELF = SIGNED_IN + " && $id === " + ME
 MEMBER_OK = ("(" + SIGNED_IN + " && root.child('users').child(" + ME + ").child('deleted').val() !== true && "
              "root.child('banned').child(" + ME + ").val() !== true)")
-PIN_OK = ("(!root.child('sec').child('pinOn').child(" + ME + ").exists() || "
-          "root.child('sec').child('pinok').child(auth.uid).child(auth.token.auth_time + '').exists())")
-NEW_ROOT = "newData.parent().parent().parent()"
+OLD_PIN = ("(!root.child('sec').child('pinOn').child(" + ME + ").exists() || "
+           "root.child('sec').child('pinok').child(auth.uid).child(auth.token.auth_time + '').exists())")
+PIN2_SESSION = "root.child('sec').child('pin2ok').child(auth.uid).child(auth.token.auth_time + '').exists()"
+PIN2_OK = ("(root.child('sec').child('cfg').child('needPin').val() === false || !root.child('sec').child('pin2On').child("
+           + ME + ").exists() || " + PIN2_SESSION + ")")
+
+X = "root.child('xmas')"
+def cfgo(k, d):
+    return "(" + X + ".child('cfgo').child('" + k + "').isNumber() ? " + X + ".child('cfgo').child('" + k + "').val() : " + str(d) + ")"
+START, END = cfgo('start', CFG['start']), cfgo('end', CFG['end'])
+LIVE = "(now >= " + START + " && now <= " + END + " && " + X + ".child('cfgo').child('paused').val() !== true)"
+CLAIM_OK = "(now >= " + START + " && now <= " + END + " + " + str(int(CFG['recap'])) + ")"
+def elig(v):
+    return ("(root.child('users').child(" + v + ").child('deleted').val() !== true && root.child('banned').child(" + v + ").val() !== true"
+            " && !(root.child('muted').child(" + v + ").isNumber() && root.child('muted').child(" + v + ").val() > now)"
+            " && !root.child('ich2').child('bans').child('ich').child(" + v + ").exists()"
+            " && " + X + ".child('removed').child(" + v + ").child('event').val() !== true)")
+ELIG = elig('$id')
+def today(x):
+    return "(" + x + " * 86400000 + 21600000 <= now && now < " + x + " * 86400000 + 108000000)"
+def week(x):   # Monday-to-Sunday weeks in US Central; week w covers days 7w-3 .. 7w+3
+    return "(" + x + " * 604800000 - 237600000 <= now && now < " + x + " * 604800000 + 367200000)"
+
+# inside xmas/u/$id/<field>: P = the person's new state, Q = the old one. Every number field is always present in the
+# new state (the node's .validate asks for all of them), so n() reads it directly; old values may be missing (0).
+NUMS = ['sf', 'sc', 'ca', 'cd', 'cn', 'xw', 'sl', 'ld', 'st', 'fz', 'sq', 'qd', 'qn', 'sw', 'wk', 'wn', 'sm', 'mw', 'sb', 'sbd', 'sbn',
+        'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb']
+STRS = ['cls', 'drs', 'mbs']
+def fld(depth=1):
+    P = "newData" + ".parent()" * depth
+    Q = "data" + ".parent()" * depth
+    n = lambda k: P + ".child('" + k + "').val()"
+    o = lambda k: "(" + Q + ".child('" + k + "').isNumber() ? " + Q + ".child('" + k + "').val() : 0)"
+    grew = lambda k: "(" + n(k) + " > " + o(k) + ")"
+    return P, Q, n, o, grew
+P, Q, n, o, grew = fld(1)
+OD = "(data.exists() ? data.val() : 0)"
+UNCH = "newData.val() === " + OD
+NUM = "newData.isNumber() && "
+SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg']
+def olds(k):
+    return "(" + Q + ".child('" + k + "').isString() ? " + Q + ".child('" + k + "').val() : ',')"
+def changed(k):
+    return "(" + P + ".child('" + k + "').val() !== " + olds(k) + ")"
+def appended(k, key):   # the list string k gains exactly ",key," at the end, and didn't have it
+    return "newData.val() === " + olds(k) + " + " + key + " + ',' && !" + olds(k) + ".contains(',' + " + key + " + ',')"
+LIVE = "(" + X + ".child('cfgo').child('paused').val() !== true && now <= " + END + ")"
+
+CM = P + ".child('cm').val()"
+MSG = "root.child('messages').child(" + CM + ")"
+CHAN_RE = "/^(" + "|".join(CFG['chans']) + ")\\/[-_A-Za-z0-9]{1,40}$/"
+# three words of 2+ letters anywhere in the message (anchored at both ends so it means the same however matches() works)
+# (any character is written ([^a-zA-Z']|[a-zA-Z']) so only regex features the v1.11 rules already use are needed)
+_C = "([^a-zA-Z']|[a-zA-Z'])*"
+_W, _ANY = "[a-zA-Z']{2,}", "(" + _C + "[^a-zA-Z'])?"
+WORDS_RE = "/^" + _ANY + _W + "[^a-zA-Z']" + _ANY + _W + "[^a-zA-Z']" + _ANY + _W + "([^a-zA-Z']" + _C + ")?$/"
+CHAT = " && ".join([
+    "newData.val() === " + OD + " + " + str(CFG['chatSf']),
+    n('ca') + " === now", o('ca') + " + " + str(CFG['gap']) + " <= now",
+    today(n('cd')), week(n('xw')),
+    n('cn') + " === (" + o('cd') + " === " + n('cd') + " ? " + o('cn') + " + " + str(CFG['chatSf']) + " : " + str(CFG['chatSf']) + ")",
+    n('cn') + " <= " + str(CFG['cap']),
+    P + ".child('cm').isString()", CM + " !== " + Q + ".child('cm').val()", CM + ".matches(" + CHAN_RE + ")",
+    MSG + ".child('senderId').val() + '' === $id", MSG + ".child('at').val() >= now - 120000",
+    MSG + ".child('text').val().matches(" + WORDS_RE + ")", LIVE])
+LSF = "(" + n('st') + " >= 9 ? 50 : 5 + 5 * " + n('st') + ")"
+STREAK = ("((" + n('st') + " === 1 && " + n('fz') + " === " + o('fz') + ") || (" + n('st') + " === " + o('st') + " + 1 && "
+          + n('fz') + " <= " + o('fz') + " && " + o('ld') + " === " + n('ld') + " - 1 - (" + o('fz') + " - " + n('fz') + ")))")
+LOGIN = " && ".join(["newData.val() === " + OD + " + " + LSF, today(n('ld')), n('ld') + " > " + o('ld'), STREAK, LIVE])
+def counted(day, cnt, amount, per, when):
+    return " && ".join(["newData.val() === " + OD + " + " + str(amount), when(n(day)),
+                        n(cnt) + " === (" + o(day) + " === " + n(day) + " ? " + o(cnt) + " + 1 : 1)", n(cnt) + " <= " + str(per), LIVE])
+QUEST = counted('qd', 'qn', CFG['qsf'], CFG['qn'], today)
+WEEKLY = counted('wk', 'wn', CFG['wsf'], CFG['wn'], week)
+MK = P + ".child('mk').val()"
+METER_LIST = " && ".join([
+    appended('mbs', MK), P + ".child('mk').isString()", MK + ".matches(/^[0-9]{3,6}_[1-4]$/)", week(n('mw')), MK + ".beginsWith(" + n('mw') + " + '_')",
+    n('cd') + " >= " + n('mw') + " * 7 - 3", LIVE])
+METER_SF = changed('mbs') + " && newData.val() === " + OD + " + (" + MK + ".endsWith('_1') ? 50 : (" + MK + ".endsWith('_2') ? 75 : (" + MK + ".endsWith('_3') ? 100 : 200)))"
+TGT = P + ".child('sbl').val()"
+SNOW = " && ".join([
+    "newData.val() === " + OD + " + 1", today(n('sbd')),
+    n('sbn') + " === (" + o('sbd') + " === " + n('sbd') + " ? " + o('sbn') + " + 1 : 1)", n('sbn') + " <= " + str(CFG['snowN']),
+    P + ".child('sbl').isString()", TGT + " !== $id", "root.child('users').child(" + TGT + ").exists()",
+    "root.child('users').child(" + TGT + ").child('deleted').val() !== true",
+    "!root.child('blocked').child(" + TGT + ").child($id).exists()", "!root.child('blocked').child($id).child(" + TGT + ").exists()",
+    P + ".child('sbt').child(" + TGT + ").val() === now",
+    "(!" + Q + ".child('sbt').child(" + TGT + ").exists() || " + Q + ".child('sbt').child(" + TGT + ").val() + " + str(CFG['snowGap']) + " <= now)",
+    "newData.parent().parent().parent().child('hits').child(" + TGT + ").child($id).val() === now", LIVE])
+DL = P + ".child('dl').val()"
+DK, DV = P + ".child('dk').val()", P + ".child('dv').val()"
+RWD = X + ".child('rw').child('d' + " + DL + ")"
+PRIZE = ("((" + DK + " === 'o' && " + DV + " >= 10 && " + DV + " <= 40) || (" + DK + " === 's' && " + DV + " >= 20 && " + DV + " <= 60) || ("
+         + DK + " === 'f' && " + DV + " === 1) || (" + DK + " === 'i' && " + DV + ".matches(/^em_wf(" + "|".join(e.replace('wf', '') for e in CFG['emoji']) + ")$/)) || ("
+         + DK + " === 'i' && " + DV + " === 'fr_wfornament' && " + RWD + ".child('orn').val() === true))")
+DOORS = " && ".join([appended('drs', DL), P + ".child('dl').isString()", DL + ".matches(/^([1-9]|1[0-9]|2[0-5])$/)", RWD + ".child('at').isNumber()",
+                     "now >= " + RWD + ".child('at').val()", "now < " + RWD + ".child('at').val() + 345600000", PRIZE, n('dt') + " === now", LIVE])
+DOOR_NOW = changed('drs')
+SO_NEW = "(" + n('so') + " === now && !" + Q + ".child('so').exists())" if False else "(" + P + ".child('so').val() === now && !" + Q + ".child('so').exists())"
+FROM = X + ".child('santa').child('from').child($id).val() + ''"
+TO = X + ".child('santa').child('to').child($id).val() + ''"
+SANTA = " && ".join(["newData.val() === " + OD + " + " + str(CFG['santaSf']), "now >= " + str(CFG['openAt']),
+    "((" + SO_NEW + " && " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').isNumber()) || "
+    "(" + P + ".child('sv').val() === now && !" + Q + ".child('sv').exists() && " + X + ".child('u').child(" + TO + ").child('so').exists() && "
+    + X + ".child('santa').child('g').child($id).exists()))"])
+CK = P + ".child('ck').val()"
+GOLD_OK = "(" + X + ".child('gold').child($id).exists() || root.child('mvp').child($id).exists() || $id === '3000')"
+RWK = X + ".child('rw').child(" + CK + ")"
+CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^[fg][0-9]{1,2}$/)", RWK + ".child('need').isNumber()",
+                      RWK + ".child('need').val() <= " + n('sf'), "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
+CLAIM_NOW = changed('cls')
+SUM = " + ".join(n(k) for k in SOURCES)
+
+LSAME = "(data.isString() ? data.val() : ',')"
+def keep_or(cond):
+    return NUM + "(" + UNCH + " || (" + cond + "))"
+def follows(cond, typ=NUM):   # may only change in a write that also does `cond`
+    return typ + "(" + UNCH + " || " + cond + ")"
+def sfollows(cond):
+    return "newData.isString() && (newData.val() === data.val() || " + cond + ")"
+U_FIELDS = {
+    "sf": {".validate": NUM + "newData.val() === " + SUM},
+    "sc": {".validate": keep_or(CHAT)}, "ca": {".validate": follows(grew('sc'))}, "cd": {".validate": follows(grew('sc'))},
+    "cn": {".validate": follows(grew('sc'))}, "xw": {".validate": follows(grew('sc'))}, "cm": {".validate": sfollows(grew('sc'))},
+    "sl": {".validate": keep_or(LOGIN)}, "ld": {".validate": follows(grew('sl'))}, "st": {".validate": follows(grew('sl'))},
+    "fz": {".validate": NUM + "newData.val() >= 0 && (" + UNCH + " || " + grew('sl') + " || (newData.val() === " + OD + " + 1 && (("
+           + CLAIM_NOW + " && " + RWK + ".child('fz').val() === 1) || (" + DOOR_NOW + " && " + DK + " === 'f'))))"},
+    "sq": {".validate": keep_or(QUEST)}, "qd": {".validate": follows(grew('sq'))}, "qn": {".validate": follows(grew('sq'))},
+    "sw": {".validate": keep_or(WEEKLY)}, "wk": {".validate": follows(grew('sw'))}, "wn": {".validate": follows(grew('sw'))},
+    "mbs": {".validate": "newData.isString() && (newData.val() === " + LSAME + " || (" + METER_LIST + "))"},
+    "sm": {".validate": keep_or(METER_SF)}, "mk": {".validate": sfollows(changed('mbs'))}, "mw": {".validate": follows(changed('mbs'))},
+    "sb": {".validate": keep_or(SNOW)}, "sbd": {".validate": follows(grew('sb'))}, "sbn": {".validate": follows(grew('sb'))},
+    "sbl": {".validate": sfollows(grew('sb'))},
+    "sbt": {"$t": {".validate": NUM + "(" + UNCH + " || (newData.val() === now && " + fld(2)[4]('sb') + "))"}},
+    "drs": {".validate": "newData.isString() && (newData.val() === " + LSAME + " || (" + DOORS + "))"},
+    "dl": {".validate": sfollows(DOOR_NOW)}, "dk": {".validate": sfollows(DOOR_NOW)},
+    "dv": {".validate": "(newData.isNumber() || newData.isString()) && (newData.val() === data.val() || " + DOOR_NOW + ")"},
+    "dt": {".validate": follows(DOOR_NOW)},
+    "sd": {".validate": keep_or(DOOR_NOW + " && " + DK + " === 's' && newData.val() === " + OD + " + " + DV)},
+    "ss": {".validate": keep_or(SANTA)},
+    "so": {".validate": NUM + "((data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now && " + grew('ss') + "))"},
+    "sv": {".validate": NUM + "((data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now && " + grew('ss') + "))"},
+    "sg": {".validate": NUM + "(" + UNCH + " || " + SUPER + ")"},
+    "cls": {".validate": "newData.isString() && (newData.val() === " + LSAME + " || (" + CLAIMS + "))"},
+    "ck": {".validate": sfollows(CLAIM_NOW)}, "ct": {".validate": follows(CLAIM_NOW)},
+    "ol": {".validate": None},
+    "ww": {".validate": NUM + "(" + UNCH + " || (" + week("newData.val()") + " && " + n('wb') + " === " + o('sf') + "))"},
+    "wb": {".validate": NUM + "(" + UNCH + " || " + n('ww') + " !== " + o('ww') + ")"},
+    "x": {".validate": "newData.hasChildren() || newData.isString()"},
+    "$other": {".validate": False},
+}
+# ol = the Orbs this write may add to ich2/orbs (the Orbs rule checks the same write): a claim, a door or Secret Santa
+OLN = "newData.child('n').val()"
+OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + RWK + ".child('o').val())"
+OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + DV + ")"
+OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN + " === " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').val())"
+U_FIELDS['ol']['.validate'] = ("(data.exists() && newData.child('at').val() === data.child('at').val()) || (newData.child('at').val() === now && newData.child('n').isNumber() && "
+                               + OLN + " > 0 && (" + OL_CLAIM + " || " + OL_DOOR + " || " + OL_SANTA + "))")
+U_HAS = "newData.hasChildren(['" + "','".join(NUMS + STRS) + "'])"
+
+NEWROOT4 = "newData.parent().parent().parent().parent()"
+SANTA_GIFT = " && ".join([
+    "!data.exists()", "newData.child('amt').isNumber()", "newData.child('amt').val() >= " + str(CFG['smin']), "newData.child('amt').val() <= " + str(CFG['smax']),
+    "newData.child('amt').val() % 1 === 0", "newData.child('at').val() === now", X + ".child('santa').child('to').child($id).exists()", "now <= " + END,
+    NEWROOT4 + ".child('ich2').child('orbs').child($id).child('n').val() === root.child('ich2').child('orbs').child($id).child('n').val() - newData.child('amt').val()",
+    NEWROOT4 + ".child('ich2').child('orbs').child($id).child('last').val() === 'santa'", ELIG])
+
 orbs_now = "(root.child('ich2').child('orbs').child($id).child('n').isNumber() ? root.child('ich2').child('orbs').child($id).child('n').val() : 0)"
-orbs_new = ("(" + NEW_ROOT + ".child('ich2').child('orbs').child($id).child('n').isNumber() ? " + NEW_ROOT
-            + ".child('ich2').child('orbs').child($id).child('n').val() : 0)")
-LIVE = "root.child('xmas').child('pub').child('live')"
-
-# The Gold Pass: written by the person themselves in the SAME database write that takes 1,500 Orbs from ich2/orbs/<id>
-# (marked last = 'xmas_gold'), exactly like the shop's prices. Once only, only while the event runs, not for Nitro
-# (they get Gold free), not while timed out / banned from ICH chat / removed from the event.
+NEW3 = "newData.parent().parent().parent()"
+orbs_new = "(" + NEW3 + ".child('ich2').child('orbs').child($id).child('n').isNumber() ? " + NEW3 + ".child('ich2').child('orbs').child($id).child('n').val() : 0)"
 GOLD_BUY = " && ".join([
-    MEMBER_OK, "$id === " + ME, PIN_OK, "!data.exists()", "newData.isNumber()", "newData.val() === now",
-    "$id !== '3000'", "!root.child('mvp').child($id).exists()",
-    "!(root.child('muted').child($id).isNumber() && root.child('muted').child($id).val() > now)",
-    "!root.child('ich2').child('bans').child('ich').child($id).exists()",
-    "!root.child('xmas').child('removed').child($id).exists()",
-    LIVE + ".child('start').isNumber()", LIVE + ".child('end').isNumber()",
-    "now >= " + LIVE + ".child('start').val()", "now <= " + LIVE + ".child('end').val()",
-    NEW_ROOT + ".child('ich2').child('orbs').child($id).child('last').val() === 'xmas_gold'",
-    orbs_now + " - " + orbs_new + " >= 1500",
-])
+    MEMBER_OK, "$id === " + ME, PIN2_OK, "!data.exists()", "newData.isNumber()", "newData.val() === now",
+    "$id !== '3000'", "!root.child('mvp').child($id).exists()", "now >= " + START, LIVE, ELIG,
+    NEW3 + ".child('ich2').child('orbs').child($id).child('last').val() === 'xmas_gold'",
+    orbs_now + " - " + orbs_new + " >= " + str(CFG['gold'])])
 
+def lb_entry(expr):
+    return {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.isNumber() && newData.val() === " + expr}
+XU2 = "newData.parent().parent().child('u').child($id)"
+XU3 = "newData.parent().parent().parent().child('u').child($id)"
 XMAS = {
-    # everything here is written by the backend (admin SDK) or account 3000; nobody else has write access
-    "u": {"$id": {".read": "(" + SELF + ") || " + OWNER}},
-    "pub": {".read": SIGNED_IN},
+    "u": {".read": OWNER, "$id": dict({".read": "(" + SELF + ") || " + OWNER, ".write": SIGNED_IN + " && $id === " + ME + " && newData.exists() && " + ELIG
+                       + " && now >= " + START + " && now <= " + END + " + " + str(int(CFG['recap'])), ".validate": U_HAS}, **U_FIELDS)},
     "gold": {".read": OWNER, "$id": {".read": "(" + SELF + ") || " + OWNER, ".write": GOLD_BUY}},
-    "staff": {".read": OWNER},
-    "removed": {".read": OWNER},
-    "lb": {"all": {".indexOn": [".value"]}, "hits": {".indexOn": [".value"]}, "wk": {"$w": {".indexOn": [".value"]}}},
+    "rw": {".read": SIGNED_IN},
+    "cfgo": {".read": SIGNED_IN, "paused": {".write": OWNER, ".validate": "newData.isBoolean()"},
+             "start": {".validate": "newData.isNumber()"}, "end": {".validate": "newData.isNumber()"}},
+    "removed": {".read": SIGNED_IN, "$id": {".write": OWNER}},
+    "staff": {".read": OWNER, "log": {"$k": {".write": OWNER + " && !data.exists()"}}},
+    "hits": {"$t": {".read": "(" + SIGNED_IN + " && $t === " + ME + ") || " + OWNER,
+                    "$f": {".write": SIGNED_IN + " && ($f === " + ME + " || ($t === " + ME + " && !newData.exists()))",
+                           ".validate": "newData.val() === now && newData.parent().parent().parent().child('u').child($f).child('sbl').val() === $t && "
+                                        "newData.parent().parent().parent().child('u').child($f).child('sbt').child($t).val() === now"}}},
+    "mt": {".read": SIGNED_IN, "$w": {"$id": {".write": SIGNED_IN + " && $id === " + ME,
+           ".validate": "newData.isNumber() && newData.val() === (data.isNumber() ? data.val() : 0) + " + str(CFG['chatSf']) + " && "
+                        + XU3 + ".child('ca').val() === now && " + XU3 + ".child('xw').val() + '' === $w"}}},
+    "lb": {".read": SIGNED_IN, ".indexOn": [".value"], "$id": lb_entry(XU2 + ".child('sf').val()")},
+    "lbs": {".read": SIGNED_IN, ".indexOn": [".value"], "$id": lb_entry("(" + XU2 + ".child('sb').isNumber() ? " + XU2 + ".child('sb').val() : 0)")},
+    "lbw": {".read": SIGNED_IN, "$w": {".indexOn": [".value"], "$id": {".write": SIGNED_IN + " && $id === " + ME,
+            ".validate": "newData.isNumber() && " + XU3 + ".child('ww').val() + '' === $w && newData.val() === " + XU3 + ".child('sf').val() - " + XU3 + ".child('wb').val()"}}},
+    "lbh": {".read": SIGNED_IN, "$id": {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.isBoolean()"}},
+    "santa": {".write": OWNER,
+              "in": {".read": OWNER, "$id": {".read": SELF, ".write": SIGNED_IN + " && $id === " + ME + " && now <= " + str(CFG['signupEnd']),
+                                              ".validate": "newData.val() === true && " + LIVE + " && " + ELIG}},
+              "to": {".read": OWNER, "$id": {".read": SELF}},
+              "from": {".read": OWNER, "$id": {".read": SELF + " && now >= " + str(CFG['openAt'])}},
+              "paired": {".read": SIGNED_IN},
+              "op": {".read": SIGNED_IN, "$id": {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.val() === now && newData.parent().parent().parent().child('u').child($id).child('so').val() === now"}},
+              "g": {".read": OWNER, "$id": {".read": "(" + SELF + ") || (" + SIGNED_IN + " && " + X + ".child('santa').child('to').child($id).val() + '' === " + ME
+                                             + " && now >= " + str(CFG['openAt']) + ")",
+                                             ".write": SIGNED_IN + " && $id === " + ME, ".validate": SANTA_GIFT}}},
 }
 
+# Orbs: added only in the same write as a valid claim / door / Santa opening (xmas/u/<id>/ol, checked above)
+XU_ORBS = "newData.parent().parent().parent().child('xmas').child('u').child($id)"
+ORBS_XMAS = " && ".join([SIGNED_IN, "$id === " + ME, "newData.child('last').val() === 'xmas'",
+    XU_ORBS + ".child('ol').child('at').val() === now", "root.child('xmas').child('u').child($id).child('ol').child('at').val() !== now",
+    "newData.child('n').val() === " + orbs_now + " + " + XU_ORBS + ".child('ol').child('n').val()",
+    "newData.child('spinAt').val() === data.child('spinAt').val()"])
+XU_INV = "newData.parent().parent().parent().parent().child('xmas').child('u').child($id)"
+OLDU = "root.child('xmas').child('u').child($id)"
+def claim_now(xu):
+    return "(" + xu + ".child('ct').val() === now && " + OLDU + ".child('ct').val() !== now)"
+def door_now(xu):
+    return "(" + xu + ".child('dt').val() === now && " + OLDU + ".child('dt').val() !== now)"
+WF_ITEM = " && ".join(["$item.contains('_wf')", SIGNED_IN, "$id === " + ME, "!data.exists()", "newData.exists()",
+    "((" + claim_now(XU_INV) + " && root.child('xmas').child('rw').child(" + XU_INV + ".child('ck').val() + '').child('i').val() === $item) || ("
+    + door_now(XU_INV) + " && " + XU_INV + ".child('dk').val() === 'i' && " + XU_INV + ".child('dv').val() === $item))"])
+XU_B = "newData.parent().parent().parent().parent().parent().child('xmas').child('u').child($id)"
+BADGE_WF = ("($i === 'wf26' && newData.val() === 'wf26' && " + claim_now(XU_B) + " && "
+            "root.child('xmas').child('rw').child(" + XU_B + ".child('ck').val() + '').child('b').val() === 'wf26')")
 CANDY = ("(root.child('ich2').child('inventory').child($id).child('th_wfcandy').exists() && "
-         "newData.child('0').val() === '#c8102e' && newData.child('1').val() === '#2a0a0e' && !newData.child('2').exists())")
+         "newData.isString() && newData.val() === '#c8102e,#2a0a0e')")
 BUBBLE = ("newData.isString() && newData.val().matches(/^[a-z0-9]{1,20}$/) && (newData.val() === 'none' || "
           "(auth != null && (root.child('uidToId').child(auth.uid).val() + '') === '3000') || $id === '3000' || "
           "newData.val() === data.val() || "
           "root.child('ich2').child('inventory').child($id).child('bb_' + newData.val()).exists())")
-PIN = ("(!root.child('sec').child('pinOn').child((root.child('uidToId').child(auth.uid).val() + '')).exists() || "
-       "root.child('sec').child('pinok').child(auth.uid).child(auth.token.auth_time + '').exists())")
-PIN_OFF = "root.child('sec').child('cfg').child('needPin').val() === false"
 API_ALT = "newData.isString() && newData.val().length <= 300 && newData.val().matches(/^(https:\\/\\/[a-zA-Z0-9.-]+)(,https:\\/\\/[a-zA-Z0-9.-]+){0,3}$/)"
+SEC_PIN2 = {
+    "pin2": {"$id": {".write": SIGNED_IN + " && $id === " + ME + " && (!data.exists() || " + PIN2_SESSION + ") && (newData.exists() || !newData.parent().parent().child('pin2On').child($id).exists())",
+                     ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"}},
+    "pin2On": {"$id": {".read": "(" + SELF + ") || " + OWNER, ".write": SIGNED_IN + " && $id === " + ME + " && (!data.exists() || " + PIN2_SESSION + ")",
+                       ".validate": "newData.val() === true && newData.parent().parent().child('pin2').child($id).exists()"}},
+    "pin2try": {"$uid": {".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid && newData.exists()",
+                         ".validate": "newData.child('at').val() === now && (!data.exists() || data.child('at').val() + 4000 <= now) && ((data.exists() && data.child('h').val() + 3600000 > now) ? "
+                                      "(newData.child('h').val() === data.child('h').val() && newData.child('n').val() === data.child('n').val() + 1 && newData.child('n').val() <= 12) : "
+                                      "(newData.child('h').val() === now && newData.child('n').val() === 1))"}},
+    "pin2ok": {"$uid": {"$t": {".write": "auth != null && auth.uid === $uid && $t === auth.token.auth_time + ''",
+                               ".validate": "newData.isString() && newData.val() === newData.parent().parent().parent().child('pin2').child(" + ME + ").val() && "
+                                            "(!root.child('sec').child('pin2').child(" + ME + ").exists() || root.child('sec').child('pin2try').child($uid).child('at').val() + 2000 >= now)"}}},
+}
 
-CHANGES = []
 
-
-def walk_strings(o, fn, path=''):
+def walk(o, fn, path=''):
     if isinstance(o, dict):
         for k in list(o.keys()):
             if isinstance(o[k], str):
                 o[k] = fn(o[k], path + '/' + k)
             else:
-                walk_strings(o[k], fn, path + '/' + k)
-    elif isinstance(o, list):
-        for i, v in enumerate(o):
-            if isinstance(v, str):
-                o[i] = fn(v, path + '/' + str(i))
+                walk(o[k], fn, path + '/' + k)
 
 
 def balanced(expr):
-    """brackets balance outside string/regex literals, and quotes close"""
-    stack, i, n = [], 0, len(expr)
+    st, q, i = [], None, 0
     pairs = {')': '(', ']': '[', '}': '{'}
-    while i < n:
+    while i < len(expr):
         c = expr[i]
-        if c in "'\"":
-            j = i + 1
-            while j < n and expr[j] != c:
+        if q:
+            if c == '\\':
+                i += 2
+                continue
+            if c == q:
+                q = None
+        elif c == '/' and i + 1 < len(expr) and (expr[i - 1:i] in ('(', ' ', ',') or i == 0):
+            j = i + 1   # a regex literal
+            while j < len(expr) and expr[j] != '/':
                 j += 2 if expr[j] == '\\' else 1
-            if j >= n:
-                return False, 'unclosed quote at %d' % i
             i = j + 1
             continue
-        if c == '/' and i + 1 < n and expr[i - 1:i] in ('(', ' ', ',', '') and expr[i + 1] not in ' /':
-            # a regex literal like /^[a-z]+$/ : skip to its closing slash
-            j = i + 1
-            while j < n and expr[j] != '/':
-                j += 2 if expr[j] == '\\' else 1
-            if j >= n:
-                return False, 'unclosed regex at %d' % i
-            i = j + 1
-            continue
-        if c in '([{':
-            stack.append(c)
+        elif c in '\'"':
+            q = c
+        elif c in '([{':
+            st.append(c)
         elif c in ')]}':
-            if not stack or stack[-1] != pairs[c]:
-                return False, 'unbalanced %s at %d' % (c, i)
-            stack.pop()
+            if not st or st.pop() != pairs[c]:
+                return False, 'unbalanced ' + c + ' at ' + str(i)
         i += 1
-    return (not stack), ('unclosed ' + ''.join(stack) if stack else 'ok')
+    if q:
+        return False, 'unclosed quote'
+    if st:
+        return False, 'unclosed ' + ''.join(st)
+    return True, ''
 
 
 def main():
-    doc = json.load(open(PATH, encoding='utf-8'))
+    doc = json.load(open(BASE, encoding='utf-8'))
     r = doc['rules']
+    changes = []
 
-    # 1. #winter-chat is an ICH channel read and written like #general: add 'winter' wherever 'chill' is listed
-    def add_winter(s, p):
-        if "$key === 'chill'" in s and "$key === 'winter'" not in s:
-            CHANGES.append('winter channel in ' + p)
-            return s.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter'")
-        return s
-    walk_strings(r, add_winter)
+    def edit(s, p):
+        t = s
+        if "$key === 'chill'" in t:
+            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter'")
+        t = t.replace("root.child('sec').child('cfg').child('needSession').val() === false", "root.child('sec').child('cfg').child('needSession').val() !== true")
+        t = t.replace("root.child('sec').child('cfg').child('needTicket').val() === false", "root.child('sec').child('cfg').child('needTicket').val() !== true")
+        t = t.replace(OLD_PIN, PIN2_OK)
+        if t != s:
+            changes.append(p)
+        return t
+    walk(r, edit)
+    if not any('needSession' in c or True for c in changes):
+        pass
 
-    # 2. the event tree (top level, so ich2/'s owner-wide write access doesn't reach it)
-    if r.get('xmas') != XMAS:
-        r['xmas'] = XMAS
-        CHANGES.append('xmas tree')
-
-    # 3. Winterfest items ("_wf" in the id) can't be bought: only the backend hands them out
+    r['xmas'] = XMAS
     item = r['ich2']['inventory']['$id']['$item']
-    if "!$item.contains('_wf')" not in item['.write']:
-        item['.write'] = "!$item.contains('_wf') && (" + item['.write'] + ")"
-        CHANGES.append('event items are not for sale')
-
-    # 4. the Candy Cane profile theme can be worn by its owners without Nitro; the Christmas chat bubble
+    item['.write'] = "(!$item.contains('_wf') && (" + item['.write'] + ")) || (" + WF_ITEM + ")"
+    orb = r['ich2']['orbs']['$id']
+    orb['.write'] = "(" + orb['.write'] + ") || (" + ORBS_XMAS + ")"
     u = r['ich2']['users']['$id']
-    if CANDY not in u['themeColors']['.validate']:
-        u['themeColors']['.validate'] = u['themeColors']['.validate'] + " || " + CANDY
-        CHANGES.append('Candy Cane theme')
-    if u.get('bubble', {}).get('.validate') != BUBBLE:
-        u['bubble'] = {".validate": BUBBLE}
-        CHANGES.append('chat bubble field')
-
-    # 5. backup backend addresses (Security Center), written by 3000 only (root write)
+    u['themeColors']['.validate'] = u['themeColors']['.validate'] + " || " + CANDY
+    u['bubble'] = {".validate": BUBBLE}
+    u['badges']['$i']['.validate'] = u['badges']['$i']['.validate'] + " || " + BADGE_WF
     cfg = r['sec']['cfg']
-    if cfg.get('apiAlt', {}).get('.validate') != API_ALT:
-        cfg['apiAlt'] = {".validate": API_ALT}
-        CHANGES.append('sec/cfg/apiAlt')
-
-    # 6. v1.12.2: the Security Center emergency switch also covers the extra password (needPin false). The code is
-    #    checked by the backend; with no backend nobody who turned it on could chat, edit their profile or spend Orbs.
-    if cfg.get('needPin', {}).get('.validate') != "newData.isBoolean()":
-        cfg['needPin'] = {".validate": "newData.isBoolean()"}
-        CHANGES.append('sec/cfg/needPin')
-    def pinwrap(x, path):
-        if PIN in x and PIN_OFF not in x and not path.startswith('/rules/xmas'):
-            CHANGES.append('extra password emergency switch')
-            return x.replace(PIN, "(" + PIN_OFF + " || " + PIN + ")")
-        return x
-    walk_strings(doc, pinwrap)
-    r = doc['rules']
+    cfg['apiAlt'] = {".validate": API_ALT}
+    cfg['needPin'] = {".validate": "newData.isBoolean()"}
+    r['sec'].update(SEC_PIN2)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
     bad = []
-
     def check(s, p):
         if p.split('/')[-1] in ('.read', '.write', '.validate'):
             ok, why = balanced(s)
             if not ok:
                 bad.append(p + ': ' + why)
         return s
-    walk_strings(json.loads(out), check)
+    walk(json.loads(out), check)
     if bad:
         print('UNBALANCED rule expressions:\n  ' + '\n  '.join(bad[:20]))
         sys.exit(1)
     if size >= LIMIT:
-        print('rules.json would be %d bytes, over Firebase\'s %d limit' % (size, LIMIT))
+        print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
+        sys.exit(1)
+    for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok"]:
+        if need not in out:
+            print('expected change missing: ' + need)
+            sys.exit(1)
+    if OLD_PIN in out:
+        print('old extra-password check still present')
         sys.exit(1)
     open(PATH, 'w', encoding='utf-8').write(out)
-    print('rules.json: %d bytes (%.1f KB of 256 KB), %d change(s): %s' % (size, size / 1024, len(CHANGES), ', '.join(sorted(set(CHANGES))) or 'already up to date'))
+    print('rules.json: %d bytes (%.1f KB of 256 KB), %d rules edited + event / extra password trees' % (size, size / 1024, len(changes)))
     print('every rule expression has balanced brackets and quotes')
 
 

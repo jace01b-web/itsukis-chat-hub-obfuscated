@@ -11,8 +11,9 @@ ICH.CONFIG={
   FIREBASE_SDK:'10.12.2',
   /* Invite links are built on this address (the site usually runs in an about:blank launcher window). */
   SITE_URL:'https://itsukis-chat-hub.vercel.app/',
-  /* the security backend (Vercel): one endpoint, see api/z.js. '' = off. */
-  IP_API:un([127, 99, 99, 103, 100, 45, 56, 56, 126, 99, 100, 98, 124, 126, 100, 58, 116, 127, 118, 99, 58, 127, 98, 117, 57, 97, 114, 101, 116, 114, 123, 57, 118, 103, 103]),
+  /* v1.13: no backend. Everything runs on Firebase and its rules. (A backend address here, or under Security Center ->
+     Backup backend addresses, turns the optional extras back on: per-network sign-up limits, network blocks, the auto-mod.) */
+  IP_API:'',
   API_EP:un([56, 118, 103, 126, 56, 109]),
   /* GIPHY (100 calls/hour on this key). Results are cached per search so typing doesn't burn calls. */
   SELLER_USERNAME:'suki',  /* purchases: 'DM Suki' opens a DM with this account */
