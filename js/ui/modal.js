@@ -29,8 +29,12 @@ function prompt(o){return new Promise(res=>{
 })}
 ICH.modal={open,confirm,prompt,closeAll:()=>[...stack].forEach(e=>e.close()),count:()=>stack.length};
 /* toasts */
-ICH.toast=function(msg,kind){const t=document.createElement('div');t.className='toast '+(kind||'');t.innerHTML=(kind==='err'?ICH.icon('x',16):kind==='ok'?ICH.icon('check',16):ICH.icon('info',16))+'<span>'+esc(msg)+'</span>';
-  $('#toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),3200);setTimeout(()=>t.remove(),3500)};
+ICH.toast=function(msg,kind){const box=$('#toasts');if(!box)return;msg=String(msg==null?'':msg);
+  /* the same message already on screen: keep that one up a bit longer instead of stacking another (v1.12.1) */
+  const same=[...box.children].find(x=>!x.classList.contains('out')&&x.__msg===msg);if(same){clearTimeout(same.__t1);clearTimeout(same.__t2);same.__t1=setTimeout(()=>same.classList.add('out'),3200);same.__t2=setTimeout(()=>same.remove(),3500);return}
+  while(box.children.length>=4)box.firstElementChild.remove();
+  const t=document.createElement('div');t.__msg=msg;t.className='toast '+(kind||'');t.innerHTML=(kind==='err'?ICH.icon('x',16):kind==='ok'?ICH.icon('check',16):ICH.icon('info',16))+'<span>'+esc(msg)+'</span>';
+  box.appendChild(t);t.__t1=setTimeout(()=>t.classList.add('out'),3200);t.__t2=setTimeout(()=>t.remove(),3500)};
 /* popout (profile card, account panel) anchored to an element */
 let pop=null;
 function popClose(){if(pop){pop.remove();pop=null;document.removeEventListener('mousedown',pd,true);document.removeEventListener('keydown',pk,true)}}

@@ -70,7 +70,7 @@ const REASON={claimed:'Already claimed.',locked:'You haven’t reached that tier
   nogift:'There’s no gift for you.',target:'You can’t throw at that person.',busy:'Busy, try again.',auth:'Sign in again.',noaccount:'Account not found.'};
 const errMsg=j=>(j&&j.msg)||(j&&j.offline?'Event progress will catch up soon. The event server can’t be reached right now.':REASON[j&&j.reason]||'Something went wrong. Try again.');
 async function status(quiet){
-  if(XS.loading)return;XS.loading=true;if(!quiet)refresh();
+  if(XS.loading)return;if(quiet&&ONLINE&&G()&&G().down&&Date.now()-(G().downAt||0)<45e3){XS.err='down';XS.statusAt=Date.now();refresh();return}XS.loading=true;if(!quiet)refresh();
   const j=await call('status').catch(()=>({ok:false,offline:true}));
   XS.loading=false;XS.statusAt=Date.now();
   if(j&&j.ok){XS.err=false;XS.v=j;if(j.live)XS.live=Object.assign({},XS.live||{},j.live);if(j.santa)XS.santa=j.santa;if(!ONLINE)XS.u=Local.state().u}
@@ -333,11 +333,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&XS.starte
 
 /* ======================= Owner Tools -> Event ======================= */
 const O={busy:false};
-async function ownerCall(a,extra,ok){if(O.busy)return null;O.busy=true;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));O.busy=false;
-  if(j&&j.ok){if(ok)ICH.toast(ok,'ok');if(a!=='oStats')await ownerCall('oStats');else{XS.ownerStats=j;ICH.render()}}else{ICH.toast(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j),'err');ICH.render()}return j}
+async function ownerCall(a,extra,ok,auto){if(O.busy)return null;O.busy=true;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));O.busy=false;
+  if(j&&j.ok){O.err='';if(ok)ICH.toast(ok,'ok');if(a!=='oStats')await ownerCall('oStats');else{XS.ownerStats=j;ICH.render()}}
+  else{O.failAt=Date.now();O.err=j&&j.offline?'The event backend can’t be reached, so stats and buttons here won’t work. Owner Tools → Security Center → Check backend says why.':(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j));
+    if(!auto)ICH.toast(j&&j.reason==='super'?'Only account 3000 can do that.':j&&j.offline?'The event backend can’t be reached right now.':errMsg(j),'err');ICH.render()}return j}
 async function askUser(title){const v=await ICH.modal.prompt({title,label:'Username or account number',max:40,ok:'Next'});if(!v)return null;const s=String(v).trim();if(/^\d+$/.test(s))return s;
   const id=ONLINE&&R().findLegacyName?await R().findLegacyName(s):(S().userByName&&(S().userByName(s)||{}).id);if(!id){ICH.toast('No account called '+s,'err');return null}return String(id)}
 A.xmORefresh=()=>ownerCall('oStats');
+ICH.Xmas.ownerReset=()=>{XS.ownerStats=null;O.failAt=0;O.err=''};
 A.xmOPause=()=>ownerCall('oPause',{paused:!(XS.ownerStats&&XS.ownerStats.live&&XS.ownerStats.live.paused)},'Done');
 A.xmORemove=async el=>{const scope=el.dataset.scope;const id=await askUser(scope==='lb'?'Remove from the leaderboards':'Remove from the event');if(!id)return;
   const why=await ICH.modal.prompt({title:'Why? (for the log)',label:'Reason',max:120,ok:'Remove'});if(why==null)return;ownerCall('oRemove',{target:id,scope,why},'Removed. It’s in the log.')};
@@ -350,10 +353,10 @@ A.xmODates=async()=>{const lv=(XS.ownerStats&&XS.ownerStats.live)||{start:E.star
   const s=await ICH.modal.prompt({title:'Event start (US Central, YYYY-MM-DDTHH:MM)',label:'Empty = the date in the config file',value:toLocal(lv.start),max:16,ok:'Next'});if(s==null)return;
   const e=await ICH.modal.prompt({title:'Event end (US Central, YYYY-MM-DDTHH:MM)',label:'Empty = the date in the config file',value:toLocal(lv.end),max:16,ok:'Save'});if(e==null)return;
   const p=x=>x?Date.parse(x+':00-06:00'):null;ownerCall('oDates',{start:p(s.trim()),end:p(e.trim())},'Dates saved')};
-function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'3000');if(!st&&!O.busy)setTimeout(()=>ownerCall('oStats'),0);
+function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'3000');if(!st&&!O.busy&&Date.now()-(O.failAt||0)>60e3)setTimeout(()=>ownerCall('oStats',null,null,true),0);
   const f=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   let h='<section class="sc xm-owner"><h2>'+(ICH.TREE_SVG||icon('gift',22))+' Event: '+esc(E.label)+' <button class="lnk" data-act="xmORefresh">Refresh</button></h2>';
-  if(!st)return h+'<p class="muted pad">'+(O.busy?'Loading…':'The event server didn’t answer.')+'</p></section>';
+  if(!st)return h+'<p class="muted pad">'+(O.busy?'Loading…':esc(O.err||'The event server didn’t answer.'))+'</p></section>';
   h+='<div class="ot-stats"><div class="ot-stat"><b>'+fmtN(st.participants)+'</b><small>participants</small></div><div class="ot-stat"><b>'+fmtN(st.sfToday)+'</b><small>'+SF+' earned today</small></div><div class="ot-stat"><b>'+Math.round(st.meter.n/st.meter.goal*100)+'%</b><small>Snowball Meter</small></div><div class="ot-stat"><b>'+fmtN(st.goldBuyers)+'</b><small>Gold Pass buyers</small></div><div class="ot-stat"><b>'+fmtN(st.santa)+'</b><small>Secret Santa</small></div></div>';
   h+='<div class="ot-card"><h4>'+icon('info',16)+' Status</h4><p class="muted">'+esc(st.phase)+' · '+f(st.live.start)+' → '+f(st.live.end)+(st.live.paused?' · <b>earning paused</b>':'')+' · free track = '+fmtN(st.freeTrack)+' '+SF+', a regular player earns ~'+fmtN(st.estimate)+' by Dec 31.</p>'+
     '<div class="ot-btns"><button class="btn secondary" data-act="xmOPause"'+(O.busy?' disabled':'')+'>'+(st.live.paused?'Resume earning':'Pause earning')+'</button><button class="btn secondary" data-act="xmORemove" data-scope="event">Remove someone from the event</button><button class="btn secondary" data-act="xmORemove" data-scope="lb">Remove from leaderboards</button><button class="btn ghost" data-act="xmOSanta">Remove from Secret Santa</button></div></div>';

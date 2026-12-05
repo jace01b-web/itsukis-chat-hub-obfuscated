@@ -48,14 +48,20 @@ G.call=call;
    errors don't matter), and does the API answer? reach false = this network blocks it; reach true + api false = the
    deployment is broken (missing api files, a crash, FIREBASE_SERVICE_ACCOUNT). */
 G.diagnose=async function(){const out=[];
-  for(const b of G.bases()){const ping=async()=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),7000);try{await fetch(b+'/?ichping='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
-    const reach=await ping(),j=await call1(b,'ipcheck',{body:{},auth:false,timeout:8000});
+  for(const b of G.bases()){
+    const reach=await G.reachable(b),j=await call1(b,'ipcheck',{body:{},auth:false,timeout:8000});
     out.push({base:b,reach,api:!!(j&&!j.offline&&j.status<500&&j.status!==404),status:j&&j.status||0})}
   return out};
 /* people whose network blocks the backend can't send messages (the rules want a live session): tell them why, once in a while */
 let warnedAt=0;
-G.warnBlocked=function(){if(G.cfg.needSession===false||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
-  ICH.toast&&ICH.toast('Your network is blocking Itsuki’s Chat Hub’s server, so messages can’t be sent right now. School and work Wi-Fi sometimes do this. Try another network, or ask the site owner about a backup address.','err')};
+/* v1.12.1: a no-cors ping tells "this network blocks the address" apart from "the address works but the ICH server isn't
+   there / crashed" (then it's not the person's network, and saying so sent people chasing the wrong problem) */
+G.reachable=async function(b){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);try{await fetch(b+'/?ichping='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
+G.warnBlocked=async function(){if(G.cfg.needSession===false||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
+  const b=G.bases()[0];const reach=b?await G.reachable(b):false;G.why=reach?'server':'network';
+  const St=ICH.Store,me=St&&St.meId&&St.meId(),owner=me&&(String(me)===String(ICH.SUPER_ID)||(St.isOwner&&St.isOwner(me)));
+  ICH.toast&&ICH.toast(reach?(owner?'The ICH backend isn’t answering, so nobody can chat in ICH. Owner Tools → Security Center → Check backend shows what’s wrong; Emergency off lets people chat meanwhile.':'Itsuki’s Chat Hub’s server isn’t answering right now, so messages can’t be sent. It’s not your network. Try again in a few minutes.')
+    :'Your network is blocking Itsuki’s Chat Hub’s server, so messages can’t be sent right now. School and work Wi-Fi sometimes do this. Try another network, or ask the site owner about a backup address.','err')};
 
 /* ---------- the session ---------- */
 const expIn=()=>G.sess?G.sess.exp-now():-1;

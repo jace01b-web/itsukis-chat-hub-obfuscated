@@ -209,12 +209,10 @@
 .xm-snowlayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 .xm-snowlayer i{position:absolute;top:-8px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.28;animation:xmChatSnow var(--d) linear infinite;animation-delay:var(--l)}
 @keyframes xmChatSnow{to{transform:translate3d(18px,105vh,0)}}
-/* twinkling lights around the ICH server icon in the rail */
+/* a little cap of snow on the ICH server icon in the rail (still image: nothing to animate) */
 .xm-on .rail-item.srv[data-sid="ich"] .rbtn,.xm-on .rail-item.srv[data-sid="s_ich"] .rbtn{position:relative;overflow:visible}
-.xm-on .rail-item.srv[data-sid="ich"] .rbtn::after,.xm-on .rail-item.srv[data-sid="s_ich"] .rbtn::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;
-  background:conic-gradient(from 0deg,#ff4d5e 0 8%,transparent 8% 17%,#ffd84d 17% 25%,transparent 25% 34%,#4dff9a 34% 42%,transparent 42% 50%,#7fd6ff 50% 58%,transparent 58% 67%,#ff4d5e 67% 75%,transparent 75% 84%,#ffd84d 84% 92%,transparent 92%);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:xmTwinkle 1.6s steps(2) infinite}
-@keyframes xmTwinkle{50%{filter:hue-rotate(90deg) brightness(1.3)}}
+.xm-on .rail-item.srv[data-sid="ich"] .rbtn::after,.xm-on .rail-item.srv[data-sid="s_ich"] .rbtn::after{content:"";position:absolute;left:1px;right:1px;top:-5px;height:14px;pointer-events:none;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2016'%3E%3Cpath%20d='M3%2010C2%205%208%202.5%2013%203.5%2017%201%2023%20.5%2028%202.5%2033%201%2041%202.5%2045%207c1.5%202.5%200%204.5-2.5%204H40c-.3%203.5-4.3%203.5-4.6%200H25.5c-.4%204.5-5.6%204.5-6%200H9C6%2011.5%203.3%2011.7%203%2010Z'%20fill='%23fff'/%3E%3Cpath%20d='M8%206.5c4-2%209-2.2%2013-1.2M27%204.6c4-.8%209%200%2012%202'%20stroke='%23cfe6ff'%20stroke-width='1.2'%20fill='none'%20stroke-linecap='round'/%3E%3C/svg%3E") center top/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 /* the Christmas chat bubble on your messages */
 .msg.bb-wfxmas{background:linear-gradient(90deg,rgba(200,16,46,.11),rgba(31,107,58,.07) 55%,transparent 85%);box-shadow:inset 3px 0 0 var(--xm-red)}
 .msg.bb-wfxmas.grouped{box-shadow:inset 3px 0 0 var(--xm-green2)}
@@ -277,4 +275,4 @@
 .lite .npbg-wflights::before,.lite .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.lite .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
 .lite .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.lite .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
 .reduce-motion .xm-door-front,.lite .xm-door-front{transition:none}
-@media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before,.rail-item.srv .rbtn::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before{animation:none!important}}

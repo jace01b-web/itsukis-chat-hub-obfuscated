@@ -115,6 +115,13 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await sleep(800)};
   ok(await pc.evaluate(()=>/Event: Winterfest 2026/.test(document.body.innerText)&&/participants/.test(document.body.innerText)),'Owner Tools → Event (live stats)');
   ok(await pc.evaluate(()=>!document.querySelector('[data-act="xmOGrant"]')),'other owners get no grant buttons');
   r=await callAs('103',{o:'x',a:'oGrant',target:'101',sf:10});ok(r.reason==='super','…and the backend refuses their grants');
+  /* v1.12.1: with the backend gone, the Event panel must not retry in a loop or stack toasts */
+  backendDown=true;const n0=calls.length;let tries=0;await pc.route(/\/api\/z/,r=>{tries++;return r.abort('connectionrefused')});
+  await pc.evaluate(()=>{ICH.Xmas.ownerReset&&ICH.Xmas.ownerReset();ICH.render()});await sleep(6000);
+  ok(tries<=4,'backend gone: the Event panel asked '+tries+' time(s), not in a loop');
+  ok(await pc.evaluate(()=>document.querySelectorAll('#toasts .toast').length)<=2,'no pile of toasts');
+  ok(await pc.evaluate(()=>/can’t be reached/.test(document.body.innerText)),'the panel says the event backend can’t be reached');
+  await pc.unroute(/\/api\/z/);backendDown=false;
   const ps=await openPage(b,'suki');await go(ps,'#/settings/owner');await sleep(2500);
   ok(await ps.evaluate(()=>!!document.querySelector('[data-act="xmOGrant"]')&&!!document.querySelector('[data-act="xmODates"]')),'3000 gets dates + grants');
   await ps.screenshot({path:path.join(OUT,'online-owner-event.png'),fullPage:false});

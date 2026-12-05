@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.12.0+20261205.031622">
+<meta name="ich-build" content="1.12.1+20261205.033415">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2011,12 +2011,10 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .xm-snowlayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 .xm-snowlayer i{position:absolute;top:-8px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.28;animation:xmChatSnow var(--d) linear infinite;animation-delay:var(--l)}
 @keyframes xmChatSnow{to{transform:translate3d(18px,105vh,0)}}
-/* twinkling lights around the ICH server icon in the rail */
+/* a little cap of snow on the ICH server icon in the rail (still image: nothing to animate) */
 .xm-on .rail-item.srv[data-sid="ich"] .rbtn,.xm-on .rail-item.srv[data-sid="s_ich"] .rbtn{position:relative;overflow:visible}
-.xm-on .rail-item.srv[data-sid="ich"] .rbtn::after,.xm-on .rail-item.srv[data-sid="s_ich"] .rbtn::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;
-  background:conic-gradient(from 0deg,#ff4d5e 0 8%,transparent 8% 17%,#ffd84d 17% 25%,transparent 25% 34%,#4dff9a 34% 42%,transparent 42% 50%,#7fd6ff 50% 58%,transparent 58% 67%,#ff4d5e 67% 75%,transparent 75% 84%,#ffd84d 84% 92%,transparent 92%);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:xmTwinkle 1.6s steps(2) infinite}
-@keyframes xmTwinkle{50%{filter:hue-rotate(90deg) brightness(1.3)}}
+.xm-on .rail-item.srv[data-sid="ich"] .rbtn::after,.xm-on .rail-item.srv[data-sid="s_ich"] .rbtn::after{content:"";position:absolute;left:1px;right:1px;top:-5px;height:14px;pointer-events:none;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2016'%3E%3Cpath%20d='M3%2010C2%205%208%202.5%2013%203.5%2017%201%2023%20.5%2028%202.5%2033%201%2041%202.5%2045%207c1.5%202.5%200%204.5-2.5%204H40c-.3%203.5-4.3%203.5-4.6%200H25.5c-.4%204.5-5.6%204.5-6%200H9C6%2011.5%203.3%2011.7%203%2010Z'%20fill='%23fff'/%3E%3Cpath%20d='M8%206.5c4-2%209-2.2%2013-1.2M27%204.6c4-.8%209%200%2012%202'%20stroke='%23cfe6ff'%20stroke-width='1.2'%20fill='none'%20stroke-linecap='round'/%3E%3C/svg%3E") center top/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 /* the Christmas chat bubble on your messages */
 .msg.bb-wfxmas{background:linear-gradient(90deg,rgba(200,16,46,.11),rgba(31,107,58,.07) 55%,transparent 85%);box-shadow:inset 3px 0 0 var(--xm-red)}
 .msg.bb-wfxmas.grouped{box-shadow:inset 3px 0 0 var(--xm-green2)}
@@ -2079,7 +2077,7 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .lite .npbg-wflights::before,.lite .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.lite .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
 .lite .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.lite .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
 .reduce-motion .xm-door-front,.lite .xm-door-front{transition:none}
-@media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before,.rail-item.srv .rbtn::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before{animation:none!important}}
 
 </style>
 <style data-src="css/lite.css">
@@ -2196,12 +2194,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.12.0';
+window.ICH.VERSION='1.12.1';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-05';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.12.0+20261205.031622';
-window.ICH.BUILD_N=20261205031622;
+window.ICH.BUILD_ID='1.12.1+20261205.033415';
+window.ICH.BUILD_N=20261205033415;
 
 </script>
 <script data-src="js/core/config.js">
@@ -2293,14 +2291,20 @@ G.call=call;
    errors don't matter), and does the API answer? reach false = this network blocks it; reach true + api false = the
    deployment is broken (missing api files, a crash, FIREBASE_SERVICE_ACCOUNT). */
 G.diagnose=async function(){const out=[];
-  for(const b of G.bases()){const ping=async()=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),7000);try{await fetch(b+'/?ichping='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
-    const reach=await ping(),j=await call1(b,'ipcheck',{body:{},auth:false,timeout:8000});
+  for(const b of G.bases()){
+    const reach=await G.reachable(b),j=await call1(b,'ipcheck',{body:{},auth:false,timeout:8000});
     out.push({base:b,reach,api:!!(j&&!j.offline&&j.status<500&&j.status!==404),status:j&&j.status||0})}
   return out};
 /* people whose network blocks the backend can't send messages (the rules want a live session): tell them why, once in a while */
 let warnedAt=0;
-G.warnBlocked=function(){if(G.cfg.needSession===false||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
-  ICH.toast&&ICH.toast('Your network is blocking Itsuki’s Chat Hub’s server, so messages can’t be sent right now. School and work Wi-Fi sometimes do this. Try another network, or ask the site owner about a backup address.','err')};
+/* v1.12.1: a no-cors ping tells "this network blocks the address" apart from "the address works but the ICH server isn't
+   there / crashed" (then it's not the person's network, and saying so sent people chasing the wrong problem) */
+G.reachable=async function(b){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);try{await fetch(b+'/?ichping='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
+G.warnBlocked=async function(){if(G.cfg.needSession===false||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
+  const b=G.bases()[0];const reach=b?await G.reachable(b):false;G.why=reach?'server':'network';
+  const St=ICH.Store,me=St&&St.meId&&St.meId(),owner=me&&(String(me)===String(ICH.SUPER_ID)||(St.isOwner&&St.isOwner(me)));
+  ICH.toast&&ICH.toast(reach?(owner?'The ICH backend isn’t answering, so nobody can chat in ICH. Owner Tools → Security Center → Check backend shows what’s wrong; Emergency off lets people chat meanwhile.':'Itsuki’s Chat Hub’s server isn’t answering right now, so messages can’t be sent. It’s not your network. Try again in a few minutes.')
+    :'Your network is blocking Itsuki’s Chat Hub’s server, so messages can’t be sent right now. School and work Wi-Fi sometimes do this. Try another network, or ask the site owner about a backup address.','err')};
 
 /* ---------- the session ---------- */
 const expIn=()=>G.sess?G.sess.exp-now():-1;
@@ -4505,8 +4509,12 @@ function prompt(o){return new Promise(res=>{
 })}
 ICH.modal={open,confirm,prompt,closeAll:()=>[...stack].forEach(e=>e.close()),count:()=>stack.length};
 /* toasts */
-ICH.toast=function(msg,kind){const t=document.createElement('div');t.className='toast '+(kind||'');t.innerHTML=(kind==='err'?ICH.icon('x',16):kind==='ok'?ICH.icon('check',16):ICH.icon('info',16))+'<span>'+esc(msg)+'</span>';
-  $('#toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),3200);setTimeout(()=>t.remove(),3500)};
+ICH.toast=function(msg,kind){const box=$('#toasts');if(!box)return;msg=String(msg==null?'':msg);
+  /* the same message already on screen: keep that one up a bit longer instead of stacking another (v1.12.1) */
+  const same=[...box.children].find(x=>!x.classList.contains('out')&&x.__msg===msg);if(same){clearTimeout(same.__t1);clearTimeout(same.__t2);same.__t1=setTimeout(()=>same.classList.add('out'),3200);same.__t2=setTimeout(()=>same.remove(),3500);return}
+  while(box.children.length>=4)box.firstElementChild.remove();
+  const t=document.createElement('div');t.__msg=msg;t.className='toast '+(kind||'');t.innerHTML=(kind==='err'?ICH.icon('x',16):kind==='ok'?ICH.icon('check',16):ICH.icon('info',16))+'<span>'+esc(msg)+'</span>';
+  box.appendChild(t);t.__t1=setTimeout(()=>t.classList.add('out'),3200);t.__t2=setTimeout(()=>t.remove(),3500)};
 /* popout (profile card, account panel) anchored to an element */
 let pop=null;
 function popClose(){if(pop){pop.remove();pop=null;document.removeEventListener('mousedown',pd,true);document.removeEventListener('keydown',pk,true)}}
@@ -7324,12 +7332,14 @@ const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);i
 const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,other),r=St.canDm(me,other);
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
   return _open.call(St,other)};
+const ICH_KEYS_RE=/(^| )messages\/(global|announcements|shitpost|chill|winter|polls|promote|vip|mvp)\//;
 R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
   if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');const G=ICH.Guard;
     if(G&&G.blocked&&G.blocked.until>Date.now()+G.skew&&/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys))return ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err');
     let txt='';Object.values(patch).forEach(v=>{if(v&&typeof v==='object'&&typeof v.text==='string')txt=v.text});
     if(txt&&ICH.Filter&&ICH.Filter.badText(txt))return ICH.toast('Public chat doesn’t allow addresses, phone numbers or IP addresses.','err');
     if(txt&&ICH.Filter&&ICH.Filter.hasLink(txt))return ICH.toast('Brand-new accounts can’t post links or files for the first few minutes. Hang out a bit first.','err');
+    if(G&&G.cfg&&G.cfg.needSession!==false&&!(G.fresh&&G.fresh())&&ICH_KEYS_RE.test(keys))return ICH.toast(G.why==='network'?'Message not sent: your network is blocking Itsuki’s Chat Hub’s server, and ICH chat needs it. DMs and other servers may still work.':'Message not sent: Itsuki’s Chat Hub’s server isn’t answering, and ICH chat needs it. Try again in a few minutes.','err');
     return ICH.toast('Your message could not be sent. You may be muted, sending too fast, or the site needs an update.','err')}
   if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
   if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
@@ -7602,7 +7612,7 @@ A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.own
     else{const d=await ICH.Guard.diagnose().catch(()=>[]);
       d.forEach(x=>checks.push({k:x.base.replace(/^https:\/\//,''),ok:x.api,msg:x.api?'the API answers (status '+x.status+') but the owner check failed: sign out and in again, then retry':
         !x.reach?'THIS network can’t reach this address at all. It’s blocked here (school / work filters often block vercel.app) or you’re offline. People on other networks are probably fine. Add a backup address below (your Vercel project under another domain).':
-        'the address is reachable but the API doesn’t answer properly'+(x.status?' (status '+x.status+')':'')+'. Check on Vercel: the api folder with z.js is deployed, the latest deployment succeeded, and FIREBASE_SERVICE_ACCOUNT is set. Then Redeploy.'}));
+        'the address works, but the ICH backend isn’t there'+(x.status?' (status '+x.status+')':'')+'. Open '+x.base+' in a tab: if it shows your launcher or any other page, the Vercel project at this address doesn’t have the api folder. Upload the api folder (z.js and every _ file, package.json) to the GitHub repo THAT project deploys, make sure FIREBASE_SERVICE_ACCOUNT is set in its Environment Variables, then Redeploy. Until then, Emergency off lets people chat.'}));
       if(!d.length)checks.push({k:'backend',ok:false,msg:'Could not reach the backend.'})}
     SEC.health={checks}}
   SEC.busy='';SEC.healthOk=!!(j&&j.ok);ICH.render()};
@@ -8475,7 +8485,7 @@ const REASON={claimed:'Already claimed.',locked:'You haven’t reached that tier
   nogift:'There’s no gift for you.',target:'You can’t throw at that person.',busy:'Busy, try again.',auth:'Sign in again.',noaccount:'Account not found.'};
 const errMsg=j=>(j&&j.msg)||(j&&j.offline?'Event progress will catch up soon. The event server can’t be reached right now.':REASON[j&&j.reason]||'Something went wrong. Try again.');
 async function status(quiet){
-  if(XS.loading)return;XS.loading=true;if(!quiet)refresh();
+  if(XS.loading)return;if(quiet&&ONLINE&&G()&&G().down&&Date.now()-(G().downAt||0)<45e3){XS.err='down';XS.statusAt=Date.now();refresh();return}XS.loading=true;if(!quiet)refresh();
   const j=await call('status').catch(()=>({ok:false,offline:true}));
   XS.loading=false;XS.statusAt=Date.now();
   if(j&&j.ok){XS.err=false;XS.v=j;if(j.live)XS.live=Object.assign({},XS.live||{},j.live);if(j.santa)XS.santa=j.santa;if(!ONLINE)XS.u=Local.state().u}
@@ -8738,11 +8748,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&XS.starte
 
 /* ======================= Owner Tools -> Event ======================= */
 const O={busy:false};
-async function ownerCall(a,extra,ok){if(O.busy)return null;O.busy=true;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));O.busy=false;
-  if(j&&j.ok){if(ok)ICH.toast(ok,'ok');if(a!=='oStats')await ownerCall('oStats');else{XS.ownerStats=j;ICH.render()}}else{ICH.toast(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j),'err');ICH.render()}return j}
+async function ownerCall(a,extra,ok,auto){if(O.busy)return null;O.busy=true;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));O.busy=false;
+  if(j&&j.ok){O.err='';if(ok)ICH.toast(ok,'ok');if(a!=='oStats')await ownerCall('oStats');else{XS.ownerStats=j;ICH.render()}}
+  else{O.failAt=Date.now();O.err=j&&j.offline?'The event backend can’t be reached, so stats and buttons here won’t work. Owner Tools → Security Center → Check backend says why.':(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j));
+    if(!auto)ICH.toast(j&&j.reason==='super'?'Only account 3000 can do that.':j&&j.offline?'The event backend can’t be reached right now.':errMsg(j),'err');ICH.render()}return j}
 async function askUser(title){const v=await ICH.modal.prompt({title,label:'Username or account number',max:40,ok:'Next'});if(!v)return null;const s=String(v).trim();if(/^\d+$/.test(s))return s;
   const id=ONLINE&&R().findLegacyName?await R().findLegacyName(s):(S().userByName&&(S().userByName(s)||{}).id);if(!id){ICH.toast('No account called '+s,'err');return null}return String(id)}
 A.xmORefresh=()=>ownerCall('oStats');
+ICH.Xmas.ownerReset=()=>{XS.ownerStats=null;O.failAt=0;O.err=''};
 A.xmOPause=()=>ownerCall('oPause',{paused:!(XS.ownerStats&&XS.ownerStats.live&&XS.ownerStats.live.paused)},'Done');
 A.xmORemove=async el=>{const scope=el.dataset.scope;const id=await askUser(scope==='lb'?'Remove from the leaderboards':'Remove from the event');if(!id)return;
   const why=await ICH.modal.prompt({title:'Why? (for the log)',label:'Reason',max:120,ok:'Remove'});if(why==null)return;ownerCall('oRemove',{target:id,scope,why},'Removed. It’s in the log.')};
@@ -8755,10 +8768,10 @@ A.xmODates=async()=>{const lv=(XS.ownerStats&&XS.ownerStats.live)||{start:E.star
   const s=await ICH.modal.prompt({title:'Event start (US Central, YYYY-MM-DDTHH:MM)',label:'Empty = the date in the config file',value:toLocal(lv.start),max:16,ok:'Next'});if(s==null)return;
   const e=await ICH.modal.prompt({title:'Event end (US Central, YYYY-MM-DDTHH:MM)',label:'Empty = the date in the config file',value:toLocal(lv.end),max:16,ok:'Save'});if(e==null)return;
   const p=x=>x?Date.parse(x+':00-06:00'):null;ownerCall('oDates',{start:p(s.trim()),end:p(e.trim())},'Dates saved')};
-function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'3000');if(!st&&!O.busy)setTimeout(()=>ownerCall('oStats'),0);
+function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'3000');if(!st&&!O.busy&&Date.now()-(O.failAt||0)>60e3)setTimeout(()=>ownerCall('oStats',null,null,true),0);
   const f=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   let h='<section class="sc xm-owner"><h2>'+(ICH.TREE_SVG||icon('gift',22))+' Event: '+esc(E.label)+' <button class="lnk" data-act="xmORefresh">Refresh</button></h2>';
-  if(!st)return h+'<p class="muted pad">'+(O.busy?'Loading…':'The event server didn’t answer.')+'</p></section>';
+  if(!st)return h+'<p class="muted pad">'+(O.busy?'Loading…':esc(O.err||'The event server didn’t answer.'))+'</p></section>';
   h+='<div class="ot-stats"><div class="ot-stat"><b>'+fmtN(st.participants)+'</b><small>participants</small></div><div class="ot-stat"><b>'+fmtN(st.sfToday)+'</b><small>'+SF+' earned today</small></div><div class="ot-stat"><b>'+Math.round(st.meter.n/st.meter.goal*100)+'%</b><small>Snowball Meter</small></div><div class="ot-stat"><b>'+fmtN(st.goldBuyers)+'</b><small>Gold Pass buyers</small></div><div class="ot-stat"><b>'+fmtN(st.santa)+'</b><small>Secret Santa</small></div></div>';
   h+='<div class="ot-card"><h4>'+icon('info',16)+' Status</h4><p class="muted">'+esc(st.phase)+' · '+f(st.live.start)+' → '+f(st.live.end)+(st.live.paused?' · <b>earning paused</b>':'')+' · free track = '+fmtN(st.freeTrack)+' '+SF+', a regular player earns ~'+fmtN(st.estimate)+' by Dec 31.</p>'+
     '<div class="ot-btns"><button class="btn secondary" data-act="xmOPause"'+(O.busy?' disabled':'')+'>'+(st.live.paused?'Resume earning':'Pause earning')+'</button><button class="btn secondary" data-act="xmORemove" data-scope="event">Remove someone from the event</button><button class="btn secondary" data-act="xmORemove" data-scope="lb">Remove from leaderboards</button><button class="btn ghost" data-act="xmOSanta">Remove from Secret Santa</button></div></div>';

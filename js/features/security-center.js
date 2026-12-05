@@ -96,7 +96,7 @@ A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.own
     else{const d=await ICH.Guard.diagnose().catch(()=>[]);
       d.forEach(x=>checks.push({k:x.base.replace(/^https:\/\//,''),ok:x.api,msg:x.api?'the API answers (status '+x.status+') but the owner check failed: sign out and in again, then retry':
         !x.reach?'THIS network can’t reach this address at all. It’s blocked here (school / work filters often block vercel.app) or you’re offline. People on other networks are probably fine. Add a backup address below (your Vercel project under another domain).':
-        'the address is reachable but the API doesn’t answer properly'+(x.status?' (status '+x.status+')':'')+'. Check on Vercel: the api folder with z.js is deployed, the latest deployment succeeded, and FIREBASE_SERVICE_ACCOUNT is set. Then Redeploy.'}));
+        'the address works, but the ICH backend isn’t there'+(x.status?' (status '+x.status+')':'')+'. Open '+x.base+' in a tab: if it shows your launcher or any other page, the Vercel project at this address doesn’t have the api folder. Upload the api folder (z.js and every _ file, package.json) to the GitHub repo THAT project deploys, make sure FIREBASE_SERVICE_ACCOUNT is set in its Environment Variables, then Redeploy. Until then, Emergency off lets people chat.'}));
       if(!d.length)checks.push({k:'backend',ok:false,msg:'Could not reach the backend.'})}
     SEC.health={checks}}
   SEC.busy='';SEC.healthOk=!!(j&&j.ok);ICH.render()};
