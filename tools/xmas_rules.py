@@ -32,7 +32,7 @@ const X=require(%r),E=X.EVENT;
 console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,signupEnd:E.santa.signupEnd,openAt:E.santa.openAt,
   gold:E.pass.goldOrbs,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
-  smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
+  smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
 SIGNED_IN = "(auth != null && root.child('uidToId').child(auth.uid).exists())"
@@ -68,7 +68,7 @@ def week(x):   # Monday-to-Sunday weeks in US Central; week w covers days 7w-3 .
 # inside xmas/u/$id/<field>: P = the person's new state, Q = the old one. Every number field is always present in the
 # new state (the node's .validate asks for all of them), so n() reads it directly; old values may be missing (0).
 NUMS = ['sf', 'sc', 'ca', 'cd', 'cn', 'xw', 'sl', 'ld', 'st', 'fz', 'sq', 'qd', 'qn', 'sw', 'wk', 'wn', 'sm', 'mw', 'sb', 'sbd', 'sbn',
-        'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb']
+        'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb', 'sh', 'ha', 'hd', 'hn']
 STRS = ['cls', 'drs', 'mbs']
 def fld(depth=1):
     P = "newData" + ".parent()" * depth
@@ -81,7 +81,7 @@ P, Q, n, o, grew = fld(1)
 OD = "(data.exists() ? data.val() : 0)"
 UNCH = "newData.val() === " + OD
 NUM = "newData.isNumber() && "
-SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg']
+SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg', 'sh']
 def olds(k):
     return "(" + Q + ".child('" + k + "').isString() ? " + Q + ".child('" + k + "').val() : ',')"
 def changed(k):
@@ -114,6 +114,9 @@ LOGIN = " && ".join(["newData.val() === " + OD + " + " + LSF, today(n('ld')), n(
 def counted(day, cnt, amount, per, when):
     return " && ".join(["newData.val() === " + OD + " + " + str(amount), when(n(day)),
                         n(cnt) + " === (" + o(day) + " === " + n(day) + " ? " + o(cnt) + " + 1 : 1)", n(cnt) + " <= " + str(per), LIVE])
+# v1.14: the hourly gift: +sf once an hour, perDay a day
+HOURLY = " && ".join(["newData.val() === " + OD + " + " + str(CFG['hsf']), n('ha') + " === now", o('ha') + " + " + str(int(CFG['hgap'])) + " <= now",
+    today(n('hd')), n('hn') + " === (" + o('hd') + " === " + n('hd') + " ? " + o('hn') + " + 1 : 1)", n('hn') + " <= " + str(CFG['hn']), LIVE])
 QUEST = counted('qd', 'qn', CFG['qsf'], CFG['qn'], today)
 WEEKLY = counted('wk', 'wn', CFG['wsf'], CFG['wn'], week)
 MK = P + ".child('mk').val()"
@@ -185,6 +188,7 @@ U_FIELDS = {
     "so": {".validate": NUM + "((data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now && " + grew('ss') + "))"},
     "sv": {".validate": NUM + "((data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now && " + grew('ss') + "))"},
     "sg": {".validate": NUM + "(" + UNCH + " || " + SUPER + ")"},
+    "sh": {".validate": keep_or(HOURLY)}, "ha": {".validate": follows(grew('sh'))}, "hd": {".validate": follows(grew('sh'))}, "hn": {".validate": follows(grew('sh'))},
     "cls": {".validate": "newData.isString() && (newData.val() === " + LSAME + " || (" + CLAIMS + "))"},
     "ck": {".validate": sfollows(CLAIM_NOW)}, "ct": {".validate": follows(CLAIM_NOW)},
     "ol": {".validate": None},
@@ -273,8 +277,9 @@ WF_ITEM = " && ".join(["$item.contains('_wf')", SIGNED_IN, "$id === " + ME, "!da
 XU_B = "newData.parent().parent().parent().parent().parent().child('xmas').child('u').child($id)"
 BADGE_WF = ("($i === 'wf26' && newData.val() === 'wf26' && " + claim_now(XU_B) + " && "
             "root.child('xmas').child('rw').child(" + XU_B + ".child('ck').val() + '').child('b').val() === 'wf26')")
-CANDY = ("(root.child('ich2').child('inventory').child($id).child('th_wfcandy').exists() && "
-         "newData.isString() && newData.val() === '#c8102e,#2a0a0e')")
+# v1.14: any Winterfest theme its owner has, without Nitro: the reward table maps "rrggbb_rrggbb" -> the theme's item id
+CANDY = ("(newData.isString() && root.child('ich2').child('inventory').child($id).child(root.child('xmas').child('rw').child('thc')"
+         ".child(newData.val().replace('#', '').replace(',', '_')).val() + '').exists())")
 BUBBLE = ("newData.isString() && newData.val().matches(/^[a-z0-9]{1,20}$/) && (newData.val() === 'none' || "
           "(auth != null && (root.child('uidToId').child(auth.uid).val() + '') === '3000') || $id === '3000' || "
           "newData.val() === data.val() || "
@@ -359,6 +364,10 @@ def main():
     item = r['ich2']['inventory']['$id']['$item']
     item['.write'] = "(!$item.contains('_wf') && (" + item['.write'] + ")) || (" + WF_ITEM + ")"
     orb = r['ich2']['orbs']['$id']
+    SPIN_MAX = "(newData.child('n').isNumber() ? newData.child('n').val() : 0) - (data.child('n').isNumber() ? data.child('n').val() : 0) <= 25"
+    assert orb['.write'].count(SPIN_MAX) == 1
+    # v1.14: the Daily Spin pays 5x while Winterfest runs (50-125)
+    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + str(25 * CFG['spinX']) + " : 25)")
     orb['.write'] = "(" + orb['.write'] + ") || (" + ORBS_XMAS + ")"
     u = r['ich2']['users']['$id']
     u['themeColors']['.validate'] = u['themeColors']['.validate'] + " || " + CANDY

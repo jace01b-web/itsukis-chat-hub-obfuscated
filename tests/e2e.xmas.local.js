@@ -20,7 +20,9 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   await go(p,'#/christmas');
   ok(await p.$('.xm-hero')!=null,'event page: hero');
   ok(await p.$('.xm-meter')!=null,'event page: Snowball Meter');
-  ok((await p.$$('.xm-tab')).length===6,'six tabs');
+  ok((await p.$$('.xm-tab')).length===7,'seven tabs (Today first)');
+  ok(await p.evaluate(()=>/How Winterfest works/.test(document.body.innerText)),'Today tab opens first');
+  await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await p.waitForTimeout(500);
   ok((await p.$$('.xm-col')).length===60,'60 tiers on the track (50 + 10 bonus)');
   ok(await p.evaluate(()=>/Get Gold/.test(document.querySelector('.xm-gold').innerText)),'Get Gold card');
   /* chat earns (local stand-in uses the same rules) */
@@ -85,7 +87,7 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   ok(!(await p.$$eval('.menu',els=>els.map(e=>e.innerText).join(' '))).includes('Throw Snowball'),'no snowballs outside the ICH server');await p.keyboard.press('Escape');
   /* chat bubble */
   await go(p,'#/christmas');await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await p.waitForTimeout(300);
-  await p.click('[data-act="xmBubble"]');await p.waitForTimeout(300);
+  await p.click('[data-act="xmBubble"][data-k="wfxmas"]');await p.waitForTimeout(300);
   ok(await p.evaluate(()=>ICH.Store.me().bubble==='wfxmas'),'Christmas bubble switched on');
   await go(p,'#/server/s_ich/'+ch);await p.evaluate(c=>ICH.Store.sendMessage(c,{text:'merry christmas to all of you'}),ch);await p.waitForTimeout(500);
   ok(await p.$('.msg.bb-wfxmas')!=null,'my messages get the Christmas bubble');

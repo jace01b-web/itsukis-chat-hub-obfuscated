@@ -10,8 +10,8 @@
 const ICH=window.ICH,X=ICH.XMAS,E=X&&X.EVENT;if(!X)return;
 const S=()=>ICH.Store,R=()=>ICH.Remote,G=()=>ICH.Guard;
 const num=v=>Number.isFinite(+v)?+v:0;
-const NUMS=['sf','sc','ca','cd','cn','xw','sl','ld','st','fz','sq','qd','qn','sw','wk','wn','sm','mw','sb','sbd','sbn','sd','dt','ss','sg','ct','ww','wb'];
-const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg'];
+const NUMS=['sf','sc','ca','cd','cn','xw','sl','ld','st','fz','sq','qd','qn','sw','wk','wn','sm','mw','sb','sbd','sbn','sd','dt','ss','sg','ct','ww','wb','sh','ha','hd','hn'];
+const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh'];
 const SV={'.sv':'timestamp'};
 const FB={u:null,raw:null,gold:false,cfgo:{},hits:{},mt:{},santa:{},queue:Promise.resolve(),started:false,me:null,lbh:false,removed:null};
 ICH.XmasFB=FB;
@@ -31,20 +31,28 @@ function table(){const rw={};const conv=(r,need)=>{if(!r)return null;const o={ne
   for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('f',n),X.needFor(n));if(c)rw['f'+n]=c}
   for(let n=1;n<=E.pass.tiers;n++){const c=conv(X.rewardOf('g',n),X.needFor(n));if(c)rw['g'+n]=c}
   for(let d=1;d<=E.advent.doors;d++)rw['d'+d]=Object.assign({at:X.ct(2026,12,d,0,0)},d>=E.advent.specialFrom?{orn:true}:{});
+  /* the event themes, so the rules let their owners wear them without Nitro */
+  rw.thc={};Object.entries(X.ITEMS).forEach(([id,it])=>{if(it.type==='th'&&it.grad)rw.thc[it.grad.slice(0,2).join(',').replace(/#/g,'').replace(',','_')]=id});
   rw.v=E.id+'-'+Math.round(h32(JSON.stringify(rw))*1e9);return rw}
 FB.table=table;
 async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const t=table();let v=null;try{v=await R().getT('xmas/rw/v',8000)}catch(_){}
-  if(v!==t.v){try{await R().update({'xmas/rw':t})}catch(e){console.warn('[xmas] reward table',e)}}}
+  if(v!==t.v){try{await R().update({'xmas/rw':t})}catch(e){console.warn('[xmas] reward table',e)}}
+  /* v1.14: the site owner has every Winterfest item in their inventory (their Pass level is left as it is) */
+  try{const me=meId(),inv=(await R().getT('ich2/inventory/'+me,10000))||{},up={};
+    Object.entries(X.ITEMS).forEach(([id,it])=>{if(!inv[id])up['ich2/inventory/'+me+'/'+id]={at:Date.now(),type:it.type,ev:E.id,src:'owner'}});
+    if((await R().getT('ich2/users/'+me+'/badges/wf26',8000))!=='wf26')up['ich2/users/'+me+'/badges/wf26']='wf26';
+    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}}
 
 /* ---------------- state ---------------- */
 function base(){const u=JSON.parse(JSON.stringify(FB.raw||{}));NUMS.forEach(k=>{u[k]=num(u[k])});['cls','drs','mbs'].forEach(k=>{if(typeof u[k]!=='string')u[k]=','});
   u.x=u.x&&typeof u.x==='object'?u.x:{};delete u.ol;return u}   /* ol only rides along with the write that adds Orbs */
 function roll(u,t){const x=u.x,d=dayN(t),w=weekN(t);
-  if(!x.c||x.c.d!==d)x.c={d,all:0,gen:0,win:0,rep:0,gif:0,rx:0,other:0,poll:0,spin:0,promote:0};
+  if(!x.c||x.c.d!==d)x.c={d,all:0,gen:0,win:0,rep:0,gif:0,rx:0,other:0,poll:0,spin:0,promote:0,emo:0,claims:0};
+  x.c.ch=x.c.ch||[];x.c.tg=x.c.tg||[];
   if(!x.q||x.q.d!==d){const ids=X.DAILY.filter(q=>q.id!=='door'||X.adventToday(t)).map(q=>q.id).sort((a,b)=>h32(meId()+':'+d+':'+a)-h32(meId()+':'+d+':'+b)).slice(0,E.quests.perDay);x.q={d,ids,done:{}}}
   if(!x.wq||x.wq.w!==w)x.wq={w,done:{},qn:0,hits:0,msgs:0,doors:0,rx:0,days:{}};
   /* Firebase drops empty objects and arrays: put them back */
-  x.q.done=x.q.done||{};x.q.ids=x.q.ids||[];x.wq.done=x.wq.done||{};x.wq.days=x.wq.days||{};['qn','hits','msgs','doors','rx'].forEach(k=>{x.wq[k]=num(x.wq[k])});x.wq.days[d]=1;
+  x.q.done=x.q.done||{};x.q.ids=x.q.ids||[];x.wq.done=x.wq.done||{};x.wq.days=x.wq.days||{};['qn','hits','msgs','doors','rx','hourly','claims'].forEach(k=>{x.wq[k]=num(x.wq[k])});x.wq.days[d]=1;
   if(u.ww!==w){u.ww=w;u.wb=num(FB.raw&&FB.raw.sf)}   /* the weekly board counts from here (the rules check wb = the old total) */
   return u}
 const sum=u=>SRC.reduce((a,k)=>a+num(u[k]),0);
@@ -55,7 +63,8 @@ function rich(){const u=base(),t=now(),d=dayN(t),x=u.x,cl={f:{},g:{}};
   return {sf:num(u.sf),st:{n:u.st,fz:u.fz,last:u.ld||null},cl,adv:x.adv||{},hide:FB.lbh,noSnow:x.noSnow===true,
     c:Object.assign({sf:u.cd===d?u.cn:0},x.c&&x.c.d===d?x.c:{d}),q:x.q&&x.q.d===d?Object.assign({p:{}},x.q):null,
     wq:x.wq&&x.wq.w===weekN(t)?Object.assign({p:{rx20:num(x.wq.rx)}},x.wq):null,
-    sb:{t:u.sb,h:hits.length,d:u.sbd,n:u.sbd===d?u.sbn:0,last:u.sbt||{}},sbr:hits.slice(-8),ev:x.ev||[]}}
+    sb:{t:u.sb,h:hits.length,d:u.sbd,n:u.sbd===d?u.sbn:0,last:u.sbt||{}},sbr:hits.slice(-8),ev:x.ev||[],
+    hourly:{last:u.ha,today:u.hd===d?u.hn:0,next:u.ha?u.ha+E.hourly.gapMs:0},drs:u.drs}}
 FB.rich=rich;
 /* one write at a time, in order; each builds on the last confirmed state */
 function enqueue(fn){const p=FB.queue.then(fn,fn);FB.queue=p.catch(()=>{});return p}
@@ -80,7 +89,7 @@ async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().c
   while(tries++<12){let s=null;try{s=await R().getT('messages/'+ref+'/senderId',6000)}catch(_){}if(s!=null)break;await new Promise(r=>setTimeout(r,500))}
   return enqueue(async()=>{const t=now(),u=roll(base(),t),x=u.x,cc=x.c;
     if(!ICH_CHAN(c)){if(c.serverId){cc.other++;await commit(u,null,false)}return}
-    cc.all++;if(c.name==='general'||key==='global')cc.gen++;if(key==='winter')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;if(key==='promote')cc.promote=1;
+    cc.all++;if(!cc.ch.includes(key))cc.ch.push(key);if(/:wf[a-z]{2,14}:/.test(m.text||''))cc.emo=1;if(c.name==='general'||key==='global')cc.gen++;if(key==='winter')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;if(key==='promote')cc.promote=1;
     const norm=X.normText(m.text||''),rep=!!norm&&(x.h5||[]).includes(norm);if(norm)x.h5=[norm].concat(x.h5||[]).slice(0,5);
     const d=dayN(t),cn=u.cd===d?u.cn:0;let extra=null;
     if(isLive()&&E.chat.channels.includes(key)&&!rep&&X.realWords(m.text)>=E.chat.minWords&&t-u.ca>=E.chat.gapMs+1500&&cn<E.chat.dailyCap){
@@ -91,10 +100,14 @@ async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().c
 FB.onSend=onSend;
 function qProgress(u,id,t){const x=u.x,c=x.c||{},d=dayN(t);
   switch(id){case 'gen10':return c.gen;case 'winter5':return c.win;case 'reply':return c.rep;case 'gif':return c.gif;case 'react5':return c.rx;case 'poll':return c.poll;case 'spin':return c.spin;
-    case 'otherhi':return c.other;case 'promote':return c.promote;case 'snow3':return u.sbd===d?u.sbn:0;case 'door':{const n=X.adventToday(t);return n&&u.drs.includes(','+n+',')?1:0}}return 0}
+    case 'otherhi':return c.other;case 'promote':return c.promote;case 'snow3':return u.sbd===d?u.sbn:0;case 'door':{const n=X.adventToday(t);return n&&u.drs.includes(','+n+',')?1:0}
+    case 'hourly3':return u.hd===d?u.hn:0;case 'chat20':return u.cd===d?u.cn:0;case 'chans2':return (c.ch||[]).length;case 'snowpals2':return (c.tg||[]).length;
+    case 'emoji1':return c.emo;case 'claim1':return c.claims;case 'wear1':return wearing()?1:0}return 0}
+/* wearing any Winterfest cosmetic right now */
+function wearing(){const me=S().me&&S().me();if(!me)return false;return ['deco','nameplate','effect','frame','nameStyle','bubble'].some(k=>/^wf/.test(String(me[k]||'')))||(Array.isArray(me.themeColors)&&Object.values(X.ITEMS).some(it=>it.type==='th'&&it.grad&&it.grad[0]===me.themeColors[0]))}
 function wProgress(u,id,t){const w=u.x.wq||{};
   switch(id){case 'days5':return Object.keys(w.days||{}).length;case 'streak7':return u.ld>=dayN(t)-1?u.st:0;case 'quests8':return w.qn;case 'snow15':return w.hits;
-    case 'msgs100':return Math.round(num(w.msgs));case 'doors5':return w.doors;case 'rx20':return w.rx}return 0}
+    case 'msgs100':return Math.round(num(w.msgs));case 'doors5':return w.doors;case 'rx20':return w.rx;case 'hourly20':return w.hourly;case 'claims6':return w.claims}return 0}
 FB.qProgress=(id)=>{const u=roll(base(),now());return num(qProgress(u,id,now()))};
 /* finished quests / weekly challenges / meter steps: one write each */
 async function settle(){if(!isLive())return [];const out=[];
@@ -126,11 +139,18 @@ FB.claimable=claimable;
 async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();if(!rw)return {ok:false,reason:'locked'};
   if(u.cls.includes(','+k+','))return {ok:false,reason:'claimed'};if(u.sf<rw.need)return {ok:false,reason:'locked'};if(k[0]==='g'&&!goldHere())return {ok:false,reason:'gold'};
   if(phase()==='over')return {ok:false,reason:'over'};
-  u.cls+=k+',';u.ck=k;u.ct=SV;const extra={};if(rw.fz)u.fz++;
+  u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
   if(rw.o){const o=await orbsNode();u.ol={at:SV,n:rw.o,k};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+rw.o,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{})}
   if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:X.rewardOf(k[0],+k.slice(1))}]}}
+  syncWallet(extra['ich2/orbs/'+me]);settle().catch(()=>{});return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:X.rewardOf(k[0],+k.slice(1))}]}}
+/* the hourly gift */
+async function hourly(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),d=dayN(t),n=u.hd===d?u.hn:0;
+  if(n>=E.hourly.perDay)return {ok:false,reason:'hcap',msg:'That’s all '+E.hourly.perDay+' hourly gifts for today. More tomorrow!'};
+  if(u.ha&&t-u.ha<E.hourly.gapMs){const m=Math.ceil((u.ha+E.hourly.gapMs-t)/6e4);return {ok:false,reason:'hwait',msg:'Your next gift is ready in '+m+' minute'+(m===1?'':'s')+'.'}}
+  u.sh+=E.hourly.sf;u.ha=SV;u.hd=d;u.hn=n+1;u.x.wq.hourly=num(u.x.wq.hourly)+1;ev(u,E.hourly.sf,'hourly');
+  try{await commit(u)}catch(e){return {ok:false,reason:denied(e)?'hwait':'offline',msg:denied(e)?'Not quite yet. Try again in a minute.':null}}
+  await settle();return {ok:true,hourly:{sf:E.hourly.sf,n:n+1}}}
 function syncWallet(o){if(!o)return;const me=meId(),w=ICH.Orbs?ICH.Orbs.wallet():null;if(w)try{ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:o.n}))}catch(_){}}
 
 /* ---------------- Advent ---------------- */
@@ -156,7 +176,7 @@ async function snowball(target){if(!isLive())return {ok:false,reason:live().paus
   const n=u.sbd===d?u.sbn:0;if(n>=E.snow.perDay)return {ok:false,reason:'cap',msg:'You’ve thrown all '+E.snow.perDay+' snowballs for today.'};
   const last=num((u.sbt||{})[target]);if(last&&t-last<E.snow.sameTargetMs)return {ok:false,reason:'again',msg:'You already hit them this hour. Try someone else!'};
   if(S().iBlocked&&S().iBlocked(target))return {ok:false,reason:'blocked',msg:'You can’t throw snowballs at this person.'};
-  u.sb++;u.sbn=n+1;u.sbd=d;u.sbl=target;u.sbt=Object.assign({},u.sbt||{},{[target]:SV});u.x.wq.hits++;ev(u,E.snow.sf,'snow');
+  u.sb++;u.sbn=n+1;u.sbd=d;u.sbl=target;if(!u.x.c.tg.includes(target))u.x.c.tg.push(target);u.sbt=Object.assign({},u.sbt||{},{[target]:SV});u.x.wq.hits++;ev(u,E.snow.sf,'snow');
   try{await commit(u,{['xmas/hits/'+target+'/'+me]:SV})}catch(e){return {ok:false,reason:denied(e)?'target':'offline',msg:denied(e)?'That snowball didn’t land. They may have blocked you, or you hit them recently.':null}}
   await settle();return {ok:true,hit:{id:target}}}
 
@@ -246,6 +266,7 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
       if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});santaGiverBonus().catch(()=>{});return view()}
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
       if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[];for(const k of claimable().filter(k=>a==='claimAll'||k[0]==='g')){const j=await claimOne(k);if(!j.ok)break;got.push(...j.got)}return view({got})}
+      if(a==='hourly')return Object.assign(view(),await hourly());
       if(a==='openDoor')return Object.assign(view(),await openDoor(b.door));
       if(a==='throw')return Object.assign(view(),await snowball(b.target));
       if(a==='hide'){await R().update({['xmas/lbh/'+meId()]:b.on?true:null});FB.lbh=!!b.on;return view()}

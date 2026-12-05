@@ -383,3 +383,5 @@ html.reduce-motion .av .ldeco{animation:none!important}
 /* v1.12: a GIF that couldn't load from GIPHY, i.giphy.com or the backend fallback */
 .gifimg.gif-dead{min-width:180px;min-height:60px;display:flex;align-items:center;justify-content:center;background:var(--bg-2,#2b2d31);border-radius:8px}
 .gifimg.gif-dead img{display:none}.gifimg.gif-dead::before{content:'GIF blocked on this network';color:var(--text-muted);font-size:13px}
+/* v1.14: shown on the login screen when this network can't reach the database at all */
+.ich-dbwarn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.45);color:#ffd2d3;font-size:14px;line-height:1.4}

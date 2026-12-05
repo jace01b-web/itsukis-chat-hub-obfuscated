@@ -39,23 +39,36 @@ async function openPage(b,user){const ctx=await b.newContext({viewport:{width:12
   pages.add(p);await p.goto(URL0);await p.waitForSelector('#auUser',{timeout:20000});
   await p.fill('#auUser',user);await p.fill('#auPass','pw123456');await p.click('button[type=submit]');
   await p.waitForFunction(()=>window.ICH&&ICH.ready&&ICH.Store.meId(),null,{timeout:25000});await sleep(1500);return p}
+const X_week=()=>X.weekKey(Date.now());
 const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await sleep(900)};
 const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].map(t=>t.innerText).join(' | '));
-(async()=>{const b=await chromium.launch();
+(async()=>{const b=await chromium.launch();let r;
   console.log('Firebase-only e2e (every read and write checked by firebase/rules.json)');
   /* 3000 first: writes the reward table the rules read */
   const ps=await openPage(b,'suki');await sleep(3000);
   ok(sim.get('xmas/rw/f1')&&sim.get('xmas/rw/f1').o===50&&sim.get('xmas/rw/d1'),'3000’s page writes the reward table');
   ok(await ps.evaluate(()=>ICH.Guard.off()),'no backend configured');
+  await sleep(1500);ok(sim.get('ich2/inventory/3000/deco_wfsleigh')&&sim.get('ich2/inventory/3000/em_wfpopper')&&sim.get('ich2/users/3000/badges/wf26')==='wf26','3000 gets every Winterfest item');
+  ok(!(sim.get('xmas/u/3000')||{}).sf||(sim.get('xmas/u/3000').sf<X.needFor(50)),'…without being maxed out');
   const p=await openPage(b,'alice');
   /* login reward */
   await go(p,'#/christmas');await sleep(5000);
   ok((sim.get('xmas/u/101')||{}).sl===10,'daily login: +10 (rule-checked)');
   ok(await p.evaluate(()=>ICH.Xmas.view().sf)===10,'the page shows it');
   ok(await p.evaluate(()=>!/catch up soon/i.test(document.body.innerText)),'no “catch up soon” banner');
+  ok(await p.evaluate(()=>/How Winterfest works/.test(document.body.innerText)&&!!document.querySelector('[data-act="xmHourly"]')),'Today tab: hourly gift + how it works');
+  await p.click('[data-act="xmHourly"]');await sleep(2000);
+  ok((sim.get('xmas/u/101')||{}).sh===E.hourly.sf,'hourly gift collected: +'+E.hourly.sf);
+  r=await p.evaluate(()=>ICH.XmasFB.call('hourly'));ok(!r.ok&&r.reason==='hwait','…and not again for an hour');
+  await p.screenshot({path:path.join(OUT,'fbonly-today.png')});
   await p.screenshot({path:path.join(OUT,'fbonly-pass.png')});
-  /* chat */
+  /* chat: what you're typing survives live event updates (they used to redraw the chat) */
   await go(p,'#/server/ich/global');
+  await p.click('#composer').catch(()=>{});await p.keyboard.type('half typed message');
+  await p.evaluate(()=>{for(let i=0;i<5;i++)ICH.XmasFB.push()});await sleep(800);
+  sim.update('u102',{['xmas/mt/'+X_week()+'/102']:2},Date.now());await sleep(800);
+  ok(await p.evaluate(()=>{const c=document.getElementById('composer');return c&&(c.value||c.innerText||'').includes('half typed message')}),'typing isn’t wiped by event updates');
+  await p.evaluate(()=>{const c=document.getElementById('composer');if(c){if('value' in c)c.value='';else c.innerText=''}});
   await p.evaluate(()=>ICH.Store.sendMessage('global',{text:'merry christmas everyone in here'}));await sleep(2500);
   ok((sim.get('xmas/u/101')||{}).sc===2,'a real message: +2 Snowflakes');
   ok(sim.get('xmas/mt/'+X.weekKey(Date.now())+'/101')===2,'…and it pushes the Snowball Meter');
@@ -65,17 +78,28 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   ok(!(await toasts(p)).includes('could not be sent'),'chat works with no backend');
   /* 3000 grants Snowflakes from Owner Tools (rule: only 3000) */
   await go(ps,'#/settings/owner');await sleep(2000);
-  let r=await ps.evaluate(()=>ICH.XmasFB.call('oGrant',{target:'101',sf:1300}));ok(r.ok,'3000 grants 1,300 Snowflakes');
+  r=await ps.evaluate(()=>ICH.XmasFB.call('oGrant',{target:'101',sf:1300}));ok(r.ok,'3000 grants 1,300 Snowflakes');
   await sleep(1200);ok(await p.evaluate(()=>/Tier \d+ reached/.test([...document.querySelectorAll('#toasts .toast')].map(t=>t.innerText).join(' '))),'level-up toast');
   /* claims */
-  await go(p,'#/christmas');await sleep(800);
+  await go(p,'#/christmas');await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await sleep(800);
   const orbs0=sim.get('ich2/orbs/101/n');
+  /* the Pass keeps where you scrolled while live updates arrive (someone else chatting moves the meter) */
+  await p.evaluate(()=>{const t=document.getElementById('xmTrack');t.scrollLeft=1200});await sleep(1700);
+  const sf1=sim.get('xmas/u/101/sf');for(let i=0;i<3;i++){await ps.evaluate(()=>ICH.XmasFB.call('oGrant',{target:'101',sf:1}));await sleep(700)}await sleep(2200);
+  ok(sim.get('xmas/u/101/sf')===sf1+3&&await p.evaluate(()=>ICH.Xmas.view().sf)===sf1+3,'live updates arrived while scrolled');
+  ok(await p.evaluate(()=>document.getElementById('xmTrack').scrollLeft)===1200,'the Pass stays where you scrolled');
+  await p.evaluate(()=>{document.getElementById('xmTrack').scrollLeft=0});await sleep(1700);
   await p.click('.xm-cell.can .xm-claim');await sleep(2000);
   ok(sim.get('ich2/orbs/101/n')===orbs0+50,'Claim: +50 Orbs (same write as the claim)');
   await p.click('[data-act="xmClaimAll"]');await sleep(6000);
   ok(sim.get('ich2/inventory/101/np_wfpines')&&sim.get('ich2/users/101/badges/wf26')==='wf26','Claim all: nameplate + Winterfest badge');
   ok(sim.get('ich2/inventory/101/bb_wfxmas')!=null,'…and the chat bubble');
   ok(await p.evaluate(()=>ICH.XmasFB.claimable().length)===0,'nothing left to claim');
+  /* emoji are kept: the picker has the Winterfest section with what alice owns */
+  ok(await p.evaluate(()=>{const h=ICH.EmojiPicker.html();return /data-sec="wf"/.test(h)&&/:wftree:/.test(h)&&!/:wfpopper:/.test(h)}),'emoji picker: owned Winterfest emoji (and only those)');
+  /* Daily Spin x5 */
+  ok(await p.evaluate(()=>ICH.Orbs.mult())===5,'Daily Spin is x5 during Winterfest');
+  { const o0=sim.get('ich2/orbs/101/n');const amt=await p.evaluate(()=>ICH.Orbs.spin());ok(amt>=50&&amt<=125&&sim.get('ich2/orbs/101/n')===o0+amt,'spin paid '+amt+' Orbs (rules allow up to 125)') }
   /* Gold */
   await p.click('[data-act="xmBuyGold"]');await p.waitForSelector('.modal .btn.primary');await p.click('.modal .btn.primary');await sleep(6000);
   ok(sim.get('xmas/gold/101')!=null&&sim.get('ich2/orbs/101/last')!=null,'Gold bought for 1,500 Orbs');

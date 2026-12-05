@@ -10,7 +10,9 @@ const DAY=86400000,TRIAL_DAYS=3,NITRO_ORBS=1000;
 const PRICES={deco:1200,fx:900,np:700,fr:600,ns:450};
 const BUNDLES={bundle_midnight:3200,bundle_reverie:2500};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
-const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,
+/* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
+const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1):1}catch(_){return 1}};
+const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,mult:MULT,
   priceOf(id){if(BUNDLES[id])return BUNDLES[id];return PRICES[String(id).split('_')[0]]},
   now(){return Date.now()+(online()?(+R().skew||0):0)},
   wallet(){const me=S().meId();return (me&&ICH.IDB.get('wallet',me))||{id:me,orbs:0,spinAt:null}},
@@ -19,7 +21,7 @@ const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,
   canSpin(){return O.now()>=O.nextSpin()},
   /* the amount is picked here; the rules only accept 10..25 once every 24 hours */
   async spin(){if(!O.canSpin())throw new Error('You already spun today.');
-    const amt=10+Math.floor(Math.random()*16),w=O.wallet(),me=S().meId(),n=Math.max(0,+w.orbs||0)+amt;
+    const amt=(10+Math.floor(Math.random()*16))*MULT(),w=O.wallet(),me=S().meId(),n=Math.max(0,+w.orbs||0)+amt;
     if(online()){await R().update({['ich2/orbs/'+me]:{n,spinAt:{'.sv':'timestamp'},last:'spin'}})}
     ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:n,spinAt:O.now(),last:'spin',history:[{at:Date.now(),n:amt,why:'Daily spin'}].concat(w.history||[]).slice(0,50)}));
     return amt},
@@ -57,18 +59,18 @@ const _add=S().addOrbs;S().addOrbs=(n,why)=>{if(online())return;_add.call(S(),n,
 /* ---------- the wheel ---------- */
 const fmtLeft=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return h?h+'h '+m+'m':m?m+'m '+s+'s':s+'s'};
 const COLORS=['#5865f2','#4752c4','#eb459e','#c03b84'];
-function wheelSvg(){const N=WHEEL.length,r=150,c=160,seg=360/N;let p='';
+function wheelSvg(){const N=WHEEL.length,r=150,c=160,seg=360/N,m=MULT();let p='';
   const pt=(a,rr)=>{const t=(a-90)*Math.PI/180;return [c+rr*Math.cos(t),c+rr*Math.sin(t)]};
   WHEEL.forEach((v,i)=>{const a0=i*seg,a1=a0+seg,[x0,y0]=pt(a0,r),[x1,y1]=pt(a1,r),mid=a0+seg/2,[tx,ty]=pt(mid,r-30);
     p+='<path d="M'+c+' '+c+' L'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+r+' '+r+' 0 0 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+' Z" fill="'+(v===25?'#f0b232':COLORS[i%4])+'" stroke="#1e1f22" stroke-width="2"/>'+
-      '<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" transform="rotate('+mid+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')" text-anchor="middle" dominant-baseline="central" class="wh-num'+(v===25?' big':'')+'">'+v+'</text>'});
+      '<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" transform="rotate('+mid+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')" text-anchor="middle" dominant-baseline="central" class="wh-num'+(v===25?' big':'')+(m>1?' x':'')+'">'+v*m+'</text>'});
   for(let i=0;i<N;i++){const [x,y]=pt(i*seg,r+4);p+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="#fff" opacity=".85"/>'}
   return '<svg viewBox="0 0 320 320" class="wheel-svg" aria-hidden="true"><circle cx="160" cy="160" r="158" fill="#111214"/>'+p+'</svg>'}
 let rot=0;
 function spinCard(){const can=O.canSpin(),left=O.nextSpin()-O.now();
-  return '<div class="spin-card"><div class="spin-l"><span class="chip q-chip">'+icon('starf',12)+' DAILY</span><h2>Daily Spin</h2><p>Spin once a day for <b>10 to 25 Orbs</b>. Orbs buy avatar decorations, nameplates, profile effects and even Nitro.</p>'+
+  return '<div class="spin-card"><div class="spin-l"><span class="chip q-chip">'+icon('starf',12)+' DAILY</span><h2>Daily Spin'+(MULT()>1?' <span class="spin-x" data-tip="Winterfest bonus">×'+MULT()+' Winterfest</span>':'')+'</h2><p>Spin once a day for <b>'+(10*MULT())+' to '+(25*MULT())+' Orbs</b>'+(MULT()>1?' (5 times the usual, while Winterfest runs)':'')+'. Orbs buy avatar decorations, nameplates, profile effects and even Nitro.</p>'+
     '<div class="spin-state">'+(can?'<button class="btn primary big" id="spinBtn" data-act="orbSpin">'+icon('sparkle',18)+' Spin the wheel</button>':'<button class="btn secondary big" disabled>'+icon('clock',16)+' Next spin in <span id="spinLeft" data-at="'+O.nextSpin()+'">'+fmtLeft(left)+'</span></button>')+'</div>'+
-    '<div class="spin-odds">'+icon('info',14)+' Every number from 10 to 25 has the same chance. Resets 24 hours after your last spin.</div></div>'+
+    '<div class="spin-odds">'+icon('info',14)+' Every number from '+(10*MULT())+' to '+(25*MULT())+' has the same chance. Resets 24 hours after your last spin.</div></div>'+
     '<div class="spin-r"><div class="wheel-wrap"><div class="wheel-ptr"></div><div class="wheel" id="wheel" style="transform:rotate('+rot+'deg)">'+wheelSvg()+'</div><div class="wheel-hub">'+ui.orb(null,34)+'</div></div></div></div>'}
 function spendCard(){const E=ICH.Entitlements,me=S().meId(),r=E.row(me),trial=r&&r.source==='orbs';
   const tile=(ic,t,d,price,act,dis)=>'<div class="q-tile"><div class="q-ic">'+icon(ic,26)+'</div><div class="q-tt"><b>'+t+'</b><small>'+d+'</small></div><button class="btn sm '+(dis?'secondary':'primary')+'" '+act+(dis?' disabled':'')+'>'+ui.orb(price,14)+'</button></div>';
@@ -89,7 +91,7 @@ ICH.pages.quests={
 setInterval(()=>{const el=document.getElementById('spinLeft');if(!el)return;const left=+el.dataset.at-O.now();if(left<=0){if(!O.spinning)ICH.render()}else el.textContent=fmtLeft(left)},1000);
 A.orbSpin=async el=>{if(O.spinning)return;O.spinning=true;el.disabled=true;let amt;
   try{amt=await O.spin()}catch(e){O.spinning=false;el.disabled=false;return ICH.toast(e.message==='PERMISSION_DENIED'||/denied/i.test(e.message||'')?'You already spun today.':e.message,'err')}
-  const i=WHEEL.indexOf(amt),seg=360/WHEEL.length,target=360-(i*seg+seg/2),reduce=ICH.appearance&&ICH.appearance().reduceMotion;
+  const i=WHEEL.indexOf(amt/MULT()),seg=360/WHEEL.length,target=360-(i*seg+seg/2),reduce=ICH.appearance&&ICH.appearance().reduceMotion;
   rot=rot-(rot%360)+360*(reduce?1:6)+target;const w=$('#wheel');
   if(w){w.style.transition=reduce?'transform .3s':'transform 4.2s cubic-bezier(.12,.67,.12,1)';w.style.transform='rotate('+rot+'deg)'}
   setTimeout(()=>{O.spinning=false;ICH.render();ICH.fx&&ICH.fx.confetti&&ICH.fx.confetti();

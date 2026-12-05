@@ -578,9 +578,22 @@ R.loadSdk=async function(){
     FB=Object.assign({},...mods)}
   const app=FB.initializeApp(ICH.CONFIG.FIREBASE);
   auth=FB.initializeAuth?FB.initializeAuth(app,{persistence:[FB.indexedDBLocalPersistence,FB.browserLocalPersistence,FB.inMemoryPersistence].filter(Boolean)}):FB.getAuth(app);
+  /* v1.14: some school / work networks let the database's normal connection (a WebSocket) start and then hang, so the
+     sign-in timed out every time. After that happens once, this browser uses long-polling (plain HTTPS requests) instead. */
+  if(R.longPoll()&&FB.forceLongPolling){try{FB.forceLongPolling()}catch(_){}}
   db=FB.getDatabase(app);R.FB=FB;R.auth=auth;R.db=db;return FB};
+R.longPoll=()=>{try{return localStorage.getItem('ich_db_lp')==='1'}catch(_){return false}};
+/* can this network reach the database server at all? (a plain HTTPS request, no WebSocket) */
+R.dbReachable=async function(){const u=(ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)||'';if(!u)return null;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+  try{await fetch(u+'/.json?shallow=true&ichping='+Date.now(),{cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
+/* watch the live connection; if it doesn't come up, find out why and switch to long-polling once (with a reload) */
+R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;let up=false;
+  try{FB.onValue(FB.ref(db,'.info/connected'),s=>{if(s.val()===true){up=true;R.connState='up'}})}catch(_){return}
+  setTimeout(async()=>{if(up)return;const reach=await R.dbReachable();if(up)return;R.connState=reach?'stuck':'blocked';
+    if(reach&&!R.longPoll()){try{localStorage.setItem('ich_db_lp','1')}catch(_){}ICH.toast&&ICH.toast('Your network is slowing down the chat connection. Switching to a compatible mode…');setTimeout(()=>location.reload(),1800)}
+    else if(!reach)document.dispatchEvent(new CustomEvent('ich:dbblocked'))},R.longPoll()?20000:9000)};
 /* v1.12: a database read that gives up. FB.get() waits forever when the database can't be reached (a school filter, a
    captive Wi-Fi page), which left the login button spinning. err.code === 'db-timeout' then. */
-R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),ms||12000)})]).finally(()=>clearTimeout(t))};
+R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),Math.max(ms||12000,R.longPoll()?25000:0))})]).finally(()=>clearTimeout(t))};
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();

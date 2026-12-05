@@ -12,7 +12,14 @@
 const ICH=window.ICH;if(ICH.MODE!=='online')return;
 const {$,esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,R=ICH.Remote,C=()=>ICH.CONFIG,A=ICH.actions;
 const OFFICIAL=()=>C().OFFICIAL_SERVER;
-const DB_MSG='Can’t reach the chat database right now. Your network may be blocking it (school Wi-Fi often does) or it’s very slow. Try again, or try another network.';
+let DB_MSG='Can’t reach the chat database right now. Your network may be blocking it (school Wi-Fi often does) or it’s very slow. Try again, or try another network.';
+/* v1.14: say which it is. Blocked: the database's address can't be reached at all from this network. Otherwise the live
+   connection got stuck: switch this browser to long-polling (works on most filtered networks) and reload. */
+const BLOCKED_MSG='This network blocks firebaseio.com, the database Itsuki’s Chat Hub runs on, so you can’t sign in here. It isn’t your account. Try mobile data or another Wi-Fi.';
+async function dbTrouble(){if(navigator.onLine===false)return 'You’re offline. Connect to the internet and try again.';const reach=await R.dbReachable();if(reach===false)return BLOCKED_MSG;
+  if(!R.longPoll()){try{localStorage.setItem('ich_db_lp','1')}catch(_){}setTimeout(()=>location.reload(),2500);return 'The connection got stuck on this network. Switching to a compatible mode and reloading… then log in again.'}
+  return DB_MSG}
+document.addEventListener('ich:dbblocked',()=>{if(navigator.onLine===false)return;DB_MSG=BLOCKED_MSG;const f=document.querySelector('.auth-card,.auth-box,form');if(f&&!document.querySelector('.ich-dbwarn')){const d=document.createElement('div');d.className='ich-dbwarn';d.textContent=BLOCKED_MSG;f.prepend(d)}});
 const authMsg=e=>{const c=String(e&&(e.code||e.message)||'');if(c==='db-timeout')return DB_MSG;if(c==='auth-timeout')return 'Signing in is taking too long. Check your connection and try again.';if(c==='sdk-timeout')return 'Couldn’t load the sign-in system (www.gstatic.com). A network filter or ad blocker may be blocking it.';if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return 'Login or password is invalid.';if(/too-many-requests/.test(c))return 'Too many attempts. Wait a minute and try again.';if(/email-already-in-use/.test(c))return 'Username is unavailable. Try adding numbers, letters, underscores _, or periods.';if(/network/.test(c))return 'Network error. Check your connection.';return 'Something went wrong ('+c.replace(/^auth\//,'')+').'};
 /* ---------------- auth (replaces the local PBKDF2 auth) ---------------- */
 const Auth=ICH.Auth;
@@ -22,7 +29,7 @@ Auth.login=async function(username,password){
   username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
   try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
   const FB=R.FB;let email=username;
-  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.getT('usernameLogin/'+key,12000)}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:DB_MSG}}}
+  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.getT('usernameLogin/'+key,12000)}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:await dbTrouble()}}}
     if(!rec)return {ok:false,errors:{form:'Login or password is invalid.'}};
     if(typeof rec.email==='string'&&rec.email)email=rec.email;else if(typeof rec.alias==='string'&&rec.alias)email=rec.alias.toLowerCase()+C().ALIAS_DOMAIN;
     else if(rec.server===true)return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}};else email=key+C().ALIAS_DOMAIN}
@@ -35,7 +42,7 @@ Auth.register=async function({username,display,password,dob}){
   if(Object.keys(e).length)return {ok:false,errors:e};
   try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{username:authMsg(err)}}}
   const FB=R.FB,key=username.toLowerCase();
-  try{if(await R.getT('usernameLogin/'+key,12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:DB_MSG}}}
+  try{if(await R.getT('usernameLogin/'+key,12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:await dbTrouble()}}}
   let cred;R.registering={display:(display||'').trim(),dob,username};
   try{cred=await R.within(FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password),25000,'auth-timeout')}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
   /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
@@ -73,7 +80,7 @@ Auth.logout=async function(){ICH.ready=false;R._dob=null;R._dobAsk=0;try{R.stop(
 /* ---------------- boot ---------------- */
 ICH.onlineBoot=async function(){
   const loading=$('#boot');const say=t=>{const p=loading&&loading.querySelector('p');if(p)p.textContent=t};
-  try{say('Connecting…');await R.loadSdk()}catch(e){if(loading)loading.innerHTML='<div class="boot-err"><h2>Couldn’t connect</h2><p>'+esc(e.message)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>';return}
+  try{say('Connecting…');await R.loadSdk();R.connCheck()}catch(e){if(loading)loading.innerHTML='<div class="boot-err"><h2>Couldn’t connect</h2><p>'+esc(e.message)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>';return}
   ICH.IDB.onChange(store=>{if(ICH.ready)ICH.refresh([store])});
   window.addEventListener('hashchange',()=>{if(!/^#\/(settings|serversettings)/.test(location.hash))ICH.lastMain=location.hash});
   R.FB.onAuthStateChanged(R.auth,async user=>{

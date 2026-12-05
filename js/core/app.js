@@ -24,7 +24,9 @@ actions.back=()=>history.back();actions.fwd=()=>history.forward();
 actions.go=el=>ICH.go(el.dataset.to);
 /* ---- render orchestration ---- */
 let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
-function keepScroll(root,fn){const saved=$$('[data-keep]',root).map(e=>[e.dataset.keep,e.scrollTop]);fn();saved.forEach(([k,v])=>{const e=$('[data-keep="'+k+'"]',root);if(e)e.scrollTop=v})}
+/* v1.14: keeps sideways scroll too (the Christmas Pass track), and the page's own scroll position */
+function keepScroll(root,fn){const top=root.scrollTop,saved=$$('[data-keep]',root).map(e=>[e.dataset.keep,e.scrollTop,e.scrollLeft]);fn();
+  saved.forEach(([k,v,l])=>{const e=$('[data-keep="'+k+'"]',root);if(e){e.scrollTop=v;e.scrollLeft=l}});if(root.scrollTop!==top)root.scrollTop=top}
 /* v1.11.1: a part of the page that fails to draw shows what went wrong instead of leaving the screen blank */
 ICH.renderError=function(what,e){console.error('[ich] could not draw '+what,e);ICH.lastRenderError={what,msg:String(e&&e.message||e),stack:String(e&&e.stack||'').split('\n').slice(0,4).join(' | '),at:Date.now(),v:ICH.BUILD_ID};
   return '<div class="render-err"><b>Couldn’t draw the '+esc(what)+'.</b><small>'+esc(ICH.lastRenderError.msg)+'</small><small class="re-st">'+esc(ICH.lastRenderError.stack.slice(0,300))+'</small><button class="btn secondary sm" onclick="location.reload()">Reload</button></div>'};

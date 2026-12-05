@@ -15,6 +15,7 @@ function table() {
   for (let n = 1; n <= E.pass.tiers + E.pass.bonusTiers; n++) { const c = conv(X.rewardOf('f', n), X.needFor(n)); if (c) rw['f' + n] = c }
   for (let n = 1; n <= E.pass.tiers; n++) { const c = conv(X.rewardOf('g', n), X.needFor(n)); if (c) rw['g' + n] = c }
   for (let d = 1; d <= 25; d++) rw['d' + d] = Object.assign({ at: X.ct(2026, 12, d, 0, 0) }, d >= E.advent.specialFrom ? { orn: true } : {});
+  rw.thc = {}; Object.entries(X.ITEMS).forEach(([id, it]) => { if (it.type === 'th' && it.grad) rw.thc[it.grad.slice(0, 2).join(',').replace(/#/g, '').replace(',', '_')] = id });
   return rw;
 }
 function seed() {
@@ -24,11 +25,11 @@ function seed() {
     owners: { 103: 1 }, sec: { cfg: {} }, ich2: { orbs: { 101: { n: 2000 }, 102: { n: 300 } } }, xmas: { rw: table() }, messages: { global: {} },
   };
 }
-const ZERO = () => { const z = {}; ['sf', 'sc', 'ca', 'cd', 'cn', 'xw', 'sl', 'ld', 'st', 'fz', 'sq', 'qd', 'qn', 'sw', 'wk', 'wn', 'sm', 'mw', 'sb', 'sbd', 'sbn', 'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb'].forEach(k => z[k] = 0); z.cls = ','; z.drs = ','; z.mbs = ','; return z };
+const ZERO = () => { const z = {}; ['sf', 'sc', 'ca', 'cd', 'cn', 'xw', 'sl', 'ld', 'st', 'fz', 'sq', 'qd', 'qn', 'sw', 'wk', 'wn', 'sm', 'mw', 'sb', 'sbd', 'sbn', 'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb', 'sh', 'ha', 'hd', 'hn'].forEach(k => z[k] = 0); z.cls = ','; z.drs = ','; z.mbs = ','; return z };
 const sim = makeSim(RULES, seed());
 let now = T0;
 const U = id => sim.get('xmas/u/' + id) || ZERO();
-const SUMK = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg'];
+const SUMK = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg', 'sh'];
 const withSum = u => { u.sf = SUMK.reduce((a, k) => a + (u[k] || 0), 0); return u };
 /* write my whole state (plus extra paths) the way the page does */
 function put(id, u, extra, at) { const up = Object.assign({ ['xmas/u/' + id]: withSum(u) }, extra || {}); return sim.update('u' + id, up, at || now) }
@@ -72,10 +73,17 @@ ref = send(101, 'winter', 'building a big snowman now'); { const r = chat(101, r
 { ok(!sim.update('u102', { 'xmas/u/101/sg': 9999 }, now).ok, 'nobody else can write my state'); }
 
 /* ---------- quests / weekly ---------- */
-for (let i = 1; i <= 3; i++) { const u = U(101); u.sq += 25; u.qn = u.qd === dayNum(now) ? u.qn + 1 : 1; u.qd = dayNum(now); ok(put(101, u).ok, 'quest ' + i + ': +25') }
-{ const u = U(101); u.sq += 25; u.qn = 4; ok(!put(101, u).ok, 'a 4th daily quest is refused') }
-for (let i = 1; i <= 2; i++) { const u = U(101); u.sw += 150; u.wn = u.wk === weekNum(now) ? u.wn + 1 : 1; u.wk = weekNum(now); ok(put(101, u).ok, 'weekly ' + i + ': +150') }
-{ const u = U(101); u.sw += 150; u.wn = 3; ok(!put(101, u).ok, 'a 3rd weekly is refused') }
+for (let i = 1; i <= E.quests.perDay; i++) { const u = U(101); u.sq += 25; u.qn = u.qd === dayNum(now) ? u.qn + 1 : 1; u.qd = dayNum(now); ok(put(101, u).ok, 'quest ' + i + ': +25') }
+{ const u = U(101); u.sq += 25; u.qn = E.quests.perDay + 1; ok(!put(101, u).ok, 'one quest too many a day is refused') }
+for (let i = 1; i <= E.quests.weeklyPerWeek; i++) { const u = U(101); u.sw += 150; u.wn = u.wk === weekNum(now) ? u.wn + 1 : 1; u.wk = weekNum(now); ok(put(101, u).ok, 'weekly ' + i + ': +150') }
+{ const u = U(101); u.sw += 150; u.wn = E.quests.weeklyPerWeek + 1; ok(!put(101, u).ok, 'one weekly too many is refused') }
+/* ---------- the hourly gift ---------- */
+{ const hr = (at) => { const u = U(101), d = dayNum(at); u.sh += E.hourly.sf; u.hn = u.hd === d ? u.hn + 1 : 1; u.hd = d; u.ha = at; return put(101, u, null, at) };
+  ok(hr(now).ok, 'hourly gift: +' + E.hourly.sf);
+  ok(!hr(now + 30 * 60e3).ok, 'not again within the hour');
+  let t = now, got = 1; for (let i = 0; i < 12; i++) { t += 3601e3; if (dayNum(t) !== dayNum(now)) break; if (hr(t).ok) got++ }
+  ok(got <= E.hourly.perDay, 'at most ' + E.hourly.perDay + ' a day (' + got + ')');
+  const u = U(101); u.sh += 100; u.ha = now + 9e6; ok(!put(101, u, null, now + 9e6).ok, 'a bigger gift is refused'); }
 
 /* ---------- Snowball Meter bonus: once per step per week, only after chatting that week ---------- */
 { const w = weekNum(now), u = U(101); u.mbs = (u.mbs || ',') + w + '_1,'; u.mk = w + '_1'; u.mw = w; u.sm += 50; ok(put(101, u).ok, 'meter step 1 bonus: +50');
@@ -159,6 +167,15 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   const r = s4.update('u102', { 'xmas/u/102': open, 'ich2/orbs/102': { n: 600, last: 'xmas' } }, E.santa.openAt + 10); ok(r.ok, 'open on Dec 25: +300 Orbs, +100', r.why);
   const giver = Object.assign(ZERO(), { ss: 100, sv: E.santa.openAt + 20 }); giver.sf = 100; ok(s4.update('u101', { 'xmas/u/101': giver }, E.santa.openAt + 20).ok, 'the giver gets +100 once opened'); }
 
+/* ---------- the Daily Spin pays 5x during Winterfest ---------- */
+{ const s6 = makeSim(RULES, seed()); const sp = (n, at) => s6.update('u102', { 'ich2/orbs/102': { n: 300 + n, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, at);
+  ok(sp(125, T0).ok, 'spin +125 during the event');
+  const s7 = makeSim(RULES, seed()); ok(!s7.update('u102', { 'ich2/orbs/102': { n: 300 + 126, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, T0).ok, '+126 is too much');
+  const s8 = makeSim(RULES, seed()); ok(!s8.update('u102', { 'ich2/orbs/102': { n: 300 + 60, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, E.end + 30 * DAY).ok, 'after the event it’s back to 10-25'); }
+/* ---------- Winterfest themes without Nitro, for their owners ---------- */
+{ ok(sim.update('u101', { 'ich2/users/101/themeColors': '#1f8a48,#0b2416' }, now).ok === false, 'the Evergreen theme needs the item');
+  sim.update('u3000', { 'ich2/inventory/101/th_wfpine': { at: now } }, now);
+  const r = sim.update('u101', { 'ich2/users/101/themeColors': '#1f8a48,#0b2416' }, now); ok(r.ok, 'owners wear Evergreen without Nitro', r.why); }
 /* ---------- extra password ---------- */
 { const s5 = makeSim(RULES, seed()); const H = c => crypto.createHash('sha256').update('101:' + c).digest('hex'); const tok = { auth_time: 5000 };
   ok(s5.update('u101', { 'sec/pin2/101': H('123456'), 'sec/pin2On/101': true, 'sec/pin2ok/u101/5000': H('123456') }, T0, { token: tok }).ok, 'turn the extra password on');

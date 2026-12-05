@@ -45,13 +45,17 @@ const EVENT = {
   /* ---- daily login streak: +10, plus +5 for every day of streak after the first, bonus capped at +40 ---- */
   login: { base: 10, perDay: 5, bonusCap: 40 },
   /* ---- quests: 3 random dailies (+25 each), 2 weekly challenges (+150 each) ---- */
-  quests: { perDay: 3, sf: 25, weeklyPerWeek: 2, weeklySf: 150 },
+  quests: { perDay: 4, sf: 25, weeklyPerWeek: 3, weeklySf: 150 },
+  /* v1.14: a gift of Snowflakes to collect every hour (up to perDay a day) */
+  hourly: { sf: 15, perDay: 8, gapMs: HOUR },
   /* ---- the Snowball Meter: every counted message from anyone fills it; resets every Monday ---- */
   meter: { goal: 12000, steps: [[25, 50], [50, 75], [75, 100], [100, 200]], minWeekSf: 50 },
   /* ---- snowball fights ---- */
   snow: { sf: 1, perDay: 10, sameTargetMs: HOUR, recent: 8 },
   /* ---- Secret Santa ---- */
   santa: { signupEnd: ct(2026, 12, 18, 23, 59) + 59e3, pairAt: ct(2026, 12, 19, 0, 0), openAt: ct(2026, 12, 25, 0, 0), min: 100, max: 500, sf: 100 },
+  /* ---- the Daily Spin pays this many times more while Winterfest runs (the rules allow up to 25 x spinX) ---- */
+  spinX: 5,
   /* ---- the Christmas Pass ---- */
   pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500 },
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
@@ -84,8 +88,39 @@ const ITEMS = {
   ns_wffrost:     { type: 'ns', key: 'wffrost', name: 'Frostbite', desc: 'An icy name style.' },
   ns_wftwinkle:   { type: 'ns', key: 'wftwinkle', name: 'Twinkle', desc: 'Your name sparkles like fairy lights.', anim: true },
   th_wfcandy:     { type: 'th', key: 'wfcandy', name: 'Candy Cane', desc: 'A red and white profile theme.', grad: ['#c8102e', '#2a0a0e'] },
-  bb_wfxmas:      { type: 'bb', key: 'wfxmas', name: 'Christmas Bubble', desc: 'A festive colour on your chat messages during the event.' },
+  bb_wfxmas:      { type: 'bb', key: 'wfxmas', name: 'Christmas Bubble', desc: 'A festive red and green colour on your chat messages.' },
   fr_wfornament:  { type: 'fr', key: 'wfornament', name: 'Ornament', desc: 'A glass bauble frame from the Advent calendar.' },
+  /* v1.14: more decorations, effects, nameplates, name styles, frames, themes and bubbles */
+  deco_wfscarf:      { type: 'deco', key: 'wfscarf', name: 'Cozy Scarf', desc: 'A chunky knitted scarf with swinging tassels.', anim: true },
+  deco_wfearmuffs:   { type: 'deco', key: 'wfearmuffs', name: 'Fluffy Earmuffs', desc: 'Soft pink earmuffs for snowy days.' },
+  deco_wfsnowman:    { type: 'deco', key: 'wfsnowman', name: 'Snowman Buddy', desc: 'A snowman who peeks in and waves.', anim: true },
+  deco_wflightsring: { type: 'deco', key: 'wflightsring', name: 'String Lights', desc: 'Twinkling lights wrapped round your avatar.', anim: true },
+  deco_wfpenguin:    { type: 'deco', key: 'wfpenguin', name: 'Penguin Pal', desc: 'A penguin in a red beanie, waving hello.', anim: true },
+  deco_wfstarhalo:   { type: 'deco', key: 'wfstarhalo', name: 'Star Halo', desc: 'A glowing golden halo with circling stars.', anim: true },
+  deco_wfsnowfall:   { type: 'deco', key: 'wfsnowfall', name: 'Snow Day', desc: 'A thick cap of snow and flakes drifting past.', anim: true },
+  deco_wfpresents:   { type: 'deco', key: 'wfpresents', name: 'Gift Pile', desc: 'A stack of presents at your feet.' },
+  deco_wfsantahat:   { type: 'deco', key: 'wfsantahat', name: 'Santa Hat', desc: 'A fluffy red hat with a pompom.' },
+  deco_wfmistletoe:  { type: 'deco', key: 'wfmistletoe', name: 'Mistletoe', desc: 'A sprig hanging over your head.', anim: true },
+  fx_wffireworks:    { type: 'fx', key: 'wffireworks', name: 'New Year Fireworks', desc: 'Bursts of colour that fall and fade.' },
+  fx_wfgifts:        { type: 'fx', key: 'wfgifts', name: 'Present Rain', desc: 'Little wrapped presents tumbling down.' },
+  fx_wfsparkle:      { type: 'fx', key: 'wfsparkle', name: 'Golden Sparkle', desc: 'Glitter that twinkles and drifts upward.' },
+  fx_wfblizzard:     { type: 'fx', key: 'wfblizzard', name: 'Blizzard', desc: 'Driving snow in gusts.' },
+  np_wfaurora:       { type: 'np', key: 'wfaurora', name: 'Aurora Sky', desc: 'Polar light across a night sky.', anim: true },
+  np_wfginger:       { type: 'np', key: 'wfginger', name: 'Gingerbread Lane', desc: 'Gingerbread friends with icing trim.' },
+  np_wffire:         { type: 'np', key: 'wffire', name: 'Fireside', desc: 'A crackling fire.', anim: true },
+  np_wfsnowdrift:    { type: 'np', key: 'wfsnowdrift', name: 'Snowdrift', desc: 'Bright fresh snow.' },
+  np_wfgarland:      { type: 'np', key: 'wfgarland', name: 'Garland', desc: 'An evergreen garland with baubles.' },
+  ns_wfgold:         { type: 'ns', key: 'wfgold', name: 'Gilded', desc: 'A shining gold name.', anim: true },
+  ns_wfcandy:        { type: 'ns', key: 'wfcandy', name: 'Peppermint', desc: 'Red and white candy stripes.' },
+  ns_wfaurora:       { type: 'ns', key: 'wfaurora', name: 'Aurora', desc: 'Green, teal and violet light.', anim: true },
+  fr_wfholly:        { type: 'fr', key: 'wfholly', name: 'Holly Frame', desc: 'An evergreen ring with berries.' },
+  fr_wfgold:         { type: 'fr', key: 'wfgold', name: 'Golden Ring', desc: 'A glowing gold frame.' },
+  fr_wfice:          { type: 'fr', key: 'wfice', name: 'Ice Ring', desc: 'A frosty frame.' },
+  th_wfpine:         { type: 'th', key: 'wfpine', name: 'Evergreen', desc: 'A deep pine-green profile theme.', grad: ['#1f8a48', '#0b2416'] },
+  th_wfnight:        { type: 'th', key: 'wfnight', name: 'Silent Night', desc: 'A starry navy profile theme.', grad: ['#2a3f9e', '#070b24'] },
+  th_wfgold:         { type: 'th', key: 'wfgold', name: 'Gingerbread Gold', desc: 'A warm gold and brown profile theme.', grad: ['#e6b422', '#3a1d0c'] },
+  bb_wfsnow:         { type: 'bb', key: 'wfsnow', name: 'Frosty Bubble', desc: 'An icy blue colour on your chat messages.' },
+  bb_wfgold:         { type: 'bb', key: 'wfgold', name: 'Golden Bubble', desc: 'A warm gold colour on your chat messages.' },
   bd_wf26:        { type: 'bd', key: 'wf26', name: 'Winterfest 2026', desc: 'You celebrated Winterfest 2026.' },
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
@@ -93,25 +128,40 @@ const ITEMS = {
 };
 /* the event emoji pack: 6 come from the Pass, 6 from the Advent calendar. Typed as :wftree: and so on. */
 const EMOJI = { wftree: 'Tree', wfsnowman: 'Snowman', wfcocoa: 'Cocoa', wfstar: 'Star', wfgift: 'Gift', wfcookie: 'Cookie',
-  wfbell: 'Bell', wfmitten: 'Mitten', wfcane: 'Candy Cane', wfsock: 'Stocking', wfsled: 'Sled', wfmoon: 'Winter Moon' };
+  wfbell: 'Bell', wfmitten: 'Mitten', wfcane: 'Candy Cane', wfsock: 'Stocking', wfsled: 'Sled', wfmoon: 'Winter Moon',
+  /* v1.14 */
+  wfpenguin: 'Penguin', wfreindeer: 'Reindeer', wfsantahat: 'Santa Hat', wfwreath: 'Wreath', wfornament: 'Ornament', wfcandle: 'Candle',
+  wfflake: 'Snowflake', wfpresents: 'Presents', wfhouse: 'Gingerbread House', wfpolar: 'Polar Bear', wfskate: 'Ice Skate', wfmistletoe: 'Mistletoe',
+  wfpinecone: 'Pine Cone', wflights: 'Fairy Lights', wfglobe: 'Snow Globe', wffirework: 'Firework', wfscarf: 'Scarf', wfmilk: 'Milk & Cookie',
+  wfsnowball: 'Snowball', wfpopper: 'Party Popper' };
 Object.keys(EMOJI).forEach(k => { ITEMS['em_' + k] = { type: 'em', key: k, name: EMOJI[k] + ' emoji', desc: 'Winterfest emoji :' + k + ':' } });
 const ADVENT_EMOJI = ['wfbell', 'wfmitten', 'wfcane', 'wfsock', 'wfsled', 'wfmoon'];
 
-/* tier -> reward. {o: Orbs} {i: item id} {fz: Streak Freeze tokens}. Missing tier = nothing on that track. */
+/* tier -> reward. {o: Orbs} {i: item id} {fz: Streak Freeze tokens}. v1.14: every tier on both tracks has something. */
 const FREE = {
-  1: { o: 50 }, 2: { i: 'em_wftree' }, 4: { o: 50 }, 5: { i: 'bd_wf26' }, 6: { i: 'em_wfsnowman' }, 8: { i: 'np_wfpines' },
-  10: { o: 75 }, 12: { i: 'bb_wfxmas' }, 13: { i: 'em_wfcocoa' }, 15: { fz: 1 }, 17: { o: 75 }, 19: { i: 'em_wfstar' },
-  20: { i: 'ns_wffrost' }, 22: { o: 100 }, 25: { i: 'fx_wfsnowdx' }, 27: { i: 'em_wfgift' }, 29: { o: 100 }, 30: { fz: 1 },
-  32: { i: 'em_wfcookie' }, 33: { o: 100 }, 35: { i: 'np_wfcandy' }, 38: { o: 125 }, 40: { fz: 1 }, 43: { o: 125 },
-  47: { o: 250 }, 50: { i: 'deco_wfholly' },
+  1: { o: 50 }, 2: { i: 'em_wftree' }, 3: { i: 'em_wfflake' }, 4: { o: 50 }, 5: { i: 'bd_wf26' }, 6: { i: 'em_wfsnowman' }, 7: { i: 'em_wfpenguin' },
+  8: { i: 'np_wfpines' }, 9: { i: 'em_wfcandle' }, 10: { o: 75 }, 11: { i: 'em_wfscarf' }, 12: { i: 'bb_wfxmas' }, 13: { i: 'em_wfcocoa' },
+  14: { i: 'deco_wfscarf' }, 15: { fz: 1 }, 16: { i: 'em_wfornament' }, 17: { o: 75 }, 18: { i: 'ns_wfcandy' }, 19: { i: 'em_wfstar' },
+  20: { i: 'ns_wffrost' }, 21: { i: 'em_wfpinecone' }, 22: { o: 100 }, 23: { i: 'fr_wfholly' }, 24: { i: 'em_wfsnowball' }, 25: { i: 'fx_wfsnowdx' },
+  26: { i: 'th_wfpine' }, 27: { i: 'em_wfgift' }, 28: { i: 'deco_wfearmuffs' }, 29: { o: 100 }, 30: { fz: 1 }, 31: { i: 'em_wfskate' },
+  32: { i: 'em_wfcookie' }, 33: { o: 100 }, 34: { i: 'np_wfsnowdrift' }, 35: { i: 'np_wfcandy' }, 36: { i: 'em_wfmilk' }, 37: { i: 'bb_wfsnow' },
+  38: { o: 125 }, 39: { i: 'em_wfwreath' }, 40: { fz: 1 }, 41: { i: 'deco_wfsnowman' }, 42: { i: 'em_wfhouse' }, 43: { o: 125 },
+  44: { i: 'fx_wfblizzard' }, 45: { i: 'em_wflights' }, 46: { i: 'fr_wfice' }, 47: { o: 250 }, 48: { i: 'em_wfpolar' }, 49: { i: 'deco_wfsantahat' },
+  50: { i: 'deco_wfholly' },
+  /* bonus tiers 51-60 */
+  51: { o: 100 }, 52: { i: 'em_wfglobe' }, 53: { o: 100 }, 54: { i: 'em_wfmistletoe' }, 55: { o: 100 }, 56: { i: 'em_wfreindeer' },
+  57: { o: 100 }, 58: { i: 'em_wfsantahat' }, 59: { o: 100 }, 60: { i: 'deco_wfsnowfall' },
 };
 const GOLD = {
-  1: { o: 100 }, 3: { o: 50 }, 5: { i: 'np_wflights' }, 7: { o: 75 }, 10: { i: 'deco_wfginger' }, 12: { i: 'th_wfcandy' },
-  14: { o: 75 }, 15: { i: 'fx_wfnorth' }, 18: { o: 75 }, 20: { i: 'deco_wfglobe' }, 22: { i: 'ns_wftwinkle' }, 24: { o: 75 },
-  27: { o: 75 }, 30: { i: 'deco_wfantlers' }, 32: { o: 75 }, 35: { i: 'np_wfstarry' }, 37: { o: 75 }, 40: { i: 'deco_wfwreath' },
-  42: { o: 75 }, 45: { i: 'fx_wfcandle' }, 47: { o: 100 }, 49: { o: 150 }, 50: { i: 'deco_wfsleigh' },
+  1: { o: 100 }, 2: { i: 'em_wfpopper' }, 3: { o: 50 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 75 },
+  8: { i: 'deco_wfpenguin' }, 9: { i: 'em_wffirework' }, 10: { i: 'deco_wfginger' }, 11: { i: 'ns_wfgold' }, 12: { i: 'th_wfcandy' }, 13: { o: 50 },
+  14: { o: 75 }, 15: { i: 'fx_wfnorth' }, 16: { i: 'np_wfaurora' }, 17: { i: 'fr_wfgold' }, 18: { o: 75 }, 19: { i: 'deco_wfmistletoe' },
+  20: { i: 'deco_wfglobe' }, 21: { i: 'th_wfnight' }, 22: { i: 'ns_wftwinkle' }, 23: { i: 'fx_wfsparkle' }, 24: { o: 75 }, 25: { i: 'deco_wflightsring' },
+  26: { i: 'np_wfginger' }, 27: { o: 75 }, 28: { i: 'deco_wfpresents' }, 29: { i: 'th_wfgold' }, 30: { i: 'deco_wfantlers' }, 31: { i: 'fx_wfgifts' },
+  32: { o: 75 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 75 },
+  38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 50 }, 42: { o: 75 }, 43: { fz: 1 }, 44: { o: 50 },
+  45: { i: 'fx_wfcandle' }, 46: { o: 50 }, 47: { o: 50 }, 48: { fz: 1 }, 49: { o: 100 }, 50: { i: 'deco_wfsleigh' },
 };
-
 /* ================= quests ================= */
 /* daily pool: 3 of these per person per day (picked by the backend, so they can't be re-rolled). n = how many. */
 const DAILY = [
@@ -126,6 +176,14 @@ const DAILY = [
   { id: 'winter5', n: 5, t: 'Send 5 messages in #winter-chat' },
   { id: 'snow3', n: 3, t: 'Throw 3 snowballs' },
   { id: 'door', n: 1, t: 'Open today’s Advent door' },
+  /* v1.14 */
+  { id: 'hourly3', n: 3, t: 'Collect 3 hourly gifts' },
+  { id: 'chat20', n: 20, t: 'Earn 20 Snowflakes from chatting' },
+  { id: 'chans2', n: 2, t: 'Chat in 2 different ICH channels' },
+  { id: 'snowpals2', n: 2, t: 'Hit 2 different people with snowballs' },
+  { id: 'emoji1', n: 1, t: 'Use a Winterfest emoji in a message' },
+  { id: 'wear1', n: 1, t: 'Wear a Winterfest cosmetic' },
+  { id: 'claim1', n: 1, t: 'Claim a Christmas Pass reward' },
 ];
 /* weekly challenges: the same 2 for everyone each week (week k uses WEEKLY_ROTA[k % length]) */
 const WEEKLY = [
@@ -136,8 +194,10 @@ const WEEKLY = [
   { id: 'snow15', n: 15, t: 'Land 15 snowball hits' },
   { id: 'msgs100', n: 100, t: 'Get 100 messages counted' },
   { id: 'doors5', n: 5, t: 'Open 5 Advent doors' },
+  { id: 'hourly20', n: 20, t: 'Collect 20 hourly gifts' },
+  { id: 'claims6', n: 6, t: 'Claim 6 Christmas Pass rewards' },
 ];
-const WEEKLY_ROTA = [['days5', 'rx20'], ['streak7', 'snow15'], ['quests8', 'msgs100'], ['days5', 'doors5'], ['rx20', 'streak7']];
+const WEEKLY_ROTA = [['days5', 'hourly20', 'rx20'], ['streak7', 'snow15', 'claims6'], ['quests8', 'msgs100', 'hourly20'], ['days5', 'doors5', 'claims6'], ['rx20', 'streak7', 'hourly20']];
 
 /* ================= "active most days" estimate (shown in Owner Tools; the tests check a regular player finishes) ================= */
 const ESTIMATE = {
