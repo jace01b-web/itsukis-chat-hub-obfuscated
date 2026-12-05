@@ -6,11 +6,28 @@ const ICH=window.ICH;if(ICH.MODE!=='online')return;
 const {$,esc}=ICH,S=()=>ICH.Store;
 const cache=(()=>{try{return JSON.parse(sessionStorage.getItem('ich-giphy')||'{}')}catch(_){return {}}})();
 const save=()=>{try{sessionStorage.setItem('ich-giphy',JSON.stringify(cache))}catch(_){}};
+/* v1.12: GIPHY blocked on this network (school filters)? Search goes through the ICH backend instead, and every GIF image
+   that fails to load is retried from i.giphy.com and then from the backend's GIF fallback (GET /api/z?g=<id>). */
+let viaProxy=false;
+const proxyUrl=(id,small)=>{const G=ICH.Guard,b=G&&G.bases&&G.bases()[0];return b?b+(ICH.CONFIG.API_EP||'/api/z')+'?g='+encodeURIComponent(id)+(small?'&s=t':''):''};
+const gifId=u=>{const m=/giphy\.com\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]{6,40})\//.exec(String(u||''))||/i\.giphy\.com\/([A-Za-z0-9]{6,40})\.(gif|webp)/.exec(String(u||''));return m?m[1]:null};
+async function direct(key,q){const k=ICH.CONFIG.GIPHY_KEY,u=key==='__trending'?'https://api.giphy.com/v1/gifs/trending?api_key='+k+'&limit=24&rating=pg-13':'https://api.giphy.com/v1/gifs/search?api_key='+k+'&q='+encodeURIComponent(q)+'&limit=24&rating=pg-13';
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),7000);
+  try{const r=await fetch(u,{signal:ctl.signal});if(r.status===429)throw Object.assign(new Error('GIF search is busy (hourly limit). Try again in a bit.'),{busy:true});const j=await r.json();
+    return (j.data||[]).map(g=>{const f=g.images&&(g.images.fixed_width||g.images.downsized)||{},o=g.images&&(g.images.downsized_medium||g.images.original)||f;return {id:g.id,title:g.title||'GIF',thumb:f.url,url:o.url||f.url,w:+(o.width||f.width)||300,h:+(o.height||f.height)||200}}).filter(g=>g.thumb)}
+  finally{clearTimeout(t)}}
 async function fetchGifs(q){const key=(q||'').trim().toLowerCase()||'__trending';if(cache[key])return cache[key];
-  const k=ICH.CONFIG.GIPHY_KEY,u=key==='__trending'?'https://api.giphy.com/v1/gifs/trending?api_key='+k+'&limit=24&rating=pg-13':'https://api.giphy.com/v1/gifs/search?api_key='+k+'&q='+encodeURIComponent(q)+'&limit=24&rating=pg-13';
-  const r=await fetch(u);if(r.status===429)throw new Error('GIF search is busy (hourly limit). Try again in a bit.');const j=await r.json();
-  const list=(j.data||[]).map(g=>{const f=g.images&&(g.images.fixed_width||g.images.downsized)||{},o=g.images&&(g.images.downsized_medium||g.images.original)||f;return {id:g.id,title:g.title||'GIF',thumb:f.url,url:o.url||f.url,w:+(o.width||f.width)||300,h:+(o.height||f.height)||200}}).filter(g=>g.thumb);
+  let list=null;
+  if(!viaProxy){try{list=await direct(key,q)}catch(e){if(e.busy)throw e;viaProxy=true}}
+  if(!list){const j=ICH.Guard?await ICH.Guard.call('gif',{body:{q:key==='__trending'?'':q},timeout:9000}):null;
+    if(!j||!j.ok)throw new Error(j&&j.reason==='busy'?'GIF search is busy. Try again in a bit.':'GIFs are blocked on this network.');
+    list=(j.list||[]).map(g=>Object.assign({},g,{thumb:proxyUrl(g.id,true)||g.thumb}))}
   cache[key]=list;save();return list}
+/* any GIF picture that doesn't load: try i.giphy.com, then the backend */
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.closest('.gifimg,.gphy'))return;
+  const id=im.dataset.gid||gifId(im.currentSrc||im.src);if(!id)return;im.dataset.gid=id;const n=+(im.dataset.gtry||0);im.dataset.gtry=n+1;
+  const small=!!im.closest('.gphy');const next=n===0?'https://i.giphy.com/media/'+id+'/'+(small?'200w.gif':'giphy.gif'):n===1?proxyUrl(id,small):'';
+  if(next)im.src=next;else{const box=im.closest('.gifimg');if(box)box.classList.add('gif-dead')}},true);
 function render(grid,list){grid.dataset.giphy='1';grid.innerHTML=list.length?list.map(g=>'<button class="gphy" data-gphy="'+esc(g.id)+'" aria-label="'+esc(g.title)+'"><img src="'+esc(g.thumb)+'" alt="" loading="lazy"></button>').join(''):'<p class="muted pad">No GIFs found.</p>';grid.__list=list}
 async function fill(grid,q){grid.dataset.giphy='1';grid.innerHTML='<p class="muted pad">Loading GIFs…</p>';try{render(grid,await fetchGifs(q))}catch(e){grid.innerHTML='<p class="muted pad">'+esc(e.message||'GIFs unavailable.')+'</p>'}}
 new MutationObserver(()=>{const g=document.querySelector('.expick .ex-grid.gifs:not([data-giphy])');if(g){const note=g.nextElementSibling;if(note&&note.tagName==='SMALL')note.innerHTML='Powered by GIPHY';fill(g,($('#exq')||{}).value||'')}}).observe(document.documentElement,{childList:true,subtree:true});

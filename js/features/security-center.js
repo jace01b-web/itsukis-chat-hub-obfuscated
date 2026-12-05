@@ -51,6 +51,7 @@ function panel(){
     h+=sw('needSession','Chat needs a live session','Every message needs a session from the backend (30 min, auto-renewed). Old or modded copies that skip the handshake can’t chat, and this is what makes the 1-hour network block work.',{superOnly:true})+
        sw('needTicket','Sign-up needs a ticket','New accounts only work if the backend approved them (network limit, lockdown, name check). Direct scripts against Firebase can’t make accounts.',{superOnly:true})+
        sw('forceLatest','Always require the newest version','Anyone on an older build than the newest release (after a 10 minute grace) is stopped and updated.',{superOnly:true})+
+       '<div class="sc-row"><span><b>Backup backend addresses</b><small>For networks that block '+esc(String(ICH.CONFIG.IP_API||'').replace(/^https:\/\//,''))+'. Now: '+(SEC.cfg.apiAlt?esc(SEC.cfg.apiAlt):'none')+'.</small></span><button class="btn secondary" data-act="secApiAlt">Edit</button></div>'+
        '<div class="sc-row"><span><b>Lock out older versions now</b><small>Sets the minimum build to the one you are running ('+esc(String(ICH.BUILD_N||''))+'). Currently: '+(SEC.cfg.minBuild?esc(String(SEC.cfg.minBuild)):'none')+'.</small></span><button class="btn secondary" data-act="secMinBuild">Set to this build</button></div>'+
        sel('devtools','Developer tools','What happens when someone opens developer tools. You are always exempt.',[['hard','Cover + report + sign out'],['soft','Cover the page'],['off','Allowed']],{superOnly:true})+
        sel('ipBlockMs','Network block length','How long a network can’t chat in ICH after a timeout / ban / suspension / deletion. Default 15 minutes.',[['900000','15 minutes'],['3600000','1 hour'],['10800000','3 hours'],['86400000','24 hours']],{superOnly:true})+
@@ -87,9 +88,22 @@ A.secReload=()=>{SEC.at=0;load()};
 A.secToggle=el=>{const k=el.dataset.k;upd({['sec/cfg/'+k]:!cfgOn(k)},null)};
 A.secSet=el=>{const k=el.dataset.k;let v=el.value;if(k!=='devtools')v=+v;upd({['sec/cfg/'+k]:v},null)};
 A.secMinBuild=()=>upd({'sec/cfg/minBuild':+ICH.BUILD_N||0},'Older versions are locked out');
-A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.owner('health');SEC.busy='';
-  SEC.health=j&&j.checks?j:{checks:[{k:'backend',ok:false,msg:j&&j.reason==='nobackend'?'No IP_API address in config.js':'Could not reach the backend ('+((j&&(j.reason||j.status))||'network')+'). Is the api folder (with z.js) deployed on Vercel and FIREBASE_SERVICE_ACCOUNT set?'}]};
-  SEC.healthOk=!!(j&&j.ok);ICH.render()};
+A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.owner('health');
+  if(j&&j.checks){SEC.health=j;if(j.base)SEC.health.checks.unshift({k:'address',ok:true,msg:'answered on '+j.base})}
+  else{/* v1.12: say WHICH problem it is. From the launcher every server error looks like a network error. */
+    const checks=[];
+    if(j&&j.reason==='nobackend')checks.push({k:'backend',ok:false,msg:'No IP_API address in config.js'});
+    else{const d=await ICH.Guard.diagnose().catch(()=>[]);
+      d.forEach(x=>checks.push({k:x.base.replace(/^https:\/\//,''),ok:x.api,msg:x.api?'the API answers (status '+x.status+') but the owner check failed: sign out and in again, then retry':
+        !x.reach?'THIS network can’t reach this address at all. It’s blocked here (school / work filters often block vercel.app) or you’re offline. People on other networks are probably fine. Add a backup address below (your Vercel project under another domain).':
+        'the address is reachable but the API doesn’t answer properly'+(x.status?' (status '+x.status+')':'')+'. Check on Vercel: the api folder with z.js is deployed, the latest deployment succeeded, and FIREBASE_SERVICE_ACCOUNT is set. Then Redeploy.'}));
+      if(!d.length)checks.push({k:'backend',ok:false,msg:'Could not reach the backend.'})}
+    SEC.health={checks}}
+  SEC.busy='';SEC.healthOk=!!(j&&j.ok);ICH.render()};
+A.secApiAlt=async()=>{const cur=String(SEC.cfg.apiAlt||'');const v=await ICH.modal.prompt({title:'Backup backend addresses',max:300,label:'Other addresses of the SAME Vercel project (Vercel → Settings → Domains), comma-separated, like https://chat-api.example.com. Used when a network blocks the main one. Leave empty for none.',value:cur,ok:'Save'});
+  if(v==null)return;const list=String(v).split(',').map(x=>x.trim().replace(/\/+$/,'')).filter(Boolean);
+  if(list.some(x=>!/^https:\/\/[a-z0-9.-]+$/i.test(x))||list.length>4)return ICH.toast('Use up to 4 addresses that start with https:// (no paths).','err');
+  try{await R.update({'sec/cfg/apiAlt':list.join(',')||null});ICH.toast(list.length?'Backup addresses saved':'Backup addresses removed','ok')}catch(e){ICH.toast('Couldn’t save: '+e.message,'err')}};
 A.secEnable=async()=>{await A.secHealth();if(!SEC.healthOk)return ICH.toast('The backend check failed, so protection stays off. Fix the red items first.','err');
   if(!await ICH.modal.confirm({title:'Turn protection back on?',text:'Chat will need a live session and sign-ups will need a ticket again.',ok:'Turn on'}))return;
   upd({'sec/cfg/needSession':null,'sec/cfg/needTicket':null,'sec/cfg/autoMod':null,'sec/cfg/devtools':SEC.cfg.devtools||'hard'},'Protection is on')};

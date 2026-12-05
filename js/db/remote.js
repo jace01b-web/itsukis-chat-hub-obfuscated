@@ -46,9 +46,13 @@ const ICH_CHANNELS=[
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
   {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
+  /* v1.12: #winter-chat while Winterfest runs (read and written like #general; the rules and the auto-mod know it too) */
+  {id:'winter',cid:'winter-chat',name:'winter-chat',cat:'community',type:'text',pos:2,topic:'❄ Winterfest chat. Same rules as #general. Messages here earn Snowflakes too.',event:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','polls','promote'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','polls','promote','winter'];
+/* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
+const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
 const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));
 const PERM_MAP={admin:'administrator',view:'viewChannels',manageCh:'manageChannels',manageRoles:'manageRoles',manageSrv:'manageServer',invite:'createInvite',changeNick:'changeNickname',manageNick:'manageNicknames',kick:'kick',ban:'ban',timeout:'timeout',send:'sendMessages',files:'attachFiles',react:'addReactions',history:'readHistory',mentionAll:'mentionEveryone',manageMsg:'manageMessages',voiceJoin:'connect',voiceSpeak:'speak',voiceMute:'muteMembers',manageEmoji:'manageExpressions',manageEvents:'manageEvents',viewAudit:'viewAuditLog'};
 const REV_PERM=Object.fromEntries(Object.entries(PERM_MAP).map(([a,b])=>[b,a]));
@@ -86,7 +90,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
   return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,banner,
     nameFont:x.nameFont||null,nameEffect:x.nameEffect||null,nameColors:Array.isArray(x.nameColors)?x.nameColors:(isObj(x.nameColors)?Object.values(x.nameColors):null),statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
-    deco:x.deco||'none',frame:x.frame||'none',effect:x.effect||'none',nameplate:x.nameplate||'none',nameStyle:x.nameStyle||'default',status,customStatus:st.customStatus||'',activity:null,
+    deco:x.deco||'none',frame:x.frame||'none',effect:x.effect||'none',nameplate:x.nameplate||'none',nameStyle:x.nameStyle||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:st.customStatus||'',activity:null,
     badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:x.themeColors||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
@@ -101,7 +105,9 @@ function wantUser(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||userWant.has(i
   avQ.push(id);if(!avT)avT=setTimeout(avPump,0)}
 /* avatar pictures can be big: fetch them a few at a time instead of hundreds at once */
 const avQ=[];let avT=0;
-function avPump(){avT=0;const batch=avQ.splice(0,6);batch.forEach(id=>FB.get(FB.ref(db,'avatars/'+id+'/a')).then(s=>{const v=s.val();if(typeof v==='string'){raw.avatars[id]=Object.assign({},raw.avatars[id],{a:v});refreshUser(id);saveUsers()}}).catch(()=>{}));
+/* v1.12: live, so a new profile picture shows up for everyone without a reload (it was read once and then never again) */
+function avPump(){avT=0;const batch=avQ.splice(0,6);batch.forEach(id=>{const off=FB.onValue(FB.ref(db,'avatars/'+id+'/a'),s=>{const v=s.val(),cur=(raw.avatars[id]||{}).a||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;
+  raw.avatars[id]=Object.assign({},raw.avatars[id],{a:nv});refreshUser(id);saveUsers()},()=>{});unsubs.set('av:'+id,off)});
   if(avQ.length)avT=setTimeout(avPump,120)}
 const bannerWant=new Set(),bannerPending={};
 function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
@@ -122,7 +128,7 @@ function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,semi:!!c.semi})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,semi:!!c.semi})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -241,8 +247,8 @@ const MAP={
         if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
         else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
           .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
-      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:r.themeColors||null,bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null};
-      const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:p.themeColors||null,bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null};
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:r.themeColors||null,bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null};
+      const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:p.themeColors||null,bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
       return out}},
   friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
@@ -258,7 +264,7 @@ const MAP={
   dms:{write(r,p){if(r.local||r.type!=='dm')return null;const o=r.members.find(x=>x!==ME);const out={['dmMembers/'+r.id+'/'+ME]:true};
       if(!p&&o&&!cache.friends.has([ME,o].sort().join('|')))out['dmRequests/'+o+'/'+ME]={at:Date.now()};if(p&&p.request)out['dmRequests/'+ME+'/'+p.request.from]=null;return out},
     del(){return null}},
-  messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;
+  messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
       if(!p){const at=Math.round(Date.now()+SKEW-400);const m={senderId:N(r.authorId),at};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
         const slow=key==='promote'?{['ich2/slow/promote/'+r.authorId]:{'.sv':'timestamp'}}:{};
         const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
@@ -269,8 +275,10 @@ const MAP={
         const out=Object.assign({['rate/'+r.authorId+'/'+at]:at,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow);
         if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;
         if(imgs.length){const allJpeg=imgs.every(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000);if(allJpeg)m.images=imgs;else{delete out['messages/'+key+'/'+r.id];delete out['rate/'+r.authorId+'/'+at];delete out['lastSend/'+r.authorId];Object.keys(slow).forEach(k=>delete out[k]);
-          Promise.all(imgs.map(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000?s:toJpeg(s,1600,0.82))).then(js=>{m.images=js;const at2=Math.round(Date.now()+SKEW-400);m.at=at2;if(!m.text&&!m.images.length&&!m.files)return;
-            return R.update(Object.assign({['rate/'+r.authorId+'/'+at2]:at2,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow))}).catch(e=>{console.warn('[remote] image send',e&&e.message);ICH.toast&&ICH.toast('Your image could not be sent.','err')});
+          Promise.all(imgs.map(s=>/^data:image\/jpeg;base64,/.test(s)&&s.length<900000?s:toJpeg(s,1600,0.82))).then(js=>{m.images=js;if(!m.text&&!m.images.length&&!m.files)return;
+            /* a fresh timestamp on every try (the rules want it within the last 20 s) */
+            return writeRetry(()=>{const at2=Math.round(Date.now()+SKEW-400);m.at=at2;return Object.assign({['rate/'+r.authorId+'/'+at2]:at2,['lastSend/'+r.authorId]:{'.sv':'timestamp'},['messages/'+key+'/'+r.id]:m},slow)})})
+            .catch(e=>{console.warn('[remote] image send',e&&e.message);markFailed(r.id);ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err')});
           return Object.keys(out).length?out:{['dmMembers/'+key+'/'+ME]:true}}}
         return out}
       const out={};
@@ -337,7 +345,14 @@ function toJpeg(src,max,q,lim){lim=lim||380000;return new Promise((res,rej)=>{co
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);let out=c.toDataURL('image/jpeg',q);for(let qq=q-0.1;out.length>lim&&qq>0.25;qq-=0.1)out=c.toDataURL('image/jpeg',qq);if(out.length>lim){const c2=document.createElement('canvas');c2.width=Math.round(w*.7);c2.height=Math.round(h*.7);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);out=c2.toDataURL('image/jpeg',.6)}res(out)};im.onerror=()=>rej(new Error('bad image'));im.src=src})}
 /* ---------- batching ---------- */
 let batch=null;
-function queue(store,patch,undo){if(!patch||!Object.keys(patch).length)return;if(!batch){batch={patch:{},undo:[]};Promise.resolve().then(flushBatch)}Object.assign(batch.patch,patch);batch.undo.push(undo)}
+function queue(store,patch,undo,newMsg){if(!patch||!Object.keys(patch).length)return;if(!batch){batch={patch:{},undo:[],msgs:[]};Promise.resolve().then(flushBatch)}Object.assign(batch.patch,patch);batch.undo.push(undo);if(newMsg)batch.msgs.push(newMsg)}
+/* v1.12: the rules refuse a message sent within 1.5 s of your last one (4 s for new accounts), and one written while the
+   backend session is being renewed. Those used to make the message (often a picture) vanish. Now it is retried twice, and
+   if it still can't be saved it stays in the chat as "Failed to send" with Retry, instead of disappearing. */
+const denied=e=>/permission|denied/i.test(String(e&&(e.code||e.message)||''));
+async function writeRetry(build){let err;for(const wait of [0,1700,4300]){if(wait)await new Promise(r=>setTimeout(r,wait));
+  try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await FB.update(FB.ref(db),prep(build()));return}catch(e){err=e;if(!denied(e))break}}throw err}
+function markFailed(id){const m=cache.messages.get(id);if(!m)return;cache.messages.set(id,Object.assign({},m,{failed:true}));emit('messages','put',id)}
 function normalize(patch){const keys=Object.keys(patch).sort(),out={};
   keys.forEach(k=>{let anc=null;for(const a of Object.keys(out)){if(k.startsWith(a+'/')){anc=a;break}}const v=clean2(patch[k]);if(anc==null){out[k]=v;return}
     let base=out[anc];if(base==null||typeof base!=='object'){if(v===null)return;base=out[anc]={}}
@@ -347,7 +362,9 @@ const sv=v=>{if(isObj(v)&&v['.sv']==='timestamp')return FB.serverTimestamp?FB.se
 const prep=p=>{const n=normalize(p),o={};Object.keys(n).forEach(k=>o[k]=sv(n[k]));return o};
 let inflight=Promise.resolve(),pending=0;
 function flushBatch(){const b=batch;batch=null;if(!b)return;pending++;
-  inflight=inflight.then(async()=>{if(ICH.Guard&&Object.keys(b.patch).some(k=>k.startsWith('messages/')))await ICH.Guard.ensure().catch(()=>{});return FB.update(FB.ref(db),prep(b.patch))}).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
+  const hasMsg=Object.keys(b.patch).some(k=>k.startsWith('messages/'));
+  inflight=inflight.then(async()=>{if(hasMsg)return writeRetry(()=>b.patch);return FB.update(FB.ref(db),prep(b.patch))}).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
+    if(hasMsg&&b.msgs.length){b.msgs.forEach(markFailed);R.onDenied&&R.onDenied(b.patch,err);return}
     /* a profile save is many fields: save what the rules allow one by one, and only report the ones refused */
     const keys=Object.keys(b.patch);if(keys.length>1&&keys.every(k=>/^(users\/|ich2\/users\/|avatars\/)/.test(k))){const bad={};
       for(const k of keys){try{await FB.update(FB.ref(db),prep({[k]:b.patch[k]}))}catch(e){bad[k]=b.patch[k]}}
@@ -362,7 +379,7 @@ const api={
   put(s,o){const id=o[kp(s)],prev=cache[s].get(id);cache[s].set(id,o);emit(s,'put',id);
     if(LOCAL.has(s)){lsPersist(s);return Promise.resolve()}
     const m=MAP[s];if(!m||!FB)return Promise.resolve();
-    const patch=m.write(o,prev);queue(s,patch,()=>{prev?cache[s].set(id,prev):cache[s].delete(id);emit(s,'revert',id)});
+    const patch=m.write(o,prev);queue(s,patch,()=>{prev?cache[s].set(id,prev):cache[s].delete(id);emit(s,'revert',id)},s==='messages'&&(!prev||prev.failed)?id:null);
     if(m.after)m.after('put',o,prev);return inflight},
   del(s,id){const prev=cache[s].get(id);cache[s].delete(id);emit(s,'del',id);
     if(LOCAL.has(s)){lsPersist(s);return Promise.resolve()}
@@ -482,7 +499,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
     const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
     if(Object.keys(p).length)R.update(p).catch(()=>{})});
   listenRaw('dmRequests/'+ME,(v,err)=>{if(err)return;raw.dmReq=v||{};dmRows()});
-  ICH_TEXT_KEYS.forEach(watchPreview);
+  ICH_TEXT_KEYS.filter(k=>k!=='winter'||winterOn()).forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
@@ -539,6 +556,11 @@ R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}boostSubs.clear();cl
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
 R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[sid]=s;setSeg('servers','peek:'+sid,[serverRow(sid,s)])}const b=await R.get('serverBans/'+sid).catch(()=>null);
   setSeg('bans','peek:'+sid,Object.entries(b||{}).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,by:String((x||{}).by||''),reason:'',at:N((x||{}).at)||0})));return s}catch(_){return null}};
+/* v1.12: Winterfest's live dates (xmas/pub/live) arrive: open or close #winter-chat */
+/* v1.12: small live listeners for the event page (cleared on sign-out like every other listener) */
+R.listenRaw=(path,cb)=>listenRaw(path,cb,null,'x:'+path);
+R.unlisten=path=>{const k='x:'+path,u=unsubs.get(k);if(u){try{u()}catch(_){}unsubs.delete(k)}};
+R.setXmasLive=function(v){const before=winterOn();R.xmasLive=v&&typeof v==='object'?v:null;if(winterOn()!==before&&ME){buildOfficial();if(winterOn())watchPreview('winter')}};
 R.findLegacyName=async name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;let id=raw.names[k];if(id==null){try{id=await R.get('usernames/'+k)}catch(_){}}if(id==null)return null;id=String(id);wantUser(id);
   for(let i=0;i<30&&!cache.users.has(id);i++)await new Promise(r=>setTimeout(r,100));return id};
 R.wantLegacyUser=id=>wantUser(id);
@@ -557,4 +579,8 @@ R.loadSdk=async function(){
   const app=FB.initializeApp(ICH.CONFIG.FIREBASE);
   auth=FB.initializeAuth?FB.initializeAuth(app,{persistence:[FB.indexedDBLocalPersistence,FB.browserLocalPersistence,FB.inMemoryPersistence].filter(Boolean)}):FB.getAuth(app);
   db=FB.getDatabase(app);R.FB=FB;R.auth=auth;R.db=db;return FB};
+/* v1.12: a database read that gives up. FB.get() waits forever when the database can't be reached (a school filter, a
+   captive Wi-Fi page), which left the login button spinning. err.code === 'db-timeout' then. */
+R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),ms||12000)})]).finally(()=>clearTimeout(t))};
+R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();

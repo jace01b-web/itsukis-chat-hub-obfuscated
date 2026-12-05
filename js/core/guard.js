@@ -19,19 +19,43 @@ const now=()=>Date.now()+G.skew;
 
 /* ---------- plumbing ---------- */
 async function token(){const r=R(),u=r&&r.auth&&r.auth.currentUser;return u?u.getIdToken():null}
-const OPS={session:'s',register:'r',mod:'m',owner:'o',pin:'p',ipcheck:'i'};
-async function call(path,{method='POST',body,auth=true,timeout=9000}={}){
-  const b=base();if(!b)return {ok:false,reason:'nobackend',offline:true};
+const OPS={session:'s',register:'r',mod:'m',owner:'o',pin:'p',ipcheck:'i',xmas:'x',gif:'g'};
+/* v1.12: backup backend addresses. School / work filters often block *.vercel.app; the owner can add the same Vercel project
+   under other domains (config.js IP_API_ALT, or live: Owner Tools -> Security Center -> Backup backend addresses). Every
+   call tries the address that worked last, then the others, and remembers whichever answers. */
+const okBase=x=>/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(x);
+G.bases=function(){const list=[base()].concat(C().IP_API_ALT||[],String(G.cfg.apiAlt||'').split(',')).map(x=>String(x||'').trim().replace(/\/+$/,'')).filter(okBase);
+  const u=[...new Set(list)];let pref=null;try{pref=localStorage.getItem('ich_api_base')}catch(_){}
+  if(pref&&u.includes(pref))u.sort((x,y)=>(y===pref)-(x===pref));return u};
+async function call1(b,path,{body,auth,timeout}){
   const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),timeout);
   try{const headers={'Content-Type':'application/json'};
     if(auth){const tk=await token();if(!tk)return {ok:false,reason:'auth'};headers.Authorization='Bearer '+tk}
     /* v1.11: one endpoint, an op code picks the handler */
     const r=await fetch(b+(C().API_EP||'/api/z'),{method:'POST',headers,body:JSON.stringify(Object.assign({},body||{},{o:OPS[path]||path})),signal:ctl&&ctl.signal});
     let j={};try{j=await r.json()}catch(_){}
-    if(!('ok' in j))j.ok=r.ok;j.status=r.status;return j}
+    if(!('ok' in j))j.ok=r.ok;j.status=r.status;j.base=b;return j}
   catch(_){return {ok:false,reason:'network',offline:true}}
   finally{if(t)clearTimeout(t)}}
+async function call(path,{method='POST',body,auth=true,timeout=9000}={}){
+  const list=G.bases();if(!list.length)return {ok:false,reason:'nobackend',offline:true};
+  let last=null;
+  for(let i=0;i<list.length;i++){const j=await call1(list[i],path,{body,auth,timeout:i?Math.min(timeout,7000):timeout});
+    if(!j.offline){if(i||G.down){try{localStorage.setItem('ich_api_base',list[i])}catch(_){}}G.down=false;return j}last=j}
+  G.down=true;G.downAt=Date.now();return last}
 G.call=call;
+/* Owner Tools -> Check backend: for each address, can this network reach the HOST at all (a no-cors ping, so CORS and server
+   errors don't matter), and does the API answer? reach false = this network blocks it; reach true + api false = the
+   deployment is broken (missing api files, a crash, FIREBASE_SERVICE_ACCOUNT). */
+G.diagnose=async function(){const out=[];
+  for(const b of G.bases()){const ping=async()=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),7000);try{await fetch(b+'/?ichping='+Date.now(),{mode:'no-cors',cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
+    const reach=await ping(),j=await call1(b,'ipcheck',{body:{},auth:false,timeout:8000});
+    out.push({base:b,reach,api:!!(j&&!j.offline&&j.status<500&&j.status!==404),status:j&&j.status||0})}
+  return out};
+/* people whose network blocks the backend can't send messages (the rules want a live session): tell them why, once in a while */
+let warnedAt=0;
+G.warnBlocked=function(){if(G.cfg.needSession===false||ICH.MODE==='local'||Date.now()-warnedAt<20*60e3)return;warnedAt=Date.now();
+  ICH.toast&&ICH.toast('Your network is blocking Itsuki’s Chat Hub’s server, so messages can’t be sent right now. School and work Wi-Fi sometimes do this. Try another network, or ask the site owner about a backup address.','err')};
 
 /* ---------- the session ---------- */
 const expIn=()=>G.sess?G.sess.exp-now():-1;
@@ -45,7 +69,7 @@ G.session=function(){
       if(j.h&&R())R().ipHash=String(j.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
       G.setBlocked(j.blocked);G.fails=0}
     else if(j.reason==='old')G.needUpdate(j.need);
-    else if(j.offline)G.fails=(G.fails||0)+1;
+    else if(j.offline){G.fails=(G.fails||0)+1;if(G.fails>=2)G.warnBlocked()}
     if(!j.ok&&j.reason!=='old'&&R()&&!R().ipHash){ /* backend session failed: still learn the network hash for per-server IP bans */
       const k=await call('ipcheck',{method:'GET',auth:false,timeout:5000});
       if(k&&k.h)R().ipHash=String(k.h).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)}
@@ -100,7 +124,10 @@ G.needUpdate=function(need){
   if(tries.length>=2)say('The update didn’t load automatically. Close this tab and open Itsuki’s Chat Hub from the launcher again, or press Reload.');else go()};
 
 /* ---------- signup ---------- */
-G.ticket=async function(username){return call('register',{body:{username,build:ICH.BUILD_N||0}})};
+G.ticket=async function(username){
+  /* v1.12: just signed in, so the backup addresses the owner set can be read now (before sign-in nobody can read sec/cfg) */
+  if(!G.cfg.apiAlt&&R()&&R().getT){try{const v=await R().getT('sec/cfg/apiAlt',5000);if(v)G.cfg=Object.assign({},G.cfg,{apiAlt:v})}catch(_){}}
+  return call('register',{body:{username,build:ICH.BUILD_N||0}})};
 G.signupMessage=function(j){
   switch(j&&j.reason){
     case 'lockdown':return 'Sign-ups are paused for a few minutes. Please try again soon.';

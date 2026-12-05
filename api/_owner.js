@@ -39,6 +39,11 @@ module.exports = async (req, res, body) => {
     add('IP salt', !!process.env.IP_SALT, process.env.IP_SALT ? 'custom' : 'using the default (set IP_SALT for extra safety)');
     const ip = L.clientIp(req); add('your IP is visible', ip && ip !== '0.0.0.0', ip ? 'ok' : 'could not read an IP');
     const l = await L.latestBuild(); add('GitHub version.json', !!l, l ? 'newest build ' + l.n : 'could not read it (forceLatest will do nothing)');
+    /* v1.12: the Winterfest backend (op x) is deployed and can write its tree */
+    try { const XM = require('./_xmas'), XC = require('./_xmas_config'), t0 = Date.now(), lv = await XM._t.live();
+      await L.db().ref('xmas/staff/health').set({ at: t0 }); await L.db().ref('xmas/pub/live').set(lv);
+      add('event backend', true, XC.EVENT.label + ' is ' + XC.phase(t0, lv) + (lv.paused ? ' (earning paused)' : '') + ', ends ' + new Date(lv.end).toISOString().slice(0, 16).replace('T', ' ') + ' UTC') }
+    catch (e) { add('event backend', false, 'api/_xmas.js: ' + String(e && e.message || e).slice(0, 100)) }
     return L.send(res, 200, { ok: checks.filter(c => !/IP salt|GitHub/.test(c.k)).every(c => c.ok), checks, h: L.ipHash(ip) });
   }
   if (act === 'purgeNames') {

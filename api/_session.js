@@ -31,6 +31,8 @@ module.exports = async (req, res, body) => {
     await L.logIp(id, tok.uid, ip, h, req.headers['user-agent']);
     await L.db().ref('sec/sess/' + tok.uid).set({ h, b: build, exp, at: t, id: Number(id) });
   }
+  /* v1.12: Winterfest daily login streak (once a day, never blocks the session) */
+  try { await require('./_xmas').onSession(String(id), t) } catch (e) { console.error('[xmas] login', e && e.message) }
   const blk = await L.get('sec/ipBlocks/' + h);
   const blocked = blk && blk.until > t ? { until: blk.until, why: blk.why || '' } : null;
   await tick({ budgetMs: 2500 }).catch(e => console.error('[tick]', e && e.message));

@@ -10,6 +10,7 @@ Run it (python3 tools/build_launch.py) after every change, then upload everythin
 """
 import json, os, re, time, datetime, subprocess, sys
 subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),'sync_filter.py')])
+subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),'sync_xmas.py')])   # v1.12: the event config's display copy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()

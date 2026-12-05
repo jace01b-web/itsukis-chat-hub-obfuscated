@@ -1,0 +1,415 @@
+/* js/features/xmas.js - Winterfest 2026 + the Christmas Pass (v1.12).
+ *
+ * The page never decides anything: every Snowflake, tier, quest, door and reward comes from the backend (op 'x',
+ * api/_xmas.js). Online the page listens to three small nodes it is allowed to read - its own progress (xmas/u/<me>),
+ * the live dates (xmas/pub/live) and this week's meter - so progress shows up without polling, and asks the backend for a
+ * status (which also counts any chat not counted yet) when the event page opens, once at start and after each action.
+ * If the backend can't be reached, the page shows "Event progress will catch up soon" and chat carries on as normal.
+ *
+ * ?mode=local (the offline demo) runs a small stand-in for the backend in this file, with the same numbers, so every
+ * screen can be tried without a server. */
+(function(){
+'use strict';
+const ICH=window.ICH,X=ICH.XMAS;if(!X)return;
+const E=X.EVENT,{$,esc,icon}=ICH,ui=()=>ICH.ui,S=()=>ICH.Store,A=ICH.actions,ART=()=>ICH.XmasArt||{};
+const ONLINE=ICH.MODE==='online',R=()=>ICH.Remote,G=()=>ICH.Guard;
+const OFF=()=>ONLINE?'ich':'s_ich';
+const num=v=>typeof v==='number'&&isFinite(v)?v:0;
+const now=()=>Date.now()+(ONLINE&&R()?(+R().skew||0):0);
+const DAYMS=86400e3;
+const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:'pass',lb:'wk',err:false,loading:false,busy:'',lastTier:null,hitSeen:null,
+  started:false,santa:null,opening:null,ownerStats:null,ownerBusy:false,statusAt:0,pending:null};
+ICH.Xmas=XS;
+const phase=()=>X.phase(now(),XS.live);
+const fxOn=()=>{try{return (S().pref?S().pref('appearance',{}):{}).holiday!==false}catch(_){return true}};
+const reduced=()=>{try{return document.documentElement.classList.contains('reduce-motion')||(ICH.isLite&&ICH.isLite())||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
+const meId=()=>S()&&S().meId&&S().meId();
+const fmtN=n=>Number(n||0).toLocaleString('en-US');
+const SF='❄';
+const SNOW_SVG='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 1v14M1.9 4.5l12.2 7M1.9 11.5l12.2-7"/></g></svg>';
+const ORB_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><radialGradient id="xmOrb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e9e4ff"/><stop offset=".45" stop-color="#8b78ff"/><stop offset="1" stop-color="#3b2aa8"/></radialGradient></defs><circle cx="12" cy="12" r="9.5" fill="url(#xmOrb)" stroke="#0e0e11" stroke-width="1.2"/><circle cx="8.6" cy="8.4" r="2" fill="#fff" opacity=".75"/></svg>';
+const FREEZE_SVG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2C9 6 6 8.5 6 13a6 6 0 0 0 12 0c0-4.5-3-7-6-11Z" fill="#7fd6ff" stroke="#0e0e11" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 9v9M8.5 11.5l7 4M8.5 15.5l7-4" stroke="#f4f4f6" stroke-width="1.3" stroke-linecap="round"/></svg>';
+
+/* ======================= reading progress (the same formulas as the backend; display only) ======================= */
+function qProgress(u,qid,t){const c=u.c||{},p=(u.q&&u.q.p)||{};
+  switch(qid){case 'gen10':return num(c.gen);case 'winter5':return num(c.win);case 'reply':return num(c.rep);case 'gif':return num(c.gif);
+    case 'snow3':return u.sb&&u.sb.d===X.dayKey(t)?num(u.sb.n):0;
+    case 'door':{const n=X.adventToday(t);return n&&u.adv&&u.adv[n]?1:0}
+    default:return num(p[qid])}}
+function wProgress(u,qid,t){const wq=u.wq||{};
+  switch(qid){case 'days5':return Object.keys(wq.days||{}).length;case 'streak7':return u.st&&u.st.last>=X.dayKey(t)-1?num(u.st.n):0;
+    case 'quests8':return num(wq.qn);case 'snow15':return num(wq.hits);case 'msgs100':return num(wq.msgs);case 'doors5':return num(wq.doors);
+    default:return num((wq.p||{})[qid])}}
+function claimList(u,gold){const tier=X.tierOf(num(u.sf)),out=[],cl=u.cl||{};
+  for(let n=1;n<=tier;n++){if(X.rewardOf('f',n)&&!(cl.f||{})[n])out.push(['f',n]);if(gold&&X.rewardOf('g',n)&&!(cl.g||{})[n])out.push(['g',n])}return out}
+const tierInfo=sf=>{const tier=X.tierOf(sf);return {tier,need:tier<X.MAX_TIER?X.needFor(tier+1):null,from:X.needFor(tier)}};
+function nitroHere(){const me=meId();if(!me)return false;if(me===String(ICH.SUPER_ID||'3000'))return true;try{const r=ICH.Entitlements&&ICH.Entitlements.row(me);return !!(r&&r.tier==='nitro'&&!r.until)}catch(_){return false}}
+function goldNow(){const v=XS.v||{};return !!(v.gold||XS.gold||(XS.u&&XS.u.gg)||nitroHere())}
+function goldVia(){if(meId()===String(ICH.SUPER_ID||'3000'))return 'owner';if(nitroHere()||(XS.v&&XS.v.goldVia==='nitro'))return 'nitro';if(XS.gold||(XS.v&&XS.v.goldVia==='bought'))return 'bought';if(XS.u&&XS.u.gg)return 'gift';return null}
+/* the view the page draws: the last status from the backend, brought up to date with the live progress node */
+function V(){const base=XS.v||{},u=XS.u;const t=now(),d=X.dayKey(t),w=X.weekKey(t),gold=goldNow();
+  if(!u)return Object.assign({sf:0,tier:tierInfo(0),cl:{},adv:{},quests:[],weekly:[],streak:{n:0,fz:0},snow:{thrown:0,hitBy:0,today:0,recent:[]},chat:{today:0,cap:E.chat.dailyCap}},base,{gold,claimable:base.claimable||0});
+  const sf=num(u.sf);
+  const quests=(u.q&&u.q.d===d&&u.q.ids?u.q.ids:(base.quests||[]).map(q=>q.id)).map(qid=>{const q=X.DAILY.find(x=>x.id===qid);if(!q)return null;const done=u.q&&u.q.d===d&&u.q.done?u.q.done[qid]:0;
+    return {id:qid,t:q.t,n:q.n,have:Math.min(q.n,u.q&&u.q.d===d?qProgress(u,qid,t):0),done:!!done,noSf:done<0}}).filter(Boolean);
+  const weekly=X.weeklyFor(w).map(q=>({id:q.id,t:q.t,n:q.n,have:Math.min(q.n,u.wq&&u.wq.w===w?wProgress(u,q.id,t):0),done:!!(u.wq&&u.wq.w===w&&(u.wq.done||{})[q.id])}));
+  return Object.assign({},base,{sf,tier:tierInfo(sf),cl:u.cl||{},adv:u.adv||{},hide:u.hide===true,streak:u.st||{n:0,fz:0},gold,quests,weekly,
+    chat:{today:u.c&&u.c.d===d?num(u.c.sf):0,cap:E.chat.dailyCap,net:!!(u.c&&u.c.d===d&&u.c.net)},
+    snow:{thrown:num(u.sb&&u.sb.t),hitBy:num(u.sb&&u.sb.h),today:u.sb&&u.sb.d===d?num(u.sb.n):0,recent:u.sbr||[],off:u.noSnow===true},
+    claimable:claimList(u,gold).length,tb:num(u.tb)})}
+ICH.Xmas.view=V;
+
+/* ======================= talking to the backend (or the local stand-in) ======================= */
+async function call(a,extra){
+  if(!ONLINE)return Local.call(a,extra||{});
+  if(!G()||!G().call)return {ok:false,reason:'nobackend',offline:true};
+  return G().call('xmas',{body:Object.assign({a},extra||{}),timeout:a==='status'?15000:12000})}
+const REASON={claimed:'Already claimed.',locked:'You haven’t reached that tier yet.',gold:'That’s a Gold Pass reward.',notbought:'Gold isn’t on your account yet.',opened:'You already opened that door.',
+  early:'Not yet! Come back on that day.',missed:'That door was missed more than 3 days ago.',paused:'Earning is paused by ICH staff for a moment.',over:'Winterfest has ended.',notyet:'Winterfest hasn’t started yet.',
+  slow:'Slow down a little.',closed:'Secret Santa sign-ups are closed.',nomatch:'You don’t have a match yet.',gave:'You already sent your gift.',amt:'Pick 100 to 500 Orbs.',
+  nogift:'There’s no gift for you.',target:'You can’t throw at that person.',busy:'Busy, try again.',auth:'Sign in again.',noaccount:'Account not found.'};
+const errMsg=j=>(j&&j.msg)||(j&&j.offline?'Event progress will catch up soon. The event server can’t be reached right now.':REASON[j&&j.reason]||'Something went wrong. Try again.');
+async function status(quiet){
+  if(XS.loading)return;XS.loading=true;if(!quiet)refresh();
+  const j=await call('status').catch(()=>({ok:false,offline:true}));
+  XS.loading=false;XS.statusAt=Date.now();
+  if(j&&j.ok){XS.err=false;XS.v=j;if(j.live)XS.live=Object.assign({},XS.live||{},j.live);if(j.santa)XS.santa=j.santa;if(!ONLINE)XS.u=Local.state().u}
+  else XS.err=j&&(j.offline||j.status>=500||j.reason==='nobackend')?'down':(j&&j.msg)||errMsg(j);
+  refresh()}
+function applyResult(j){if(!j)return;if(j.sf!=null)XS.v=Object.assign({},XS.v||{},j);if(j.santa)XS.santa=j.santa;if(!ONLINE)XS.u=Local.state().u;refresh()}
+
+/* ======================= live updates ======================= */
+function onState(v){const prev=XS.u;XS.u=v&&typeof v==='object'?v:null;
+  const tier=X.tierOf(num(XS.u&&XS.u.sf));
+  if(XS.lastTier!=null&&tier>XS.lastTier)levelUp(XS.lastTier,tier);
+  XS.lastTier=tier;
+  const hits=(XS.u&&XS.u.sbr)||[],lastAt=hits.length?hits[hits.length-1][1]:0;
+  if(XS.hitSeen!=null&&lastAt>XS.hitSeen)hits.filter(h=>h[1]>XS.hitSeen).slice(-2).forEach(h=>gotHit(String(h[0])));
+  XS.hitSeen=Math.max(XS.hitSeen||0,lastAt);
+  if(prev&&XS.u&&num(XS.u.sf)<num(prev.sf)&&XS.u.ev&&XS.u.ev.length&&XS.u.ev[XS.u.ev.length-1][2]==='takeback')ICH.toast&&ICH.toast(SF+' A deleted message’s Snowflakes were taken back.');
+  refresh()}
+let meterW=null;
+function watchMeter(){const w=X.weekKey(now());if(w===meterW)return;if(meterW!=null)R().unlisten('xmas/pub/meter/'+meterW);meterW=w;R().listenRaw('xmas/pub/meter/'+w,v=>{XS.meter=num(v);refresh()})}
+function startOnline(){if(XS.started||!ONLINE||!R()||!R().ready||!R().listenRaw||!meId())return;XS.started=true;const me=meId();
+  R().listenRaw('xmas/pub/live',v=>{XS.live=v&&typeof v==='object'?v:null;R().setXmasLive&&R().setXmasLive(XS.live);refresh()});
+  R().listenRaw('xmas/u/'+me,v=>onState(v));
+  R().listenRaw('xmas/gold/'+me,v=>{XS.gold=v!=null;refresh()});
+  R().listenRaw('xmas/pub/final',v=>{XS.final=v||null});
+  watchMeter();
+  if(phase()!=='over')setTimeout(()=>status(true),5000)}
+function startLocal(){if(XS.started||ONLINE||!meId())return;XS.started=true;XS.live=null;onState(Local.state().u);status(true)}
+/* sign-in / sign-out: (re)start once the app is up */
+setInterval(()=>{if(!ICH.ready||!meId()){if(XS.started&&!meId()){XS.started=false;XS.u=null;XS.v=null;XS.lastTier=null;XS.hitSeen=null}return}
+  if(ONLINE)startOnline();else startLocal();if(ONLINE&&XS.started)watchMeter()},1500);
+
+/* ======================= little celebrations ======================= */
+ICH.fx=ICH.fx||{};
+/* a short confetti burst (canvas, ~1.5 s). Nothing in lite mode or with reduced motion. */
+ICH.fx.confetti=ICH.fx.confetti||function(o){if(reduced())return;o=o||{};const c=document.createElement('canvas'),d=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight;
+  c.width=w*d;c.height=h*d;c.className='xm-confetti';c.setAttribute('aria-hidden','true');document.body.appendChild(c);const x=c.getContext('2d');x.scale(d,d);
+  const cols=o.colors||['#c8102e','#e6b422','#2f8a4f','#f4f4f6','#7fd6ff'],ox=o.x!=null?o.x:w/2,oy=o.y!=null?o.y:h*.35;
+  const P=Array.from({length:70},()=>({x:ox,y:oy,vx:(Math.random()-.5)*12,vy:-Math.random()*11-3,r:Math.random()*360,vr:(Math.random()-.5)*14,s:5+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();(function f(ts){const k=(ts-t0)/1500;x.clearRect(0,0,w,h);if(k>=1){c.remove();return}
+    P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=1-k;x.translate(p.x,p.y);x.rotate(p.r*Math.PI/180);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);x.restore()});requestAnimationFrame(f)})(t0)};
+function generalId(){const ch=(S().channels?S().channels(OFF()):[])||[];const g=ch.find(c=>c.id==='global'||c.cid==='general'||c.name==='general');return g?g.id:null}
+function levelUp(from,to){
+  ICH.toast&&ICH.toast(SF+' Tier '+to+' reached on the Christmas Pass!'+(claimList(XS.u||{},goldNow()).length?' Rewards are waiting.':''),'ok');
+  ICH.fx.confetti();
+  /* a line in chat that only you can see (never sent to anyone) */
+  try{const r=ICH.route||{};const ch=r.page==='server'&&r.a===OFF()&&r.b&&r.b[0]!=='@'?r.b:generalId();if(ch&&S().systemNotice)S().systemNotice(ch,SF+' You reached tier '+to+' of the Christmas Pass. Open the Pass to claim your rewards.')}catch(_){}}
+function gotHit(byId){const who=S().user(byId);const name=who?S().displayName(byId):'Someone';
+  ICH.toast&&ICH.toast(SF+' '+name+' hit you with a snowball!');
+  const av=document.querySelector('.userpanel .up-id .av');if(av&&!reduced()){av.classList.remove('xm-splat');void av.offsetWidth;av.classList.add('xm-splat');setTimeout(()=>av.classList.remove('xm-splat'),1400)}}
+
+/* ======================= small helpers for the page ======================= */
+function cd(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAYMS),h=Math.floor(ms%DAYMS/3600e3),m=Math.floor(ms%3600e3/60e3);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'}
+const nextMidnight=()=>X.dayStart(X.dayKey(now())+1);
+const nextMonday=()=>X.weekStart(X.weekKey(now())+1);
+function rewardIcon(rw,size){if(!rw)return '';if(rw.o)return '<span class="xm-rw-o">'+ORB_SVG+'<b>'+fmtN(rw.o)+'</b></span>';if(rw.fz)return '<span class="xm-rw-fz">'+FREEZE_SVG+'</span>';
+  if(rw.i)return ART().preview?ART().preview(rw.i,S().me(),size||56):'';return ''}
+function rewardName(rw){if(!rw)return '';if(rw.o)return fmtN(rw.o)+' Orbs';if(rw.fz)return 'Streak Freeze';if(rw.sf)return '+'+rw.sf+' Snowflakes';const it=X.ITEMS[rw.i];return it?it.name:''}
+const TYPE_LABEL={deco:'Avatar Decoration',np:'Nameplate',fx:'Profile Effect',ns:'Name Style',th:'Profile Theme',bb:'Chat Bubble',bd:'Badge',em:'Emoji',fr:'Avatar Frame'};
+function meterHtml(compact){const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter&&XS.v.meter.n),pct=Math.min(100,m/E.meter.goal*100);
+  return '<div class="xm-meter'+(compact?' sm':'')+'" role="progressbar" aria-label="Snowball Meter" aria-valuenow="'+Math.round(pct)+'" aria-valuemin="0" aria-valuemax="100">'+
+    (compact?'':'<div class="xm-meter-h"><b>'+icon('sparkle',14)+' Snowball Meter</b><span>'+fmtN(m)+' / '+fmtN(E.meter.goal)+' messages this week</span></div>')+
+    '<div class="xm-meter-bar"><i style="width:'+pct.toFixed(1)+'%"></i>'+E.meter.steps.map(([p,n])=>'<span class="xm-mk'+(pct>=p?' on':'')+'" style="left:'+p+'%" data-tip="'+p+'%: +'+n+' '+SF+' for everyone with 50+ this week"></span>').join('')+'</div>'+
+    (compact?'':'<small class="muted">At 25%, 50%, 75% and 100% everyone who earned 50+ Snowflakes this week gets +50, +75, +100 and +200. Resets Monday.</small>')+'</div>'}
+function ring(v){const t=v.tier||tierInfo(0),span=t.need!=null?t.need-t.from:1,into=t.need!=null?v.sf-t.from:span,p=Math.max(0,Math.min(1,into/span)),C=2*Math.PI*44;
+  return '<div class="xm-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
+    '<div class="xm-ring-in"><small>TIER</small><b>'+t.tier+'</b><span>'+SNOW_SVG+' '+fmtN(v.sf)+'</span></div></div>'+
+    '<div class="xm-ring-next">'+(t.need!=null?'<b>'+fmtN(t.need-v.sf)+'</b> '+SF+' to tier '+(t.tier+1):'All 60 tiers done!')+'</div>'}
+
+/* ======================= the page ======================= */
+const TABS=[['pass','Pass','star'],['quests','Quests','quest'],['advent','Advent','gift'],['lb','Leaderboard','trophy'],['santa','Secret Santa','gift'],['snow','Snowballs','sparkle']];
+function hero(v,ph){const t=now(),xm=E.christmas,end=(XS.live&&XS.live.end)||E.end;
+  let lights='';for(let i=0;i<16;i++)lights+='<span style="--i:'+i+'"></span>';
+  return '<div class="xm-hero">'+(fxOn()&&!reduced()?'<div class="xmas-snow" aria-hidden="true">'+Array.from({length:ICH.isLite&&ICH.isLite()?10:26},(_,i)=>'<i style="--x:'+((i*37)%100)+'%;--d:'+(7+(i*13)%9)+'s;--l:'+(-(i*7)%11)+'s;--s:'+(3+(i*5)%5)+'px"></i>').join('')+'</div>':'')+
+    '<div class="xmas-lights" aria-hidden="true">'+lights+'</div>'+
+    '<div class="xm-hero-l"><small class="xmas-kicker">ITSUKI’S CHAT HUB · '+esc(E.label.toUpperCase())+'</small><h1>Winterfest</h1>'+
+      '<p>Chat, finish quests, open the Advent calendar and throw snowballs to earn Snowflakes '+SF+'. Every tier of the Christmas Pass has something to unwrap.</p>'+
+      '<div class="xm-counts">'+(t<xm?'<div class="xm-count"><b>'+cd(xm-t)+'</b><span>until Christmas</span></div>':'<div class="xm-count"><b>🎄</b><span>Merry Christmas!</span></div>')+
+      (ph==='live'?'<div class="xm-count"><b>'+cd(end-t)+'</b><span>until the event ends</span></div>':'')+'</div></div>'+
+    '<div class="xm-hero-r">'+ring(v)+'</div></div>'+meterHtml(false)}
+function banner(){if(XS.err==='down')return '<div class="xm-banner">'+icon('info',16)+'<span><b>Event progress will catch up soon.</b> The event server can’t be reached right now. Your chat still counts and will be added when it’s back.</span></div>';
+  if(XS.err)return '<div class="xm-banner">'+icon('info',16)+'<span>'+esc(XS.err)+'</span></div>';
+  const v=XS.v||{};if(v.blocked)return '<div class="xm-banner bad">'+icon('alert',16)+'<span>'+esc(v.blocked.msg||'You can’t earn right now.')+'</span></div>';
+  if(XS.live&&XS.live.paused)return '<div class="xm-banner">'+icon('info',16)+'<span>Earning is paused by ICH staff for a moment. Claiming still works.</span></div>';
+  if(v.chat&&v.chat.net)return '<div class="xm-banner">'+icon('info',16)+'<span>Another account on your network already earned chat Snowflakes today, so this one doesn’t (one account per network per day).</span></div>';
+  return ''}
+function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{},me=S().me();
+  const card=gold?'<div class="xm-gold on">'+icon('star',20)+'<div><b>Gold Pass unlocked</b><small>'+(via==='nitro'?'Gold is included with Nitro.':via==='owner'?'Site owner.':via==='gift'?'A gift from ICH.':'Thanks for supporting ICH!')+'</small></div></div>':
+    (nitroHere()?'<div class="xm-gold on">'+icon('nitro',20)+'<div><b>Gold included with Nitro</b><small>Your Gold rewards unlock as you reach them.</small></div></div>':
+    '<div class="xm-gold">'+icon('star',20)+'<div><b>Christmas Pass Gold</b><small>4 exclusive decorations, Santa’s Sleigh, 2 animated nameplates, 2 profile effects, the Candy Cane theme, Twinkle and about 1,000 Orbs back. Rewards you already reached come all at once. Nitro members get Gold free.</small></div><button class="btn xm-btn-gold" data-act="xmBuyGold"'+(XS.busy?' disabled':'')+'>Get Gold – '+fmtN(E.pass.goldOrbs)+' Orbs</button></div>');
+  let cols='';
+  for(let n=1;n<=X.MAX_TIER;n++){const f=X.rewardOf('f',n),g=X.rewardOf('g',n),got=n<=tier,bonus=n>E.pass.tiers;
+    const cell=(tr,rw)=>{if(!rw)return '<div class="xm-cell empty"></div>';const claimed=!!(cl[tr]||{})[n],can=got&&!claimed&&(tr==='f'||gold);
+      const it=rw.i&&X.ITEMS[rw.i];
+      return '<div class="xm-cell'+(claimed?' claimed':can?' can':' locked')+(tr==='g'?' g':'')+'"'+(it?' data-act="xmPreview" data-item="'+rw.i+'" role="button" tabindex="0"':'')+' aria-label="Tier '+n+(tr==='g'?' Gold':'')+': '+esc(rewardName(rw))+'">'+
+        '<div class="xm-cell-art">'+rewardIcon(rw,52)+'</div><small>'+esc(rewardName(rw))+'</small>'+
+        (claimed?'<span class="xm-st ok">'+icon('check',12)+'</span>':can?'<button class="btn xm-claim" data-act="xmClaim" data-track="'+tr+'" data-tier="'+n+'"'+(XS.busy?' disabled':'')+'>Claim</button>':(tr==='g'&&!gold?'<span class="xm-st">'+icon('lock',12)+'</span>':'<span class="xm-st">'+icon('lock',12)+'</span>'))+'</div>'};
+    cols+='<div class="xm-col'+(got?' got':'')+(n===tier+1?' next':'')+(bonus?' bonus':'')+'" data-tier="'+n+'"><div class="xm-tn">'+n+'</div>'+cell('f',f)+cell('g',g)+'</div>'}
+  const emo=Object.keys(X.EMOJI).filter(k=>S().owns&&S().owns('em_'+k));
+  return card+
+    '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
+    '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
+    '<p class="muted sm">Bonus tiers 51–60 give +'+E.pass.bonusOrbs+' Orbs each. Winterfest cosmetics are yours forever and never sold in the shop.</p>'+
+    (emo.length?'<div class="xm-emo"><b>Your Winterfest emoji</b><small>Tap one to add it to your message, or type its code.</small><div>'+emo.map(k=>'<button class="xm-emo-b" data-act="xmEmoji" data-k="'+k+'" data-tip=":'+k+':">'+ART().emoji(k,26)+'</button>').join('')+'</div></div>':'')+
+    bubbleCard()}
+function bubbleCard(){if(!(S().owns&&S().owns('bb_wfxmas')))return '';const on=(S().me()||{}).bubble==='wfxmas';
+  return '<div class="xm-card-row"><span><b>Christmas chat bubble</b><small>A festive colour on your messages while Winterfest runs.</small></span>'+ui().toggle(on,'xmBubble','')+'</div>'}
+function bar(have,n){const p=Math.min(100,have/n*100);return '<div class="xm-bar"><i style="width:'+p.toFixed(1)+'%"></i></div>'}
+function questsTab(v){const st=v.streak||{n:0,fz:0},q=v.quests||[],w=v.weekly||[];
+  const row=(x,sf)=>'<div class="xm-q'+(x.done?' done':'')+'"><div class="xm-q-ic">'+(x.done?icon('check',16):SNOW_SVG)+'</div><div class="xm-q-b"><b>'+esc(x.t)+'</b>'+bar(x.have,x.n)+'<small>'+x.have+' / '+x.n+(x.noSf?' · done, but another account on your network earned today':'')+'</small></div><span class="xm-q-r">+'+sf+' '+SF+'</span></div>';
+  return '<div class="xm-streak"><div class="xm-flame'+(st.n>1?' on':'')+'" aria-hidden="true">🔥</div><div><b>'+num(st.n)+'-day streak</b><small>+'+X.loginSf(Math.max(1,num(st.n)))+' '+SF+' a day for logging in · '+num(st.fz)+' Streak Freeze'+(num(st.fz)===1?'':'s')+' (one covers a missed day)</small></div></div>'+
+    '<div class="xm-sec-h"><h3>Today’s quests</h3><span class="muted">New quests in '+cd(nextMidnight()-now())+'</span></div>'+
+    (q.length?q.map(x=>row(x,E.quests.sf)).join(''):'<p class="muted">Your quests will show up in a moment.</p>')+
+    '<div class="xm-sec-h"><h3>This week’s challenges</h3><span class="muted">Resets in '+cd(nextMonday()-now())+'</span></div>'+w.map(x=>row(x,E.quests.weeklySf)).join('')+
+    '<div class="xm-sec-h"><h3>Chat</h3></div><div class="xm-q"><div class="xm-q-ic">'+icon('chat',16)+'</div><div class="xm-q-b"><b>Chat in Itsuki’s Chat Hub</b>'+bar(num(v.chat&&v.chat.today),E.chat.dailyCap)+'<small>'+num(v.chat&&v.chat.today)+' / '+E.chat.dailyCap+' today · +'+E.chat.perMsg+' per message with 3+ real words, one every 30 s, no repeats</small></div></div>'}
+function adventTab(v){const t=now(),today=X.dayKey(t),adv=v.adv||{};let h='';
+  for(let n=1;n<=E.advent.doors;n++){const diff=today-X.doorDay(n),o=adv[n],can=!o&&diff>=0&&diff<=E.advent.missedDays&&phase()==='live',gone=!o&&diff>E.advent.missedDays,special=n>=E.advent.specialFrom;
+    const opening=XS.opening===n;
+    h+='<button class="xm-door'+(o?' open':can?' can':gone?' gone':' shut')+(special?' special':'')+(diff===0?' today':'')+(opening?' opening':'')+'"'+(can?' data-act="xmDoor" data-door="'+n+'"':' disabled')+' aria-label="Door '+n+(o?', opened: '+esc(rewardName(o)):can?', ready to open':gone?', missed':', opens on December '+n)+'">'+
+      '<span class="xm-door-in">'+(o?'<span class="xm-door-prize">'+(o.o?ORB_SVG+'<b>+'+o.o+'</b>':o.sf?SNOW_SVG+'<b>+'+o.sf+'</b>':o.fz?FREEZE_SVG:o.i?rewardIcon({i:o.i},40):'')+'</span>':'')+'</span>'+
+      '<span class="xm-door-front"><b>'+n+'</b>'+(can?'<small>'+(diff===0?'Open!':'Missed – open')+'</small>':gone?'<small>missed</small>':'')+'</span></button>'}
+  return '<p class="muted">One door a day in December. Missed one? You can still open it for '+E.advent.missedDays+' days. Doors 24 and 25 are special.</p><div class="xm-advent">'+h+'</div>'}
+function lbTab(){const top=XS.top||{},me=meId(),L={wk:['This week',top.wk],all:['All event',top.all],hits:['Snowball MVP',top.hits],srv:['Servers',top.srv]};
+  const cur=L[XS.lb]||L.wk,list=cur[1]||[];
+  const medal=i=>i<3?'<span class="xm-medal m'+i+'">'+(i+1)+'</span>':'<span class="xm-rank">'+(i+1)+'</span>';
+  const rows=XS.lb==='srv'?list.map((x,i)=>'<div class="xm-lb-r">'+medal(i)+'<span class="xm-lb-n"><b>'+esc(x.name)+'</b><small>public server</small></span><span class="xm-lb-v">'+fmtN(x.n)+' msgs</span></div>').join(''):
+    list.map((x,i)=>{const u=S().user(x.id);return '<div class="xm-lb-r'+(x.id===me?' me':'')+'">'+medal(i)+(u?ui().avatar(u,28):'<span class="av" style="--s:28px"></span>')+'<span class="xm-lb-n"><b>'+esc(u?S().displayName(x.id):(x.u||'someone'))+'</b></span><span class="xm-lb-v">'+fmtN(x.n)+(XS.lb==='hits'?' hits':' '+SF)+'</span></div>'}).join('');
+  const v=V();
+  return '<div class="xm-pills">'+Object.entries(L).map(([k,[l]])=>'<button class="xm-pill'+(XS.lb===k?' on':'')+'" data-act="xmLb" data-k="'+k+'">'+l+'</button>').join('')+'</div>'+
+    '<div class="xm-lb">'+(XS.top===null?'<p class="muted pad">Loading…</p>':rows||'<p class="muted pad">Nobody here yet. Be the first!</p>')+'</div>'+
+    '<p class="muted sm">Top 50. ICH staff aren’t ranked. The top 3 of the whole event get the Gold, Silver and Bronze Snowflake badges. Servers: the most active public (Discover) servers this week.</p>'+
+    '<div class="xm-card-row"><span><b>Hide me from leaderboards</b><small>You still earn everything.</small></span>'+ui().toggle(!!v.hide,'xmHide','')+'</div>'}
+function santaTab(){const s=XS.santa||{},t=now(),me=S().me();
+  if(!s||s.signupEnd==null)return '<p class="muted pad">Loading…</p>';
+  let body='';
+  if(s.gift&&!s.gift.none){if(s.gift.st==='open'){body='<div class="xm-santa-gift opened"><div class="xm-gift-ic">'+(ART().emoji?ART().emoji('wfgift',64):'')+'</div><h3>You got '+fmtN(s.gift.amt)+' Orbs!</h3><p>From <b>'+esc(s.gift.from?s.gift.from.username:'your Secret Santa')+'</b>. Merry Christmas! (+'+E.santa.sf+' '+SF+')</p></div>'}
+    else body='<div class="xm-santa-gift"><button class="xm-present" data-act="xmSantaOpen" aria-label="Open your gift">'+(ART().emoji?ART().emoji('wfgift',96):'🎁')+'</button><h3>Your Secret Santa sent you a gift!</h3><p>Tap it to open.</p></div>'}
+  else if(s.gift&&s.gift.none&&t>=s.openAt)body='<div class="xm-santa-gift"><p class="muted">Your Secret Santa didn’t send a gift this year. Sorry! You still got your match’s Snowflakes if you sent one.</p></div>';
+  if(!s.paired){body+=s.joined?'<div class="xm-santa-st">'+icon('check',18)+'<div><b>You’re signed up!</b><small>Everyone is paired at random on December 19. You’ll only see your match’s username.</small></div>'+(s.signupOpen?'<button class="btn ghost sm" data-act="xmSanta" data-a="santaLeave">Leave</button>':'')+'</div>':
+      (s.signupOpen?'<div class="xm-santa-st">'+icon('gift',18)+'<div><b>Join Secret Santa</b><small>Sign up by December 18. On December 19 you get a match and give them 100–500 of your own Orbs. Gifts open on Christmas Day and you both get +'+E.santa.sf+' '+SF+'. No DMs needed.</small></div><button class="btn primary sm" data-act="xmSanta" data-a="santaJoin">Sign up</button></div>':
+      '<p class="muted">Secret Santa sign-ups closed on December 18.</p>')}
+  else if(!s.match)body+=s.joined?'<p class="muted">You weren’t paired (not enough people signed up, or you were removed).</p>':'<p class="muted">Secret Santa matches were made on December 19. Sign-ups are closed.</p>';
+  else{body+='<div class="xm-santa-st">'+icon('gift',18)+'<div><b>You’re the Secret Santa for '+esc(s.match.username)+'</b><small>Only you know. Your gift opens for them on Christmas Day.</small></div></div>';
+    if(s.gave)body+='<div class="xm-santa-st ok">'+icon('check',18)+'<div><b>Gift sent: '+fmtN(s.gave.amt)+' Orbs</b><small>'+(s.gave.st==='open'?'They opened it! +'+E.santa.sf+' '+SF+' for you too.':'Wrapped and waiting under the tree.')+'</small></div></div>';
+    else body+='<div class="xm-santa-form"><label for="xmGiftAmt"><b>Your gift</b> (from your own Orbs)</label><div class="xm-santa-row"><input type="range" id="xmGiftAmt" min="'+s.min+'" max="'+s.max+'" step="50" value="'+s.min+'"><b id="xmGiftOut">'+s.min+'</b> Orbs</div><button class="btn primary" data-act="xmSantaGift"'+(XS.busy?' disabled':'')+'>Wrap and send</button><small class="muted">The Orbs leave your account now and arrive on Christmas Day. You have '+fmtN((ICH.Orbs?ICH.Orbs.wallet().orbs:0))+'.</small></div>'}
+  return '<div class="xm-santa">'+body+'</div>'}
+function snowTab(v){const sn=v.snow||{},rec=(sn.recent||[]).slice().reverse();
+  return '<div class="xm-stats"><div><b>'+fmtN(sn.thrown)+'</b><small>snowballs thrown</small></div><div><b>'+fmtN(sn.hitBy)+'</b><small>times you got hit</small></div><div><b>'+(E.snow.perDay-num(sn.today))+'</b><small>throws left today</small></div></div>'+
+    '<h3>How to throw</h3><p class="muted">Right-click (or long-press) someone in Itsuki’s Chat Hub and pick <b>'+SF+' Throw Snowball</b>. +'+E.snow.sf+' '+SF+' per hit, '+E.snow.perDay+' a day, the same person once an hour. You can’t throw at people who blocked you or who are timed out or banned.</p>'+
+    '<h3>Recent hits on you</h3>'+(rec.length?'<div class="xm-lb">'+rec.map(([id,at])=>{const u=S().user(String(id));return '<div class="xm-lb-r">'+(u?ui().avatar(u,28):'')+'<span class="xm-lb-n"><b>'+esc(u?S().displayName(String(id)):'Someone')+'</b><small>'+esc(ICH.fmtRel?ICH.fmtRel(at):new Date(at).toLocaleString())+'</small></span><span class="xm-lb-v">'+SF+'</span></div>'}).join('')+'</div>':'<p class="muted">Nobody has hit you yet.</p>')+
+    '<div class="xm-card-row"><span><b>Let people throw snowballs at me</b><small>Turn off to stop snowball fights with you.</small></span>'+ui().toggle(!sn.off,'xmSnowOk','')+'</div>'}
+function recap(v){const cl=v.cl||{},got=[];['f','g'].forEach(tr=>Object.keys(cl[tr]||{}).forEach(n=>{const rw=X.rewardOf(tr,+n);if(rw&&rw.i)got.push(rw.i)}));
+  const fin=XS.final&&XS.final.top3||[];
+  return '<div class="xm-recap"><div class="xm-recap-h">🎄<h2>Thanks for celebrating Winterfest!</h2><p>See you next winter. Your Winterfest cosmetics are yours forever.</p></div>'+
+    '<div class="xm-stats"><div><b>'+v.tier.tier+'</b><small>final tier</small></div><div><b>'+fmtN(v.sf)+'</b><small>Snowflakes</small></div><div><b>'+got.length+'</b><small>cosmetics</small></div></div>'+
+    (got.length?'<div class="xm-recap-items">'+got.map(i=>'<div class="xm-recap-it" data-act="xmPreview" data-item="'+i+'" role="button" tabindex="0">'+rewardIcon({i},52)+'<small>'+esc(X.ITEMS[i].name)+'</small></div>').join('')+'</div>':'')+
+    (v.claimable?'<button class="btn primary" data-act="xmClaimAll">Claim what’s left ('+v.claimable+')</button>':'')+
+    (fin.length?'<h3>Top of the event</h3><div class="xm-lb">'+fin.map((x,i)=>'<div class="xm-lb-r"><span class="xm-medal m'+i+'">'+(i+1)+'</span><span class="xm-lb-n"><b>'+esc(x.u||'someone')+'</b></span><span class="xm-lb-v">'+fmtN(x.n)+' '+SF+'</span></div>').join('')+'</div>':'')+'</div>'}
+ICH.pages.christmas={watch:['inventory','users','settings'],
+  title:()=>(ICH.TREE_SVG||'')+' Winterfest',docTitle:()=>'Winterfest',
+  top:()=>'<div class="tb-left xmas-top">'+(ICH.TREE_SVG||'')+'<h1>Winterfest</h1>'+(phase()==='live'?'<span class="chip xmas-chip live">LIVE</span>':phase()==='recap'?'<span class="chip xmas-chip">ENDED</span>':'')+'</div>',
+  main(){const ph=phase(),v=V();
+    if(ph==='soon')return '<div class="xm">'+hero(v,ph)+'<p class="muted pad">Winterfest starts soon!</p></div>';
+    if(ph==='over')return '<div class="xm"><div class="xm-recap"><div class="xm-recap-h">🎄<h2>Winterfest 2026 is over</h2><p>Thanks for celebrating with us!</p></div></div></div>';
+    if(ph==='recap')return '<div class="xm">'+banner()+recap(v)+'</div>';
+    const T=XS.tab;
+    return '<div class="xm">'+banner()+hero(v,ph)+
+      '<div class="xm-tabs" role="tablist">'+TABS.map(([k,l,ic])=>'<button class="xm-tab'+(T===k?' on':'')+'" role="tab" aria-selected="'+(T===k)+'" data-act="xmTab" data-k="'+k+'">'+icon(ic,16)+'<span>'+l+'</span>'+(k==='pass'&&v.claimable?'<i class="xm-dot"></i>':k==='advent'&&doorReady(v)?'<i class="xm-dot"></i>':'')+'</button>').join('')+'</div>'+
+      '<div class="xm-panel">'+(T==='pass'?passTab(v):T==='quests'?questsTab(v):T==='advent'?adventTab(v):T==='lb'?lbTab():T==='santa'?santaTab():snowTab(v))+'</div></div>'},
+  mount(){if(XS.tab==='pass'){const tr=$('#xmTrack'),cur=tr&&tr.querySelector('.xm-col.next')||tr&&tr.querySelector('.xm-col.got:last-of-type');if(tr&&cur&&!tr.__scrolled){tr.__scrolled=1;tr.scrollLeft=Math.max(0,cur.offsetLeft-tr.clientWidth/2)}}
+    const r=$('#xmGiftAmt'),o=$('#xmGiftOut');if(r&&o)r.oninput=()=>{o.textContent=r.value};
+    if(Date.now()-XS.statusAt>60e3&&!XS.loading)status(true);
+    if(XS.tab==='lb'&&XS.top===null)loadTop()},
+};
+function doorReady(v){if(phase()!=='live')return false;const today=X.dayKey(now()),adv=v.adv||{};for(let n=1;n<=E.advent.doors;n++){const d=today-X.doorDay(n);if(!adv[n]&&d>=0&&d<=E.advent.missedDays)return true}return false}
+async function loadTop(){if(!ONLINE){XS.top=Local.top();refresh();return}XS.top=XS.top||null;try{XS.top=(await R().get('xmas/pub/top'))||{}}catch(_){XS.top={}}refresh()}
+let rT=0;function refresh(){if(rT)return;rT=requestAnimationFrame(()=>{rT=0;const r=ICH.route||{};
+  if(r.page==='christmas'||r.page==='quests'||(r.page==='server'&&r.a===OFF())||r.page==='settings'){try{ICH.render()}catch(_){}}else updateNav()})}
+
+/* ======================= actions ======================= */
+A.xmTab=el=>{XS.tab=el.dataset.k;if(XS.tab==='lb')loadTop();if(XS.tab==='santa'&&!XS.santa)status(true);ICH.render()};
+A.xmLb=el=>{XS.lb=el.dataset.k;ICH.render()};
+async function act(a,extra,okMsg){if(XS.busy)return null;XS.busy=a;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));XS.busy='';
+  if(j&&j.ok){applyResult(j);if(okMsg)ICH.toast(typeof okMsg==='function'?okMsg(j):okMsg,'ok')}else{ICH.toast(errMsg(j),'err');refresh()}return j}
+A.xmClaim=async el=>{const tr=el.dataset.track,n=+el.dataset.tier;const j=await act('claim',{track:tr,tier:n},()=>'Claimed: '+rewardName(X.rewardOf(tr,n)));if(j&&j.ok)ICH.fx.confetti()};
+A.xmClaimAll=async()=>{const j=await act('claimAll',{},j=>'Claimed '+((j.got||[]).length)+' reward'+((j.got||[]).length===1?'':'s'));if(j&&j.ok&&(j.got||[]).length)ICH.fx.confetti()};
+A.xmDoor=async el=>{const n=+el.dataset.door;XS.opening=n;const j=await act('openDoor',{door:n});
+  setTimeout(()=>{XS.opening=null;refresh()},900);if(j&&j.ok){ICH.toast('Door '+n+': '+rewardName(j.prize),'ok');if(j.prize&&(j.prize.i||j.prize.fz))ICH.fx.confetti()}};
+A.xmHide=async()=>{const v=V();await act('hide',{on:!v.hide})};
+A.xmSnowOk=async()=>{const v=V();await act('snowOk',{on:!!(v.snow&&v.snow.off)})};
+A.xmSanta=async el=>{await act(el.dataset.a,{},el.dataset.a==='santaJoin'?'You’re in! Matches are made on December 19.':'You left Secret Santa.')};
+A.xmSantaGift=async()=>{const amt=+(($('#xmGiftAmt')||{}).value||0);
+  if(!(await ICH.modal.confirm({title:'Send '+amt+' Orbs?',text:'They leave your account now and open for your match on Christmas Day. You can only send one gift.',ok:'Send gift'})))return;
+  const j=await act('santaGift',{amt},'Gift wrapped! It opens on Christmas Day.');if(j&&j.ok&&ONLINE&&ICH.Orbs&&ICH.Orbs.sync)ICH.Orbs.sync()};
+A.xmSantaOpen=async()=>{const j=await act('santaOpen',{});if(j&&j.ok){ICH.fx.confetti({colors:['#c8102e','#e6b422','#f4f4f6']});status(true)}};
+A.xmEmoji=el=>{const code=':'+el.dataset.k+': ',c=$('#composer');if(c){c.value+=code;c.dispatchEvent(new Event('input',{bubbles:true}));ICH.toast('Added to your message')}else{try{navigator.clipboard.writeText(code.trim());ICH.toast('Copied '+code.trim())}catch(_){ICH.toast('Type '+code.trim()+' in a message')}}};
+A.xmBubble=()=>{const me=S().me();if(!me)return;S().updateMe(Object.assign({},me,{bubble:me.bubble==='wfxmas'?'none':'wfxmas'}));setTimeout(refresh,50)};
+/* Gold: the 1,500 Orbs are paid in the SAME database write that marks Gold as bought (the rules check the price, like the
+   shop); then the backend hands over every Gold reward already reached */
+A.xmBuyGold=async()=>{if(XS.busy)return;const me=meId(),w=ICH.Orbs?ICH.Orbs.wallet():{orbs:0},price=E.pass.goldOrbs;
+  if(nitroHere())return ICH.toast('Gold is already included with your Nitro.');
+  if((w.orbs||0)<price)return ICH.toast('Gold costs '+fmtN(price)+' Orbs and you have '+fmtN(w.orbs||0)+'. You can earn Orbs from the Daily Spin and the free track.','err');
+  if(!(await ICH.modal.confirm({title:'Get Christmas Pass Gold?',text:'This uses '+fmtN(price)+' of your Orbs (you have '+fmtN(w.orbs)+'). It’s a one-time purchase for this event. Every Gold reward you already reached is added straight away.',ok:'Get Gold'})))return;
+  XS.busy='buyGold';ICH.render();
+  try{if(ONLINE){const o={n:(w.orbs||0)-price,last:'xmas_gold'};if(typeof w.spinAt==='number')o.spinAt=w.spinAt;
+      await R().update({['ich2/orbs/'+me]:o,['xmas/gold/'+me]:{'.sv':'timestamp'}});XS.gold=true}
+    else Local.buyGold()}
+  catch(e){XS.busy='';ICH.render();return ICH.toast(/permission|denied/i.test(e&&e.message||'')?'The purchase was refused. Check your Orbs, and your extra password if you use one.':'Couldn’t buy Gold: '+(e&&e.message||e),'err')}
+  XS.busy='';const j=await act('buyGold',{},j=>'Gold unlocked! '+((j.got||[]).length?(j.got.length)+' reward'+(j.got.length===1?'':'s')+' added.':''));
+  if(!j||!j.ok)ICH.toast('Gold is yours. Your Gold rewards will appear when the event server catches up.');ICH.fx.confetti({colors:['#e6b422','#fff1b8','#c8102e']})};
+/* try a cosmetic on, on your own avatar and nameplate */
+A.xmPreview=el=>{const id=el.dataset.item,it=X.ITEMS[id];if(!it)return;const me=Object.assign({},S().me()),u=ui();
+  const pv=Object.assign({},me);if(it.type==='deco')pv.deco=it.key;if(it.type==='np')pv.nameplate=it.key;if(it.type==='ns'){pv.nameStyle=it.key;pv.nameFont=null;pv.nameEffect=null;pv.nameColors=null}if(it.type==='fx')pv.effect=it.key;if(it.type==='th')pv.themeColors=it.grad;if(it.type==='fr')pv.frame=it.key;
+  const card='<div class="xm-pvcard" style="'+(pv.themeColors?'background:linear-gradient(180deg,'+pv.themeColors.join(',')+')':'')+'">'+(pv.effect&&pv.effect!=='none'?'<div class="xm-pvfx fx fx-'+esc(pv.effect)+'" aria-hidden="true"></div>':'')+
+    '<div class="xm-pvcard-av'+(pv.frame&&pv.frame!=='none'?' frame-'+esc(pv.frame):'')+'">'+u.avatar(pv,88)+'</div><div class="xm-pvcard-n">'+u.name(pv)+'</div>'+
+    '<div class="np-sample wide'+(pv.nameplate&&pv.nameplate!=='none'?' np np-'+esc(pv.nameplate):'')+'">'+(pv.nameplate&&pv.nameplate!=='none'?u.nameplateBg(pv.nameplate):'')+u.avatar(pv,24,{deco:false})+'<b class="nps-n">'+u.name(pv)+'</b></div>'+
+    (it.type==='em'?'<div class="xm-pv-big">'+ART().emoji(it.key,72)+'<code>:'+esc(it.key)+':</code></div>':it.type==='bd'?'<div class="xm-pv-big">'+ART().preview(id,me,72)+'</div>':it.type==='bb'?'<div class="xm-pv-msg msg bb-wfxmas"><b>'+esc(S().displayName(me.id))+'</b><span>Merry Christmas everyone! 🎄</span></div>':'')+'</div>';
+  ICH.modal.open({title:it.name,cls:'sm xm-pvmodal',html:'<p class="muted">'+esc(TYPE_LABEL[it.type]||'')+' · '+esc(it.desc)+'</p>'+card+'<p class="muted sm">'+(S().owns&&S().owns(id)?'You own this. Equip it in Edit Profile.':'Winterfest exclusive. Earn it on the Christmas Pass.')+'</p>',footer:'<button class="btn primary" data-close>Close</button>'})};
+/* the snowball, from the right-click menu on a person in the ICH server */
+A.xmThrow=async id=>{const u=S().user(id);const j=await call('throw',{target:String(id)}).catch(()=>({ok:false,offline:true}));
+  if(j&&j.ok){applyResult(j);ICH.toast(SF+' Splat! You hit '+(u?S().displayName(id):'them')+'. +'+E.snow.sf+' '+SF,'ok');
+    const av=document.querySelector('[data-act="profile"][data-id="'+id+'"] .av,[data-id="'+id+'"] .av');if(av&&!reduced()){av.classList.add('xm-splat');setTimeout(()=>av.classList.remove('xm-splat'),1400)}}
+  else ICH.toast(errMsg(j),'err')};
+if(ICH.ctx&&ICH.ctx.user){const _u=ICH.ctx.user;
+  ICH.ctx.user=function(id,e,el){const r=ICH.route||{},me=meId();
+    const inIch=(r.page==='server'&&r.a===OFF())||(el&&el.closest&&el.closest('[data-sid="'+OFF()+'"]'));
+    if(!inIch||String(id)===String(me)||phase()!=='live')return _u.apply(this,arguments);
+    const _open=ICH.menu.open;ICH.menu.open=function(items,x,y,cls){ICH.menu.open=_open;const i=items.findIndex(it=>it&&it.sep);const add={label:SF+' Throw Snowball',icon:'sparkle',onClick:()=>A.xmThrow(String(id))};
+      const list=items.slice();list.splice(i<0?list.length:i,0,add);return _open(list,x,y,cls)};
+    try{return _u.apply(this,arguments)}finally{ICH.menu.open=_open}}}
+
+/* ======================= the rest of the site ======================= */
+/* the sidebar button: LIVE, a red dot when there's something to claim; hidden 2 weeks after the end */
+ICH.Xmas.nav=function(){const ph=phase();if(ph==='over')return null;const v=V(),dot=v.claimable||doorReady(v);
+  return {chip:ph==='live'?'LIVE':ph==='recap'?'THANKS':'SOON',live:ph==='live',dot:!!dot}};
+function updateNav(){const b=document.querySelector('.xmas-nav');if(!b)return;const n=ICH.Xmas.nav();if(!n){b.remove();return}
+  const c=b.querySelector('.xmas-soon');if(c){c.textContent=n.chip;c.classList.toggle('live',n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
+/* #general: a pinned event card at the top + a thin Snowball Meter under the channel name */
+const isGeneral=R0=>R0&&R0.page==='server'&&R0.a===OFF()&&R0.b&&(R0.b==='global'||R0.b===generalId());
+if(ICH.pages.server){const P=ICH.pages.server,_top=P.top,_main=P.main;
+  P.top=function(R0){const h=_top.apply(this,arguments);if(!isGeneral(R0)||phase()!=='live'||!h)return h;const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter&&XS.v.meter.n),p=Math.min(100,m/E.meter.goal*100);
+    return h+'<div class="xm-topmeter" data-tip="Snowball Meter: '+Math.round(p)+'% of this week’s goal" aria-hidden="true"><i style="width:'+p.toFixed(1)+'%"></i></div>'};
+  P.main=function(R0){const h=_main.apply(this,arguments);if(!isGeneral(R0)||phase()!=='live'||typeof h!=='string')return h;const k=h.indexOf('<div class="chat">');if(k<0)return h;
+    const v=V(),q=(v.quests||[]).filter(x=>!x.done).slice(0,3),t=v.tier;
+    const card='<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>Winterfest is live!</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>';
+    return h.slice(0,k)+'<div class="chat">'+card+h.slice(k+18)}}
+/* the Quests page: a banner to the event */
+if(ICH.pages.quests){const Q=ICH.pages.quests,_m=Q.main;Q.main=function(){const h=_m.apply(this,arguments);if(phase()!=='live')return h;
+  return '<div class="xm-qbanner">'+(ICH.TREE_SVG||'')+'<div><b>Winterfest is live!</b><small>Earn Snowflakes, unlock the Christmas Pass, open the Advent calendar.</small></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open Winterfest</button></div>'+h}}
+/* messages: the Christmas bubble, and :wfxxx: emoji */
+ICH.xmasMsgCls=m=>{if(!m||!fxOn()||phase()!=='live')return '';const u=S().user(m.authorId);return u&&u.bubble==='wfxmas'?' bb-wfxmas':''};
+if(ICH.md){const _md=ICH.md;ICH.md=function(text){const h=_md.apply(this,arguments);if(typeof h!=='string'||h.indexOf(':wf')<0||!ART().emoji)return h;
+  return h.replace(/:(wf[a-z]{2,12}):/g,(m,k)=>X.EMOJI[k]?ART().emoji(k,22):m)}}
+/* site touches, all behind Settings -> Appearance -> Holiday effects: snowfall over the chat, lights on the ICH icon */
+function touches(){const on=fxOn()&&phase()==='live',lite=reduced();document.documentElement.classList.toggle('xm-on',on);document.documentElement.classList.toggle('xm-still',on&&lite);
+  if(!on||lite){document.querySelectorAll('.xm-snowlayer').forEach(x=>x.remove());return}
+  document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
+    d.innerHTML=Array.from({length:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
+let tT=0;new MutationObserver(()=>{if(tT||!ICH.ready)return;tT=requestAnimationFrame(()=>{tT=0;try{touches();updateNav()}catch(e){console.warn('[xmas]',e)}})}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&XS.started&&Date.now()-XS.statusAt>20*60e3&&phase()==='live')status(true)});
+
+/* ======================= Owner Tools -> Event ======================= */
+const O={busy:false};
+async function ownerCall(a,extra,ok){if(O.busy)return null;O.busy=true;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));O.busy=false;
+  if(j&&j.ok){if(ok)ICH.toast(ok,'ok');if(a!=='oStats')await ownerCall('oStats');else{XS.ownerStats=j;ICH.render()}}else{ICH.toast(j&&j.reason==='super'?'Only account 3000 can do that.':errMsg(j),'err');ICH.render()}return j}
+async function askUser(title){const v=await ICH.modal.prompt({title,label:'Username or account number',max:40,ok:'Next'});if(!v)return null;const s=String(v).trim();if(/^\d+$/.test(s))return s;
+  const id=ONLINE&&R().findLegacyName?await R().findLegacyName(s):(S().userByName&&(S().userByName(s)||{}).id);if(!id){ICH.toast('No account called '+s,'err');return null}return String(id)}
+A.xmORefresh=()=>ownerCall('oStats');
+A.xmOPause=()=>ownerCall('oPause',{paused:!(XS.ownerStats&&XS.ownerStats.live&&XS.ownerStats.live.paused)},'Done');
+A.xmORemove=async el=>{const scope=el.dataset.scope;const id=await askUser(scope==='lb'?'Remove from the leaderboards':'Remove from the event');if(!id)return;
+  const why=await ICH.modal.prompt({title:'Why? (for the log)',label:'Reason',max:120,ok:'Remove'});if(why==null)return;ownerCall('oRemove',{target:id,scope,why},'Removed. It’s in the log.')};
+A.xmORestore=el=>ownerCall('oRestore',{target:el.dataset.id},'Restored');
+A.xmOSanta=async()=>{const id=await askUser('Remove from Secret Santa');if(id)ownerCall('oSantaRemove',{target:id},'Removed from Secret Santa')};
+A.xmOGrant=async el=>{const id=await askUser(el.dataset.k==='gold'?'Give the Gold Pass to':'Give Snowflakes to');if(!id)return;
+  if(el.dataset.k==='gold')return ownerCall('oGrant',{target:id,gold:true,why:'prize'},'Gold given');
+  const n=await ICH.modal.prompt({title:'How many Snowflakes?',label:'1 to 5000 (negative takes away)',max:6,ok:'Give'});if(!n)return;ownerCall('oGrant',{target:id,sf:+n,why:'prize'},'Snowflakes given')};
+A.xmODates=async()=>{const lv=(XS.ownerStats&&XS.ownerStats.live)||{start:E.start,end:E.end};const toLocal=t=>{const d=new Date(t-6*3600e3);return d.toISOString().slice(0,16)};
+  const s=await ICH.modal.prompt({title:'Event start (US Central, YYYY-MM-DDTHH:MM)',label:'Empty = the date in the config file',value:toLocal(lv.start),max:16,ok:'Next'});if(s==null)return;
+  const e=await ICH.modal.prompt({title:'Event end (US Central, YYYY-MM-DDTHH:MM)',label:'Empty = the date in the config file',value:toLocal(lv.end),max:16,ok:'Save'});if(e==null)return;
+  const p=x=>x?Date.parse(x+':00-06:00'):null;ownerCall('oDates',{start:p(s.trim()),end:p(e.trim())},'Dates saved')};
+function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'3000');if(!st&&!O.busy)setTimeout(()=>ownerCall('oStats'),0);
+  const f=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  let h='<section class="sc xm-owner"><h2>'+(ICH.TREE_SVG||icon('gift',22))+' Event: '+esc(E.label)+' <button class="lnk" data-act="xmORefresh">Refresh</button></h2>';
+  if(!st)return h+'<p class="muted pad">'+(O.busy?'Loading…':'The event server didn’t answer.')+'</p></section>';
+  h+='<div class="ot-stats"><div class="ot-stat"><b>'+fmtN(st.participants)+'</b><small>participants</small></div><div class="ot-stat"><b>'+fmtN(st.sfToday)+'</b><small>'+SF+' earned today</small></div><div class="ot-stat"><b>'+Math.round(st.meter.n/st.meter.goal*100)+'%</b><small>Snowball Meter</small></div><div class="ot-stat"><b>'+fmtN(st.goldBuyers)+'</b><small>Gold Pass buyers</small></div><div class="ot-stat"><b>'+fmtN(st.santa)+'</b><small>Secret Santa</small></div></div>';
+  h+='<div class="ot-card"><h4>'+icon('info',16)+' Status</h4><p class="muted">'+esc(st.phase)+' · '+f(st.live.start)+' → '+f(st.live.end)+(st.live.paused?' · <b>earning paused</b>':'')+' · free track = '+fmtN(st.freeTrack)+' '+SF+', a regular player earns ~'+fmtN(st.estimate)+' by Dec 31.</p>'+
+    '<div class="ot-btns"><button class="btn secondary" data-act="xmOPause"'+(O.busy?' disabled':'')+'>'+(st.live.paused?'Resume earning':'Pause earning')+'</button><button class="btn secondary" data-act="xmORemove" data-scope="event">Remove someone from the event</button><button class="btn secondary" data-act="xmORemove" data-scope="lb">Remove from leaderboards</button><button class="btn ghost" data-act="xmOSanta">Remove from Secret Santa</button></div></div>';
+  if(sup)h+='<div class="ot-card"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-btns"><button class="btn secondary" data-act="xmODates">Change the dates</button><button class="btn secondary" data-act="xmOGrant" data-k="sf">Give Snowflakes</button><button class="btn secondary" data-act="xmOGrant" data-k="gold">Give Gold</button></div><p class="muted sm">Other owners can’t grant (same as Orbs and cosmetics). Every grant is logged.</p></div>';
+  if(st.removed&&st.removed.length)h+='<div class="ot-card"><h4>Removed</h4><div class="ot-list">'+st.removed.map(x=>'<div class="ot-li"><span class="ot-who"><b>'+esc(S().user(x.id)?S().displayName(x.id):'#'+x.id)+'</b><small>'+(x.event?'whole event':'leaderboards')+(x.why?' · '+esc(x.why):'')+'</small></span><button class="btn secondary sm" data-act="xmORestore" data-id="'+esc(x.id)+'">Restore</button></div>').join('')+'</div></div>';
+  h+='<div class="ot-card"><h4>Log</h4>'+(st.log&&st.log.length?'<div class="ot-list">'+st.log.map(e=>'<div class="ot-li"><span class="ot-who"><b>'+esc(e.act)+(e.target?' · '+esc(S().user(String(e.target))?S().displayName(String(e.target)):'#'+e.target):'')+(e.n?' · '+e.n+' '+SF:'')+'</b><small>by '+esc(S().user(String(e.by))?S().displayName(String(e.by)):'#'+e.by)+(e.why?' · '+esc(e.why):'')+'</small></span><span class="ot-meta">'+f(e.at)+'</span></div>').join('')+'</div>':'<p class="muted">Nothing yet.</p>')+'</div>';
+  return h+'<p class="muted sm">Anti-cheat signals (cap streaks, many accounts on one network, repeated text) go to the Security Center auto-mod log as “Winterfest”.</p></section>'}
+if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){const h=_op.apply(this,arguments);return phase()==='over'?h:h+ownerPanel()}}
+
+/* ======================= ?mode=local: a stand-in for the backend ======================= */
+const Local={
+  key:()=>'ich_xmas_local_'+meId(),
+  state(){let s=null;try{s=JSON.parse(localStorage.getItem(Local.key())||'null')}catch(_){}if(!s)s={u:{sf:0},gold:false,santa:{joined:false},meter:{}};return s},
+  save(s){try{localStorage.setItem(Local.key(),JSON.stringify(s))}catch(_){}XS.u=s.u;onState(s.u)},
+  earn(u,n,t,src){const w=X.weekKey(t);u.sf=Math.max(0,num(u.sf)+n);u.wk=u.wk||{};u.wk[w]=num(u.wk[w])+n;u.ev=(u.ev||[]).concat([[t,n,src]]).slice(-12)},
+  roll(u,t){const d=X.dayKey(t),w=X.weekKey(t);if(!u.c||u.c.d!==d)u.c={d,n:0,sf:0,all:0,gen:0,win:0,rep:0,gif:0};if(!u.q||u.q.d!==d){const ids=X.DAILY.filter(q=>q.id!=='door'||X.adventToday(t)).map(q=>q.id).sort((a,b)=>Local.h(meId()+d+a)-Local.h(meId()+d+b)).slice(0,3);u.q={d,ids,done:{},p:{}}}
+    if(!u.wq||u.wq.w!==w)u.wq={w,done:{},p:{},qn:0,hits:0,msgs:0,doors:0,days:{}};u.wq.days[d]=1},
+  h(s){let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296},
+  settle(u,t){Local.roll(u,t);u.q.ids.forEach(id=>{const q=X.DAILY.find(x=>x.id===id);if(!u.q.done[id]&&qProgress(u,id,t)>=q.n){u.q.done[id]=t;u.wq.qn++;Local.earn(u,E.quests.sf,t,'quest')}});
+    X.weeklyFor(X.weekKey(t)).forEach(q=>{if(!u.wq.done[q.id]&&wProgress(u,q.id,t)>=q.n){u.wq.done[q.id]=t;Local.earn(u,E.quests.weeklySf,t,'weekly')}})},
+  login(u,t){const d=X.dayKey(t),st=u.st=u.st||{n:0,last:null,fz:0};if(st.last===d)return;const gap=st.last==null?null:d-st.last-1;if(gap===0)st.n++;else if(gap>0&&gap<=st.fz){st.fz-=gap;st.n++}else st.n=1;st.last=d;Local.earn(u,X.loginSf(st.n),t,'login')},
+  view(s){const t=Date.now(),u=s.u,gold=s.gold||nitroHere(),w=X.weekKey(t);return {ok:true,now:t,phase:X.phase(t,null),sf:num(u.sf),tier:tierInfo(num(u.sf)),gold,goldVia:s.gold?'bought':gold?'nitro':null,claimable:claimList(u,gold).length,
+    meter:{w,n:num(s.meter[w]),goal:E.meter.goal},santa:Local.santa(s,t)}},
+  santa(s,t){const z=s.santa;const out={joined:!!z.joined,signupOpen:t<=E.santa.signupEnd,paired:t>=E.santa.pairAt,signupEnd:E.santa.signupEnd,pairAt:E.santa.pairAt,openAt:E.santa.openAt,min:E.santa.min,max:E.santa.max};
+    if(out.paired&&z.joined)out.match={id:'u_juniper',username:'juniper'};if(z.gave)out.gave=z.gave;if(t>=E.santa.openAt&&z.joined)out.gift=z.opened?{amt:250,st:'open',from:{username:'marlowe'}}:{amt:250,st:'held'};return out},
+  top(){const me=S().me(),s=Local.state(),w=X.weekKey(Date.now());const rows=[{id:meId(),n:num(s.u.sf)}].concat((S().users?S().users():[]).filter(u=>u.id!==meId()).slice(0,8).map((u,i)=>({id:u.id,n:(9-i)*37})));
+    rows.sort((a,b)=>b.n-a.n);return {wk:rows,all:rows,hits:rows.map(r=>({id:r.id,n:Math.round(r.n/30)})),srv:[{id:'s_garage',name:'Pixel Garage',n:412},{id:'s_harbor',name:'Glass Harbor',n:166}]}},
+  buyGold(){const me=meId(),w=ICH.Orbs.wallet();if((w.orbs||0)<E.pass.goldOrbs)throw new Error('Not enough Orbs');Local.orbs(-E.pass.goldOrbs,'Christmas Pass Gold');const s=Local.state();s.gold=true;Local.save(s)},
+  orbs(n,why){const me=meId(),w=ICH.Orbs.wallet();ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:Math.max(0,(w.orbs||0)+n),history:[{at:Date.now(),n,why}].concat(w.history||[]).slice(0,50)}))},
+  give(rw){const me=meId();if(rw.o)Local.orbs(rw.o,'Winterfest');
+    if(rw.i){const it=X.ITEMS[rw.i];ICH.IDB.put('inventory',{id:me+':'+rw.i,userId:me,itemId:rw.i,at:Date.now(),type:it.type,ev:E.id,src:'pass'});if(it.type==='bd'){const u=S().me();S().updateMe(Object.assign({},u,{badges:(u.badges||[]).concat([it.key])}))}}},
+  async call(a,b){const s=Local.state(),u=s.u,t=Date.now(),gold=s.gold||nitroHere();
+    if(a==='status'){Local.login(u,t);Local.settle(u,t);Local.save(s);return Local.view(s)}
+    const done=(extra)=>{Local.save(s);return Object.assign(Local.view(s),extra||{})};
+    if(a==='claim'||a==='claimAll'||a==='buyGold'){let list=claimList(u,gold);if(a==='claim')list=list.filter(x=>x[0]===b.track&&x[1]===+b.tier);if(a==='buyGold')list=list.filter(x=>x[0]==='g');
+      if(a==='claim'&&!list.length)return {ok:false,reason:+b.tier>X.tierOf(u.sf)?'locked':'claimed'};u.cl=u.cl||{f:{},g:{}};u.cl.f=u.cl.f||{};u.cl.g=u.cl.g||{};
+      const got=list.map(([tr,n])=>{u.cl[tr][n]=t;const rw=X.rewardOf(tr,n);if(rw.fz){u.st=u.st||{n:0,fz:0};u.st.fz=num(u.st.fz)+rw.fz}Local.give(rw);return {track:tr,tier:n,rw}});return done({got})}
+    if(a==='openDoor'){const n=+b.door,diff=X.dayKey(t)-X.doorDay(n);if(diff<0)return {ok:false,reason:'early'};if(diff>E.advent.missedDays)return {ok:false,reason:'missed'};u.adv=u.adv||{};if(u.adv[n])return {ok:false,reason:'opened'};
+      const r=Local.h(meId()+'door'+n);let prize=n>=E.advent.specialFrom&&!Object.values(u.adv).some(x=>x.i==='fr_wfornament')?{i:'fr_wfornament'}:r<.4?{o:10+Math.round(r*75)}:r<.8?{sf:20+Math.round((r-.4)*100)}:r<.9?{fz:1}:{i:'em_'+X.ADVENT_EMOJI[n%6]};
+      u.adv[n]=Object.assign({at:t},prize);Local.roll(u,t);u.wq.doors++;if(prize.sf)Local.earn(u,prize.sf,t,'door');if(prize.fz){u.st=u.st||{n:0,fz:0};u.st.fz=num(u.st.fz)+1}if(prize.o||prize.i)Local.give(prize);Local.settle(u,t);return done({door:n,prize})}
+    if(a==='throw'){const d=X.dayKey(t),sb=u.sb=u.sb||{t:0,h:0};if(sb.d!==d){sb.d=d;sb.n=0;sb.last={}}if(sb.n>=E.snow.perDay)return {ok:false,reason:'cap',msg:'You’ve thrown all '+E.snow.perDay+' snowballs for today.'};
+      if(sb.last&&sb.last[b.target]>t-E.snow.sameTargetMs)return {ok:false,reason:'again',msg:'You already hit them this hour. Try someone else!'};if(S().iBlocked&&S().iBlocked(b.target))return {ok:false,reason:'blocked',msg:'You can’t throw snowballs at this person.'};
+      sb.n++;sb.t++;sb.last=sb.last||{};sb.last[b.target]=t;Local.roll(u,t);u.wq.hits++;Local.earn(u,E.snow.sf,t,'snow');Local.settle(u,t);return done({hit:{id:b.target}})}
+    if(a==='hide'){u.hide=!!b.on;return done()}
+    if(a==='snowOk'){u.noSnow=!b.on;return done()}
+    if(a==='santaJoin'||a==='santaLeave'){s.santa.joined=a==='santaJoin';return done()}
+    if(a==='santaGift'){const w=ICH.Orbs.wallet();if((w.orbs||0)<b.amt)return {ok:false,reason:'orbs',msg:'You don’t have '+b.amt+' Orbs.'};Local.orbs(-b.amt,'Secret Santa gift');s.santa.gave={amt:b.amt,st:'held'};return done()}
+    if(a==='santaOpen'){if(t<E.santa.openAt)return {ok:false,reason:'early'};s.santa.opened=true;Local.give({o:250});Local.earn(u,E.santa.sf,t,'santa');return done({opened:{amt:250}})}
+    if(/^o[A-Z]/.test(a))return {ok:true,live:{start:E.start,end:E.end,paused:false},phase:X.phase(t,null),participants:1,sfToday:num(u.sf),meter:{n:num(s.meter[X.weekKey(t)]),goal:E.meter.goal},goldBuyers:s.gold?1:0,santa:s.santa.joined?1:0,removed:[],log:[],estimate:X.ESTIMATE.total(),freeTrack:X.needFor(E.pass.tiers)};
+    return {ok:false,reason:'action'}},
+  /* local chat earns like the backend counts it (3+ real words, 30 s apart, no repeats, 40 a day) */
+  onSend(m){if(phase()!=='live'||!m||!m.chId)return;const c=S().channel&&S().channel(m.chId);if(!c||c.serverId!==OFF())return;
+    const s=Local.state(),u=s.u,t=Date.now();Local.roll(u,t);const cc=u.c;cc.all++;if(c.name==='general')cc.gen++;if(c.id==='winter'||c.name==='winter-chat')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;
+    const norm=X.normText(m.text),rep=!!norm&&(u.h5||[]).includes(norm);if(norm)u.h5=[norm].concat(u.h5||[]).slice(0,5);
+    if(!rep&&X.realWords(m.text)>=E.chat.minWords&&t-num(u.last)>=E.chat.gapMs&&cc.sf<E.chat.dailyCap){cc.sf+=E.chat.perMsg;cc.n++;u.last=t;Local.earn(u,E.chat.perMsg,t,'chat');u.wq.msgs++;const w=X.weekKey(t);s.meter[w]=num(s.meter[w])+1;XS.meter=s.meter[w]}
+    Local.settle(u,t);Local.save(s)}};
+if(!ONLINE&&S()&&S().sendMessage){const _send=S().sendMessage;S().sendMessage=function(chId,o){const r=_send.apply(this,arguments);try{if(r&&r.ok)Local.onSend(Object.assign({chId},o||{},{text:(o&&o.text)||''}))}catch(_){}return r}}
+ICH.Xmas.Local=Local;ICH.Xmas.status=status;
+})();

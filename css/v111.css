@@ -31,7 +31,7 @@
 .cnote{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--text-muted);padding:0 4px 6px}
 
 /* ---------- resizable sidebar / side panel ---------- */
-#sidebar{position:relative}
+@media (min-width:901px){#sidebar{position:relative}}/* v1.12: desktop only - on phones the sidebar is an absolute drawer (responsive.css); this rule used to keep it taking 240px */
 .pane-grip{position:relative;flex:none;width:0;z-index:6}
 .pane-grip::before{content:"";position:absolute;top:0;bottom:0;left:-4px;width:8px;cursor:col-resize}
 #sidebar>.pane-grip{position:absolute;top:0;bottom:0;right:0}

@@ -24,7 +24,7 @@ const NFX=ICH.NameFX={
       else st+='color:'+c1+';'}
     return st}};
 ui.name=(u,o)=>{o=o||{};if(!u)return '';const fx=NFX.css(u),ns=!fx&&u.nameStyle&&u.nameStyle!=='default'?' ns-'+u.nameStyle:'';return '<span class="nm'+ns+(fx?' ns-styled':'')+'"'+(fx?' style="'+esc(fx)+'"':'')+'>'+esc(o.nick||ICH.Store.displayName(u.id))+'</span>'};
-ui.badge=(k)=>{const b=ICH.Catalog.BADGES[k];return b?'<span class="bdg" data-tip="'+esc(b.name)+'" style="color:'+b.color+'">'+ICH.icon(b.icon,14)+'</span>':''};
+ui.badge=(k)=>{const b=ICH.Catalog.BADGES[k];return b?'<span class="bdg" data-tip="'+esc(b.name)+'" style="color:'+b.color+'">'+(b.svg||ICH.icon(b.icon,14))+'</span>':''};
 ui.planBadge=u=>{const E=ICH.Entitlements,p=u&&E&&E.plan(u.id);if(!p||!E.has(u.id,'badge'))return '';const r=E.row(u.id),since=r&&r.since?' since '+(ICH.dateLong?ICH.dateLong(r.since):ICH.dateShort(r.since)):'';
   return '<span class="bdg plan-bdg plan-'+p.tier+'" data-tip="'+esc((p.tier==='nitro'?'Subscriber':p.name+' subscriber')+since+(r&&r.source==='orbs'?' (3 days with Orbs)':''))+'" style="color:'+p.color+'">'+ICH.icon('nitro',14)+'</span>'};
 ui.badges=u=>{if(!u)return '';const l=(u.badges||[]).filter(b=>b!=='nitro').map(ui.badge).join('')+ui.planBadge(u);return l?'<span class="bdgs">'+l+'</span>':''};

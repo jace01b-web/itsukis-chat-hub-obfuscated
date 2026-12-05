@@ -87,5 +87,7 @@ function scan(root){(root||document).querySelectorAll('.fx').forEach(bind)}
 let pend=0;const mo=new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;scan();kick()})});
 document.addEventListener('DOMContentLoaded',()=>{mo.observe(document.body,{childList:true,subtree:true});scan()});
 document.addEventListener('visibilitychange',kick);
-ICH.FX={effects:Object.keys(E),scan,kick,count:()=>live.size};
+ICH.FX={effects:Object.keys(E),scan,kick,count:()=>live.size,
+  /* v1.12: event effects (js/ui/xmas-art.js) are added here with the same helpers */
+  add(id,def){E[id]=def;ICH.FX.effects=Object.keys(E)},h:{TAU,R,pick,glow,star4,dens,reduced}};
 })();

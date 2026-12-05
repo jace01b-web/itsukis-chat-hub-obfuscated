@@ -9,7 +9,7 @@
  *                  get around it: nobody on this browser can post in ICH until it runs out or that account is unbanned
  *   ICH channels   #polls (polls only) and #promote-your-server (1 message every 6 hours)
  *   invites        clicking an invite link joins the server straight away (no launcher, no extra Join button)
- *   Christmas      a "coming soon" event page under Quests
+ *   Christmas      the tree icon (v1.12: the event page moved to xmas.js)
  *   extra password an optional 6-digit code asked for at every sign-in (checked by the backend, required by the rules)
  *   boosts         Nitro includes 2 Server Boosts you can put on any server
  *   layout         the sidebar and the member / profile panel can be resized by dragging their edge */
@@ -156,18 +156,10 @@ document.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.s
 if(ICH.Servers&&ICH.Servers.invitePreview){const _p=ICH.Servers.invitePreview;ICH.Servers.invitePreview=function(raw){const m=INV.exec(String(raw||''))||/^([A-Za-z0-9_-]{4,40})$/.exec(String(raw||''));if(m&&ICH.ready){joinCode(m[1]);return}return _p.apply(this,arguments)}}
 window.addEventListener('hashchange',()=>{const m=/^#\/invite\/([A-Za-z0-9_-]{4,40})/.exec(location.hash);if(m&&ICH.ready){setTimeout(()=>joinCode(m[1]),50)}});
 
-/* =============================== Christmas (coming soon) =============================== */
+/* =============================== Christmas: the tree icon (the event itself is xmas.js) =============================== */
 const TREE='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 1.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 7.5 9.6 8.7l.5-2.6L8.2 4.3l2.6-.4L12 1.5Zm-1 7.6h2l4.6 5.4h-2.4l3.8 4.5H5l3.8-4.5H6.4L11 9.1Zm-.5 10.9h3v2.5h-3V20Z"/></svg>';
 ICH.TREE_SVG=TREE;
-const snow=n=>Array.from({length:n},(_,i)=>'<i style="--x:'+((i*37)%100)+'%;--d:'+(6+(i*13)%9)+'s;--l:'+(-(i*7)%11)+'s;--s:'+(3+(i*5)%5)+'px"></i>').join('');
-ICH.pages.christmas={watch:[],title:()=>TREE+' Christmas',docTitle:()=>'Christmas Event',
-  top:()=>'<div class="tb-left xmas-top">'+TREE+'<h1>Christmas Event</h1><span class="chip xmas-chip">COMING SOON</span></div>',
-  main(){const y=new Date().getFullYear(),xm=new Date(y,11,25),days=Math.max(0,Math.ceil((xm-Date.now())/864e5));
-    return '<div class="xmas"><div class="xmas-hero"><div class="xmas-snow" aria-hidden="true">'+snow(ICH.isLite&&ICH.isLite()?14:36)+'</div>'+
-      '<div class="xmas-lights" aria-hidden="true">'+Array.from({length:14},(_,i)=>'<span style="--i:'+i+'"></span>').join('')+'</div>'+
-      '<div class="xmas-inner"><div class="xmas-tree" aria-hidden="true">'+TREE.replace('width="20" height="20"','width="96" height="96"')+'</div><small class="xmas-kicker">ITSUKI’S CHAT HUB · WINTER EVENT</small><h1>Something festive is on its way</h1><p>The Christmas event is being wrapped up. Check back soon for what’s under the tree.</p>'+
-      '<div class="xmas-count">'+(days?'<b>'+days+'</b><span>day'+(days===1?'':'s')+' until Christmas</span>':'<b>🎄</b><span>Merry Christmas!</span>')+'</div><button class="btn xmas-btn" disabled>'+icon('gift',16)+' Coming Soon</button></div></div>'+
-      '<div class="xmas-cards">'+[['gift','Daily gifts','A present to open every day of the event.'],['sparkle','Winter cosmetics','Frosty decorations, nameplates and effects.'],['quest','Holiday quests','Earn Orbs by taking part.']].map(([ic,t,d])=>'<div class="xmas-card"><span class="xc-ic">'+icon(ic,22)+'</span><b>'+t+'</b><small>'+d+'</small><span class="xc-lock">'+icon('lock',12)+' Soon</span></div>').join('')+'</div></div>'}};
+/* v1.12: the real event page (Winterfest + the Christmas Pass) is js/features/xmas.js */
 
 /* =============================== Extra Password (6-digit code at sign-in) =============================== */
 const G=()=>ICH.Guard;

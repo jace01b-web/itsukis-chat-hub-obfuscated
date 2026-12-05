@@ -34,11 +34,13 @@ async function tick({ budgetMs = 2500, force = false } = {}) {
   let timer;
   const out = await Promise.race([scan(c, t), new Promise(r => { timer = setTimeout(() => r({ timeout: true }), budgetMs) })]);
   clearTimeout(timer);
+  /* v1.12: Winterfest counts chat Snowflakes in the same pass (it keeps its own cursor and never blocks the auto-mod) */
+  try { out.xmas = await require('./_xmas').score({ budgetMs: Math.max(1500, budgetMs - (Date.now() - t)) }) } catch (e) { console.error('[xmas]', e && e.message) }
   return out;
 }
 
 async function scan(c, t) {
-  const CHANS = ['global', 'chill', 'polls', 'promote'];
+  const CHANS = ['global', 'chill', 'polls', 'promote', 'winter'];   /* v1.12: + #winter-chat while Winterfest runs */
   const snaps = await Promise.all(CHANS.map(k => L.db().ref('messages/' + k).orderByChild('at').startAt(t - WINDOW).get().catch(() => null)));
   const msgs = [];
   snaps.forEach(snap => Object.values((snap && snap.val()) || {}).forEach(m => { if (m && m.senderId != null && m.at <= t + 5e3) msgs.push({ id: String(m.senderId), at: +m.at, text: String(m.text || ''), media: !!(m.images || m.files) }) }));

@@ -54,8 +54,10 @@ function homeSidebar(){
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
   h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+nav('quests','quest','Quests','quests/all')+
-    /* v1.11: the Christmas event (coming soon) sits right under Quests */
-    '<button class="navrow xmas-nav'+(pg==='christmas'?' active':'')+'" data-act="go" data-to="christmas"><span class="xmas-ic">'+(ICH.TREE_SVG||icon('gift',20))+'</span><span class="nv-l">Christmas</span><span class="chip xmas-soon">SOON</span></button>';
+    /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
+       something to claim, hidden 2 weeks after it ends */
+    (()=>{const n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'};if(!n)return '';
+      return '<button class="navrow xmas-nav'+(pg==='christmas'?' active':'')+'" data-act="go" data-to="christmas"><span class="xmas-ic">'+(ICH.TREE_SVG||icon('gift',20))+'</span><span class="nv-l">Christmas</span><span class="chip xmas-soon'+(n.live?' live':'')+'">'+n.chip+'</span>'+(n.dot?'<i class="xm-navdot" aria-label="Rewards to claim"></i>':'')+'</button>'})();
   h+='</div><div class="sb-sep"></div><div class="sb-head"><span>Direct Messages</span><button class="ibtn sm" data-act="newDm" data-tip="Create DM" aria-label="Create DM">'+icon('plus',16)+'</button></div><div class="dm-list">';
   const dms=S().dms();
   dms.forEach(d=>{try{h+=dmRow(d,pg==='dm'&&R.a===d.id)}catch(e){console.error('[ich] DM row',d&&d.id,e)}});

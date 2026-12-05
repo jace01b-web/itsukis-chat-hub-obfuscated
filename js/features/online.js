@@ -12,45 +12,62 @@
 const ICH=window.ICH;if(ICH.MODE!=='online')return;
 const {$,esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,R=ICH.Remote,C=()=>ICH.CONFIG,A=ICH.actions;
 const OFFICIAL=()=>C().OFFICIAL_SERVER;
-const authMsg=e=>{const c=String(e&&(e.code||e.message)||'');if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return 'Login or password is invalid.';if(/too-many-requests/.test(c))return 'Too many attempts. Wait a minute and try again.';if(/email-already-in-use/.test(c))return 'Username is unavailable. Try adding numbers, letters, underscores _, or periods.';if(/network/.test(c))return 'Network error. Check your connection.';return 'Something went wrong ('+c.replace(/^auth\//,'')+').'};
+const DB_MSG='Can’t reach the chat database right now. Your network may be blocking it (school Wi-Fi often does) or it’s very slow. Try again, or try another network.';
+const authMsg=e=>{const c=String(e&&(e.code||e.message)||'');if(c==='db-timeout')return DB_MSG;if(c==='auth-timeout')return 'Signing in is taking too long. Check your connection and try again.';if(c==='sdk-timeout')return 'Couldn’t load the sign-in system (www.gstatic.com). A network filter or ad blocker may be blocking it.';if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return 'Login or password is invalid.';if(/too-many-requests/.test(c))return 'Too many attempts. Wait a minute and try again.';if(/email-already-in-use/.test(c))return 'Username is unavailable. Try adding numbers, letters, underscores _, or periods.';if(/network/.test(c))return 'Network error. Check your connection.';return 'Something went wrong ('+c.replace(/^auth\//,'')+').'};
 /* ---------------- auth (replaces the local PBKDF2 auth) ---------------- */
 const Auth=ICH.Auth;
 Auth.validateUsername=u=>{u=String(u||'').trim();if(!u)return 'This field is required';if(!C().USERNAME_RE.test(u))return 'Use 1-20 letters, numbers, ".", "_" or "-"';if(ICH.Filter&&ICH.Filter.badName(u))return 'That username isn’t allowed. Pick another one.';return null};
 Auth.validatePassword=p=>{if(!p)return 'This field is required';if(p.length<6)return 'Must be at least 6 characters';if(p.length>128)return 'Must be 128 or fewer in length';return null};
 Auth.login=async function(username,password){
   username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
-  await R.loadSdk();const FB=R.FB;let email=username;
-  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.get('usernameLogin/'+key)}catch(_){}
+  try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
+  const FB=R.FB;let email=username;
+  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.getT('usernameLogin/'+key,12000)}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:DB_MSG}}}
     if(!rec)return {ok:false,errors:{form:'Login or password is invalid.'}};
     if(typeof rec.email==='string'&&rec.email)email=rec.email;else if(typeof rec.alias==='string'&&rec.alias)email=rec.alias.toLowerCase()+C().ALIAS_DOMAIN;
     else if(rec.server===true)return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}};else email=key+C().ALIAS_DOMAIN}
-  try{await FB.signInWithEmailAndPassword(R.auth,email,password);return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
+  try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
 };
 Auth.register=async function({username,display,password,dob}){
   username=String(username||'').trim();const e={};
   if(display&&display.length>32)e.display='Must be 32 or fewer in length';
   const eu=Auth.validateUsername(username);if(eu)e.username=eu;const ep=Auth.validatePassword(password);if(ep)e.password=ep;const ed=Auth.validateDob(dob);if(ed)e.dob=ed;
   if(Object.keys(e).length)return {ok:false,errors:e};
-  await R.loadSdk();const FB=R.FB,key=username.toLowerCase();
-  try{if(await R.get('usernameLogin/'+key))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(_){}
+  try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{username:authMsg(err)}}}
+  const FB=R.FB,key=username.toLowerCase();
+  try{if(await R.getT('usernameLogin/'+key,12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:DB_MSG}}}
   let cred;R.registering={display:(display||'').trim(),dob,username};
-  try{cred=await FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password)}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
+  try{cred=await R.within(FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password),25000,'auth-timeout')}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
   /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
      If the backend can't be reached the signup carries on (the rules decide, once the owner has switched tickets on). */
   if(ICH.Guard){const tk=await ICH.Guard.ticket(username);
     /* v1.11: tickets are always required (unless account 3000 switched them off in an emergency) */
     let need=true;if(!tk.ok&&(tk.offline||tk.reason==='nobackend')){try{need=(await R.get('sec/cfg/needTicket'))!==false}catch(_){}}
     if(!tk.ok&&tk.reason!=='auth'&&(need||!(tk.offline||tk.reason==='nobackend'))){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}
-      if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:tk.offline||tk.reason==='nobackend'?'Couldn’t reach the sign-up check. Check your connection and try again in a minute.':ICH.Guard.signupMessage(tk)}}}}
+      if(tk.reason==='old')ICH.Guard.needUpdate(tk.need);return {ok:false,errors:{username:tk.offline||tk.reason==='nobackend'?'Couldn’t reach the ICH sign-up check. Some school and work networks block it. Try again in a minute, or make the account on another network (like home Wi-Fi), then log in here.':ICH.Guard.signupMessage(tk)}}}}
   try{
     /* same id claim + account plumbing as v54 (counters / idToUid / uidToId, then usernames + users + usernameLogin) */
-    let id=await R.get('uidToId/'+cred.user.uid);
-    for(let i=0;i<8&&id==null;i++){const n=((await R.get('counters/userId'))||0)+1;try{await R.update({'counters/userId':n,['idToUid/'+n]:cred.user.uid,['uidToId/'+cred.user.uid]:n});id=n}catch(_){await new Promise(r=>setTimeout(r,200+Math.random()*300))}}
+    let id=await R.getT('uidToId/'+cred.user.uid,12000);
+    for(let i=0;i<8&&id==null;i++){const n=((await R.getT('counters/userId',12000))||0)+1;try{await R.within(R.update({'counters/userId':n,['idToUid/'+n]:cred.user.uid,['uidToId/'+cred.user.uid]:n}),15000,'db-timeout');id=n}catch(e){if(e&&e.code==='db-timeout')throw e;await new Promise(r=>setTimeout(r,200+Math.random()*300))}}
     if(id==null)throw new Error('Could not reserve a user ID. Try again.');
-    await R.update({['usernames/'+key]:id,['users/'+id]:{username,createdAt:Date.now(),lastNameChange:0,provider:'password'},['usernameLogin/'+key]:{alias:key}});
-    R.newProfile={id:String(id)};return {ok:true,id:String(id)};
-  }catch(err){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}return {ok:false,errors:{username:/permission/i.test(err.message)?'That username was just taken. Try another.':err.message}}}
+    await R.within(R.update({['usernames/'+key]:id,['users/'+id]:{username,createdAt:Date.now(),lastNameChange:0,provider:'password'},['usernameLogin/'+key]:{alias:key}}),15000,'db-timeout');
+    R.newProfile={id:String(id)};Auth.watchdog();return {ok:true,id:String(id)};
+  }catch(err){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}return {ok:false,errors:{username:err&&err.code==='db-timeout'?DB_MSG:/permission/i.test(err.message)?'That username was just taken. Try another.':err.message}}}
 };
+/* v1.12: after a successful sign-in the account loads in the background (onAuthStateChanged). If that stalls or fails while
+   the login form is still up, the button used to spin forever: the error went to the boot screen, which was already gone. */
+let wdT=0;
+Auth.watchdog=function(){clearTimeout(wdT);wdT=setTimeout(()=>{if(ICH.ready)return;bootFail('Still loading your account','The chat database is answering very slowly or is blocked on this network. Try again, or try another network.')},35000)};
+function bootFail(title,msg){
+  const loading=$('#boot');
+  if(loading&&loading.isConnected){loading.innerHTML='<div class="boot-err"><h2>'+esc(title)+'</h2><p>'+esc(msg)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>';return}
+  const f=$('#authForm'),btn=f&&f.querySelector('button[type=submit]');
+  if(btn){btn.classList.remove('loading');btn.disabled=false;btn.removeAttribute('aria-busy');
+    const l=$('#l_auUser');if(l){l.classList.add('bad');l.dataset.err=msg}
+    const c=$('#authCard');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}return}
+  const app=$('#app');if(app&&!ICH.ready)app.innerHTML='<div id="boot"><div class="boot-err"><h2>'+esc(title)+'</h2><p>'+esc(msg)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div></div>';
+  else if(ICH.toast)ICH.toast(msg,'err')}
+ICH.bootFail=bootFail;
 Auth.enter=async function(){/* onAuthStateChanged does the rest */};
 Auth.logout=async function(){ICH.ready=false;R._dob=null;R._dobAsk=0;try{R.stop();await R.FB.signOut(R.auth)}catch(_){}ICH.setHash('');Auth.show('login')};
 /* ---------------- boot ---------------- */
@@ -62,25 +79,25 @@ ICH.onlineBoot=async function(){
   R.FB.onAuthStateChanged(R.auth,async user=>{
     if(!user){R.stop();if(loading)loading.remove();Auth.show('login');return}
     try{say('Loading your account…');
-      let id=null;for(let i=0;i<20&&id==null;i++){id=await R.get('uidToId/'+user.uid);if(id==null)await new Promise(r=>setTimeout(r,250))}
-      if(id==null){await R.FB.signOut(R.auth);return Auth.show('login')}
+      let id=null;for(let i=0;i<20&&id==null;i++){id=await R.getT('uidToId/'+user.uid,15000);if(id==null)await new Promise(r=>setTimeout(r,250))}
+      if(id==null){await R.FB.signOut(R.auth);Auth.show('login');setTimeout(()=>bootFail('Account not set up','This sign-in has no ICH account attached (the sign-up didn’t finish). Make the account again with Sign up.'),50);return}
       id=String(id);
       await R.start(id,user.uid);ICH.IDB.meta.set('me',id);ICH.IDB.meta.set('session',id);ICH.initMeta();
       await waitFor(()=>S().user(id),10000);
       if(loading)loading.remove();
       const me=S().user(id);
       if(me&&me.deleted)return suspended(me);
-      {const sp=await checkSusp(id);if(sp)return suspended(me||{username:''},sp)}
+      {const sp=await R.within(checkSusp(id),15000,'db-timeout');if(sp)return suspended(me||{username:''},sp)}
       const dob=R.registering&&R.registering.dob;R.registering=null;
       if(dob)await R.update({['ich2/private/'+id+'/dob']:fmtDob(dob)}).catch(()=>{});
-      else if(!(await R.get('ich2/private/'+id+'/dob').catch(()=>null))){const ok=await dobGate(id);if(!ok)return}
+      else if(!(await R.getT('ich2/private/'+id+'/dob',15000).catch(e=>{if(e&&e.code==='db-timeout')throw e;return null}))){const ok=await dobGate(id);if(!ok)return}
       /* v1.11 extra password: a 6-digit code checked by the backend after the password (the rules need it too) */
       if(ICH.Pin){let j=await ICH.Pin.call('status').catch(()=>null);
-        if(!j||!j.ok){let on=false;try{on=(await R.get('sec/pinOn/'+id))===true}catch(_){}j={ok:true,on,verified:false}}
+        if(!j||!j.ok){let on=false;try{on=(await R.getT('sec/pinOn/'+id,12000))===true}catch(_){}j={ok:true,on,verified:false}}
         ICH.Pin.state.on=!!j.on;ICH.Pin.state.ok=!!j.verified;
         if(j.on&&!j.verified){if(loading&&loading.isConnected)loading.remove();const ok=await ICH.pinGate();if(!ok)return}}
       ICH.IDB.put('accounts',{id});ICH.startApp();
-    }catch(e){console.error(e);if(loading)loading.innerHTML='<div class="boot-err"><h2>Couldn’t load your account</h2><p>'+esc(e.message)+'</p><button class="btn primary" onclick="location.reload()">Reload</button></div>'}
+    }catch(e){console.error(e);bootFail('Couldn’t load your account',e&&e.code==='db-timeout'?DB_MSG:String(e&&e.message||e))}
   });
 };
 const waitFor=(fn,ms)=>new Promise(res=>{const t0=Date.now();(function tick(){if(fn()||Date.now()-t0>ms)return res();setTimeout(tick,60)})()});
@@ -123,7 +140,9 @@ const fail=e=>({ok:false,error:e}),okr=x=>Object.assign({ok:true},x||{});
 St.dmKey=DK;
 /* online = connected right now (onlineUsers, same marker the v54 site uses); then your chosen status */
 St.presence=function(u){u=typeof u==='string'?St.user(u):u;if(!u)return 'offline';if(u.status==='invisible')return 'offline';if(R.online&&!R.online.has(String(u.id)))return 'offline';return u.status&&u.status!=='offline'?u.status:'online'};
-const _user=St.user;St.user=function(id){const u=_user.call(St,id);if(!u&&id&&R.ready)R.wantUser(id);return u};
+/* v1.12: subscribe to everyone the page shows, cached or not. Only people missing from the cache used to be subscribed, and
+   the cache survives reloads, so someone you had seen before never got their new name, bio or picture again. */
+const _user=St.user;St.user=function(id){const u=_user.call(St,id);if(id&&R.ready)R.wantUser(id);return u};
 const _byName=St.userByName;St.userByName=function(n){const u=_byName.call(St,n);if(u)return u;const id=R.idOf(n);if(id){R.wantUser(id);return St.user(id)}return u};
 St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
   const t=Math.round(Date.now()+(+R.skew||0)),rec={at:t,by:Number(St.meId())||St.meId(),reason:String(reason||'').slice(0,300),until:ms?t+ms:0};

@@ -224,6 +224,8 @@
 .typing-bar>*{display:none}
 .typing-bar.show{display:block}
 .typing-bar.show>*{display:inline-flex}
+/* v1.12: the text is a normal line (inline-flex dropped the space between the name and "is typing") */
+.typing-bar.show>.ttxt{display:block}
 .typing-bar.show{}
 .typing-bar .tdots,.typing-bar .ttxt{position:absolute;bottom:3px}
 .typing-bar .tdots{left:20px;bottom:8px;gap:3px;align-items:center}
@@ -246,6 +248,8 @@
 .ot-chip.own{background:rgba(255,92,92,.18);color:#ff8a8a}.ot-chip.adm{background:rgba(255,162,62,.18);color:#ffb86b}.ot-chip.mod{background:rgba(59,165,93,.2);color:#5fd68a}
 .ot-chip.nit{background:rgba(235,69,158,.2);color:#ff7cc4}.ot-chip.bad{background:rgba(242,63,66,.2);color:#ff7b7d}.ot-chip.warn{background:rgba(240,178,50,.2);color:#f0c25a}
 .ot-note{display:flex;gap:8px;align-items:center;margin-top:12px;padding:8px 12px;border-radius:8px;background:rgba(242,63,66,.1);color:var(--text-2);font-size:14px}
+/* v1.12: the note is one paragraph with the icon floated beside it (as a flex row every <b> became its own column) */
+.ot-note{display:block;line-height:1.45}.ot-note>svg:first-child{float:left;margin:2px 8px 0 0}.ot-note::after{content:'';display:block;clear:both}
 .ot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:16px}
 .ot-grid section{padding:12px 14px;border-radius:10px;background:var(--bg-main,var(--bg-app));box-shadow:inset 0 0 0 1px var(--border)}
 .ot-grid h4{display:flex;align-items:center;gap:6px;font-size:14px;margin:0 0 4px}.ot-grid p{color:var(--text-muted);font-size:12.5px;margin:0 0 10px;line-height:1.35}
@@ -376,3 +380,6 @@ html.reduce-motion .av .ldeco{animation:none!important}
 .sc-sw.on{background:#23a559}.sc-sw.on i{transform:translateX(20px)}.sc-sw:disabled{cursor:not-allowed}
 .sc-checks{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;font-size:13.5px}.sc-checks .ok{color:#23a559}.sc-checks .bad{color:#f23f43}
 @media (max-width:640px){.sc-row{flex-direction:column;align-items:stretch}.sc-sel{width:100%}.sc-sw{align-self:flex-start}}
+/* v1.12: a GIF that couldn't load from GIPHY, i.giphy.com or the backend fallback */
+.gifimg.gif-dead{min-width:180px;min-height:60px;display:flex;align-items:center;justify-content:center;background:var(--bg-2,#2b2d31);border-radius:8px}
+.gifimg.gif-dead img{display:none}.gifimg.gif-dead::before{content:'GIF blocked on this network';color:var(--text-muted);font-size:13px}

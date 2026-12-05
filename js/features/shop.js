@@ -11,6 +11,7 @@ const ITEMS=[];
 const ORB={deco:1200,fx:900,np:700,fr:600,ns:450};
 Object.entries(LISTS).forEach(([t,list])=>list.forEach((it,i)=>{
   if(ICH.Profile.FREE[t].includes(it.id))return;
+  if(it.event)return;   /* v1.12: event cosmetics (Winterfest) are exclusive, never sold */
   const [usd,label,cat]=PRICES[t],coll=(COLL[t]||{})[it.id]||'Midnight Market',sale=coll==='Midnight Market';
   ITEMS.push({id:t+'_'+it.id,key:it.id,type:t,name:it.name,desc:it.desc||label+' for your profile.',label,cat,collection:coll,usd:usd/100,sale,orbPrice:ORB[t],art:{a:coll==='Pale Reverie'?'#312e81':'#3b0a14',b:coll==='Pale Reverie'?'#c4b5fd':'#f43f5e',seed:t+it.id}});
 }));
