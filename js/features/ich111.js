@@ -7,7 +7,7 @@
  *                  (the database rules enforce the same split; this file only decides what the menus offer)
  *   chat locks     a timeout / ICH ban / suspension is remembered by this browser, so switching to another account doesn't
  *                  get around it: nobody on this browser can post in ICH until it runs out or that account is unbanned
- *   ICH channels   #polls (polls only) and #promote-your-server (1 message every 6 hours)
+ *   ICH channels   #polls (polls only), #promote-your-server and #suggestions (1 message every 6 hours each)
  *   invites        clicking an invite link joins the server straight away (no launcher, no extra Join button)
  *   Christmas      the tree icon (v1.12: the event page moved to xmas.js)
  *   extra password an optional 6-digit code asked for at every sign-in (checked by the backend, required by the rules)
@@ -116,16 +116,18 @@ ICH.onSuspended=function(me,sp){try{if(me&&me.id)noteLock(String(me.id),'susp',s
 
 /* =============================== ICH channel rules in the composer =============================== */
 const isPollBody=o=>!!(o&&typeof o.text==='string'&&/^\u{1F4CA} \*\*/u.test(o.text));
-const slow={at:null,asked:false,off:null};
-function watchSlow(){if(!ONLINE||slow.asked||!R()||!R().ready)return;slow.asked=true;
-  try{const FB=R().FB;slow.off=FB.onValue(FB.ref(R().db,'ich2/slow/promote/'+S().meId()),s=>{const v=s.val();slow.at=typeof v==='number'?v-skew():0;softRefresh()},()=>{slow.at=0})}catch(_){slow.at=0}}
+/* v1.14.7: one slowmode timer per channel (#promote-your-server, #suggestions), read from ich2/slow/<channel>/<me> */
+const slow={};
+function watchSlow(k){if(!ONLINE||!R()||!R().ready)return;const w=slow[k]||(slow[k]={at:null,asked:false,off:null});if(w.asked)return;w.asked=true;
+  try{const FB=R().FB;w.off=FB.onValue(FB.ref(R().db,'ich2/slow/'+k+'/'+S().meId()),s=>{const v=s.val();w.at=typeof v==='number'?v-skew():0;softRefresh()},()=>{w.at=0})}catch(_){w.at=0}}
+const slowAt=k=>(slow[k]&&slow[k].at)||0;
 function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me=S().meId(),role=ichRole(me);
   if(ONLINE&&!role){const l=activeLock();if(l)return lockText(l)}/* staff are never locked by someone else's punishment */
   if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>Ask the community something. Everyone can vote; results show after you vote.</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
-  if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow();if(slow.at){const left=slow.at+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
+  if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
-  if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. Make it count: your server, what it’s about, and the invite link.</div>';
+  if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   return ''}
 if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route&&ICH.route.page==='server'){const c=S().channel(ICH.route.b);if(c&&c.slow)softRefresh()}},30e3)}
@@ -133,7 +135,7 @@ if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const c=S().channel?S().channel(chId):null;
   if(c&&c.serverId===OFF()){if(c.pollsOnly&&!isPollBody(o))return fail('Only polls can be posted in #'+c.name+'. Use Create Poll.');
     const g=gate({ch:c});if(g&&!(c.pollsOnly&&typeof g==='object'))return fail(typeof g==='string'?g:'You can’t post here right now.');
-    if(c.slow&&ONLINE){const r=_send.call(this,chId,o);if(r&&r.ok)slow.at=Date.now();return r}}
+    if(c.slow&&ONLINE){const r=_send.call(this,chId,o);if(r&&r.ok){watchSlow(c.id);if(slow[c.id])slow[c.id].at=Date.now()}return r}}
   return _send.call(this,chId,o)}}
 
 /* =============================== invite links join straight away =============================== */

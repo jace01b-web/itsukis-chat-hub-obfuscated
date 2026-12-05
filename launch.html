@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.14.6+20261205.195840">
+<meta name="ich-build" content="1.14.7+20261205.231918">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2253,12 +2253,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.14.6';
+window.ICH.VERSION='1.14.7';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-05';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.14.6+20261205.195840';
-window.ICH.BUILD_N=20261205195840;
+window.ICH.BUILD_ID='1.14.7+20261205.231918';
+window.ICH.BUILD_N=20261205231918;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3176,11 +3176,14 @@ const ICH_CHANNELS=[
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
   {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
+  /* v1.14.7: #suggestions, 1 message every 6 hours like #promote-your-server (the rules keep the timer in ich2/slow/suggestions) */
+  {id:'suggestions',cid:'suggestions',name:'suggestions',cat:'community',type:'text',pos:3,topic:'Ideas to make ICH better. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One idea per message, with enough detail that the owners can act on it.'},
   /* v1.12: #winter-chat while Winterfest runs (read and written like #general; the rules and the auto-mod know it too) */
   {id:'winter',cid:'winter-chat',name:'winter-chat',cat:'community',type:'text',pos:2,topic:'❄ Winterfest chat. Same rules as #general. Messages here earn Snowflakes too.',event:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','polls','promote','winter'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','polls','promote','suggestions','winter'];
+const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
 const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));
@@ -3258,7 +3261,7 @@ function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,semi:!!c.semi})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -3433,7 +3436,7 @@ const MAP={
         if(!m.text&&!imgs.length&&!m.files)return null;
         /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
         const ready=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
-        sendNew(r,key,ready,key==='promote'?'ich2/slow/promote/'+r.authorId:null);
+        sendNew(r,key,ready,SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
         return null}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
@@ -7867,7 +7870,7 @@ const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);i
 const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,other),r=St.canDm(me,other);
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
   return _open.call(St,other)};
-const ICH_KEYS_RE=/(^| )messages\/(global|announcements|shitpost|chill|winter|polls|promote|vip|mvp)\//;
+const ICH_KEYS_RE=/(^| )messages\/(global|announcements|shitpost|chill|winter|polls|promote|suggestions|vip|mvp)\//;
 R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
   if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');const G=ICH.Guard;
     if(G&&G.blocked&&G.blocked.until>Date.now()+G.skew&&/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys))return ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err');
@@ -8796,7 +8799,7 @@ ICH.Safety={state,scanList,check,load,sensitiveText,shown};
  *                  (the database rules enforce the same split; this file only decides what the menus offer)
  *   chat locks     a timeout / ICH ban / suspension is remembered by this browser, so switching to another account doesn't
  *                  get around it: nobody on this browser can post in ICH until it runs out or that account is unbanned
- *   ICH channels   #polls (polls only) and #promote-your-server (1 message every 6 hours)
+ *   ICH channels   #polls (polls only), #promote-your-server and #suggestions (1 message every 6 hours each)
  *   invites        clicking an invite link joins the server straight away (no launcher, no extra Join button)
  *   Christmas      the tree icon (v1.12: the event page moved to xmas.js)
  *   extra password an optional 6-digit code asked for at every sign-in (checked by the backend, required by the rules)
@@ -8905,16 +8908,18 @@ ICH.onSuspended=function(me,sp){try{if(me&&me.id)noteLock(String(me.id),'susp',s
 
 /* =============================== ICH channel rules in the composer =============================== */
 const isPollBody=o=>!!(o&&typeof o.text==='string'&&/^\u{1F4CA} \*\*/u.test(o.text));
-const slow={at:null,asked:false,off:null};
-function watchSlow(){if(!ONLINE||slow.asked||!R()||!R().ready)return;slow.asked=true;
-  try{const FB=R().FB;slow.off=FB.onValue(FB.ref(R().db,'ich2/slow/promote/'+S().meId()),s=>{const v=s.val();slow.at=typeof v==='number'?v-skew():0;softRefresh()},()=>{slow.at=0})}catch(_){slow.at=0}}
+/* v1.14.7: one slowmode timer per channel (#promote-your-server, #suggestions), read from ich2/slow/<channel>/<me> */
+const slow={};
+function watchSlow(k){if(!ONLINE||!R()||!R().ready)return;const w=slow[k]||(slow[k]={at:null,asked:false,off:null});if(w.asked)return;w.asked=true;
+  try{const FB=R().FB;w.off=FB.onValue(FB.ref(R().db,'ich2/slow/'+k+'/'+S().meId()),s=>{const v=s.val();w.at=typeof v==='number'?v-skew():0;softRefresh()},()=>{w.at=0})}catch(_){w.at=0}}
+const slowAt=k=>(slow[k]&&slow[k].at)||0;
 function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me=S().meId(),role=ichRole(me);
   if(ONLINE&&!role){const l=activeLock();if(l)return lockText(l)}/* staff are never locked by someone else's punishment */
   if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>Ask the community something. Everyone can vote; results show after you vote.</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
-  if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow();if(slow.at){const left=slow.at+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
+  if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
-  if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. Make it count: your server, what it’s about, and the invite link.</div>';
+  if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   return ''}
 if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route&&ICH.route.page==='server'){const c=S().channel(ICH.route.b);if(c&&c.slow)softRefresh()}},30e3)}
@@ -8922,7 +8927,7 @@ if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const c=S().channel?S().channel(chId):null;
   if(c&&c.serverId===OFF()){if(c.pollsOnly&&!isPollBody(o))return fail('Only polls can be posted in #'+c.name+'. Use Create Poll.');
     const g=gate({ch:c});if(g&&!(c.pollsOnly&&typeof g==='object'))return fail(typeof g==='string'?g:'You can’t post here right now.');
-    if(c.slow&&ONLINE){const r=_send.call(this,chId,o);if(r&&r.ok)slow.at=Date.now();return r}}
+    if(c.slow&&ONLINE){const r=_send.call(this,chId,o);if(r&&r.ok){watchSlow(c.id);if(slow[c.id])slow[c.id].at=Date.now()}return r}}
   return _send.call(this,chId,o)}}
 
 /* =============================== invite links join straight away =============================== */

@@ -194,4 +194,21 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   ok(s5.update('u3000', { 'sec/pin2/101': null, 'sec/pin2On/101': null }, T0).ok, '3000 can reset it');
   ok(makeSim(RULES, Object.assign(seed(), { sec: { cfg: { needPin: false }, pin2On: { 101: true }, pin2: { 101: 'x'.repeat(64) } } })).update('u101', msg, T0, { token: t2 }).ok, 'Emergency off skips it'); }
 
+/* ---------- v1.14.7: #suggestions, 1 message every 6 hours (same rule as #promote-your-server) ---------- */
+{ const s6 = makeSim(RULES, seed()); const H6 = 6 * 3600e3;
+  const post = (id, chan, at, slow) => { const k = '-S' + crypto.randomBytes(6).toString('hex'), up = { ['rate/' + id + '/' + (at - 300)]: at - 300, ['lastSend/' + id]: { '.sv': 'timestamp' }, ['messages/' + chan + '/' + k]: { senderId: id, at: at - 300, text: 'add a dark mode toggle to settings' } };
+    if (slow !== false) up['ich2/slow/' + chan + '/' + (slow || id)] = { '.sv': 'timestamp' }; return s6.update('u' + id, up, at).ok };
+  ok(!post(101, 'suggestions', T0, false), '#suggestions: a post without the slowmode timer is refused');
+  ok(post(101, 'suggestions', T0), '#suggestions: first post (timer stamped in the same write) goes through');
+  ok(s6.read('u102', 'messages/suggestions', T0 + 1) === true && s6.read('nobody', 'messages/suggestions', T0 + 1) === false, '#suggestions: everyone signed in can read it (and only them)');
+  ok(!post(101, 'suggestions', T0 + 3600e3), '#suggestions: a second post 1 hour later is refused');
+  ok(!post(101, 'suggestions', T0 + H6 - 60e3), '#suggestions: still refused a minute before 6 hours');
+  ok(!s6.update('u101', { 'ich2/slow/suggestions/101': null }, T0 + 7200e3).ok, '#suggestions: the timer can’t be cleared');
+  ok(!s6.update('u102', { 'ich2/slow/suggestions/101': { '.sv': 'timestamp' } }, T0 + 7200e3).ok, '#suggestions: nobody can touch someone else’s timer');
+  ok(post(101, 'promote', T0 + 7200e3), '#suggestions and #promote-your-server have separate timers');
+  ok(!post(101, 'suggestions', T0 + 7200e3 + 1000, false) && !post(101, 'suggestions', T0 + 7200e3 + 2000, 'promote'), '#suggestions can’t borrow the #promote-your-server timer');
+  ok(post(101, 'suggestions', T0 + H6 + 1000), '#suggestions: allowed again after 6 hours');
+  ok(post(102, 'suggestions', T0 + 3000), '#suggestions: each person has their own timer');
+  ok(post(103, 'suggestions', T0 + 4000) && post(103, 'suggestions', T0 + 5000, false), '#suggestions: owners aren’t slowed down'); }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

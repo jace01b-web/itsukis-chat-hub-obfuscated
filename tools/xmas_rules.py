@@ -18,6 +18,7 @@ What it changes (nothing else is touched):
      checked), tier claims from the reward table xmas/rw (written by 3000's page), Orbs only in the same write as a
      valid claim / door / Secret Santa opening, items and the badge likewise.
   5. Event items still can't be bought; the Candy Cane theme and the chat bubble work for their owners.
+  6. v1.14.7: #suggestions is an ICH channel with the same 6-hour slowmode as #promote-your-server (ich2/slow/suggestions).
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -341,6 +342,10 @@ def balanced(expr):
     return True, ''
 
 
+SLOW_OLD = "($key === 'promote' && (newData.parent().parent().parent().child('ich2').child('slow').child('promote')"
+SLOW_NEW = "(($key === 'promote' || $key === 'suggestions') && (newData.parent().parent().parent().child('ich2').child('slow').child($key)"
+
+
 def main():
     doc = json.load(open(BASE, encoding='utf-8'))
     r = doc['rules']
@@ -350,6 +355,11 @@ def main():
         t = s
         if "$key === 'chill'" in t:
             t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter'")
+        # v1.14.7: #suggestions is an ICH channel (read / presence / typing / reactions / protections like #promote-your-server)
+        t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' ||")
+        t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions')")
+        # ...and shares its slowmode check: posting needs ich2/slow/<channel>/<sender> stamped with now in the same write
+        t = t.replace(SLOW_OLD, SLOW_NEW)
         t = t.replace("root.child('sec').child('cfg').child('needSession').val() === false", "root.child('sec').child('cfg').child('needSession').val() !== true")
         t = t.replace("root.child('sec').child('cfg').child('needTicket').val() === false", "root.child('sec').child('cfg').child('needTicket').val() !== true")
         t = t.replace(OLD_PIN, PIN2_OK)
@@ -360,6 +370,9 @@ def main():
     if not any('needSession' in c or True for c in changes):
         pass
 
+    # v1.14.7: #suggestions' 6-hour slowmode timer, the same rule as #promote-your-server's
+    slow = r['ich2']['slow']
+    slow['suggestions'] = json.loads(json.dumps(slow['promote']))
     r['xmas'] = XMAS
     item = r['ich2']['inventory']['$id']['$item']
     item['.write'] = "(!$item.contains('_wf') && (" + item['.write'] + ")) || (" + WF_ITEM + ")"
@@ -394,7 +407,7 @@ def main():
     if size >= LIMIT:
         print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
         sys.exit(1)
-    for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok"]:
+    for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW]:
         if need not in out:
             print('expected change missing: ' + need)
             sys.exit(1)
