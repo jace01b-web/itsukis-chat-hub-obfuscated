@@ -162,6 +162,40 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   r=await pc.evaluate(()=>ICH.XmasFB.call('oPause',{paused:true}));ok(r.ok&&sim.get('xmas/cfgo/paused')===true,'an owner can pause earning');
   await pc.evaluate(()=>ICH.XmasFB.call('oPause',{paused:false}));
   ok(await pc.evaluate(()=>/Running on Firebase only/.test(document.body.innerText)),'Security Center: Firebase-only mode');
+  /* v1.15: uploads. Alice sends a GIF, a sound and a 1.4 MB file (3 pieces); Bob gets them through the rules-checked database */
+  { const gif=Buffer.from('R0lGODlhAgACAPABAP8AAP///yH5BAAKAAAAIf8LTkVUU0NBUEUyLjADAQAAACwAAAAAAgACAAACAoRRADs=','base64');
+    const wav=(()=>{const n=8000,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(16000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i/4)*8000),44+i*2);return b})();
+    const big=Buffer.alloc(1400000);for(let i=0;i<big.length;i++)big[i]=(i*7919)&255;
+    await go(p,'#/server/ich/global');await sleep(800);
+    await p.setInputFiles('#fileIn',[{name:'party.gif',mimeType:'image/gif',buffer:gif},{name:'beep.wav',mimeType:'audio/wav',buffer:wav},{name:'notes.bin',mimeType:'application/octet-stream',buffer:big}]);await sleep(1500);
+    await p.focus('#composer');await p.press('#composer','Enter');await sleep(6000);
+    const ms=Object.values(sim.get('messages/global')||{}).filter(m=>m.senderId===101&&m.files);const m=ms[ms.length-1]||{};const fl=Object.values(m.files||{});
+    ok(fl.length===3&&fl.every(f=>/^ich2f:[A-Za-z0-9_-]{20}$/.test(f.url)),'uploads: the message points at 3 stored files');
+    ok(fl.map(f=>f.kind).join()==='gif,audio,file','uploads: kinds gif / audio / file');
+    const ids=fl.map(f=>f.url.slice(6)),fm=ids.map(i=>sim.get('ich2/files/'+i+'/m')||{});
+    ok(fm.every((x,i)=>x.by===101&&x.size===[gif.length,wav.length,big.length][i]),'uploads: each file’s details (uploader, size) are stored');
+    ok(Object.keys(sim.get('ich2/files/'+ids[2]+'/c')||{}).length===3&&fm[2].n===3,'uploads: the 1.4 MB file went up in 3 pieces');
+    ok(!denials.some(d=>/ich2\/files|messages\/global/.test(d)),'uploads: nothing refused by the rules');
+    await go(pb,'#/server/ich/global');await sleep(2500);
+    ok(await pb.evaluate(()=>{const g=[...document.querySelectorAll('.fgif')].pop();return !!(g&&g.classList.contains('ready')&&/^blob:/.test(g.querySelector('img').src))}),'uploads: Bob sees the GIF (downloaded from the database)');
+    await pb.evaluate(()=>{const a=[...document.querySelectorAll('.faud .fa-pp')].pop();a.click()});await sleep(2500);
+    ok(await pb.evaluate(()=>{const a=[...document.querySelectorAll('.faud')].pop();return a.classList.contains('on')&&a.querySelector('.fa-tot').textContent==='0:01'}),'uploads: Bob can play the sound (Discord-style player)');
+    const dl=pb.waitForEvent('download',{timeout:8000}).catch(()=>null);await pb.evaluate(()=>{const f=[...document.querySelectorAll('.ffile .ff-dl')].pop();f.click()});const d=await dl;
+    let same=false;if(d){const fp=await d.path();same=fp&&fs.readFileSync(fp).equals(big)}ok(d&&d.suggestedFilename()==='notes.bin'&&same,'uploads: Bob downloads the file, byte for byte');
+    /* deleting the message deletes its files */
+    const mid=await p.evaluate(()=>ICH.Store.messages('global').filter(x=>(x.attach||[]).some(a=>a.fid)).pop().id);
+    await p.evaluate(id=>ICH.IDB.del('messages',ICH.IDB.get('messages',id)?id:id),mid);await sleep(3500);
+    ok(ids.every(i=>!sim.get('ich2/files/'+i)),'uploads: deleting the message deletes its files');
+    /* Nitro animated avatar: refused without Nitro (the profile still saves) */
+    await p.evaluate(()=>ICH.Store.updateMe({avatarGif:'data:image/gif;base64,R0lGODlhAgACAPABAP8AAP///yH5BAAKAAAAIf8LTkVUU0NBUEUyLjADAQAAACwAAAAAAgACAAACAoRRADs='}));await sleep(2000);
+    ok(!sim.get('avatars/101/g'),'avatar GIF: refused without Nitro');
+    denials.splice(0,denials.length,...denials.filter(x=>!/avatars\/101\/g/.test(x)));
+    const G='data:image/gif;base64,R0lGODlhAgACAPABAP8AAP///yH5BAAKAAAAIf8LTkVUU0NBUEUyLjADAQAAACwAAAAAAgACAAACAoRRADs=';
+    await ps.evaluate(g=>ICH.Store.updateMe({avatarGif:g}),G);await sleep(2000);ok(sim.get('avatars/3000/g')===G,'avatar GIF: saved for an owner / Nitro');
+    await pb.evaluate(()=>ICH.Profile.popout('3000',document.querySelector('#composer')||document.body));await sleep(2500);
+    ok(await pb.evaluate(()=>{const im=document.querySelector('.profilepop .pcard .av.big>img');return !!im&&/^data:image\/gif/.test(im.src)}),'avatar GIF: plays on their profile for everyone');
+    ok(await pb.evaluate(()=>[...document.querySelectorAll('.msg .avwrap img,.mlist img,.member img')].every(i=>!/^data:image\/gif/.test(i.src))),'avatar GIF: chats and lists show the still');
+    await pb.evaluate(()=>ICH.popout.close()); }
   /* no backend traffic at all */
   ok([p,ps,pb,pc].every(x=>x.__backend()===0),'no page called a backend');
   for(const pg of [p,ps,pb,pc,p2])ok(!pg.__errs.length,'no page errors'+(pg.__errs.length?': '+pg.__errs.slice(0,2).join(' | '):''));

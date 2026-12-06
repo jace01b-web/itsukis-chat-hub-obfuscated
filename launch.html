@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.14.7+20261205.231918">
+<meta name="ich-build" content="1.15.0+20261206.002434">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2137,6 +2137,144 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .xm-pv-deco{display:grid;place-items:center}
 
 </style>
+<style data-src="css/media.css">
+/* css/media.css - v1.15 uploaded GIFs, videos, the audio player and file downloads (js/features/media.js) */
+/* GIF */
+.att.fgif{position:relative;display:block;max-width:100%;border-radius:8px;overflow:hidden;background:var(--bg-card);cursor:zoom-in;margin-top:6px}
+.att.fgif img{display:block;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .15s}
+.att.fgif.ready img{opacity:1}
+.att.fgif .gtag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font:700 10px var(--font);padding:1px 5px;border-radius:4px;z-index:2}
+.att.fgif.fbig{cursor:pointer}
+.fg-big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font:600 13px var(--font);background:rgba(0,0,0,.35)}
+/* video */
+.att.fvid{position:relative;display:block;max-width:100%;max-height:420px;border-radius:8px;overflow:hidden;background:#000;margin-top:6px}
+.fv-face{position:absolute;inset:0;cursor:pointer;display:block}
+.fv-poster{position:absolute;inset:0;background:#111 center/cover no-repeat;display:block}
+.fv-poster .fv-prev{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.fv-play{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding-left:3px;transition:transform .12s,background .12s;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.fv-face:hover .fv-play{transform:scale(1.08);background:rgba(0,0,0,.78)}
+.fv-dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font:600 12px var(--font);padding:2px 6px;border-radius:4px}
+.fv-name{position:absolute;left:0;right:0;top:0;padding:8px 10px 18px;color:#fff;font:600 13px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(rgba(0,0,0,.6),transparent);opacity:0;transition:opacity .15s}
+.fv-face:hover .fv-name{opacity:1}
+.att.fvid.playing .fv-face{display:none}
+.fv-vid{position:absolute;inset:0;width:100%;height:100%;background:#000;display:block;object-fit:contain}
+/* audio (Discord's player) */
+.att.faud{position:relative;width:min(432px,100%);background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 12px 10px;margin-top:6px;overflow:hidden}
+.fa-top{display:flex;align-items:center;gap:10px;min-width:0}
+.fa-top .ficon{flex:none}
+.fa-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.fa-name,.ff-name{color:var(--text-link);font:500 15px/20px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-decoration:none}
+.fa-name:hover,.ff-name:hover{text-decoration:underline}
+.fa-meta small,.ff-size{color:var(--text-muted);font-size:12px;line-height:16px}
+.fa-dl,.ff-dl{flex:none;background:none;border:0;color:var(--interactive,var(--text-muted));cursor:pointer;padding:4px;border-radius:4px;display:flex}
+.fa-dl:hover,.ff-dl:hover{color:var(--text-normal,#fff)}
+.fa-ctl{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(0,0,0,.25);border-radius:4px;height:32px;padding:0 8px 0 4px}
+.fa-pp{flex:none;width:28px;height:28px;background:none;border:0;color:var(--text-normal,#dbdee1);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:4px;padding:0}
+.fa-pp svg{width:22px;height:22px}
+.fa-pp:hover{color:#fff}
+.faud.loading .fa-pp{opacity:.6;animation:faPulse 1s ease-in-out infinite}
+@keyframes faPulse{50%{opacity:.25}}
+.fa-time{flex:none;font:500 12px var(--font-code,ui-monospace,Consolas,monospace);color:var(--text-normal,#dbdee1);white-space:nowrap;display:flex;gap:4px;min-width:74px}
+.fa-sl{opacity:.6}
+.fa-track{position:relative;flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);cursor:pointer;touch-action:none;outline:0}
+.fa-track::before{content:"";position:absolute;inset:-8px 0}
+.fa-buf,.fa-prog{position:absolute;left:0;top:0;bottom:0;border-radius:3px;width:0;pointer-events:none}
+.fa-buf{background:rgba(255,255,255,.28)}
+.fa-prog{background:var(--brand,#5865f2)}
+.fa-knob{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);left:0;opacity:0;transition:opacity .1s;pointer-events:none}
+.fa-track:hover .fa-knob,.fa-track.drag .fa-knob,.fa-track:focus-visible .fa-knob{opacity:1}
+.fa-track:focus-visible{box-shadow:0 0 0 2px var(--brand,#5865f2)}
+.fa-vw{position:relative;flex:none;display:flex}
+.fa-vol{background:none;border:0;color:var(--text-normal,#dbdee1);cursor:pointer;display:flex;padding:2px;border-radius:4px}
+.fa-vol:hover{color:#fff}
+.fa-vol .vx{display:none}.faud.muted .fa-vol .vx{display:inline}.faud.muted .fa-vol .vw{display:none}
+.fa-vpop{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:8px 6px 10px;background:var(--bg-float,#111214);border-radius:6px;box-shadow:var(--shadow,0 8px 16px rgba(0,0,0,.24));display:none;z-index:5;margin-bottom:4px}
+.fa-vw:hover .fa-vpop,.fa-vw:focus-within .fa-vpop{display:block}
+.fa-vpop::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
+.fa-vr{-webkit-appearance:slider-vertical;appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:16px;height:80px;accent-color:var(--brand,#5865f2);margin:0}
+/* any other file */
+.att.ffile{position:relative;display:flex;align-items:center;gap:10px;width:min(432px,100%);background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:14px 12px 14px 14px;margin-top:6px;overflow:hidden}
+.ff-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.ficon{flex:none;display:block}
+/* loading / uploading bars */
+.fload{position:absolute;left:50%;top:50%;width:120px;height:6px;margin:-3px 0 0 -60px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;display:none;z-index:3}
+.fload i{display:block;height:100%;width:0;background:var(--brand,#5865f2);transition:width .2s}
+.loading>.fload,.loading .fv-face .fload,.fvid.loading .fload{display:block}
+.fvid.loading .fv-play{opacity:0}
+.fload.line{left:0;right:0;top:auto;bottom:0;width:auto;margin:0;height:3px;border-radius:0;background:transparent}
+.upbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.35);z-index:4}
+.upbar i{display:block;height:100%;width:0;background:var(--green,#23a55a);transition:width .25s}
+.upbar.done{display:none}
+.fdead{cursor:not-allowed}
+.fdead.fgif::after,.fdead.fvid::after{content:"Couldn’t load this file";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font:600 13px var(--font);background:var(--bg-card);z-index:5}
+/* sensitive */
+.fsens{cursor:pointer}
+.fsens img,.fsens .fv-poster{filter:blur(28px) saturate(.6);transform:scale(1.15)}
+.fsens .fv-play,.fsens .fv-dur,.fsens .gtag{display:none}
+.fsens>.sens-cover{z-index:6;cursor:pointer}
+/* composer previews */
+.pend .pend-v{position:relative;width:44px;height:44px;border-radius:6px;background:#000;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;flex:none}
+.pend .pend-v img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.pend .pend-v i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;filter:drop-shadow(0 1px 2px #000)}
+.pend .pend-v i svg{width:18px;height:18px}
+.pend .pend-f{display:flex;width:32px;justify-content:center;flex:none}
+.pend .pend-f .ficon{width:24px;height:32px}
+.pend span small{display:block;color:var(--text-muted);font-size:11px}
+/* dropping files on the chat */
+body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(88,101,242,.88);border:3px dashed rgba(255,255,255,.75);border-radius:16px;color:#fff;font:800 28px var(--font);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.faud.loading .fa-pp{animation:none}}
+/* profile editor: the animated avatar note */
+.av-gifnote{font-size:12px;line-height:16px;color:var(--text-muted);margin:8px 0 2px}.av-gifnote svg{vertical-align:-2px;color:#ff73fa;margin-right:2px}
+
+</style>
+<style data-src="css/frames.css">
+/* css/frames.css - Profile Frames (generated by tools/gen_frames.py: edit that, then run it). v1.15: drawn as a layer just inside
+   the profile's edge (.pfr) plus a glow outside the popup / window (.has-pfr), so the popup can't clip them away. */
+.pfr{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:40;box-shadow:var(--pfi);--pfrad:8px}
+.pfr::before,.pfr::after{content:"";position:absolute;pointer-events:none}
+.has-pfr{box-shadow:var(--pfo),0 8px 24px rgba(0,0,0,.45)!important}
+.profilepop.has-pfr,.fullprofile.has-pfr{overflow:visible}
+.profilepop>.pp-in{max-height:calc(100vh - 16px);overflow:auto;border-radius:inherit;overscroll-behavior:contain}
+.pcard.framed>.pfr{z-index:40}
+.pf-gold{--pfi:inset 0 0 0 1px #5c3d00,inset 0 0 0 4px #d4a017,inset 0 0 0 5px #fff1b8,inset 0 0 0 6px #8d5f06,inset 0 0 22px 3px rgba(212,160,23,.32)}
+.pfo-gold{--pfo:0 0 0 1px rgba(92,61,0,.9),0 0 18px rgba(212,160,23,.45)}
+.pf-gold::after{inset:3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(0 14 14)'%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%235c3d00' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%23f3c64a' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M8 16Q8 8 16 8' fill='none' stroke='%23f3c64a' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M9 4.5L12 9L9 13.5L6 9Z' transform='translate(0 0) rotate(-45 9 9)' fill='%23fff3c4' stroke='%238d5f06' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") left top/30px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%235c3d00' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%23f3c64a' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M8 16Q8 8 16 8' fill='none' stroke='%23f3c64a' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M9 4.5L12 9L9 13.5L6 9Z' transform='translate(0 0) rotate(-45 9 9)' fill='%23fff3c4' stroke='%238d5f06' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right top/30px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%235c3d00' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%23f3c64a' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M8 16Q8 8 16 8' fill='none' stroke='%23f3c64a' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M9 4.5L12 9L9 13.5L6 9Z' transform='translate(0 0) rotate(-45 9 9)' fill='%23fff3c4' stroke='%238d5f06' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") left bottom/30px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%235c3d00' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M3 25V9Q3 3 9 3H25' fill='none' stroke='%23f3c64a' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M8 16Q8 8 16 8' fill='none' stroke='%23f3c64a' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M9 4.5L12 9L9 13.5L6 9Z' transform='translate(0 0) rotate(-45 9 9)' fill='%23fff3c4' stroke='%238d5f06' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right bottom/30px no-repeat}
+.pf-neon{--pfi:inset 0 0 0 2px #ff2bd6,inset 0 0 10px 2px rgba(255,43,214,.7),inset 0 0 34px rgba(0,255,255,.16);animation:pfNeon 5s steps(1) infinite}
+.pfo-neon{--pfo:0 0 18px rgba(255,43,214,.5)}
+.pf-neon::before{inset:6px;border:1.5px solid rgba(0,255,255,.85);border-radius:max(0px,calc(var(--pfrad) - 6px));box-shadow:0 0 7px rgba(0,255,255,.6),inset 0 0 7px rgba(0,255,255,.35)}
+.pf-glass{--pfi:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 0 0 5px rgba(255,255,255,.1),inset 0 0 0 6px rgba(255,255,255,.3),inset 0 0 30px rgba(255,255,255,.1)}
+.pfo-glass{--pfo:0 0 0 1px rgba(255,255,255,.25),0 0 18px rgba(200,230,255,.18)}
+.pf-glass::after{inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 18%),linear-gradient(315deg,rgba(255,255,255,.12) 0,rgba(255,255,255,0) 14%)}
+.pf-thorn{--pfi:inset 0 0 0 1px #0e1a0a,inset 0 0 0 4px #3f7d2a,inset 0 0 0 5px #1d3d13,inset 0 0 18px rgba(63,125,42,.35)}
+.pfo-thorn{--pfo:0 0 0 1px rgba(14,26,10,.9),0 0 14px rgba(63,125,42,.35)}
+.pf-thorn::after{inset:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='rotate(-90 30 30)'%3E%3Cpath d='M4 56C6 30 16 12 56 4' fill='none' stroke='%231d3d13' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M4 56C6 30 16 12 56 4' fill='none' stroke='%233f7d2a' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 44l-5 -3 l5 -2 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M9 30l-5 -4 l6 -1 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M16 19l-3 -6 l6 2 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M27 11l-1 -6 l6 3 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M40 6l0 -6 l5 4 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M13 24c-6-1-9 3-9 3c4 2 8 1 9-3z' fill='%234f9a35' stroke='%231d3d13' stroke-width='.7'/%3E%3Cpath d='M33 8c1-5 6-6 6-6c1 4-2 7-6 6z' fill='%234f9a35' stroke='%231d3d13' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") left bottom/64px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='rotate(180 30 30)'%3E%3Cpath d='M4 56C6 30 16 12 56 4' fill='none' stroke='%231d3d13' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M4 56C6 30 16 12 56 4' fill='none' stroke='%233f7d2a' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M6 44l-5 -3 l5 -2 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M9 30l-5 -4 l6 -1 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M16 19l-3 -6 l6 2 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M27 11l-1 -6 l6 3 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M40 6l0 -6 l5 4 z' fill='%232b5a1c' stroke='%230e1a0a' stroke-width='.6'/%3E%3Cpath d='M13 24c-6-1-9 3-9 3c4 2 8 1 9-3z' fill='%234f9a35' stroke='%231d3d13' stroke-width='.7'/%3E%3Cpath d='M33 8c1-5 6-6 6-6c1 4-2 7-6 6z' fill='%234f9a35' stroke='%231d3d13' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") right bottom/64px no-repeat}
+.pf-ember{--pfi:inset 0 0 0 2px #ff6a00,inset 0 0 0 3px #3a1000,inset 0 0 18px 4px rgba(255,106,0,.42);animation:pfEmberGlow 2.2s ease-in-out infinite}
+.pfo-ember{--pfo:0 0 18px rgba(255,106,0,.5)}
+.pf-ember::after{left:6px;right:6px;bottom:4px;height:44px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40'%3E%3Ccircle cx='6' cy='30' r='1.6' fill='%23ffb347'/%3E%3Ccircle cx='22' cy='18' r='1.1' fill='%23ff7a1a'/%3E%3Ccircle cx='37' cy='34' r='1.4' fill='%23ffd27a'/%3E%3Ccircle cx='51' cy='12' r='1' fill='%23ff9a3c'/%3E%3Ccircle cx='66' cy='26' r='1.7' fill='%23ff7a1a'/%3E%3Ccircle cx='81' cy='8' r='1.2' fill='%23ffd27a'/%3E%3Ccircle cx='94' cy='31' r='1.3' fill='%23ffb347'/%3E%3Ccircle cx='108' cy='16' r='1.5' fill='%23ff7a1a'/%3E%3C/svg%3E") 0 100%/120px 40px repeat-x;animation:pfEmber 2.8s linear infinite}
+.pf-wfornament{--pfi:inset 0 0 0 2px #e6b422,inset 0 0 0 5px #c8102e,inset 0 0 0 6px #e6b422,inset 0 0 18px 4px rgba(200,16,46,.38)}
+.pfo-wfornament{--pfo:0 0 0 1px rgba(110,7,24,.9),0 0 18px rgba(200,16,46,.5)}
+.pf-wfornament::after{top:5px;right:58px;width:116px;height:68px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 56'%3E%3Cpath d='M16 0V13' stroke='%23c9a227' stroke-width='1.2'/%3E%3Cg class='sw'%3E%3Crect x='12.8' y='12' width='6.4' height='4.6' rx='1' fill='%23e6b422' stroke='%238d5f06' stroke-width='.7'/%3E%3Ccircle cx='16' cy='26' r='10' fill='%23c8102e' stroke='%236e0718' stroke-width='1'/%3E%3Cpath d='M7.5 27Q16 31.5 24.5 27' fill='none' stroke='%23f3d36b' stroke-width='1.3'/%3E%3Cellipse cx='12.2' cy='22.2' rx='2.2' ry='3.4000000000000004' transform='rotate(35 12.2 22.2)' fill='%23fff' fill-opacity='.6'/%3E%3C/g%3E%3Cpath d='M46 0V23' stroke='%23c9a227' stroke-width='1.2'/%3E%3Cg class='sw'%3E%3Crect x='42.8' y='22' width='6.4' height='4.6' rx='1' fill='%23e6b422' stroke='%238d5f06' stroke-width='.7'/%3E%3Ccircle cx='46' cy='38' r='12' fill='%23e6b422' stroke='%238d5f06' stroke-width='1'/%3E%3Cpath d='M35.5 39Q46 44.6 56.5 39' fill='none' stroke='%23f3d36b' stroke-width='1.3'/%3E%3Cellipse cx='41.44' cy='33.44' rx='2.64' ry='4.08' transform='rotate(35 41.44 33.44)' fill='%23fff' fill-opacity='.6'/%3E%3C/g%3E%3Cpath d='M78 0V10' stroke='%23c9a227' stroke-width='1.2'/%3E%3Cg class='sw'%3E%3Crect x='74.8' y='9' width='6.4' height='4.6' rx='1' fill='%23e6b422' stroke='%238d5f06' stroke-width='.7'/%3E%3Ccircle cx='78' cy='22' r='9' fill='%23c8102e' stroke='%236e0718' stroke-width='1'/%3E%3Cpath d='M70.5 23Q78 26.95 85.5 23' fill='none' stroke='%23f3d36b' stroke-width='1.3'/%3E%3Cellipse cx='74.58' cy='18.58' rx='1.98' ry='3.06' transform='rotate(35 74.58 18.58)' fill='%23fff' fill-opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/116px 68px no-repeat;transform-origin:50% 0;animation:pfSwing 3.6s ease-in-out infinite}
+.pf-wfholly{--pfi:inset 0 0 0 2px #0e0e11,inset 0 0 0 5px #1f8a48,inset 0 0 0 6px #0e0e11,inset 0 0 16px 3px rgba(31,138,72,.35)}
+.pfo-wfholly{--pfo:0 0 16px rgba(31,138,72,.45)}
+.pf-wfholly::after{inset:3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Cg transform='translate(8 40) rotate(-38)'%3E%3Cpath d='M0 0C6-2 9-8 16-8C14-5 17-2 20-3C18 0 20 4 24 4C19 7 12 7 8 5C6 8 2 7 0 0Z' fill='%231f8a48' stroke='%230b3d1f' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M1 0Q12-1 22 3' fill='none' stroke='%230b3d1f' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(10 42) rotate(-80) scale(.9)'%3E%3Cpath d='M0 0C6-2 9-8 16-8C14-5 17-2 20-3C18 0 20 4 24 4C19 7 12 7 8 5C6 8 2 7 0 0Z' fill='%231f8a48' stroke='%230b3d1f' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M1 0Q12-1 22 3' fill='none' stroke='%230b3d1f' stroke-width='.8'/%3E%3C/g%3E%3Ccircle cx='12' cy='38' r='4.2' fill='%23e3263d' stroke='%237a0a1c'/%3E%3Ccircle cx='18' cy='42' r='3.8' fill='%23e3263d' stroke='%237a0a1c'/%3E%3Ccircle cx='11' cy='45' r='3.4' fill='%23e3263d' stroke='%237a0a1c'/%3E%3Ccircle cx='10.7' cy='36.6' r='1.1' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='17' cy='40.7' r='1' fill='%23fff' fill-opacity='.8'/%3E%3C/svg%3E") left bottom/66px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Cg transform='translate(52 0) scale(-1 1)'%3E%3Cg transform='translate(8 40) rotate(-38)'%3E%3Cpath d='M0 0C6-2 9-8 16-8C14-5 17-2 20-3C18 0 20 4 24 4C19 7 12 7 8 5C6 8 2 7 0 0Z' fill='%231f8a48' stroke='%230b3d1f' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M1 0Q12-1 22 3' fill='none' stroke='%230b3d1f' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(10 42) rotate(-80) scale(.9)'%3E%3Cpath d='M0 0C6-2 9-8 16-8C14-5 17-2 20-3C18 0 20 4 24 4C19 7 12 7 8 5C6 8 2 7 0 0Z' fill='%231f8a48' stroke='%230b3d1f' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M1 0Q12-1 22 3' fill='none' stroke='%230b3d1f' stroke-width='.8'/%3E%3C/g%3E%3Ccircle cx='12' cy='38' r='4.2' fill='%23e3263d' stroke='%237a0a1c'/%3E%3Ccircle cx='18' cy='42' r='3.8' fill='%23e3263d' stroke='%237a0a1c'/%3E%3Ccircle cx='11' cy='45' r='3.4' fill='%23e3263d' stroke='%237a0a1c'/%3E%3Ccircle cx='10.7' cy='36.6' r='1.1' fill='%23fff' fill-opacity='.8'/%3E%3Ccircle cx='17' cy='40.7' r='1' fill='%23fff' fill-opacity='.8'/%3E%3C/g%3E%3C/svg%3E") right bottom/66px no-repeat}
+.pf-wfgold{--pfi:inset 0 0 0 2px #0e0e11,inset 0 0 0 5px #e6b422,inset 0 0 0 6px #8d5f06,inset 0 0 18px 4px rgba(240,178,50,.38)}
+.pfo-wfgold{--pfo:0 0 20px 2px rgba(240,178,50,.5)}
+.pf-wfgold::after{inset:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11.4 8.6 20 10Q11.4 11.4 10 20Q8.6 11.4 0 10Q8.6 8.6 10 0Z' fill='%23fff3c4' stroke='%23b07d0a' stroke-width='.6'/%3E%3C/svg%3E") 12px 10px/16px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11.4 8.6 20 10Q11.4 11.4 10 20Q8.6 11.4 0 10Q8.6 8.6 10 0Z' fill='%23fff3c4' stroke='%23b07d0a' stroke-width='.6'/%3E%3C/svg%3E") calc(100% - 9px) 46%/12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11.4 8.6 20 10Q11.4 11.4 10 20Q8.6 11.4 0 10Q8.6 8.6 10 0Z' fill='%23fff3c4' stroke='%23b07d0a' stroke-width='.6'/%3E%3C/svg%3E") 9px calc(100% - 36px)/11px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11.4 8.6 20 10Q11.4 11.4 10 20Q8.6 11.4 0 10Q8.6 8.6 10 0Z' fill='%23fff3c4' stroke='%23b07d0a' stroke-width='.6'/%3E%3C/svg%3E") calc(100% - 30px) calc(100% - 10px)/15px no-repeat;animation:pfTwinkle 2.6s ease-in-out infinite}
+.pf-wfice{--pfi:inset 0 0 0 2px #0e0e11,inset 0 0 0 5px #bfe6ff,inset 0 0 0 6px #4a9be0,inset 0 0 18px 4px rgba(127,199,255,.42)}
+.pfo-wfice{--pfo:0 0 18px 2px rgba(127,199,255,.5)}
+.pf-wfice::before{right:10px;bottom:10px;width:22px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(0 12 12)'%3E%3Cpath d='M12 12V1M12 4L9.5 2M12 4L14.5 2M12 8L9 6M12 8L15 6' stroke='%23e9f8ff' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(60 12 12)'%3E%3Cpath d='M12 12V1M12 4L9.5 2M12 4L14.5 2M12 8L9 6M12 8L15 6' stroke='%23e9f8ff' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(120 12 12)'%3E%3Cpath d='M12 12V1M12 4L9.5 2M12 4L14.5 2M12 8L9 6M12 8L15 6' stroke='%23e9f8ff' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(180 12 12)'%3E%3Cpath d='M12 12V1M12 4L9.5 2M12 4L14.5 2M12 8L9 6M12 8L15 6' stroke='%23e9f8ff' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(240 12 12)'%3E%3Cpath d='M12 12V1M12 4L9.5 2M12 4L14.5 2M12 8L9 6M12 8L15 6' stroke='%23e9f8ff' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(300 12 12)'%3E%3Cpath d='M12 12V1M12 4L9.5 2M12 4L14.5 2M12 8L9 6M12 8L15 6' stroke='%23e9f8ff' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.85;animation:pfSpin 14s linear infinite}
+.pf-wfice::after{top:6px;left:8px;right:8px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 14'%3E%3Cpath d='M0 0H48L45 0L43.5 9L42 0L36 0L34 13L32 0L25 0L23.8 7L22.5 0L15 0L13 12L11 0L5 0L3.8 8L2.5 0Z' fill='%23d9f1ff' stroke='%234a9be0' stroke-width='.8' stroke-linejoin='round'/%3E%3Cpath d='M33.4 2L33.6 9M12.4 2L12.6 8' stroke='%23fff' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/48px 14px repeat-x}
+.pf-neon::before{animation:pfNeon 5s steps(1) infinite .7s}
+@keyframes pfNeon{0%,90%,94%,97%,100%{opacity:1}91%,96%{opacity:.35}}
+@keyframes pfEmber{0%{transform:translateY(6px);opacity:0}25%{opacity:1}100%{transform:translateY(-26px);opacity:0}}
+@keyframes pfEmberGlow{50%{box-shadow:inset 0 0 0 2px #ff8a1f,inset 0 0 0 3px #3a1000,inset 0 0 26px 6px rgba(255,120,0,.55)}}
+@keyframes pfSwing{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes pfTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes pfSpin{to{transform:rotate(360deg)}}
+.lite .pfr,.lite .pfr::before,.lite .pfr::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){.pfr,.pfr::before,.pfr::after{animation:none!important}}
+
+</style>
 <style data-src="css/lite.css">
 /* css/lite.css - v1.10 "lite mode": automatic on Chromebooks and other weak devices (see ICH.isLite).
    Stops the decorative infinite animations, drops blur effects and lets the browser skip drawing messages and member
@@ -2253,12 +2391,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.14.7';
+window.ICH.VERSION='1.15.0';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-05';
+window.ICH.BUILT='2026-12-06';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.14.7+20261205.231918';
-window.ICH.BUILD_N=20261205231918;
+window.ICH.BUILD_ID='1.15.0+20261206.002434';
+window.ICH.BUILD_N=20261206002434;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3219,9 +3357,9 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   const uname=u.deleted?'Deleted User':(u.username||('user'+id));
   const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'#000000'))},x.themeColors?{grad:x.themeColors}:{});
   const bimg=av.b||(typeof st.banner==='string'&&st.banner?st.banner:'');if(bimg)banner.img=bimg;
-  const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:'');
+  const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:''),agif=typeof av.g==='string'&&av.g?av.g:null;
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
-  return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,banner,
+  return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:x.nameFont||null,nameEffect:x.nameEffect||null,nameColors:Array.isArray(x.nameColors)?x.nameColors:(isObj(x.nameColors)?Object.values(x.nameColors):null),statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
     deco:x.deco||'none',frame:x.frame||'none',effect:x.effect||'none',nameplate:x.nameplate||'none',nameStyle:x.nameStyle||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:st.customStatus||'',activity:null,
     badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:x.themeColors||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
@@ -3243,7 +3381,11 @@ function avPump(){avT=0;const batch=avQ.splice(0,6);batch.forEach(id=>{const off
   raw.avatars[id]=Object.assign({},raw.avatars[id],{a:nv});refreshUser(id);saveUsers()},()=>{});unsubs.set('av:'+id,off)});
   if(avQ.length)avT=setTimeout(avPump,120)}
 const bannerWant=new Set(),bannerPending={};
-function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
+const gifWant=new Set();
+function wantGif(id){if(gifWant.has(id)||!(id===ME||nitroOn(id)||isOwnerId(id)))return;gifWant.add(id);
+  listenRaw('avatars/'+id+'/g',(v,err)=>{if(err)return;const nv=typeof v==='string'?v:'';if(nv===((raw.avatars[id]||{}).g||''))return;
+    raw.avatars[id]=Object.assign({},raw.avatars[id],{g:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-avgif',{detail:id}))}catch(_){}})}
+function wantBanner(id){id=String(id);if(FB&&/^[0-9]+$/.test(id))wantGif(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
   /* live, so a banner someone sets after you looked at them still shows up */
   listenRaw('avatars/'+id+'/b',(v,err)=>{if(err)return;const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;
     if(bannerPending[id]!=null&&nv!==bannerPending[id])return;/* an older value arriving while yours is still uploading */raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
@@ -3331,7 +3473,11 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
   FB.update(FB.ref(db),p).then(()=>text.forEach(watchPreview),()=>{delete accessDone[sid]})}
 /* ---------- messages ---------- */
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
-  arr(x.files).forEach(f=>{if(!isObj(f))return;attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
+  arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
+    /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
+    if(up){const pv={};String(f.preview||'').split(',').forEach(kv=>{const i=kv.indexOf(':');if(i>0)pv[kv.slice(0,i)]=kv.slice(i+1)});
+      attach.push({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:String(f.name||'file'),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''});return}
+    attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
@@ -3403,6 +3549,8 @@ const MAP={
       const pst=p&&{displayName:p.display,pronouns:p.pronouns,description:p.bio,customStatus:p.customStatus,status:p.status==='offline'?'invisible':p.status};
       Object.keys(st).forEach(k=>{if(!pst||pst[k]!==st[k])out['users/'+id+'/style/'+k]=st[k]});
       if((r.avatarImg||null)!==((p&&p.avatarImg)||null)){if(!r.avatarImg)out['avatars/'+id+'/a']='';else if(/^data:image\/jpeg;base64,/.test(r.avatarImg))out['avatars/'+id+'/a']=r.avatarImg;else toJpeg(r.avatarImg,400,0.85).then(j=>R.update({['avatars/'+id+'/a']:j})).catch(()=>ICH.toast&&ICH.toast('Couldn’t save that picture.','err'))}
+      /* v1.15: Nitro animated avatar (avatars/<id>/g). Only profiles play it; everywhere else uses the still in avatars/<id>/a */
+      if((r.avatarGif||null)!==((p&&p.avatarGif)||null)){const g=typeof r.avatarGif==='string'&&/^data:image\/gif;base64,/.test(r.avatarGif)?r.avatarGif:'';out['avatars/'+id+'/g']=g;raw.avatars[id]=Object.assign({},raw.avatars[id],{g})}
       const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){
         /* v1.9.5: the new banner is shown straight away and stays shown. It used to snap back to the old one (or to
            none) whenever any profile update arrived before the slow resize+upload had finished. */
@@ -3430,19 +3578,29 @@ const MAP={
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
       if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
         const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
-        (r.attach||[]).forEach(a=>{if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
+        /* v1.15: uploads (a.up = picked in the composer, a.fid = already stored, e.g. forwarded) keep their place in the list */
+        const ups=[];
+        (r.attach||[]).forEach(a=>{if(a.up||a.fid){ups.push(files.length);files.push(a);return}
+          if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
         if(files.length)m.files=files.slice(0,5);
         if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:String(t.text||'').slice(0,200)}}
         if(!m.text&&!imgs.length&&!m.files)return null;
         /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
-        const ready=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
-        sendNew(r,key,ready,SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
+        const imgReady=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
+        const ready=!ups.length?imgReady:imgReady.then(()=>Promise.all(ups.filter(i=>i<5).map(async i=>{const a=m.files[i];
+          const fid=a.fid||await ICH.Files.putStaged(a.up,{poster:a.poster});
+          const pv=[a.w?'w:'+Math.round(a.w):'',a.h?'h:'+Math.round(a.h):'',a.dur?'d:'+(+a.dur).toFixed(1):'',a.mime&&/^[\w.+-]+\/[\w.+-]+$/.test(a.mime)?'t:'+a.mime.slice(0,60):'',/^[cnd]$/.test(a.sv||'')?'s:'+a.sv:''].filter(Boolean).join(',');
+          m.files[i]=Object.assign({url:'ich2f:'+fid,name:String(a.name||'file').replace(/[\u0000-\u001f]/g,'').slice(0,120)||'file',size:Math.min(52428800,N(a.size)||0),kind:['gif','video','audio'].includes(a.type)?a.type:'file'},pv?{preview:pv.slice(0,500)}:{})}))).then(()=>m,e=>{throw Object.assign(e||new Error('upload failed'),{file:true})});
+        /* files go up as {0:..,1:..}: what Firebase stores for a list anyway (and what the rules simulator expects) */
+        sendNew(r,key,ready.then(x=>{if(Array.isArray(x.files))x.files=Object.assign({},x.files);return x}),SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
         return null}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
       return out},
-    del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;return {['messages/'+r.chId+'/'+r.id]:null}}},
+    del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
+      (r.attach||[]).forEach(a=>{if(a.fid&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
+      return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
       if(r.name!==p.name)out['servers/'+r.id+'/name']=String(r.name).slice(0,40);
       const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
@@ -3522,12 +3680,12 @@ function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;cac
 /* the database's REST API: plain HTTPS requests that work on networks where the live connection is slow or stuck */
 const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!window.__ICH_FAKE_FB||!!window.__ICH_TEST_REST);
 const poorLink=()=>R.longPoll()||!CONNECTED;
-async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken();const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),12000);
+async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken();const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),(opt&&opt.ms)||12000);
   const url=ICH.CONFIG.FIREBASE.databaseURL.replace(/\/+$/,'')+'/'+(path?path.split('/').map(encodeURIComponent).join('/'):'')+'.json?'+(qs?qs+'&':'')+'auth='+encodeURIComponent(tk);
   let res;try{res=await fetch(url,Object.assign({cache:'no-store',signal:ctl&&ctl.signal},opt||{}))}catch(e){throw Object.assign(new Error('network'),{code:'rest-network'})}finally{if(t)clearTimeout(t)}
   let j=null;try{j=await res.json()}catch(_){}
   if(!res.ok)throw Object.assign(new Error((j&&j.error)||('HTTP '+res.status)),{code:res.status===401||res.status===403?'PERMISSION_DENIED':'rest-'+res.status});return j}
-async function writeAny(patch){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch))});return}
+async function writeAny(patch,ms){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms});return}
     catch(e){if(denied(e))throw e;console.warn('[remote] REST write failed, using the live connection',e&&e.message)}}
   await FB.update(FB.ref(db),prep(patch))}
 function buildSend(r,key,m,slowK,mode){const mm=Object.assign({},m),me=String(r.authorId),out={};
@@ -3542,6 +3700,7 @@ function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending+
   inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
+    if(err&&err.file&&!denied(err))return ICH.toast&&ICH.toast((err.message&&!/^(network|timeout|HTTP)/i.test(err.message)?err.message+' ':'Your file couldn’t be uploaded. ')+'Press Retry on it.','err');
     if(denied(err))return R.onDenied&&R.onDenied({['messages/'+key+'/'+id]:{text:r.text||''}},err);
     ICH.toast&&ICH.toast('Your message couldn’t reach the chat database. Check your connection, then press Retry on it.','err')})}
 function normalize(patch){const keys=Object.keys(patch).sort(),out={};
@@ -3647,6 +3806,8 @@ const R=ICH.Remote={
   get:async p=>{const s=await FB.get(FB.ref(db,p));return s.val()},
   getLast:async(p,n)=>{const s=await FB.get(FB.query(FB.ref(db,p),FB.limitToLast(n)));return s.val()},
   update:patch=>FB.update(FB.ref(db),prep(patch)),
+  /* v1.15: uploads (js/db/files.js) - plain HTTPS on a poor live connection, like new messages */
+  writeAny:(patch,ms)=>writeAny(patch,ms),
   toJpeg,syncPerms,grantAccess,seg:(st,k,rows)=>setSeg(st,k,rows),
   /* v1.10: the whole usernames/ map (every account ever made) is no longer downloaded at start; names are looked up one at a time */
   idOf:name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;if(raw.names[k]!=null)return String(raw.names[k]);
@@ -3744,7 +3905,7 @@ R.srvStats=function(sid){const st=stats[sid];
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
-R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
@@ -3796,6 +3957,127 @@ R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;l
    captive Wi-Fi page), which left the login button spinning. err.code === 'db-timeout' then. */
 R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),Math.max(ms||12000,R.longPoll()?25000:0))})]).finally(()=>clearTimeout(t))};
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
+})();
+
+</script>
+<script data-src="js/db/files.js">
+/* js/db/files.js - v1.15 uploaded files (GIFs, videos, audio, anything else) without a file server.
+ *
+ * Files live in the Realtime Database, cut into 512 KB pieces, next to (not inside) the messages that use them:
+ *   ich2/files/<fid>/m        {by, name, size, type, n, at, p?}   who uploaded it, its name / size / type, n pieces, p = a
+ *                                                                small JPEG still (videos) so a thumbnail shows before playing
+ *   ich2/files/<fid>/c/<i>    piece i, base64 (at most 700,000 characters)
+ * A message only carries {url:'ich2f:<fid>', name, size, kind, preview}, so loading a channel never downloads the files:
+ * a GIF loads when it scrolls into view, a video / song / file only when someone presses play or download.
+ * <fid> is 20 random characters, and the folder itself can't be listed, so a file can only be opened from its message.
+ * The rules check the uploader, the size (50 MB at most) and that the pieces arrive within 3 hours of the upload starting.
+ *
+ * Downloaded files are kept on this device (IndexedDB 'ich-files', up to ~300 MB, oldest dropped first) so opening the same
+ * one again costs nothing. In ?mode=local (the offline preview) that same IndexedDB is the whole store. */
+(function(){
+'use strict';
+const ICH=window.ICH;
+const ONLINE=ICH.MODE==='online',R=()=>ICH.Remote;
+const CHUNK=524288,MAX=52428800,MAX_PIECES=100,CACHE_MAX=300*1048576;
+const FID=/^[A-Za-z0-9_-]{16,32}$/;
+
+/* ---------- this device's copy ---------- */
+const idb=(()=>{let p=null;
+  const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('ich-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const run=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}));
+  return {get:k=>run('readonly',s=>s.get(k)).catch(()=>null),set:(k,v)=>run('readwrite',s=>s.put(v,k)).catch(()=>{}),del:k=>run('readwrite',s=>s.delete(k)).catch(()=>{})}})();
+const LK='ich-files-idx';
+const idx=(()=>{try{return JSON.parse(localStorage.getItem(LK)||'[]')||[]}catch(_){return []}})();/* [[fid,bytes,at],...] oldest first */
+const saveIdx=()=>{try{localStorage.setItem(LK,JSON.stringify(idx))}catch(_){}};
+function remember(fid,bytes){if(!ONLINE)return;const i=idx.findIndex(x=>x[0]===fid);if(i>=0)idx.splice(i,1);idx.push([fid,bytes,Date.now()]);
+  let tot=idx.reduce((a,x)=>a+x[1],0);while(tot>CACHE_MAX&&idx.length>1){const [old,b]=idx.shift();tot-=b;idb.del(old)}saveIdx()}
+
+/* ---------- helpers ---------- */
+function newId(){const a=new Uint8Array(15);crypto.getRandomValues(a);return btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_')}
+const b64Of=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result),i=s.indexOf(',');res(i>=0?s.slice(i+1):'')};fr.onerror=()=>rej(fr.error||new Error('read'));fr.readAsDataURL(blob)});
+function bytesOf(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+/* only these types are ever handed to the browser as what they claim to be; everything else is a plain download */
+const SAFE_TYPE=/^(image\/gif|video\/(mp4|webm|ogg|quicktime|x-m4v)|audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg|opus|wav|x-wav|wave|webm|flac|x-flac))$/i;
+const safeType=t=>SAFE_TYPE.test(String(t||''))?String(t).toLowerCase():'application/octet-stream';
+async function pool(n,count,fn){let next=0;const run=async()=>{while(next<count){const i=next++;await fn(i)}};await Promise.all(Array.from({length:Math.min(n,count)},run))}
+const meId=()=>ONLINE?(R()&&R().me):(ICH.Store&&ICH.Store.meId());
+
+/* ---------- files picked in the composer, waiting to be sent ---------- */
+const staged=new Map();/* key -> {file, url, prog} */
+function stage(file){const key='up_'+newId().slice(0,12);staged.set(key,{file,url:URL.createObjectURL(file),prog:0});return key}
+const stagedOf=key=>staged.get(key)||null;
+const progListeners=new Set();
+function setProg(key,v){const s=staged.get(key);if(!s)return;s.prog=v;progListeners.forEach(f=>{try{f(key,v)}catch(_){}})}
+
+/* ---------- memory: object URLs + in-flight loads ---------- */
+const urls=new Map(),metas=new Map(),loading=new Map();
+const cachedUrl=fid=>urls.get(fid)||null;
+const cachedMeta=fid=>metas.get(fid)||null;
+function keepBlob(fid,blob,meta){if(!urls.has(fid))urls.set(fid,URL.createObjectURL(blob));if(meta)metas.set(fid,meta);return urls.get(fid)}
+
+/* upload one file -> its fid. info: {poster} (a small JPEG data URL for videos). onProg(0..1) */
+async function put(blob,info,onProg){info=info||{};
+  if(!blob||!blob.size)throw Object.assign(new Error('That file is empty.'),{file:true});
+  if(blob.size>MAX)throw Object.assign(new Error('Files can be 50 MB at most.'),{file:true});
+  const fid=newId(),n=Math.max(1,Math.ceil(blob.size/CHUNK));
+  const name=String(info.name||blob.name||'file').replace(/[\u0000-\u001f]/g,'').slice(0,120)||'file';
+  const meta={by:Number(meId()),name,size:blob.size,type:String(blob.type||'application/octet-stream').slice(0,100),n};
+  if(typeof info.poster==='string'&&/^data:image\/jpeg;base64,/.test(info.poster)&&info.poster.length<=60000)meta.p=info.poster;
+  if(!ONLINE){meta.at=Date.now();await idb.set(fid,{m:meta,b:blob});keepBlob(fid,blob,meta);onProg&&onProg(1);return fid}
+  const r=R();if(!r||!r.writeAny)throw Object.assign(new Error('Not connected.'),{file:true});
+  /* the details and the first piece go in one write (the rules check the pieces against the details in the same write) */
+  let done=0;const piece=async i=>{const b64=await b64Of(blob.slice(i*CHUNK,(i+1)*CHUNK));return b64};
+  const first=await piece(0);
+  await r.writeAny({['ich2/files/'+fid+'/m']:Object.assign({},meta,{at:{'.sv':'timestamp'}}),['ich2/files/'+fid+'/c/0']:first},60000);
+  done=1;onProg&&onProg(done/n);
+  await pool(3,n-1,async j=>{const i=j+1,b64=await piece(i);let err;
+    for(let t=0;t<3;t++){try{await r.writeAny({['ich2/files/'+fid+'/c/'+i]:b64},60000);err=null;break}catch(e){err=e;if(/denied/i.test(e&&(e.code||e.message)||''))break;await new Promise(z=>setTimeout(z,1500*(t+1)))}}
+    if(err)throw Object.assign(err,{file:true});done++;onProg&&onProg(done/n)});
+  meta.at=Date.now();keepBlob(fid,blob,meta);
+  if(blob.size<=CACHE_MAX/4){idb.set(fid,{m:meta,b:blob});remember(fid,blob.size)}
+  return fid}
+/* upload a file picked in the composer (the progress shows on the message while it sends) */
+async function putStaged(key,info){const s=staged.get(key);if(!s)throw Object.assign(new Error('That file is no longer available. Pick it again.'),{file:true});
+  if(s.fid)return s.fid;/* Retry after a failure that happened later than the upload */
+  const fid=await put(s.file,Object.assign({name:s.file.name},info||{}),v=>setProg(key,v));s.fid=fid;setProg(key,1);return fid}
+
+/* the details (name, size, type, still) */
+function meta(fid){if(!FID.test(String(fid||'')))return Promise.reject(new Error('bad file'));
+  if(metas.has(fid))return Promise.resolve(metas.get(fid));
+  const k='m:'+fid;if(loading.has(k))return loading.get(k);
+  const pr=(async()=>{const c=await idb.get(fid);if(c&&c.m){metas.set(fid,c.m);return c.m}
+    if(!ONLINE)throw new Error('This file isn’t on this device.');
+    const m=await R().get('ich2/files/'+fid+'/m');if(!m||typeof m!=='object')throw new Error('This file was deleted.');metas.set(fid,m);return m})();
+  loading.set(k,pr);pr.then(()=>loading.delete(k),()=>loading.delete(k));return pr}
+/* the whole file as an object URL. onProg(0..1) while it downloads */
+function url(fid,onProg){if(!FID.test(String(fid||'')))return Promise.reject(new Error('bad file'));
+  if(urls.has(fid))return Promise.resolve(urls.get(fid));
+  const k='b:'+fid;if(loading.has(k)){const pr=loading.get(k);if(onProg)pr.__subs.add(onProg);return pr}
+  const subs=new Set(onProg?[onProg]:[]);const tell=v=>subs.forEach(f=>{try{f(v)}catch(_){}});
+  const pr=(async()=>{const c=await idb.get(fid);
+    if(c&&c.b){const typed=c.b.type===safeType(c.m&&c.m.type)?c.b:new Blob([c.b],{type:safeType(c.m&&c.m.type)});remember(fid,c.b.size);tell(1);return keepBlob(fid,typed,c.m)}
+    if(!ONLINE)throw new Error('This file isn’t on this device.');
+    const m=await meta(fid),n=Math.min(MAX_PIECES,Math.max(1,+m.n||1)),parts=new Array(n);let got=0;
+    await pool(4,n,async i=>{let v=null,err=null;for(let t=0;t<3;t++){try{v=await R().get('ich2/files/'+fid+'/c/'+i);err=null;break}catch(e){err=e;await new Promise(z=>setTimeout(z,1200*(t+1)))}}
+      if(err)throw err;if(typeof v!=='string')throw new Error('Part of this file is missing.');parts[i]=bytesOf(v);got++;tell(got/n)});
+    const blob=new Blob(parts,{type:safeType(m.type)});
+    if(blob.size<=CACHE_MAX/4){idb.set(fid,{m,b:blob});remember(fid,blob.size)}
+    return keepBlob(fid,blob,m)})();
+  pr.__subs=subs;loading.set(k,pr);pr.then(()=>loading.delete(k),()=>loading.delete(k));return pr}
+/* the uploader (or a site owner) deleting the message deletes its files too */
+function del(fid){if(!FID.test(String(fid||'')))return;idb.del(fid);const i=idx.findIndex(x=>x[0]===fid);if(i>=0){idx.splice(i,1);saveIdx()}
+  if(ONLINE&&R()&&R().update)R().update({['ich2/files/'+fid]:null}).catch(()=>{})}
+
+const fmtSize=b=>{b=+b||0;if(b<1024)return b+' bytes';if(b<1048576)return (b/1024).toFixed(b<10240?1:0)+' KB';return (b/1048576).toFixed(2)+' MB'};
+/* 'gif' | 'video' | 'audio' | 'file' from a picked File */
+function kindOf(file){const t=String(file.type||'').toLowerCase(),n=String(file.name||'').toLowerCase();
+  if(t==='image/gif'||/\.gif$/.test(n))return 'gif';
+  if(/^video\/(mp4|webm|ogg|quicktime|x-m4v)$/.test(t)||/\.(mp4|webm|mov|m4v|ogv)$/.test(n))return 'video';
+  if(/^audio\//.test(t)||/\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba)$/.test(n))return 'audio';
+  return 'file'}
+
+ICH.Files={CHUNK,MAX,MAX_MB:MAX/1048576,FID,stage,stagedOf,put,putStaged,meta,url,del,cachedUrl,cachedMeta,fmtSize,kindOf,safeType,
+  onProgress:f=>{progListeners.add(f);return ()=>progListeners.delete(f)},newId};
 })();
 
 </script>
@@ -4945,7 +5227,14 @@ const ui=ICH.ui={};
 ui.avatar=(u,size,o)=>{o=o||{};if(!u)return '<span class="av" style="--s:'+(size||40)+'px"></span>';
   const st=o.status?'<span class="st st-'+ICH.Store.presence(u)+'" aria-label="'+ICH.Store.presence(u)+'">'+ICH.statusSvg(ICH.Store.presence(u))+'</span>':'';
   const dsvg=(o.deco!==false&&u.deco&&u.deco!=='none'&&ICH.Decos)?ICH.Decos.svg(u.deco):'';const deco=dsvg?'<span class="deco svgd deco-'+u.deco+'">'+dsvg+'</span>':'';
-  return '<span class="av'+(o.cls?' '+o.cls:'')+'" style="--s:'+(size||40)+'px"><img src="'+ICH.Art.avatarUri(u)+'" alt="" draggable="false">'+deco+st+'</span>'};
+  /* v1.15: a Nitro animated avatar plays only where the caller asks (profile cards); everywhere else shows its first frame */
+  const gif=o.anim&&typeof u.avatarGif==='string'&&/^data:image\/gif;base64,/.test(u.avatarGif)&&(o.anim==='force'||(ICH.Entitlements&&ICH.Entitlements.has(u.id,'animatedAvatar')))?u.avatarGif:'';
+  return '<span class="av'+(o.cls?' '+o.cls:'')+(gif?' av-anim':'')+'" style="--s:'+(size||40)+'px"><img src="'+(gif||ICH.Art.avatarUri(u))+'" alt="" draggable="false">'+deco+st+'</span>'};
+/* v1.15 Profile Frames: a layer drawn just inside the edge of whatever wraps the profile (css/frames.css) */
+ui.frameId=u=>{const f=u&&u.frame;return f&&f!=='none'&&/^[a-z0-9]{1,24}$/.test(f)?f:''};
+ui.frameLayer=id=>id?'<i class="pfr pf-'+id+'" aria-hidden="true"></i>':'';
+ui.frameOn=(el,id)=>{if(!el)return;el.querySelectorAll(':scope>.pfr').forEach(x=>x.remove());el.className=el.className.replace(/\s*\b(has-pfr|pfo-[a-z0-9]+)\b/g,'');
+  if(!id)return;el.classList.add('has-pfr','pfo-'+id);el.insertAdjacentHTML('beforeend',ui.frameLayer(id))};
 /* v1.9.2 Display Name Styles (Nitro): font, effect and colours are picked separately, like Discord */
 const NFX=ICH.NameFX={
   FONTS:[['','Default',''],['bangers','Bangers',"'Bangers',cursive"],['biorhyme','BioRhyme',"'BioRhyme',serif"],['cherry','Cherry Bomb',"'Cherry Bomb One',cursive"],['chicle','Chicle',"'Chicle',cursive"],
@@ -6026,6 +6315,7 @@ const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=
 const FREE={deco:['none','ice','vines'],fr:['none','glass'],fx:['none','snow'],np:['none','tide'],ns:['default','pixel']};
 const owned=(t,id)=>(FREE[t]||[]).includes(id)||S().owns(t+'_'+id);
 const P=ICH.Profile={owned,FREE};
+const GIF_MAX=2*1048576;/* animated avatars (Nitro); the rules allow a bit more for the base64 text */
 const bannerStyle=u=>ICH.Art.bannerCss(u.banner);
 /* the card: used by popout, DM sidebar, full profile and the editor preview */
 /* friend-state button for cards (updates live when requests change) */
@@ -6041,18 +6331,18 @@ function card(u,o){
   o=o||{};u=S().profileView(u);const me=S().meId(),isMe=u.id===me,sid=o.sid;if(!o.preview&&ICH.wantBanner)try{ICH.wantBanner(u.id)}catch(_){}
   const ms=isMe?[]:S().mutualServers(me,u.id),mf=isMe?[]:S().mutualFriends(me,u.id);
   const look=ICH.Art.profileLook(u,!!o.preview),avs=o.full?120:80;
-  const frame=u.frame&&u.frame!=='none'?' frame-'+u.frame:'',fx=ui.fxLayer(u.effect);
+  const fr=ui.frameId(u),frame=fr?' framed':'',fx=ui.fxLayer(u.effect);/* v1.15: the frame is a layer inside the edge (o.frameOuter: the caller puts it on the popup / window) */
   const roles=sid?S().memberRoles(sid,u.id).filter(r=>r.pos>0):[];
   let h='<div data-uid="'+esc(u.id)+'" class="pcard'+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed?' style="--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+'"':'')+'>'+fx+
    '<div class="pc-banner" style="'+look.banner+'">'+(o.noActions?'':'<div class="pc-acts" data-uid="'+u.id+'">'+(isMe?'<button class="pc-btn" data-act="userMore" data-id="'+u.id+'" data-tip="More" aria-label="More">'+icon('moreh',18)+'</button>':actsHtml(u))+'</div>')+'</div>'+
-   '<div class="pc-av" style="--avs:'+avs+'px">'+ui.avatar(u,avs,{status:true,cls:'big'})+((u.customStatus||u.statusEmoji)&&!o.noBubble?'<div class="bubble'+(isMe?' mine':'')+'" '+(isMe?'data-act="editStatus" data-tip="Edit status" ':'')+'><span class="bub-t">'+(u.statusEmoji?'<span class="bub-e">'+(ICH.emojiHtml?ICH.emojiHtml(u.statusEmoji):esc(u.statusEmoji))+'</span>':'')+esc(u.customStatus||'')+'</span></div>':(isMe&&!o.noBubble&&!o.preview?'<div class="bubble mine empty" data-act="editStatus"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div>':''))+'</div><div class="pc-body">'+
+   '<div class="pc-av" style="--avs:'+avs+'px">'+ui.avatar(u,avs,{status:true,cls:'big',anim:o.preview?'force':true})+((u.customStatus||u.statusEmoji)&&!o.noBubble?'<div class="bubble'+(isMe?' mine':'')+'" '+(isMe?'data-act="editStatus" data-tip="Edit status" ':'')+'><span class="bub-t">'+(u.statusEmoji?'<span class="bub-e">'+(ICH.emojiHtml?ICH.emojiHtml(u.statusEmoji):esc(u.statusEmoji))+'</span>':'')+esc(u.customStatus||'')+'</span></div>':(isMe&&!o.noBubble&&!o.preview?'<div class="bubble mine empty" data-act="editStatus"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div>':''))+'</div><div class="pc-body">'+
    '<div class="pc-name">'+ui.name(u)+(u.limited?'<span class="limwarn" tabindex="0" data-tip="Unable to load profile banner, badges, and about me." aria-label="Unable to load profile banner, badges, and about me.">'+icon('alert',16)+'</span>':'')+'</div><div class="pc-user">'+esc(u.username)+(u.pronouns?' • '+esc(u.pronouns):'')+(u.bot?'<span class="botTag">BOT</span>':'')+ui.badges(u)+(isMe?'':S().iBlocked(u.id)?'<span class="chip blockedchip">Blocked</span>':'')+'</div>';
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio)+'</div></div>';
   if(o.full)h+=fullInfo(u);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
   if(u.activity&&S().presence(u)!=='offline'&&!o.noActivity){const a=u.activity;h+='<div class="pc-act"><div class="pc-lbl">'+(a.type==='listening'?'Listening to':'Playing')+'</div><div class="pa-row"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.detail||'')+'</small><small class="g">'+icon('gamepad',12)+' '+Math.floor((Date.now()-a.since)/6e4)+'m</small></div></div></div>'}
-  return h+'</div></div>';
+  return h+'</div>'+(fr&&!o.frameOuter?ui.frameLayer(fr):'')+'</div>';
 }
 /* keep every open card's friend button in sync with requests / friendships */
 ICH.IDB.onChange(st=>{if(!['friends','friendRequests','blocks'].includes(st))return;requestAnimationFrame(()=>{
@@ -6074,10 +6364,14 @@ function fullInfo(u){
 P.card=card;
 /* a banner that arrives after the card was drawn (they load on demand) slides into every open card */
 window.addEventListener('ich-banner',e=>{const id=String(e.detail);document.querySelectorAll('.pcard[data-uid="'+id+'"]:not(.preview)').forEach(el=>{const u=S().user(id);if(!u)return;const look=ICH.Art.profileLook(S().profileView(u),false),b=el.querySelector('.pc-banner');if(b)b.setAttribute('style',look.banner);el.classList.toggle('has-img',!!look.img)})});
+/* v1.15: an animated avatar that loads after the card was drawn (they load on demand, like banners) starts playing in it */
+window.addEventListener('ich-avgif',e=>{const id=String(e.detail);document.querySelectorAll('.pcard[data-uid="'+id+'"]:not(.preview) .pc-av').forEach(el=>{const u=S().user(id);if(!u)return;
+  const st=el.querySelector('.av.big>.st');const tmp=document.createElement('div');tmp.innerHTML=ui.avatar(S().profileView(u),+(el.style.getPropertyValue('--avs')||'80').replace('px',''),{status:!!st,cls:'big',anim:true});
+  const old=el.querySelector('.av.big');if(old&&tmp.firstChild)old.replaceWith(tmp.firstChild)})});
 P.popout=function(uid_,anchor,sid){
   const u=S().user(uid_);if(!u)return;const me=S().meId();
-  const html=card(u,{sid})+(u.id!==me?'<div class="pc-msg"><input class="input" id="pcMsg" placeholder="Message @'+esc(u.display)+'" autocomplete="off"></div>':'<div class="pc-msg"><button class="btn secondary w100" data-act="editProfile">Edit Profile</button></div>')+'<div class="pc-foot"><button class="linkbtn" data-act="viewFull" data-id="'+u.id+'">View Full Profile</button></div>';
-  const p=ICH.popout.open(html,anchor,{cls:'profilepop'});{const pc=$('.pcard',p);if(pc&&pc.classList.contains('themed'))p.style.setProperty('--th-b',pc.style.getPropertyValue('--th-b'))}const i=$('#pcMsg',p);
+  const html='<div class="pp-in">'+card(u,{sid,frameOuter:true})+(u.id!==me?'<div class="pc-msg"><input class="input" id="pcMsg" placeholder="Message @'+esc(u.display)+'" autocomplete="off"></div>':'<div class="pc-msg"><button class="btn secondary w100" data-act="editProfile">Edit Profile</button></div>')+'<div class="pc-foot"><button class="linkbtn" data-act="viewFull" data-id="'+u.id+'">View Full Profile</button></div></div>';
+  const p=ICH.popout.open(html,anchor,{cls:'profilepop'});ui.frameOn(p,ui.frameId(S().profileView(u)));{const pc=$('.pcard',p);if(pc&&pc.classList.contains('themed'))p.style.setProperty('--th-b',pc.style.getPropertyValue('--th-b'))}const i=$('#pcMsg',p);
   if(i)i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){const r=S().openDm(u.id);if(!r.ok)return ICH.toast(r.error,'err');const m=S().sendMessage(r.dm.id,{text:i.value});ICH.popout.close();m.ok?(ICH.go('dm/'+r.dm.id),ICH.Chat&&ICH.Chat.simReply(r.dm.id)):ICH.toast(m.error,'err')}};
 };
 P.openFull=function(u){
@@ -6092,9 +6386,10 @@ P.openFull=function(u){
     if(tab==='friends')return mf.length?mf.map(i=>{const x=S().user(i);return '<div class="frow" data-act="profile" data-id="'+i+'">'+ui.avatar(x,32,{status:true})+'<div class="frow-t"><div class="frow-n">'+ui.name(x)+'</div></div></div>'}).join(''):ui.empty('friends','No mutual friends','');
     return ms.length?ms.map(s=>'<div class="frow" data-act="openServerFrom" data-id="'+s.id+'">'+ui.srvIcon(s,32)+'<div class="frow-t"><div class="frow-n">'+esc(s.name)+'</div></div></div>').join(''):ui.empty('compass','No mutual servers','');
   };
-  const m=ICH.modal.open({raw:true,cls:'fullprofile',html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true})+(isMe?'':'')+'</div><div class="fp-right"><nav class="tabs fp-tabs">'+tabs.map(([k,l],i)=>'<button class="tab'+(i?'':' active')+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>',
+  const m=ICH.modal.open({raw:true,cls:'fullprofile',html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+(isMe?'':'')+'</div><div class="fp-right"><nav class="tabs fp-tabs">'+tabs.map(([k,l],i)=>'<button class="tab'+(i?'':' active')+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>',
     mount:(el,close)=>{ICH.on(el,'click','.fp-tabs .tab',t=>{tab=t.dataset.t;$$('.fp-tabs .tab',el).forEach(x=>x.classList.toggle('active',x===t));$('#fpBody',el).innerHTML=body()});
       ICH.on(el,'click','[data-act]',t=>{if(['profile','msgUser','openServerFrom'].includes(t.dataset.act))close()})}});
+  {const box=m.el&&(m.el.classList.contains('fullprofile')?m.el:m.el.querySelector('.fullprofile'));ui.frameOn(box,ui.frameId(u))}
   if(!isMe){const row=document.createElement('div');row.className='fp-actions';row.dataset.uid=u.id;row.innerHTML=fpActs(u.id);const nm=$('.pc-user',m.el);nm&&nm.after(row)}
   else{const row=document.createElement('div');row.className='fp-actions';row.innerHTML='<button class="btn secondary" data-act="editProfile">'+icon('edit',16)+' Edit Profile</button><button class="btn secondary icon-only" data-act="userMore" data-id="'+esc(u.id)+'" aria-label="More">'+icon('moreh',16)+'</button>';const nm=$('.pc-user',m.el);nm&&nm.after(row)}
 };
@@ -6169,7 +6464,8 @@ function editorLeft(){
       '<div class="sub-h">Colors '+nch+'</div><div class="nf-colors"><label class="nf-col"><span>Primary</span><input type="color" id="nfC1" value="'+esc(cs[0]||'#ffffff')+'"></label><label class="nf-col'+(['gradient','neon','toon','pop'].includes(draft.nameEffect)?'':' dim')+'"><span>Secondary</span><input type="color" id="nfC2" value="'+esc(cs[1]||cs[0]||'#5865f2')+'"></label><button class="btn ghost sm" data-act="nfReset">Reset style</button></div>'+
       '<div class="colors">'+NF.SWATCHES.map(c=>'<button class="colordot'+(cs[0]===c?' sel':'')+'" style="background:'+c+'" data-act="nfSwatch" data-c="'+c+'" aria-label="'+c+'"></button>').join('')+'</div>'+
       '<div class="sub-h">Shop name styles</div><p class="ed-hint">Used when you haven’t picked a font, effect or colour above.</p>'+pickItem('ns',C.NAMESTYLES,'nameStyle')}
-  if(sec==='avatar')h+='<div class="sub-h">Avatar</div><div class="av-presets">'+C.AVATAR_PRESETS.map((p,i)=>'<button class="presetav" data-act="pickAv" data-i="'+i+'" aria-label="Preset avatar '+(i+1)+'"><img src="'+ICH.Art.avatarUri({id:'p'+i,avatar:p,display:previewUser().display})+'" alt=""></button>').join('')+'</div><label class="btn secondary sm up">Upload image<input type="file" accept="image/png,image/jpeg,image/webp" id="avUp" hidden></label> <button class="btn ghost sm" data-act="pickAv" data-i="-1">Remove image</button><div class="sub-h">Avatar Decoration</div>'+pickItem('deco',C.DECOS,'deco');
+  if(sec==='avatar')h+='<div class="sub-h">Avatar</div><div class="av-presets">'+C.AVATAR_PRESETS.map((p,i)=>'<button class="presetav" data-act="pickAv" data-i="'+i+'" aria-label="Preset avatar '+(i+1)+'"><img src="'+ICH.Art.avatarUri({id:'p'+i,avatar:p,display:previewUser().display})+'" alt=""></button>').join('')+'</div><label class="btn secondary sm up">Upload image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="avUp" hidden></label> <button class="btn ghost sm" data-act="pickAv" data-i="-1">Remove image</button>'+
+    '<p class="av-gifnote">'+(S().hasPerk('animatedAvatar')?icon('nitro',14)+' Nitro: upload a GIF (up to 2 MB) and it plays on your profile. Chats show its first frame.':icon('nitro',14)+' Animated GIF avatars are a Nitro perk.')+'</p><div class="sub-h">Avatar Decoration</div>'+pickItem('deco',C.DECOS,'deco');
   if(sec==='theme'){const nT=S().hasPerk('profileThemes'),nB=S().hasPerk('profileBanner'),bn=draft.banner||{},nch='<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<div class="sub-h">Banner Color</div><p class="ed-hint">Shown when you don’t have a banner image. Free for everyone.</p><div class="colors">'+C.BANNER_COLORS.map(c=>'<button class="colordot'+(bn.color===c?' sel':'')+'" style="background:'+c+'" data-act="pickBanner" data-c="'+c+'" aria-label="Color '+c+'"></button>').join('')+'<label class="colordot custom" data-tip="Custom color"><input type="color" id="bnColor" value="'+esc(/^#[0-9a-f]{6}$/i.test(bn.color||'')?bn.color:'#000000')+'" aria-label="Custom banner color"></label></div>'+
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
@@ -6178,17 +6474,26 @@ function editorLeft(){
   if(sec==='about')h+='<label class="lbl">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
-function baseDraft(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function isDirty(){return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
-function rerender(keepInputs){if(!eroot)return;$('#eLeft',eroot).innerHTML=editorLeft();$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML='<div class="profilepop prev">'+card(previewUser(),{noActions:true,preview:true})+'</div>';bindInputs();updSave()}
+function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true})+ui.frameLayer(fr)+'</div>'}
+function rerender(keepInputs){if(!eroot)return;$('#eLeft',eroot).innerHTML=editorLeft();$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
   [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()}});
   const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6)return ICH.toast('Image too large (6MB max)','err');
     const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);cb(out);rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
-  read('avUp',d=>{draft.avatarImg=d},256,256);read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
-  ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML='<div class="profilepop prev">'+card(previewUser(),{noActions:true,preview:true})+'</div>';updSave()}});
+  read('avUp',d=>{draft.avatarImg=d;draft.avatarGif=null},256,256);
+  /* v1.15: a GIF keeps its animation for Nitro (profile cards only); the still above is still made from its first frame */
+  {const i=g('avUp');if(i){const still=i.onchange;i.onchange=()=>{const f=i.files[0];if(!f||!(f.type==='image/gif'||/\.gif$/i.test(f.name)))return still();
+    if(f.size>GIF_MAX)return ICH.toast('That GIF is too big. Animated avatars can be '+(GIF_MAX/1048576)+' MB at most.','err');
+    const fr=new FileReader();fr.onload=()=>{const gif=String(fr.result).replace(/^data:[^;,]*/,'data:image/gif');const im=new Image();
+      im.onload=()=>{const c=document.createElement('canvas'),w=256,h=256,r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
+        let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;
+        if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');rerender()};
+      im.onerror=()=>ICH.toast('Not a valid image','err');im.src=gif};fr.readAsDataURL(f)}}}read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
+  ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();updSave()}});
   const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()};
 }
 P.openEditor=function(){
@@ -6208,7 +6513,7 @@ A.csClear=()=>{draft.customStatus='';draft.statusEmoji='';rerender()};
 A.toastSoon=()=>ICH.toast('Nothing to configure here in the preview');
 A.eSec=el=>{sec=el.dataset.id||null;rerender()};
 A.pick=el=>{const t=el.dataset.type,v=el.dataset.v;draft[el.dataset.key]=v;if(!owned(t,v))ICH.toast('Preview only \u2014 get it in the Shop to keep it','');rerender()};
-A.pickAv=el=>{const i=+el.dataset.i;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}rerender()};
+A.pickAv=el=>{const i=+el.dataset.i;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
 A.pickBanner=el=>{draft.banner=Object.assign({},draft.banner,{color:el.dataset.c});delete draft.banner.grad;rerender()};
 const eventTheme=g=>C.THEMES.some(t=>t.event&&S().owns('th_'+t.id)&&JSON.stringify(t.grad.slice(0,2))===JSON.stringify(g||null));
 A.pickTheme=el=>{const t=C.THEMES.find(x=>x.id===el.dataset.t);draft.themeColors=t?t.grad.slice(0,2):null;if(draft.banner&&draft.banner.grad){draft.banner={color:draft.banner.grad[0]}}if(t&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors))ICH.toast('Profile themes are a Nitro perk. Preview only.');rerender()};
@@ -6231,7 +6536,7 @@ A.editorSave=()=>{const rejected=[];
   if(draft.banner&&draft.banner.img&&draft.banner.img!==oldB.img&&!S().hasPerk('profileBanner')){rejected.push('banner image (Nitro)');draft.banner=Object.assign({},draft.banner);if(oldB.img)draft.banner.img=oldB.img;else delete draft.banner.img}
   const oldT=meNow.themeColors||(oldB.grad?oldB.grad.slice(0,2):null);
   if(JSON.stringify(draft.themeColors||null)!==JSON.stringify(oldT)&&draft.themeColors&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors)){rejected.push('profile theme (Nitro)');draft.themeColors=oldT}
-  if(draft.avatarImg&&draft.avatarImg!==meNow.avatarImg&&/^data:image\/gif/.test(draft.avatarImg)&&!S().hasPerk('animatedAvatar')){rejected.push('animated avatar (Nitro)');draft.avatarImg=meNow.avatarImg||null}
+  if(draft.avatarGif&&draft.avatarGif!==meNow.avatarGif&&!S().hasPerk('animatedAvatar')){rejected.push('animation (Nitro): your avatar is the GIF’s first frame');draft.avatarGif=null}
   S().updateMe(Object.assign({},draft,{display:draft.display.trim()}));S().track('profile');
   ICH.toast(rejected.length?'Saved. Locked items were not applied: '+rejected.join(', '):'Profile saved',rejected.length?'':'ok');const m=ICH.modal;m.closeAll()};
 A.editorClose=async()=>{const dirty=isDirty();
@@ -6301,8 +6606,9 @@ function imagesHtml(m,imgs){const n=imgs.length,S2=ICH.Safety;
   return '<div class="att-grid g'+Math.min(n,5)+'">'+imgs.slice(0,10).map(cell).join('')+'</div>'}
 Chat.imagesHtml=imagesHtml;
 function attachList(m){const imgs=(m.attach||[]).filter(a=>a.type==='image'&&a.src),rest=(m.attach||[]).filter(a=>!(a.type==='image'&&a.src));
-  return (imgs.length?imagesHtml(m,imgs):'')+rest.map(attachHtml).join('')}
-function attachHtml(a){
+  return (imgs.length?imagesHtml(m,imgs):'')+rest.map(a=>attachHtml(a,m,(m.attach||[]).indexOf(a))).join('')}
+function attachHtml(a,m,idx){
+  if((a.fid||a.up)&&ICH.Media)return ICH.Media.html(a,m||{},idx==null?0:idx);/* v1.15: uploaded GIF / video / audio / file */
   if(a.type==='image'){const src=a.src||ICH.Art.promo({a:'hsl('+(a.hue||200)+',45%,25%)',b:'hsl('+((a.hue||200)+40)+',50%,40%)',seed:a.name||'i',w:a.w||520,h:a.h||300,n:9,glyph:'moon'});
     return '<div class="att img" data-act="lightbox" data-src="'+esc(src)+'"><img src="'+esc(src)+'" alt="'+esc(a.name||'image')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||400,420)+'px)"></div>'}
   if(a.type==='gif'&&a.url)return '<div class="att gifimg"><img src="'+esc(a.url)+'" alt="'+esc(a.title||'GIF')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||300,400)+'px)"><span class="gtag">GIF</span></div>';
@@ -6430,7 +6736,7 @@ function composerHtml(ctx){
   const draft=ICH.IDB.get('drafts',S().meId()+':'+ctx.id);
   let h='';
   if(st.replyTo){const r=ICH.IDB.get('messages',st.replyTo);if(r){const self=r.authorId===S().meId();h+='<div class="replybar"><span>Replying to <b>'+(self?'':'@')+esc(S().displayName(r.authorId))+'</b></span>'+(self?'':'<button class="mtoggle'+(st.replyMention?' on':'')+'" data-act="toggleReplyMention" aria-pressed="'+st.replyMention+'" data-tip="'+(st.replyMention?'Click to disable pinging the original author.':'Click to enable pinging the original author.')+'">'+icon('at',14)+(st.replyMention?'ON':'OFF')+'</button>')+'<span class="rb-sep"></span><button class="rb-x" data-act="cancelReply" aria-label="Cancel reply">'+icon('x',16)+'</button></div>'}}
-  if(st.pending.length)h+='<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend">'+(a.type==='image'?'<img src="'+esc(a.src)+'" alt="">':icon('file',28))+'<span>'+esc(a.name)+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>';
+  if(st.pending.length)h+='<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend">'+(a.type==='image'?'<img src="'+esc(a.src)+'" alt="">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>';
   if(dis&&dis.blocked)return '<div class="composer blockedbar"><div class="cin"><span class="bb-t">You cannot send messages to a user you have blocked.</span><button class="btn secondary sm" data-act="unblockUser" data-id="'+dis.blocked+'">Unblock</button></div></div>';
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
@@ -6520,6 +6826,7 @@ function patchList(m,html){const t=document.createElement('template');t.innerHTM
 function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
   const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
   if(!m.children.length||m.querySelector(':scope>.skel'))m.innerHTML=html;else patchList(m,html);stampRows(m);
+  if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
   if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
   else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
@@ -6530,11 +6837,20 @@ function addFiles(files){
   if(ICH.Safety&&files.some(f=>/^image\//.test(f.type)))try{ICH.Safety.load().catch(()=>{})}catch(_){}/* v1.11: start loading the image checker while you type */
   files.slice(0,5).forEach(f=>{
     const mb=S().limit('uploadMB');if(f.size>mb*1048576)return ICH.toast(f.name+' is larger than your '+mb+' MB upload limit'+(mb<500?' (Nitro raises it)':''),'err');
+    /* v1.15: GIFs keep their animation, and videos, audio and any other file can be sent (js/db/files.js) */
+    const FL=ICH.Files,kind=FL?FL.kindOf(f):'file';
+    if(kind==='gif'||!/^image\/(png|jpe?g|webp)$/.test(f.type)){
+      if(!FL)return ICH.toast('Files can’t be sent here.','err');
+      if(f.size>FL.MAX)return ICH.toast(f.name+' is larger than '+FL.MAX_MB+' MB, the most one file can be.','err');
+      if(st.pending.filter(a=>a.up).length>=5)return ICH.toast('You can send up to 5 files in one message.','err');
+      const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);recomposer();
+      if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;recomposer()})}
+      return}
     if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const r=Math.min(1,1100/im.width),cv=document.createElement('canvas');cv.width=im.width*r;cv.height=im.height*r;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
       st.pending.push({type:'image',src:cv.toDataURL('image/jpeg',.82),name:f.name,w:cv.width,h:cv.height});recomposer()};im.onerror=()=>ICH.toast('Could not read '+f.name,'err');im.src=fr.result};fr.readAsDataURL(f)}
-    else{st.pending.push({type:'file',name:f.name,size:(f.size/1048576).toFixed(2)+' MB'});recomposer()}
   });
 }
+Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 function searchPop(anchor,c,q){
   const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(m.text||'').toLowerCase().includes(ql)).reverse().slice(0,25);
@@ -6544,13 +6860,22 @@ A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
   if(!t.value.trim()&&!st.pending.length)return;/* Discord: Enter on an empty box does nothing */
   {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
+  /* v1.15: uploaded GIFs and videos are checked like pictures (their first frame), after their details are read */
+  {const busy=on=>{const b=document.querySelector('.composer .sendbtn');if(b)b.classList.toggle('busy',on)};
+    const pr=st.pending.filter(a=>a.probing);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>a.probing)).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
+    const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.thumb&&a.sv===undefined);
+    if(vis.length&&ICH.Safety&&!st.mscan){st.mscan=true;busy(true);const ch0=c.id;
+      ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,5),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
+    if(st.mscan)return}
   const imgs=st.pending.filter(a=>a.type==='image'&&a.src);
   if(imgs.length&&ICH.Safety&&!st.scanning&&st.scan===undefined){st.scanning=true;const btn=document.querySelector('.composer .sendbtn');if(btn)btn.classList.add('busy');
     const ch0=c.id;ICH.Safety.scanList(imgs.map(a=>a.src),t.value).then(scan=>{st.scanning=false;if(ctxInfo(ICH.route).id!==ch0){st.scan=undefined;return}st.scan=scan||null;const b2=document.querySelector('.composer .sendbtn');if(b2)b2.classList.remove('busy');A.sendMsg()},()=>{st.scanning=false;st.scan=null;A.sendMsg()});return}
   if(st.scanning)return;
   const scan=st.scan||null;st.scan=undefined;
-  const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:st.pending,mentionReply:st.replyTo?st.replyMention:undefined,scan});
+  const att=st.pending.map(a=>{if(!a.up)return a;const o=Object.assign({},a);delete o.thumb;delete o.probing;return o});
+  const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:att,mentionReply:st.replyTo?st.replyMention:undefined,scan});
   if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');
+  if(r.ok&&r.message&&ICH.Media&&ICH.MODE!=='online')ICH.Media.commitLocal(r.message);
   t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
   const m=$('#msgs');if(m){m.__pin=true;m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}
   if(r.ok)Chat.simReply(c.id);
@@ -6686,6 +7011,180 @@ document.addEventListener('keydown',e=>{const t=$('#composer');if(!t||e.defaultP
 /* Discord's composer emoji button: a grey face that turns into a random coloured one on hover */
 (function(){const FACES=['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😍','🥰','😘','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤔','😎','🤓','🥳','🤩','😺','😸','😻'];
 document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.cbtn[data-tab="emoji"]');if(!b||b.contains(e.relatedTarget))return;const c=b.querySelector('.cemo');if(c)c.textContent=FACES[Math.floor(Math.random()*FACES.length)]})})();
+
+</script>
+<script data-src="js/features/media.js">
+/* js/features/media.js - v1.15 uploaded GIFs, videos, audio and files in chat (stored by js/db/files.js).
+ *
+ *   GIF    plays inline like a picture (loads when it scrolls into view; click for full size)
+ *   video  a still with a play button; press it and it plays inline with the browser's controls
+ *   audio  Discord's audio player: file icon, name, size, download button, then play / time / seek bar / volume.
+ *          Any audio the browser can play (mp3, wav, ogg, opus, m4a, aac, flac, weba), not only mp3.
+ *   file   anything else: icon with its extension, name, size and a download button
+ * Players outlive the chat's redraws: an audio element isn't part of the page at all (the controls just show its state),
+ * and a playing video is moved into the redrawn message before the browser notices it was taken out. */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH,icon=ICH.icon,A=ICH.actions,F=()=>ICH.Files,S=()=>ICH.Store;
+const ONLINE=ICH.MODE==='online';
+const GIF_AUTO=15*1048576;/* bigger GIFs wait for a click instead of downloading for everyone who scrolls past */
+const fmtT=s=>{s=Math.max(0,Math.floor(+s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const PLAY='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
+const PAUSE='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/></svg>';
+const VOL='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.4 4.2 6.8 8H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.8l4.6 3.8a.6.6 0 0 0 1-.46V4.66a.6.6 0 0 0-1-.46z"/><path class="vw" d="M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="vx" d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const BIGPLAY='<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
+
+/* ---------- file icon with the extension on it (like Discord's) ---------- */
+function fileIcon(name,kind){const ext=((/\.([a-z0-9]{1,5})$/i.exec(name||'')||[])[1]||'').toLowerCase();
+  const col=kind==='audio'?'#8b5cf6':/^(zip|rar|7z|tar|gz|bz2|xz)$/.test(ext)?'#e59a1a':/^(js|ts|py|html?|css|json|java|c|cpp|h|cs|rb|go|rs|php|lua|sh|xml|ya?ml|md|sql)$/.test(ext)?'#23a55a':
+    ext==='pdf'?'#e5484d':/^(docx?|txt|rtf|odt|pages)$/.test(ext)?'#4e8ef7':/^(xlsx?|csv|ods|numbers)$/.test(ext)?'#1f9d55':/^(pptx?|key|odp)$/.test(ext)?'#f26a3d':/^(exe|msi|apk|dmg|bat|jar)$/.test(ext)?'#6b7280':/^(png|jpe?g|webp|bmp|svg|psd|ico|tiff?)$/.test(ext)?'#d946ef':/^(mp4|mov|webm|mkv|avi|m4v)$/.test(ext)?'#ef4444':'#5865f2';
+  return '<svg class="ficon" width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M4 1h15l10 10v25a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3z" fill="'+col+'"/><path d="M19 1v7a3 3 0 0 0 3 3h7z" fill="#fff" fill-opacity=".38"/>'+
+    (kind==='audio'?'<path d="M12.5 14.5v9.3a3.2 3.2 0 1 0 2 3V18.3l6-1.6v5.6a3.2 3.2 0 1 0 2 3v-12.5z" fill="#fff"/>':
+      ext?'<text x="15" y="31.5" text-anchor="middle" font-size="'+(ext.length>3?7:8.5)+'" font-weight="800" font-family="Noto Sans,Arial,sans-serif" fill="#fff">'+esc(ext.toUpperCase().slice(0,4))+'</text>':'<path d="M8 18h14M8 23h14M8 28h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/>')+'</svg>'}
+
+/* ---------- sensitive-media blur (same rules as pictures: js/features/safety.js) ---------- */
+function isSens(m,idx,a){const S2=ICH.Safety;if(!S2||!m||m.failed)return false;let on=true;try{on=S().pref('privacy.blur',true)!==false}catch(_){}if(!on)return false;
+  if(S2.shown.has(m.id+':f'+idx))return false;if(m.flag==='n'||m.flag==='d'||a.sv==='n'||a.sv==='d')return true;return S2.sensitiveText(m.text)}
+const COVER='<span class="sens-cover"><span class="sens-pill">'+icon('eyeoff',16)+'Sensitive content</span><small>Click to show</small></span>';
+/* fit w x h into maxW x maxH */
+function box(a,maxW,maxH,dw,dh){const w=+a.w||dw,h=+a.h||dh,r=Math.min(1,maxW/w,maxH/h);return {w:Math.max(160,Math.round(w*r)),ar:w+'/'+h}}
+
+/* ---------- the message attachment ---------- */
+function html(a,m,idx){const f=F();if(!f)return '';
+  const mk=esc((m&&m.id||'x')+':'+idx),src=a.fid?' data-fid="'+esc(a.fid)+'"':' data-up="'+esc(a.up||'')+'"',name=esc(a.name||'file'),size=f.fmtSize(a.size);
+  const up=a.up&&!a.fid?'<span class="upbar"><i></i></span>':'',sens=(a.type==='gif'||a.type==='video')&&isSens(m,idx,a);
+  if(a.type==='gif'){const b=box(a,400,350,300,220),big=a.fid&&(+a.size||0)>GIF_AUTO;
+    return '<div class="att fgif'+(sens?' fsens':'')+(big?' fbig':'')+'" data-mk="'+mk+'"'+src+' data-act="'+(sens?'mUnblur':'mBox')+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><img data-fimg alt="'+name+'" draggable="false"><span class="gtag">GIF</span>'+
+      (big?'<span class="fg-big">'+icon('download',16)+' Load GIF · '+size+'</span>':'')+'<span class="fload"><i></i></span>'+(sens?COVER:'')+up+'</div>'}
+  if(a.type==='video'){const b=box(a,400,300,16,9);
+    return '<div class="att fvid'+(sens?' fsens':'')+'" data-mk="'+mk+'"'+src+' style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><div class="fv-face" data-act="'+(sens?'mUnblur':'mPlay')+'" role="button" aria-label="Play '+name+'"><span class="fv-poster" data-fposter></span><span class="fv-play">'+BIGPLAY+'</span>'+
+      (a.dur?'<span class="fv-dur">'+fmtT(a.dur)+'</span>':'')+'<span class="fv-name">'+name+'</span><span class="fload"><i></i></span></div>'+(sens?COVER:'')+up+'</div>'}
+  if(a.type==='audio')return '<div class="att faud" data-mk="'+mk+'" data-ak="'+esc(a.fid||a.up||'')+'"'+src+' data-name="'+name+'"><div class="fa-top">'+fileIcon(a.name,'audio')+'<div class="fa-meta"><a class="fa-name" data-act="mDl" title="'+name+'">'+name+'</a><small>'+size+'</small></div>'+
+    '<button class="fa-dl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',20)+'</button></div>'+
+    '<div class="fa-ctl"><button class="fa-pp" data-act="aPlay" aria-label="Play">'+PLAY+'</button><span class="fa-time"><span class="fa-cur">0:00</span><span class="fa-sl">/</span><span class="fa-tot">'+(a.dur?fmtT(a.dur):'-:--')+'</span></span>'+
+    '<div class="fa-track" role="slider" aria-label="Seek" tabindex="0"><i class="fa-buf"></i><i class="fa-prog"></i><i class="fa-knob"></i></div>'+
+    '<div class="fa-vw"><button class="fa-vol" data-act="aMute" aria-label="Mute">'+VOL+'</button><div class="fa-vpop"><input type="range" class="fa-vr" min="0" max="1" step="0.01" aria-label="Volume"></div></div></div><span class="fload line"><i></i></span>'+up+'</div>';
+  return '<div class="att ffile" data-mk="'+mk+'"'+src+' data-name="'+name+'">'+fileIcon(a.name,'file')+'<div class="ff-meta"><a class="ff-name" data-act="mDl" title="'+name+'">'+name+'</a><small class="ff-size">'+size+'</small></div>'+
+    '<button class="ff-dl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',22)+'</button><span class="fload line"><i></i></span>'+up+'</div>'}
+
+/* the small preview in the composer before sending */
+function pendThumb(a){const s=a.up&&F()?F().stagedOf(a.up):null;
+  if(a.type==='gif'&&s)return '<img src="'+esc(s.url)+'" alt="">';
+  if(a.type==='video')return a.poster?'<span class="pend-v"><img src="'+esc(a.poster)+'" alt=""><i>'+BIGPLAY+'</i></span>':'<span class="pend-v">'+icon('video',22)+'</span>';
+  return '<span class="pend-f">'+fileIcon(a.name,a.type==='audio'?'audio':'file')+'</span>'}
+
+/* ---------- reading what a picked file is (size, length, a still) ---------- */
+function stillOf(el,w,h,maxW,maxLen){const r=Math.min(1,maxW/w),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
+  const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(el,0,0,c.width,c.height);let out=c.toDataURL('image/jpeg',.72);
+  for(let q=.6;out.length>maxLen&&q>.2;q-=.1)out=c.toDataURL('image/jpeg',q);if(out.length>maxLen){c.width=Math.round(c.width/2);c.height=Math.round(c.height/2);c.getContext('2d').drawImage(el,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',.5)}
+  return out.length<=maxLen?out:null}
+function probe(a){const s=a.up&&F()?F().stagedOf(a.up):null;if(!s)return Promise.resolve(a);
+  const work=new Promise(res=>{
+    if(a.type==='gif'){const im=new Image();im.onload=()=>{a.w=im.naturalWidth;a.h=im.naturalHeight;try{a.thumb=stillOf(im,a.w,a.h,320,60000)}catch(_){}res()};im.onerror=()=>res();im.src=s.url;return}
+    if(a.type==='video'||a.type==='audio'){const v=document.createElement(a.type);v.preload='metadata';v.muted=true;v.playsInline=true;
+      v.onloadedmetadata=()=>{a.dur=isFinite(v.duration)?v.duration:0;if(a.type==='audio')return res();a.w=v.videoWidth;a.h=v.videoHeight;if(!a.w)return res();try{v.currentTime=Math.min(0.5,(a.dur||1)/3)}catch(_){res()}};
+      v.onseeked=()=>{try{a.poster=stillOf(v,a.w,a.h,480,56000);a.thumb=a.poster}catch(_){}res()};v.onerror=()=>res();v.src=s.url;return}
+    res()});
+  return Promise.race([work,new Promise(r=>setTimeout(r,9000))]).then(()=>a)}
+
+/* ---------- loading into the page ---------- */
+const urlNow=el=>{const f=F();if(!f)return null;if(el.dataset.up){const s=f.stagedOf(el.dataset.up);return s?s.url:null}return f.cachedUrl(el.dataset.fid)};
+const setLoad=(el,v)=>{const b=el.querySelector('.fload');if(!b)return;el.classList.toggle('loading',v!=null&&v<1);const i=b.firstChild;if(i)i.style.width=Math.round((v||0)*100)+'%'};
+function fail(el,msg){el.classList.remove('loading');el.classList.add('fdead');el.setAttribute('data-tip',msg||'This file couldn’t be loaded.')}
+function loadGif(el,force){if(el.__busy)return;if(el.classList.contains('fbig')&&!force)return;const fid=el.dataset.fid;if(!fid)return;el.__busy=true;setLoad(el,0);
+  F().url(fid,v=>document.querySelectorAll('.fgif[data-fid="'+fid+'"]').forEach(x=>setLoad(x,v))).then(u=>{document.querySelectorAll('.fgif[data-fid="'+fid+'"]').forEach(x=>{const im=x.querySelector('img[data-fimg]');if(im&&!im.getAttribute('src'))im.src=u;x.classList.remove('fbig','loading');x.classList.add('ready');x.__busy=false})},
+    e=>{el.__busy=false;fail(el,e&&e.message)})}
+function loadPoster(el){const fid=el.dataset.fid,p=el.querySelector('[data-fposter]');if(!p||p.__done)return;p.__done=true;
+  if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(s){const v=document.createElement('video');v.muted=true;v.preload='metadata';v.playsInline=true;v.src=s.url+'#t=0.5';v.className='fv-prev';p.appendChild(v)}return}
+  const set=m=>{if(m&&typeof m.p==='string'&&/^data:image\/jpeg;base64,/.test(m.p))p.style.backgroundImage='url("'+m.p+'")'};
+  const c=F().cachedMeta(fid);if(c)return set(c);F().meta(fid).then(set,e=>{if(/deleted/i.test(e&&e.message||''))fail(el,'This file was deleted.')})}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const el=e.target;
+  if(el.classList.contains('fgif'))loadGif(el);else if(el.classList.contains('fvid'))loadPoster(el)}),{rootMargin:'400px 0px'}):null;
+
+/* live players: videos (in the page) and audio (not in the page) */
+const vids=new Map(),auds=new Map();
+function hydrate(root){const r=root&&root.querySelectorAll?root:document;
+  r.querySelectorAll('.fgif[data-mk]').forEach(el=>{const im=el.querySelector('img[data-fimg]');if(!im||im.getAttribute('src'))return;const u=urlNow(el);if(u){im.src=u;el.classList.remove('fbig');el.classList.add('ready')}else if(io)io.observe(el);else loadGif(el)});
+  r.querySelectorAll('.fvid[data-mk]').forEach(el=>{const v=vids.get(el.dataset.mk);
+    if(v&&v.parentNode!==el){el.appendChild(v);el.classList.add('playing');if(v.__want&&v.paused)v.play().catch(()=>{})}
+    else if(!v){const p=el.querySelector('[data-fposter]');if(p&&!p.__done){if(el.dataset.up||F().cachedMeta(el.dataset.fid))loadPoster(el);else if(io)io.observe(el);else loadPoster(el)}}});
+  r.querySelectorAll('.faud[data-ak]').forEach(el=>syncBox(el));
+  r.querySelectorAll('[data-up]').forEach(el=>paintUp(el))}
+function paintUp(el){const s=F()&&F().stagedOf(el.dataset.up),b=el.querySelector('.upbar');if(!b)return;const v=s?s.prog:0;b.firstChild.style.width=Math.round(v*100)+'%';b.classList.toggle('done',!s||v>=1)}
+
+/* ---------- actions ---------- */
+async function srcOf(el,onProg){if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(!s)throw new Error('This file is no longer available.');return s.url}return F().url(el.dataset.fid,onProg)}
+A.mBox=el=>{const box=el.closest('.fgif');if(!box)return;if(box.classList.contains('fbig'))return loadGif(box,true);const u=urlNow(box);if(!u)return loadGif(box,true);
+  ICH.modal.open({raw:true,cls:'lightbox',html:'<img src="'+esc(u)+'" alt="Full size GIF"><button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button>'})};
+A.mUnblur=el=>{const box=el.closest('[data-mk]');if(!box)return;ICH.Safety&&ICH.Safety.shown.add(box.dataset.mk.replace(/:(\d+)$/,':f$1'));box.classList.remove('fsens');const c=box.querySelector(':scope>.sens-cover');if(c)c.remove();
+  if(box.classList.contains('fgif'))box.dataset.act='mBox';const face=box.querySelector('.fv-face');if(face)face.dataset.act='mPlay'};
+A.mPlay=async el=>{const box=el.closest('.fvid');if(!box||box.__busy)return;const k=box.dataset.mk;let v=vids.get(k);
+  if(v){if(v.parentNode!==box)box.appendChild(v);box.classList.add('playing');v.play().catch(()=>{});return}
+  box.__busy=true;setLoad(box,0);let u;try{u=await srcOf(box,p=>setLoad(box,p))}catch(e){box.__busy=false;fail(box,e&&e.message);return ICH.toast(e&&e.message||'Couldn’t load that video.','err')}
+  box.__busy=false;setLoad(box,null);
+  v=document.createElement('video');v.className='fv-vid';v.controls=true;v.playsInline=true;v.preload='auto';v.src=u;v.__want=true;
+  v.addEventListener('play',()=>{v.__want=true;pauseOthers(v)});v.addEventListener('pause',()=>{if(v.isConnected)v.__want=false});v.addEventListener('ended',()=>{v.__want=false});
+  v.addEventListener('error',()=>{fail(box,'This video can’t be played in your browser. Download it instead.');box.classList.remove('playing');vids.delete(k);v.remove()});
+  vids.set(k,v);box.appendChild(v);box.classList.add('playing');v.play().catch(()=>{})};
+function pauseOthers(me){vids.forEach(v=>{if(v!==me&&!v.paused)v.pause()});auds.forEach(p=>{if(p.a!==me&&!p.a.paused)p.a.pause()})}
+A.mDl=async el=>{const box=el.closest('[data-mk]');if(!box||box.__dl)return;const name=box.dataset.name||(box.querySelector('.ff-name,.fa-name')||{}).textContent||'file';
+  box.__dl=true;setLoad(box,0);let u;try{u=await srcOf(box,p=>setLoad(box,p))}catch(e){box.__dl=false;setLoad(box,null);return ICH.toast(e&&e.message||'Couldn’t download that file.','err')}
+  box.__dl=false;setLoad(box,null);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),100)};
+
+/* ---------- the audio player ---------- */
+const VK='ich-audio-vol';let vol=(()=>{const v=parseFloat(localStorage.getItem(VK));return isFinite(v)?Math.min(1,Math.max(0,v)):1})(),muted=false;
+function syncAll(ak){document.querySelectorAll('.faud[data-ak="'+(window.CSS&&CSS.escape?CSS.escape(ak):ak)+'"]').forEach(syncBox)}
+function syncBox(el){const p=auds.get(el.dataset.ak),a=p&&p.a,dur=a&&isFinite(a.duration)?a.duration:0,cur=a?a.currentTime:0;
+  const pp=el.querySelector('.fa-pp');if(pp){const playing=!!(a&&!a.paused);if(pp.__p!==playing){pp.innerHTML=playing?PAUSE:PLAY;pp.__p=playing;pp.setAttribute('aria-label',playing?'Pause':'Play')}}
+  el.classList.toggle('on',!!a);el.classList.toggle('loading',!!(p&&p.loading));
+  const c=el.querySelector('.fa-cur');if(c)c.textContent=fmtT(cur);const t=el.querySelector('.fa-tot');if(t&&dur)t.textContent=fmtT(dur);
+  const pr=dur?Math.min(100,cur/dur*100):0,pg=el.querySelector('.fa-prog'),kn=el.querySelector('.fa-knob');if(pg)pg.style.width=pr+'%';if(kn)kn.style.left=pr+'%';
+  const bf=el.querySelector('.fa-buf');if(bf){let b=p&&p.loading?p.lp*100:0;if(a&&dur&&a.buffered&&a.buffered.length)b=a.buffered.end(a.buffered.length-1)/dur*100;bf.style.width=Math.min(100,b)+'%'}
+  const vr=el.querySelector('.fa-vr');if(vr&&document.activeElement!==vr)vr.value=muted?0:vol;el.classList.toggle('muted',muted||vol===0)}
+A.aPlay=async el=>{const box=el.closest('.faud');if(!box)return;const ak=box.dataset.ak;let p=auds.get(ak);
+  if(p&&p.a){if(p.a.paused){pauseOthers(p.a);p.a.play().catch(()=>{})}else p.a.pause();return}
+  if(p&&p.loading)return;p={a:null,loading:true,lp:0};auds.set(ak,p);syncAll(ak);
+  let u;try{u=await srcOf(box,v=>{p.lp=v;syncAll(ak)})}catch(e){auds.delete(ak);syncAll(ak);return ICH.toast(e&&e.message||'Couldn’t load that audio.','err')}
+  const a=new Audio();a.preload='auto';a.src=u;a.volume=vol;a.muted=muted;p.a=a;p.loading=false;
+  ['timeupdate','play','pause','ended','loadedmetadata','progress','durationchange','volumechange'].forEach(ev=>a.addEventListener(ev,()=>syncAll(ak)));
+  a.addEventListener('ended',()=>{a.currentTime=0;syncAll(ak)});
+  a.addEventListener('error',()=>{auds.delete(ak);syncAll(ak);ICH.toast('Your browser can’t play this audio file. Download it instead.','err')});
+  pauseOthers(a);a.play().catch(()=>{});syncAll(ak)};
+A.aMute=el=>{muted=!muted&&vol>0;if(!muted&&vol===0)vol=1;auds.forEach(p=>{if(p.a){p.a.muted=muted;p.a.volume=vol}});document.querySelectorAll('.faud').forEach(syncBox)};
+document.addEventListener('input',e=>{const r=e.target;if(!r.classList||!r.classList.contains('fa-vr'))return;vol=+r.value;muted=false;try{localStorage.setItem(VK,String(vol))}catch(_){}
+  auds.forEach(p=>{if(p.a){p.a.volume=vol;p.a.muted=false}});document.querySelectorAll('.faud').forEach(syncBox)});
+/* seeking: click or drag on the bar, or arrow keys */
+function seekTo(tr,x){const box=tr.closest('.faud'),p=box&&auds.get(box.dataset.ak);if(!p||!p.a||!isFinite(p.a.duration))return false;const r=tr.getBoundingClientRect();p.a.currentTime=Math.min(1,Math.max(0,(x-r.left)/r.width))*p.a.duration;syncAll(box.dataset.ak);return true}
+document.addEventListener('pointerdown',e=>{const tr=e.target.closest&&e.target.closest('.fa-track');if(!tr)return;
+  const box=tr.closest('.faud'),p=box&&auds.get(box.dataset.ak);if(!p||!p.a){A.aPlay(tr);return}
+  e.preventDefault();seekTo(tr,e.clientX);tr.classList.add('drag');
+  const mv=ev=>seekTo(tr,ev.clientX),up=()=>{tr.classList.remove('drag');document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up)};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)});
+document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('.fa-track');if(!tr||!/^Arrow(Left|Right)$/.test(e.key))return;const box=tr.closest('.faud'),p=auds.get(box.dataset.ak);if(!p||!p.a)return;
+  e.preventDefault();p.a.currentTime=Math.max(0,p.a.currentTime+(e.key==='ArrowRight'?5:-5))});
+
+/* ---------- keep players alive through redraws, drop ones that are gone ---------- */
+let sweepT=0;function sweep(){clearTimeout(sweepT);sweepT=setTimeout(()=>{vids.forEach((v,k)=>{if(!v.isConnected){v.pause();vids.delete(k)}});
+  auds.forEach((p,k)=>{if(!document.querySelector('.faud[data-ak="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]')&&p.a){p.a.pause();auds.delete(k)}})},2500)}
+new MutationObserver(ms=>{let hit=false,gone=false;for(const m of ms){for(const n of m.addedNodes){if(n.nodeType===1&&(n.matches&&n.matches('[data-mk]')||n.querySelector&&n.querySelector('[data-mk]'))){hit=true;break}}if(m.removedNodes.length)gone=true}
+  if(hit)hydrate(document);if(gone&&(vids.size||auds.size))sweep()}).observe(document.documentElement,{childList:true,subtree:true});
+F()&&F().onProgress(key=>document.querySelectorAll('[data-up="'+key+'"]').forEach(paintUp));
+
+/* ---------- the offline preview: files go to this device's store when the message is sent ---------- */
+async function commitLocal(m){if(ONLINE||!m||!(m.attach||[]).some(a=>a.up))return;
+  try{const att=await Promise.all(m.attach.map(async a=>{if(!a.up)return a;const fid=await F().putStaged(a.up,{poster:a.poster});const o=Object.assign({},a,{fid});delete o.up;delete o.poster;return o}));
+    const cur=ICH.IDB.get('messages',m.id);if(cur)ICH.IDB.put('messages',Object.assign({},cur,{attach:att}))}catch(e){ICH.toast(e&&e.message||'Couldn’t save that file.','err')}}
+
+/* ---------- drag files onto the chat ---------- */
+let dragN=0;const chatEl=()=>document.querySelector('.chat-main,.chatcol,#msgs')&&document.getElementById('composer');
+const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+document.addEventListener('dragenter',e=>{if(!hasFiles(e)||!chatEl())return;dragN++;document.body.classList.add('fdrop')});
+document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)document.body.classList.remove('fdrop')});
+document.addEventListener('dragover',e=>{if(hasFiles(e)&&chatEl())e.preventDefault()});
+document.addEventListener('drop',e=>{dragN=0;document.body.classList.remove('fdrop');if(!hasFiles(e)||!chatEl()||!ICH.Chat||!ICH.Chat.addFiles)return;e.preventDefault();ICH.Chat.addFiles([...e.dataTransfer.files])});
+
+ICH.Media={html,pendThumb,probe,hydrate,commitLocal,fileIcon,fmtT};
+})();
 
 </script>
 <script data-src="js/features/servers.js">

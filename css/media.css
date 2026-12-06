@@ -1,0 +1,87 @@
+/* css/media.css - v1.15 uploaded GIFs, videos, the audio player and file downloads (js/features/media.js) */
+/* GIF */
+.att.fgif{position:relative;display:block;max-width:100%;border-radius:8px;overflow:hidden;background:var(--bg-card);cursor:zoom-in;margin-top:6px}
+.att.fgif img{display:block;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .15s}
+.att.fgif.ready img{opacity:1}
+.att.fgif .gtag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font:700 10px var(--font);padding:1px 5px;border-radius:4px;z-index:2}
+.att.fgif.fbig{cursor:pointer}
+.fg-big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font:600 13px var(--font);background:rgba(0,0,0,.35)}
+/* video */
+.att.fvid{position:relative;display:block;max-width:100%;max-height:420px;border-radius:8px;overflow:hidden;background:#000;margin-top:6px}
+.fv-face{position:absolute;inset:0;cursor:pointer;display:block}
+.fv-poster{position:absolute;inset:0;background:#111 center/cover no-repeat;display:block}
+.fv-poster .fv-prev{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.fv-play{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding-left:3px;transition:transform .12s,background .12s;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.fv-face:hover .fv-play{transform:scale(1.08);background:rgba(0,0,0,.78)}
+.fv-dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font:600 12px var(--font);padding:2px 6px;border-radius:4px}
+.fv-name{position:absolute;left:0;right:0;top:0;padding:8px 10px 18px;color:#fff;font:600 13px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(rgba(0,0,0,.6),transparent);opacity:0;transition:opacity .15s}
+.fv-face:hover .fv-name{opacity:1}
+.att.fvid.playing .fv-face{display:none}
+.fv-vid{position:absolute;inset:0;width:100%;height:100%;background:#000;display:block;object-fit:contain}
+/* audio (Discord's player) */
+.att.faud{position:relative;width:min(432px,100%);background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 12px 10px;margin-top:6px;overflow:hidden}
+.fa-top{display:flex;align-items:center;gap:10px;min-width:0}
+.fa-top .ficon{flex:none}
+.fa-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.fa-name,.ff-name{color:var(--text-link);font:500 15px/20px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-decoration:none}
+.fa-name:hover,.ff-name:hover{text-decoration:underline}
+.fa-meta small,.ff-size{color:var(--text-muted);font-size:12px;line-height:16px}
+.fa-dl,.ff-dl{flex:none;background:none;border:0;color:var(--interactive,var(--text-muted));cursor:pointer;padding:4px;border-radius:4px;display:flex}
+.fa-dl:hover,.ff-dl:hover{color:var(--text-normal,#fff)}
+.fa-ctl{display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(0,0,0,.25);border-radius:4px;height:32px;padding:0 8px 0 4px}
+.fa-pp{flex:none;width:28px;height:28px;background:none;border:0;color:var(--text-normal,#dbdee1);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:4px;padding:0}
+.fa-pp svg{width:22px;height:22px}
+.fa-pp:hover{color:#fff}
+.faud.loading .fa-pp{opacity:.6;animation:faPulse 1s ease-in-out infinite}
+@keyframes faPulse{50%{opacity:.25}}
+.fa-time{flex:none;font:500 12px var(--font-code,ui-monospace,Consolas,monospace);color:var(--text-normal,#dbdee1);white-space:nowrap;display:flex;gap:4px;min-width:74px}
+.fa-sl{opacity:.6}
+.fa-track{position:relative;flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);cursor:pointer;touch-action:none;outline:0}
+.fa-track::before{content:"";position:absolute;inset:-8px 0}
+.fa-buf,.fa-prog{position:absolute;left:0;top:0;bottom:0;border-radius:3px;width:0;pointer-events:none}
+.fa-buf{background:rgba(255,255,255,.28)}
+.fa-prog{background:var(--brand,#5865f2)}
+.fa-knob{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);left:0;opacity:0;transition:opacity .1s;pointer-events:none}
+.fa-track:hover .fa-knob,.fa-track.drag .fa-knob,.fa-track:focus-visible .fa-knob{opacity:1}
+.fa-track:focus-visible{box-shadow:0 0 0 2px var(--brand,#5865f2)}
+.fa-vw{position:relative;flex:none;display:flex}
+.fa-vol{background:none;border:0;color:var(--text-normal,#dbdee1);cursor:pointer;display:flex;padding:2px;border-radius:4px}
+.fa-vol:hover{color:#fff}
+.fa-vol .vx{display:none}.faud.muted .fa-vol .vx{display:inline}.faud.muted .fa-vol .vw{display:none}
+.fa-vpop{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:8px 6px 10px;background:var(--bg-float,#111214);border-radius:6px;box-shadow:var(--shadow,0 8px 16px rgba(0,0,0,.24));display:none;z-index:5;margin-bottom:4px}
+.fa-vw:hover .fa-vpop,.fa-vw:focus-within .fa-vpop{display:block}
+.fa-vpop::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
+.fa-vr{-webkit-appearance:slider-vertical;appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:16px;height:80px;accent-color:var(--brand,#5865f2);margin:0}
+/* any other file */
+.att.ffile{position:relative;display:flex;align-items:center;gap:10px;width:min(432px,100%);background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:14px 12px 14px 14px;margin-top:6px;overflow:hidden}
+.ff-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.ficon{flex:none;display:block}
+/* loading / uploading bars */
+.fload{position:absolute;left:50%;top:50%;width:120px;height:6px;margin:-3px 0 0 -60px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;display:none;z-index:3}
+.fload i{display:block;height:100%;width:0;background:var(--brand,#5865f2);transition:width .2s}
+.loading>.fload,.loading .fv-face .fload,.fvid.loading .fload{display:block}
+.fvid.loading .fv-play{opacity:0}
+.fload.line{left:0;right:0;top:auto;bottom:0;width:auto;margin:0;height:3px;border-radius:0;background:transparent}
+.upbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.35);z-index:4}
+.upbar i{display:block;height:100%;width:0;background:var(--green,#23a55a);transition:width .25s}
+.upbar.done{display:none}
+.fdead{cursor:not-allowed}
+.fdead.fgif::after,.fdead.fvid::after{content:"Couldn’t load this file";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font:600 13px var(--font);background:var(--bg-card);z-index:5}
+/* sensitive */
+.fsens{cursor:pointer}
+.fsens img,.fsens .fv-poster{filter:blur(28px) saturate(.6);transform:scale(1.15)}
+.fsens .fv-play,.fsens .fv-dur,.fsens .gtag{display:none}
+.fsens>.sens-cover{z-index:6;cursor:pointer}
+/* composer previews */
+.pend .pend-v{position:relative;width:44px;height:44px;border-radius:6px;background:#000;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;flex:none}
+.pend .pend-v img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.pend .pend-v i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;filter:drop-shadow(0 1px 2px #000)}
+.pend .pend-v i svg{width:18px;height:18px}
+.pend .pend-f{display:flex;width:32px;justify-content:center;flex:none}
+.pend .pend-f .ficon{width:24px;height:32px}
+.pend span small{display:block;color:var(--text-muted);font-size:11px}
+/* dropping files on the chat */
+body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(88,101,242,.88);border:3px dashed rgba(255,255,255,.75);border-radius:16px;color:#fff;font:800 28px var(--font);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.faud.loading .fa-pp{animation:none}}
+/* profile editor: the animated avatar note */
+.av-gifnote{font-size:12px;line-height:16px;color:var(--text-muted);margin:8px 0 2px}.av-gifnote svg{vertical-align:-2px;color:#ff73fa;margin-right:2px}

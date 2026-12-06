@@ -19,6 +19,11 @@ What it changes (nothing else is touched):
      valid claim / door / Secret Santa opening, items and the badge likewise.
   5. Event items still can't be bought; the Candy Cane theme and the chat bubble work for their owners.
   6. v1.14.7: #suggestions is an ICH channel with the same 6-hour slowmode as #promote-your-server (ich2/slow/suggestions).
+  7. v1.15: uploaded files (GIFs, videos, audio, anything up to 50 MB) live in 512 KB pieces under ich2/files/<fid>
+     (js/db/files.js): only signed-in people can read one, and only by its random id (the folder can't be listed); the
+     uploader writes the details and the pieces (each once, within 3 hours); the uploader or a site owner can delete it.
+     A message may point at one (files/<i>/url = 'ich2f:<fid>'). Nitro animated avatars: avatars/<id>/g (a GIF, 2.9 MB of
+     text at most), allowed for Nitro (mvp or a running Nitro trial) and owners, like the banner.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -346,6 +351,33 @@ SLOW_OLD = "($key === 'promote' && (newData.parent().parent().parent().child('ic
 SLOW_NEW = "(($key === 'promote' || $key === 'suggestions') && (newData.parent().parent().parent().child('ich2').child('slow').child($key)"
 
 
+# v1.15: uploaded files (see 7. above)
+FID_OK = "$fid.matches(/^[A-Za-z0-9_-]{16,32}$/)"
+FILE_M = "newData.parent().parent().child('m')"
+FILES = {"$fid": {
+    ".read": SIGNED_IN,
+    ".write": "auth != null && data.exists() && !newData.exists() && (data.child('m').child('by').val() + '' === " + ME + " || " + OWNER + ")",
+    "m": {
+        ".write": MEMBER_OK + " && !data.exists() && " + FID_OK + " && newData.child('by').val() + '' === " + ME,
+        ".validate": "newData.hasChildren(['by','name','size','type','n','at']) && newData.child('at').val() === now && newData.child('n').val() * 524288 >= newData.child('size').val()",
+        "by": {".validate": "newData.isNumber()"},
+        "name": {".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"},
+        "size": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 52428800"},
+        "type": {".validate": "newData.isString() && newData.val().length <= 100"},
+        "n": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"},
+        "at": {".validate": "newData.isNumber()"},
+        "p": {".validate": "newData.isString() && newData.val().length <= 60000 && newData.val().beginsWith('data:image/jpeg;base64,')"},
+        "$other": {".validate": False}},
+    "c": {"$i": {
+        ".write": "auth != null && !data.exists() && " + FILE_M + ".child('by').val() + '' === " + ME + " && " + FILE_M + ".child('at').val() > now - 10800000",
+        ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 700000 && $i.matches(/^([0-9]|[1-9][0-9])$/)"}},
+    "$other": {".validate": False}}}
+FILE_URL = "(newData.isString() && newData.val().matches(/^ich2f:[A-Za-z0-9_-]{16,32}$/))"
+NITRO_ID = ("(root.child('mvp').child($id).exists() || (root.child('ich2').child('nitroTrial').child($id).isNumber() && root.child('ich2').child('nitroTrial').child($id).val() > now)"
+            " || root.child('owners').child($id).val() === 1 || root.child('owners').child($id).val() === true || $id === '3000' || root.child('secretowner').child($id).val() === 1)")
+AV_GIF = "newData.isString() && (newData.val() === '' || (newData.val().length <= 2900000 && newData.val().beginsWith('data:image/gif;base64,') && " + NITRO_ID + "))"
+
+
 def main():
     doc = json.load(open(BASE, encoding='utf-8'))
     r = doc['rules']
@@ -390,6 +422,11 @@ def main():
     cfg['apiAlt'] = {".validate": API_ALT}
     cfg['needPin'] = {".validate": "newData.isBoolean()"}
     r['sec'].update(SEC_PIN2)
+    # v1.15: uploaded files, messages pointing at them, Nitro animated avatars
+    r['ich2']['files'] = FILES
+    fu = r['messages']['$key']['$msg']['files']['$i']['url']
+    fu['.validate'] = '(' + fu['.validate'] + ') || ' + FILE_URL
+    r['avatars']['$id']['g'] = {".validate": AV_GIF}
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
@@ -407,7 +444,7 @@ def main():
     if size >= LIMIT:
         print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
         sys.exit(1)
-    for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW]:
+    for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW, "ich2f:", "data:image/gif;base64,"]:
         if need not in out:
             print('expected change missing: ' + need)
             sys.exit(1)

@@ -7,7 +7,14 @@ const ui=ICH.ui={};
 ui.avatar=(u,size,o)=>{o=o||{};if(!u)return '<span class="av" style="--s:'+(size||40)+'px"></span>';
   const st=o.status?'<span class="st st-'+ICH.Store.presence(u)+'" aria-label="'+ICH.Store.presence(u)+'">'+ICH.statusSvg(ICH.Store.presence(u))+'</span>':'';
   const dsvg=(o.deco!==false&&u.deco&&u.deco!=='none'&&ICH.Decos)?ICH.Decos.svg(u.deco):'';const deco=dsvg?'<span class="deco svgd deco-'+u.deco+'">'+dsvg+'</span>':'';
-  return '<span class="av'+(o.cls?' '+o.cls:'')+'" style="--s:'+(size||40)+'px"><img src="'+ICH.Art.avatarUri(u)+'" alt="" draggable="false">'+deco+st+'</span>'};
+  /* v1.15: a Nitro animated avatar plays only where the caller asks (profile cards); everywhere else shows its first frame */
+  const gif=o.anim&&typeof u.avatarGif==='string'&&/^data:image\/gif;base64,/.test(u.avatarGif)&&(o.anim==='force'||(ICH.Entitlements&&ICH.Entitlements.has(u.id,'animatedAvatar')))?u.avatarGif:'';
+  return '<span class="av'+(o.cls?' '+o.cls:'')+(gif?' av-anim':'')+'" style="--s:'+(size||40)+'px"><img src="'+(gif||ICH.Art.avatarUri(u))+'" alt="" draggable="false">'+deco+st+'</span>'};
+/* v1.15 Profile Frames: a layer drawn just inside the edge of whatever wraps the profile (css/frames.css) */
+ui.frameId=u=>{const f=u&&u.frame;return f&&f!=='none'&&/^[a-z0-9]{1,24}$/.test(f)?f:''};
+ui.frameLayer=id=>id?'<i class="pfr pf-'+id+'" aria-hidden="true"></i>':'';
+ui.frameOn=(el,id)=>{if(!el)return;el.querySelectorAll(':scope>.pfr').forEach(x=>x.remove());el.className=el.className.replace(/\s*\b(has-pfr|pfo-[a-z0-9]+)\b/g,'');
+  if(!id)return;el.classList.add('has-pfr','pfo-'+id);el.insertAdjacentHTML('beforeend',ui.frameLayer(id))};
 /* v1.9.2 Display Name Styles (Nitro): font, effect and colours are picked separately, like Discord */
 const NFX=ICH.NameFX={
   FONTS:[['','Default',''],['bangers','Bangers',"'Bangers',cursive"],['biorhyme','BioRhyme',"'BioRhyme',serif"],['cherry','Cherry Bomb',"'Cherry Bomb One',cursive"],['chicle','Chicle',"'Chicle',cursive"],

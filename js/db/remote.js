@@ -89,9 +89,9 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   const uname=u.deleted?'Deleted User':(u.username||('user'+id));
   const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'#000000'))},x.themeColors?{grad:x.themeColors}:{});
   const bimg=av.b||(typeof st.banner==='string'&&st.banner?st.banner:'');if(bimg)banner.img=bimg;
-  const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:'');
+  const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:''),agif=typeof av.g==='string'&&av.g?av.g:null;
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
-  return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,banner,
+  return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:x.nameFont||null,nameEffect:x.nameEffect||null,nameColors:Array.isArray(x.nameColors)?x.nameColors:(isObj(x.nameColors)?Object.values(x.nameColors):null),statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
     deco:x.deco||'none',frame:x.frame||'none',effect:x.effect||'none',nameplate:x.nameplate||'none',nameStyle:x.nameStyle||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:st.customStatus||'',activity:null,
     badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:x.themeColors||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
@@ -113,7 +113,11 @@ function avPump(){avT=0;const batch=avQ.splice(0,6);batch.forEach(id=>{const off
   raw.avatars[id]=Object.assign({},raw.avatars[id],{a:nv});refreshUser(id);saveUsers()},()=>{});unsubs.set('av:'+id,off)});
   if(avQ.length)avT=setTimeout(avPump,120)}
 const bannerWant=new Set(),bannerPending={};
-function wantBanner(id){id=String(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
+const gifWant=new Set();
+function wantGif(id){if(gifWant.has(id)||!(id===ME||nitroOn(id)||isOwnerId(id)))return;gifWant.add(id);
+  listenRaw('avatars/'+id+'/g',(v,err)=>{if(err)return;const nv=typeof v==='string'?v:'';if(nv===((raw.avatars[id]||{}).g||''))return;
+    raw.avatars[id]=Object.assign({},raw.avatars[id],{g:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-avgif',{detail:id}))}catch(_){}})}
+function wantBanner(id){id=String(id);if(FB&&/^[0-9]+$/.test(id))wantGif(id);if(!FB||!/^[0-9]+$/.test(id)||bannerWant.has(id))return;bannerWant.add(id);
   /* live, so a banner someone sets after you looked at them still shows up */
   listenRaw('avatars/'+id+'/b',(v,err)=>{if(err)return;const cur=(raw.avatars[id]||{}).b||'';const nv=typeof v==='string'?v:'';if(nv===cur)return;
     if(bannerPending[id]!=null&&nv!==bannerPending[id])return;/* an older value arriving while yours is still uploading */raw.avatars[id]=Object.assign({},raw.avatars[id],{b:nv});refreshUser(id);try{window.dispatchEvent(new CustomEvent('ich-banner',{detail:id}))}catch(_){}})}
@@ -201,7 +205,11 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
   FB.update(FB.ref(db),p).then(()=>text.forEach(watchPreview),()=>{delete accessDone[sid]})}
 /* ---------- messages ---------- */
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
-  arr(x.files).forEach(f=>{if(!isObj(f))return;attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
+  arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
+    /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
+    if(up){const pv={};String(f.preview||'').split(',').forEach(kv=>{const i=kv.indexOf(':');if(i>0)pv[kv.slice(0,i)]=kv.slice(i+1)});
+      attach.push({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:String(f.name||'file'),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''});return}
+    attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
@@ -273,6 +281,8 @@ const MAP={
       const pst=p&&{displayName:p.display,pronouns:p.pronouns,description:p.bio,customStatus:p.customStatus,status:p.status==='offline'?'invisible':p.status};
       Object.keys(st).forEach(k=>{if(!pst||pst[k]!==st[k])out['users/'+id+'/style/'+k]=st[k]});
       if((r.avatarImg||null)!==((p&&p.avatarImg)||null)){if(!r.avatarImg)out['avatars/'+id+'/a']='';else if(/^data:image\/jpeg;base64,/.test(r.avatarImg))out['avatars/'+id+'/a']=r.avatarImg;else toJpeg(r.avatarImg,400,0.85).then(j=>R.update({['avatars/'+id+'/a']:j})).catch(()=>ICH.toast&&ICH.toast('Couldn’t save that picture.','err'))}
+      /* v1.15: Nitro animated avatar (avatars/<id>/g). Only profiles play it; everywhere else uses the still in avatars/<id>/a */
+      if((r.avatarGif||null)!==((p&&p.avatarGif)||null)){const g=typeof r.avatarGif==='string'&&/^data:image\/gif;base64,/.test(r.avatarGif)?r.avatarGif:'';out['avatars/'+id+'/g']=g;raw.avatars[id]=Object.assign({},raw.avatars[id],{g})}
       const bi=r.banner&&r.banner.img||'',pbi=p&&p.banner&&p.banner.img||'';if(bi!==pbi){
         /* v1.9.5: the new banner is shown straight away and stays shown. It used to snap back to the old one (or to
            none) whenever any profile update arrived before the slow resize+upload had finished. */
@@ -300,19 +310,29 @@ const MAP={
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
       if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
         const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
-        (r.attach||[]).forEach(a=>{if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
+        /* v1.15: uploads (a.up = picked in the composer, a.fid = already stored, e.g. forwarded) keep their place in the list */
+        const ups=[];
+        (r.attach||[]).forEach(a=>{if(a.up||a.fid){ups.push(files.length);files.push(a);return}
+          if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
         if(files.length)m.files=files.slice(0,5);
         if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:String(t.text||'').slice(0,200)}}
         if(!m.text&&!imgs.length&&!m.files)return null;
         /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
-        const ready=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
-        sendNew(r,key,ready,SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
+        const imgReady=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
+        const ready=!ups.length?imgReady:imgReady.then(()=>Promise.all(ups.filter(i=>i<5).map(async i=>{const a=m.files[i];
+          const fid=a.fid||await ICH.Files.putStaged(a.up,{poster:a.poster});
+          const pv=[a.w?'w:'+Math.round(a.w):'',a.h?'h:'+Math.round(a.h):'',a.dur?'d:'+(+a.dur).toFixed(1):'',a.mime&&/^[\w.+-]+\/[\w.+-]+$/.test(a.mime)?'t:'+a.mime.slice(0,60):'',/^[cnd]$/.test(a.sv||'')?'s:'+a.sv:''].filter(Boolean).join(',');
+          m.files[i]=Object.assign({url:'ich2f:'+fid,name:String(a.name||'file').replace(/[\u0000-\u001f]/g,'').slice(0,120)||'file',size:Math.min(52428800,N(a.size)||0),kind:['gif','video','audio'].includes(a.type)?a.type:'file'},pv?{preview:pv.slice(0,500)}:{})}))).then(()=>m,e=>{throw Object.assign(e||new Error('upload failed'),{file:true})});
+        /* files go up as {0:..,1:..}: what Firebase stores for a list anyway (and what the rules simulator expects) */
+        sendNew(r,key,ready.then(x=>{if(Array.isArray(x.files))x.files=Object.assign({},x.files);return x}),SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
         return null}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
       return out},
-    del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;return {['messages/'+r.chId+'/'+r.id]:null}}},
+    del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
+      (r.attach||[]).forEach(a=>{if(a.fid&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
+      return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
       if(r.name!==p.name)out['servers/'+r.id+'/name']=String(r.name).slice(0,40);
       const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
@@ -392,12 +412,12 @@ function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;cac
 /* the database's REST API: plain HTTPS requests that work on networks where the live connection is slow or stuck */
 const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!window.__ICH_FAKE_FB||!!window.__ICH_TEST_REST);
 const poorLink=()=>R.longPoll()||!CONNECTED;
-async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken();const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),12000);
+async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken();const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),(opt&&opt.ms)||12000);
   const url=ICH.CONFIG.FIREBASE.databaseURL.replace(/\/+$/,'')+'/'+(path?path.split('/').map(encodeURIComponent).join('/'):'')+'.json?'+(qs?qs+'&':'')+'auth='+encodeURIComponent(tk);
   let res;try{res=await fetch(url,Object.assign({cache:'no-store',signal:ctl&&ctl.signal},opt||{}))}catch(e){throw Object.assign(new Error('network'),{code:'rest-network'})}finally{if(t)clearTimeout(t)}
   let j=null;try{j=await res.json()}catch(_){}
   if(!res.ok)throw Object.assign(new Error((j&&j.error)||('HTTP '+res.status)),{code:res.status===401||res.status===403?'PERMISSION_DENIED':'rest-'+res.status});return j}
-async function writeAny(patch){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch))});return}
+async function writeAny(patch,ms){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms});return}
     catch(e){if(denied(e))throw e;console.warn('[remote] REST write failed, using the live connection',e&&e.message)}}
   await FB.update(FB.ref(db),prep(patch))}
 function buildSend(r,key,m,slowK,mode){const mm=Object.assign({},m),me=String(r.authorId),out={};
@@ -412,6 +432,7 @@ function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending+
   inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
+    if(err&&err.file&&!denied(err))return ICH.toast&&ICH.toast((err.message&&!/^(network|timeout|HTTP)/i.test(err.message)?err.message+' ':'Your file couldn’t be uploaded. ')+'Press Retry on it.','err');
     if(denied(err))return R.onDenied&&R.onDenied({['messages/'+key+'/'+id]:{text:r.text||''}},err);
     ICH.toast&&ICH.toast('Your message couldn’t reach the chat database. Check your connection, then press Retry on it.','err')})}
 function normalize(patch){const keys=Object.keys(patch).sort(),out={};
@@ -517,6 +538,8 @@ const R=ICH.Remote={
   get:async p=>{const s=await FB.get(FB.ref(db,p));return s.val()},
   getLast:async(p,n)=>{const s=await FB.get(FB.query(FB.ref(db,p),FB.limitToLast(n)));return s.val()},
   update:patch=>FB.update(FB.ref(db),prep(patch)),
+  /* v1.15: uploads (js/db/files.js) - plain HTTPS on a poor live connection, like new messages */
+  writeAny:(patch,ms)=>writeAny(patch,ms),
   toJpeg,syncPerms,grantAccess,seg:(st,k,rows)=>setSeg(st,k,rows),
   /* v1.10: the whole usernames/ map (every account ever made) is no longer downloaded at start; names are looked up one at a time */
   idOf:name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;if(raw.names[k]!=null)return String(raw.names[k]);
@@ -614,7 +637,7 @@ R.srvStats=function(sid){const st=stats[sid];
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
-R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};

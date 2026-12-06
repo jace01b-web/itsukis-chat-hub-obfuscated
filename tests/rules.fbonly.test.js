@@ -211,4 +211,47 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   ok(post(102, 'suggestions', T0 + 3000), '#suggestions: each person has their own timer');
   ok(post(103, 'suggestions', T0 + 4000) && post(103, 'suggestions', T0 + 5000, false), '#suggestions: owners aren’t slowed down'); }
 
+/* ---------- v1.15: uploaded files (ich2/files) and Nitro animated avatars (avatars/<id>/g) ---------- */
+{ const s7 = makeSim(RULES, Object.assign(seed(), { mvp: { 102: 1 }, banned: { 104: true }, uidToId: Object.assign(seed().uidToId, { u104: 104 }), idToUid: Object.assign(seed().idToUid, { 104: 'u104' }) }));
+  const FID = 'AbCdEfGhIjKlMnOpQrSt', B64 = 'QUJD'.repeat(10);
+  const meta = (by, o) => Object.assign({ by, name: 'clip.mp4', size: 900000, type: 'video/mp4', n: 2, at: { '.sv': 'timestamp' } }, o || {});
+  const up = (uid, fid, m, chunks, at) => { const u = {}; if (m) u['ich2/files/' + fid + '/m'] = m; (chunks || []).forEach(([i, v]) => u['ich2/files/' + fid + '/c/' + i] = v); return s7.update(uid, u, at || T0).ok };
+  ok(up('u101', FID, meta(101), [[0, B64]]), 'files: details + first piece in one write');
+  ok(up('u101', FID, null, [[1, B64]], T0 + 60e3), 'files: the next piece a minute later');
+  ok(!up('u101', FID, null, [[1, B64 + 'x']], T0 + 61e3), 'files: a piece can’t be overwritten');
+  ok(!up('u101', FID, meta(101, { name: 'other.mp4' }), [], T0 + 62e3), 'files: the details can’t be changed');
+  ok(!up('u102', FID, null, [[2, B64]], T0 + 63e3), 'files: someone else can’t add pieces to your file');
+  ok(!up('u101', FID, null, [[3, B64]], T0 + 4 * 3600e3), 'files: no pieces more than 3 hours after the upload started');
+  ok(!up('u101', 'Zz9Zz9Zz9Zz9Zz9Zz9Zz', meta(102), [[0, B64]]), 'files: can’t upload in someone else’s name');
+  ok(!up('u101', 'Yy8Yy8Yy8Yy8Yy8Yy8Yy', meta(101, { size: 52428801, n: 100 }), [[0, B64]]), 'files: over 50 MB is refused');
+  ok(!up('u101', 'Xx7Xx7Xx7Xx7Xx7Xx7Xx', meta(101, { size: 5000000, n: 2 }), [[0, B64]]), 'files: the piece count must cover the size');
+  ok(!up('u101', 'Ww6Ww6Ww6Ww6Ww6Ww6Ww', meta(101, { at: T0 - 9e6 }), [[0, B64]]), 'files: the upload time must be the database’s time');
+  ok(!up('u101', 'Vv5Vv5Vv5Vv5Vv5Vv5Vv', meta(101, { evil: 1 }), [[0, B64]]), 'files: no extra fields');
+  ok(!up('u101', 'Uu4Uu4Uu4Uu4Uu4Uu4Uu', meta(101), [['abc', B64]]), 'files: piece numbers only');
+  ok(!up('u101', 'Tt3Tt3Tt3Tt3Tt3Tt3Tt', meta(101), [[0, 'A'.repeat(700001)]]), 'files: pieces are 700,000 characters at most');
+  ok(!up('u101', 'bad/id', meta(101), [[0, B64]]) && !up('u101', 'short', meta(101), [[0, B64]]), 'files: ids must be 16-32 safe characters');
+  ok(!up('u104', 'Ss2Ss2Ss2Ss2Ss2Ss2Ss', meta(104), [[0, B64]]), 'files: banned accounts can’t upload');
+  ok(up('u101', 'Rr1Rr1Rr1Rr1Rr1Rr1Rr', meta(101, { p: 'data:image/jpeg;base64,' + B64 }), [[0, B64]]), 'files: a video can carry a JPEG still');
+  ok(!up('u101', 'Qq0Qq0Qq0Qq0Qq0Qq0Qq', meta(101, { p: 'data:image/png;base64,' + B64 }), [[0, B64]]), 'files: the still must be a JPEG');
+  ok(s7.read('u102', 'ich2/files/' + FID, T0 + 1) === true && s7.read('nobody', 'ich2/files/' + FID, T0 + 1) === false, 'files: anyone signed in can open a file by its id (and nobody else)');
+  ok(s7.read('u102', 'ich2/files', T0 + 1) === false, 'files: the folder can’t be listed');
+  ok(!s7.update('u102', { ['ich2/files/' + FID]: null }, T0 + 2).ok, 'files: someone else can’t delete your file');
+  ok(s7.update('u103', { ['ich2/files/Rr1Rr1Rr1Rr1Rr1Rr1Rr']: null }, T0 + 2).ok, 'files: a site owner can delete any file');
+  ok(s7.update('u101', { ['ich2/files/' + FID]: null }, T0 + 3).ok, 'files: the uploader can delete their file');
+  /* a message pointing at a stored file */
+  let mt = T0; const msg = (url, kind) => { mt += 5000; const rr = s7.update('u101', { ['rate/101/' + (mt - 300)]: mt - 300, 'lastSend/101': { '.sv': 'timestamp' }, ['messages/global/-Mf' + mt]: { senderId: 101, at: mt - 300, files: { 0: { url, name: 'song.mp3', size: 1234, kind, preview: 'd:14.0,t:audio/mpeg,s:c' } } } }, mt); return rr.ok };
+  ok(msg('ich2f:' + FID, 'audio'), 'files: a message can carry a stored file (audio)');
+  ok(msg('ich2f:' + FID, 'gif') && msg('ich2f:' + FID, 'video') && msg('ich2f:' + FID, 'file'), 'files: ...and GIFs, videos and other files');
+  ok(!msg('ich2f:../../x', 'file') && !msg('https://evil.example/x.exe', 'file'), 'files: a message can’t point anywhere else');
+  ok(msg('https://media.giphy.com/media/abc/giphy.gif', 'gif'), 'files: GIPHY GIFs still work');
+  /* animated avatars */
+  const G = 'data:image/gif;base64,R0lGODlh' + 'A'.repeat(100);
+  ok(!s7.update('u101', { 'avatars/101/g': G }, T0).ok, 'avatar GIF: refused without Nitro');
+  ok(s7.update('u102', { 'avatars/102/g': G }, T0).ok, 'avatar GIF: allowed with Nitro');
+  ok(s7.update('u103', { 'avatars/103/g': G }, T0).ok, 'avatar GIF: allowed for owners');
+  ok(!s7.update('u102', { 'avatars/102/g': 'data:image/png;base64,AAAA' }, T0).ok, 'avatar GIF: only GIFs');
+  ok(!s7.update('u102', { 'avatars/102/g': 'data:image/gif;base64,' + 'A'.repeat(2900001) }, T0).ok, 'avatar GIF: 2.9 MB of text at most');
+  ok(s7.update('u101', { 'avatars/101/g': '' }, T0).ok, 'avatar GIF: anyone can clear theirs');
+  { const s8 = makeSim(RULES, Object.assign(seed(), { ich2: Object.assign(seed().ich2, { nitroTrial: { 101: T0 + 86400e3 } }) })); ok(s8.update('u101', { 'avatars/101/g': G }, T0).ok, 'avatar GIF: allowed during a Nitro trial'); ok(!s8.update('u101', { 'avatars/101/g': G + 'B' }, T0 + 2 * 86400e3).ok, 'avatar GIF: refused once the trial ends'); } }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

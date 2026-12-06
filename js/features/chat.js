@@ -22,8 +22,9 @@ function imagesHtml(m,imgs){const n=imgs.length,S2=ICH.Safety;
   return '<div class="att-grid g'+Math.min(n,5)+'">'+imgs.slice(0,10).map(cell).join('')+'</div>'}
 Chat.imagesHtml=imagesHtml;
 function attachList(m){const imgs=(m.attach||[]).filter(a=>a.type==='image'&&a.src),rest=(m.attach||[]).filter(a=>!(a.type==='image'&&a.src));
-  return (imgs.length?imagesHtml(m,imgs):'')+rest.map(attachHtml).join('')}
-function attachHtml(a){
+  return (imgs.length?imagesHtml(m,imgs):'')+rest.map(a=>attachHtml(a,m,(m.attach||[]).indexOf(a))).join('')}
+function attachHtml(a,m,idx){
+  if((a.fid||a.up)&&ICH.Media)return ICH.Media.html(a,m||{},idx==null?0:idx);/* v1.15: uploaded GIF / video / audio / file */
   if(a.type==='image'){const src=a.src||ICH.Art.promo({a:'hsl('+(a.hue||200)+',45%,25%)',b:'hsl('+((a.hue||200)+40)+',50%,40%)',seed:a.name||'i',w:a.w||520,h:a.h||300,n:9,glyph:'moon'});
     return '<div class="att img" data-act="lightbox" data-src="'+esc(src)+'"><img src="'+esc(src)+'" alt="'+esc(a.name||'image')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||400,420)+'px)"></div>'}
   if(a.type==='gif'&&a.url)return '<div class="att gifimg"><img src="'+esc(a.url)+'" alt="'+esc(a.title||'GIF')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||300,400)+'px)"><span class="gtag">GIF</span></div>';
@@ -151,7 +152,7 @@ function composerHtml(ctx){
   const draft=ICH.IDB.get('drafts',S().meId()+':'+ctx.id);
   let h='';
   if(st.replyTo){const r=ICH.IDB.get('messages',st.replyTo);if(r){const self=r.authorId===S().meId();h+='<div class="replybar"><span>Replying to <b>'+(self?'':'@')+esc(S().displayName(r.authorId))+'</b></span>'+(self?'':'<button class="mtoggle'+(st.replyMention?' on':'')+'" data-act="toggleReplyMention" aria-pressed="'+st.replyMention+'" data-tip="'+(st.replyMention?'Click to disable pinging the original author.':'Click to enable pinging the original author.')+'">'+icon('at',14)+(st.replyMention?'ON':'OFF')+'</button>')+'<span class="rb-sep"></span><button class="rb-x" data-act="cancelReply" aria-label="Cancel reply">'+icon('x',16)+'</button></div>'}}
-  if(st.pending.length)h+='<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend">'+(a.type==='image'?'<img src="'+esc(a.src)+'" alt="">':icon('file',28))+'<span>'+esc(a.name)+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>';
+  if(st.pending.length)h+='<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend">'+(a.type==='image'?'<img src="'+esc(a.src)+'" alt="">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>';
   if(dis&&dis.blocked)return '<div class="composer blockedbar"><div class="cin"><span class="bb-t">You cannot send messages to a user you have blocked.</span><button class="btn secondary sm" data-act="unblockUser" data-id="'+dis.blocked+'">Unblock</button></div></div>';
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
@@ -241,6 +242,7 @@ function patchList(m,html){const t=document.createElement('template');t.innerHTM
 function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
   const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
   if(!m.children.length||m.querySelector(':scope>.skel'))m.innerHTML=html;else patchList(m,html);stampRows(m);
+  if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
   if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
   else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
@@ -251,11 +253,20 @@ function addFiles(files){
   if(ICH.Safety&&files.some(f=>/^image\//.test(f.type)))try{ICH.Safety.load().catch(()=>{})}catch(_){}/* v1.11: start loading the image checker while you type */
   files.slice(0,5).forEach(f=>{
     const mb=S().limit('uploadMB');if(f.size>mb*1048576)return ICH.toast(f.name+' is larger than your '+mb+' MB upload limit'+(mb<500?' (Nitro raises it)':''),'err');
+    /* v1.15: GIFs keep their animation, and videos, audio and any other file can be sent (js/db/files.js) */
+    const FL=ICH.Files,kind=FL?FL.kindOf(f):'file';
+    if(kind==='gif'||!/^image\/(png|jpe?g|webp)$/.test(f.type)){
+      if(!FL)return ICH.toast('Files can’t be sent here.','err');
+      if(f.size>FL.MAX)return ICH.toast(f.name+' is larger than '+FL.MAX_MB+' MB, the most one file can be.','err');
+      if(st.pending.filter(a=>a.up).length>=5)return ICH.toast('You can send up to 5 files in one message.','err');
+      const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);recomposer();
+      if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;recomposer()})}
+      return}
     if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const r=Math.min(1,1100/im.width),cv=document.createElement('canvas');cv.width=im.width*r;cv.height=im.height*r;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
       st.pending.push({type:'image',src:cv.toDataURL('image/jpeg',.82),name:f.name,w:cv.width,h:cv.height});recomposer()};im.onerror=()=>ICH.toast('Could not read '+f.name,'err');im.src=fr.result};fr.readAsDataURL(f)}
-    else{st.pending.push({type:'file',name:f.name,size:(f.size/1048576).toFixed(2)+' MB'});recomposer()}
   });
 }
+Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 function searchPop(anchor,c,q){
   const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(m.text||'').toLowerCase().includes(ql)).reverse().slice(0,25);
@@ -265,13 +276,22 @@ A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
   if(!t.value.trim()&&!st.pending.length)return;/* Discord: Enter on an empty box does nothing */
   {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
+  /* v1.15: uploaded GIFs and videos are checked like pictures (their first frame), after their details are read */
+  {const busy=on=>{const b=document.querySelector('.composer .sendbtn');if(b)b.classList.toggle('busy',on)};
+    const pr=st.pending.filter(a=>a.probing);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>a.probing)).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
+    const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.thumb&&a.sv===undefined);
+    if(vis.length&&ICH.Safety&&!st.mscan){st.mscan=true;busy(true);const ch0=c.id;
+      ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,5),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
+    if(st.mscan)return}
   const imgs=st.pending.filter(a=>a.type==='image'&&a.src);
   if(imgs.length&&ICH.Safety&&!st.scanning&&st.scan===undefined){st.scanning=true;const btn=document.querySelector('.composer .sendbtn');if(btn)btn.classList.add('busy');
     const ch0=c.id;ICH.Safety.scanList(imgs.map(a=>a.src),t.value).then(scan=>{st.scanning=false;if(ctxInfo(ICH.route).id!==ch0){st.scan=undefined;return}st.scan=scan||null;const b2=document.querySelector('.composer .sendbtn');if(b2)b2.classList.remove('busy');A.sendMsg()},()=>{st.scanning=false;st.scan=null;A.sendMsg()});return}
   if(st.scanning)return;
   const scan=st.scan||null;st.scan=undefined;
-  const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:st.pending,mentionReply:st.replyTo?st.replyMention:undefined,scan});
+  const att=st.pending.map(a=>{if(!a.up)return a;const o=Object.assign({},a);delete o.thumb;delete o.probing;return o});
+  const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:att,mentionReply:st.replyTo?st.replyMention:undefined,scan});
   if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');
+  if(r.ok&&r.message&&ICH.Media&&ICH.MODE!=='online')ICH.Media.commitLocal(r.message);
   t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
   const m=$('#msgs');if(m){m.__pin=true;m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}
   if(r.ok)Chat.simReply(c.id);
