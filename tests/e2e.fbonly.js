@@ -160,6 +160,61 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   await go(pc,'#/server/ich/global');await pc.evaluate(()=>ICH.ctx.user('101',{clientX:400,clientY:300}));await sleep(1500);
   { const thr=await pc.$('text=Throw Snowball');ok(!!thr,'staff: ❄ Throw Snowball in the menu');if(thr)await thr.click();await sleep(2000);
     ok(sim.get('xmas/hits/101/103')!=null,'staff: the snowball lands');await pc.keyboard.press('Escape'); }
+  /* v1.15.2: banned from ICH / suspended = offline for everyone, until unbanned */
+  { const st=id=>p.evaluate(i=>ICH.Store.presence(i),id);
+    ok(await st('102')!=='offline','presence: bob is online');
+    await pc.evaluate(()=>ICH.Remote.update({'ich2/bans/ich/102':{at:Date.now(),by:'103',reason:'test'}}));await sleep(1500);
+    ok(await st('102')==='offline','presence: banned from ICH -> offline, though still signed in');
+    await pc.evaluate(()=>ICH.Remote.update({'ich2/bans/ich/102':null}));await sleep(1500);
+    ok(await st('102')!=='offline','presence: unbanned -> online again');
+    await pc.evaluate(()=>ICH.Remote.update({'banned/102':true}));await sleep(1500);
+    ok(await st('102')==='offline','presence: suspended -> offline');
+    await pc.evaluate(()=>ICH.Remote.update({'banned/102':null}));await sleep(1500);
+    ok(await st('102')!=='offline','presence: suspension lifted -> online again'); }
+  /* v1.15.2: roles in your own server: to yourself and to others, through the rules */
+  { const sid=await p.evaluate(()=>{const r=ICH.Store.createServer({name:'Role Test'});return r&&r.server&&r.server.id});await sleep(2500);
+    ok(!!sid&&!!sim.get('servers/'+sid),'roles: alice made a server');
+    const inv=await p.evaluate(s=>{const r=ICH.Store.createInvite(s,{});return r&&r.invite&&r.invite.code},sid);await sleep(2000);
+    await go(pb,'#/invite/'+inv);await sleep(3500);const okb=await pb.$('.modal [data-ok]');if(okb)await okb.click();
+    let j=false;for(let t=0;t<20&&!j;t++){await sleep(500);j=!!sim.get('serverMembers/'+sid+'/102')}
+    ok(j&&!!sim.get('serverMembers/'+sid+'/102'),'roles: bob joined by invite');
+    await p.evaluate(()=>new Promise(r=>setTimeout(r,500)));
+    const rid=await p.evaluate(s=>{const r=ICH.Store.createRole(s,{name:'Helpers',color:'#23a55a'});return r&&r.role&&r.role.id},sid);await sleep(2500);
+    const rk=await p.evaluate(id=>{const r=ICH.Store.role(id);return r&&(r.rid||id)},rid);
+    ok(!!rid&&!!Object.keys(sim.get('serverRoles/'+sid)||{}).find(k=>k!=='everyone'),'roles: role created');
+    const a1=await p.evaluate(([s,r])=>ICH.Store.assignRole(s,ICH.Store.meId(),r,true),[sid,rid]);await sleep(2500);
+    const roles101=sim.get('serverMembers/'+sid+'/101/roles')||{};
+    ok(a1&&a1.ok&&Object.values(roles101).includes(true),'roles: the owner can give themselves a role'+(a1&&a1.ok?'':' ('+(a1&&a1.error)+')'));
+    const a2=await p.evaluate(([s,r])=>ICH.Store.assignRole(s,'102',r,true),[sid,rid]);await sleep(2500);
+    const roles102=sim.get('serverMembers/'+sid+'/102/roles')||{};
+    ok(a2&&a2.ok&&Object.values(roles102).includes(true),'roles: the owner can give bob a role'+(a2&&a2.ok?'':' ('+(a2&&a2.error)+')'));
+    ok(await pb.waitForFunction(()=>ICH.IDB.all('members').some(m=>m.userId==='102'&&m.roles&&m.roles.length>0),null,{timeout:8000}).then(()=>true,()=>false),'roles: bob’s page sees his new role');
+    /* the menus offer it */
+    await go(p,'#/server/'+sid);await p.evaluate(s=>ICH.ctx.member&&ICH.ctx.member(s+':101',{clientX:300,clientY:300}),sid);await sleep(500);
+    ok(await p.evaluate(()=>{const it=[...document.querySelectorAll('.menu .mi,.menu button,.menu [role=menuitem]')].find(x=>/Roles/.test(x.textContent));return !!it&&!it.classList.contains('dis')}),'roles: "Roles" is offered on your own member menu');
+    await p.keyboard.press('Escape');
+    /* role page: Add Members; Members list: + */
+    const rid2=await p.evaluate(s=>{const r=ICH.Store.createRole(s,{name:'Artists'});return r&&r.role&&r.role.id},sid);await sleep(2500);
+    const rid2now=await p.evaluate(s=>{const r=ICH.Store.roles(s).find(x=>x.name==='Artists');return r&&r.id},sid);
+    await go(p,'#/serversettings/'+sid+'/roles');await sleep(800);
+    await p.evaluate(id=>{const el=document.querySelector('[data-act="selRole"][data-id="'+id+'"]');el&&el.click()},rid2now);await sleep(500);
+    const addb=await p.$('[data-act="roleAddMembers"]');ok(!!addb,'roles: the role page has “Add Members”');
+    if(addb){await addb.click();await sleep(500);await p.click('.ram-row:has([data-u="102"])');await p.click('#ramGo');await sleep(2500)}
+    ok(Object.keys(sim.get('serverMembers/'+sid+'/102/roles')||{}).length===2,'roles: Add Members gave bob the role');
+    await go(p,'#/serversettings/'+sid+'/members');await sleep(800);
+    const plus=await p.$('.mmrow [data-act="memberAddRole"][data-id="101"]');ok(!!plus,'roles: the Members list has a + to add a role');
+    if(plus){await plus.click();await sleep(400);await p.click('.menu .mi:has-text("Artists")');await sleep(2500)}
+    ok(Object.keys(sim.get('serverMembers/'+sid+'/101/roles')||{}).length===2,'roles: + gave yourself a role');
+    await go(p,'#/server/ich/global');
+    if(process.env.DBG)console.log('DBG roles',JSON.stringify({sid,inv,rid,rk,roles101,roles102,den:denials.slice(-6)})); }
+  /* v1.15.2: 3000 gives everyone online some Orbs */
+  { const before={a:(sim.get('ich2/orbs/101')||{}).n||0,b:(sim.get('ich2/orbs/102')||{}).n||0};
+    await go(ps,'#/settings/owner');await sleep(1500);await ps.fill('#otGiftN','250');await ps.click('[data-act="otGiftOnline"]');await sleep(500);
+    const okb=await ps.$('.modal [data-ok]');if(okb)await okb.click();await sleep(3000);
+    const after={a:(sim.get('ich2/orbs/101')||{}).n||0,b:(sim.get('ich2/orbs/102')||{}).n||0};
+    ok(after.a===before.a+250&&after.b===before.b+250,'Orbs gift: everyone online got 250 ('+JSON.stringify([before,after])+')');
+    ok(/You got 250 Orbs/.test(await toasts(p)),'Orbs gift: they see a message');
+    ok(!sim.get('ich2/orbs/3000')||((sim.get('ich2/orbs/3000')||{}).last||'').indexOf('gift:')!==0,'Orbs gift: not to yourself'); }
   /* 3000: unlimited snowballs */
   { let n=0;for(let i=0;i<12;i++){const r2=await ps.evaluate(t=>ICH.XmasFB.call('throw',{target:t}),i%2?'101':'102');if(r2&&r2.ok)n++;else{console.log('    3000 throw',i,JSON.stringify(r2));break}await sleep(150)}
     ok(n===12&&(sim.get('xmas/u/3000')||{}).sbn>=12,'3000: 12 snowballs in a row, more than the daily 10'); }

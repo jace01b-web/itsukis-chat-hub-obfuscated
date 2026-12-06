@@ -267,4 +267,11 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   ok(!s9.update('u101', { 'reactions/global/-Mrx1/fire/101': at - 9e6 }, at + 3000).ok, 'reactions: a made-up time is refused');
   ok(!s9.update('u101', { 'reactions/global/-Mrx1/fire/102': { '.sv': 'timestamp' } }, at + 4000).ok, 'reactions: nobody can react as someone else'); }
 
+/* ---------- v1.15.2: suspended / ICH-banned people can't mark themselves online ---------- */
+{ const s10 = makeSim(RULES, Object.assign(seed(), { banned: { 102: true }, ich2: Object.assign(seed().ich2, { bans: { ich: { 101: { at: T0, by: '103', reason: 'x' } } } }) }));
+  ok(!s10.update('u101', { 'sec/pres/101/a1': T0 }, T0).ok, 'presence: someone banned from ICH can’t mark themselves online');
+  ok(!s10.update('u102', { 'sec/pres/102/a1': T0 }, T0).ok, 'presence: a suspended account can’t either');
+  ok(s10.update('u103', { 'sec/pres/103/a1': T0 }, T0).ok, 'presence: everyone else can');
+  ok(s10.update('u103', { 'ich2/bans/ich/101': null }, T0 + 1).ok && s10.update('u101', { 'sec/pres/101/a1': T0 + 2 }, T0 + 2).ok, 'presence: once unbanned, online again'); }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

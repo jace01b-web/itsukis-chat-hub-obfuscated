@@ -132,7 +132,9 @@ async function checkSusp(id){let b=null;try{b=await R.get('banned/'+id)}catch(_)
   let d=null;try{d=await R.get('ich2/suspensions/'+id)}catch(_){}d=d&&typeof d==='object'?d:{};
   const until=+d.until||0;if(until&&until<=Date.now()+(+R.skew||0)){try{await R.update({['banned/'+id]:null,['ich2/suspensions/'+id]:null});return null}catch(_){}}
   return {reason:String(d.reason||''),until,at:+d.at||0}}
-function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};try{ICH.onSuspended&&ICH.onSuspended(me,sp)}catch(_){}
+function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};
+  /* v1.15.2: a timed suspension ends by itself: reload then, so signing in lifts it (and you show as online again) */
+  if(sp.until){const left=sp.until-(Date.now()+(+R.skew||0));clearTimeout(R._suspT);if(left<20*864e5)R._suspT=setTimeout(()=>location.reload(),Math.max(1500,left+2500))}try{ICH.onSuspended&&ICH.onSuspended(me,sp)}catch(_){}
   const del=!sp.at&&me&&me.deleted,until=sp.until?new Date(sp.until-(+R.skew||0)):null;
   $('#app').innerHTML='<div class="auth"><main class="auth-card mode-register susp"><div class="susp-ic">'+icon('lock',40)+'</div><h1>'+(del?'Account deleted':'Account suspended')+'</h1>'+
     '<p class="sub">'+(del?'Your account <b>'+esc(me.username)+'</b> was removed by the Itsuki’s Chat Hub owners and can’t be used anymore.':'Your account <b>'+esc(me.username||'')+'</b> has been suspended by the Itsuki’s Chat Hub owners.')+'</p>'+
@@ -314,8 +316,22 @@ ICH.ownerPage=function(){if(!OT.lists||Date.now()-(OT.at||0)>15000){OT.at=Date.n
     '<h3>Suspended accounts <button class="lnk" data-act="otReload">Refresh</button></h3>'+list(L&&L.susp,'Nobody is suspended.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+' · '+(x.until?left(x.until-Date.now())+' left':'permanent')+'</span><button class="btn secondary sm" data-act="otUnsuspend" data-id="'+esc(x.id)+'">Unsuspend</button></div>')+
     '<h3>Banned from chatting in ICH</h3>'+list(L&&L.bans,'Nobody is banned.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+(x.by?' · by '+esc(St.displayName(String(x.by))):'')+'</span><button class="btn secondary sm" data-act="otUnban" data-id="'+esc(x.id)+'">Unban</button></div>')+
     '<h3>Timed out in ICH</h3>'+list(L&&L.mutes,'Nobody is timed out.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+left(x.until-Date.now()-(+R.skew||0))+' left</span><button class="btn secondary sm" data-act="otUnmute" data-id="'+esc(x.id)+'">Remove</button></div>')+
+    (St.meId()===SUPER?'<h3>Give Orbs to everyone online</h3><div class="ot-gift"><p class="muted">Everyone online right now except you ('+Math.max(0,((R.online&&R.online.size)||0)-(R.online&&R.online.has(SUPER)?1:0))+' people) gets this many Orbs. They see a “You got Orbs” message.</p><div class="ot-find">'+icon('nitro',18)+'<input class="input" id="otGiftN" type="number" min="1" max="100000" step="1" placeholder="Amount, e.g. 500"><button class="btn primary" data-act="otGiftOnline">Give Orbs</button></div></div>':'')+
     (St.meId()===SUPER?'<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>':'')};
 ICH.ownerExtra=null;
+/* v1.15.2: 3000 gives everyone online some Orbs (ich2/orbs/<id>; only 3000's account can write other people's) */
+A.otGiftOnline=async()=>{if(!superOnly())return;const amt=Math.round(+(($('#otGiftN')||{}).value||0));if(!(amt>=1&&amt<=100000))return ICH.toast('Type an amount from 1 to 100,000.','err');
+  const ids=[...(R.online||[])].map(String).filter(id=>id!==SUPER&&/^[0-9]+$/.test(id));if(!ids.length)return ICH.toast('Nobody else is online right now.','err');
+  if(!await ICH.modal.confirm({title:'Give '+amt.toLocaleString()+' Orbs?',text:'Each of the '+ids.length+' people online right now gets '+amt.toLocaleString()+' Orbs ('+(amt*ids.length).toLocaleString()+' in total).',ok:'Give Orbs'}))return;
+  const tag='gift:'+amt+':'+Date.now().toString(36),patch={};let i=0;
+  const cur={};await Promise.all(Array.from({length:Math.min(8,ids.length)},async()=>{while(i<ids.length){const id=ids[i++];try{cur[id]=+(await R.get('ich2/orbs/'+id+'/n'))||0}catch(_){cur[id]=null}}}));
+  ids.forEach(id=>{if(cur[id]==null)return;patch['ich2/orbs/'+id+'/n']=Math.min(10000000,cur[id]+amt);patch['ich2/orbs/'+id+'/last']=tag});
+  const n=Object.keys(patch).length/2;if(!n)return ICH.toast('Couldn’t read anyone’s Orbs. Try again.','err');
+  try{await R.update(patch);ICH.toast('Gave '+amt.toLocaleString()+' Orbs to '+n+' '+(n===1?'person':'people')+' online.','ok');const f=$('#otGiftN');if(f)f.value=''}catch(e){ICH.toast('Couldn’t give the Orbs: '+(e&&e.message||e),'err')}};
+/* ...and they hear about it */
+{const SEEN='ich-orb-gifts';ICH.IDB.onChange(st=>{if(st!=='wallet')return;const w=ICH.IDB.get('wallet',St.meId());const m=w&&/^gift:(\d+):([0-9a-z]+)$/.exec(w.last||'');if(!m)return;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN)||'[]')}catch(_){}if(seen.includes(m[2]))return;seen=seen.concat(m[2]).slice(-20);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(_){}
+  if(Date.now()-parseInt(m[2],36)<864e5)ICH.toast('🎁 You got '+(+m[1]).toLocaleString()+' Orbs from Itsuki’s Chat Hub!','ok')})}
 const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
 /* v1.11: Orbs, Nitro, staff roles, owners, cosmetics and clean-up are the site owner's (3000) alone. The rules say the same. */
 const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};

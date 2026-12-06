@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.15.2+20261206.013834">
+<meta name="ich-build" content="1.15.2+20261206.021401">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2370,6 +2370,69 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .at-mention.dead{opacity:.75;cursor:default}
 
 </style>
+<style data-src="css/editor.css">
+/* css/editor.css - v1.15.2 the profile editor: tabs on the left, previews on the right, nameplate + chat preview below */
+.editor.ed2{width:min(1240px,100%);height:min(820px,calc(100vh - 32px));flex-direction:column;background:var(--bg-modal);overflow:hidden}
+.ed2-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 20px 12px;border-bottom:1px solid var(--border)}
+.ed2-head h2{font-size:20px;font-weight:800;margin:0}
+.ed2-head .modal-x{position:static}
+.ed2-body{flex:1;min-height:0;display:flex}
+.ed2-form{width:420px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--bg-sidebar,rgba(0,0,0,.18));border-right:1px solid var(--border)}
+.ed2-tabs{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:12px 12px 8px}
+.ed2-tab{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:var(--text-muted);font:600 13px var(--font);cursor:pointer}
+.ed2-tab:hover{background:var(--bg-card-hover,rgba(78,80,88,.3));color:var(--text)}
+.ed2-tab.on{background:var(--brand,#5865f2);color:#fff}
+.ed2-scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 90px}
+.ed2-sh{padding:6px 0 10px;margin-bottom:8px;border-bottom:1px solid var(--border)}
+.ed2-sh h3{margin:0 0 2px;font-size:16px;font-weight:800}
+.ed2-sh p{margin:0;font-size:13px;color:var(--text-muted)}
+.ed2-scroll .sub-h{margin:16px 0 8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:var(--text-muted)}
+.ed2-scroll .lbl{margin-top:14px}
+.ed2-field .ed-hint{display:block;margin:4px 0 0}
+.ed2-un{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg-input,rgba(0,0,0,.25));border-radius:6px;padding:6px 6px 6px 12px;font-weight:600}
+.ed2-un span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* item grids: as many columns as fit, nameplates get wider tiles (they used to overflow sideways) */
+.ed2-scroll .pick-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.ed2-scroll .np-grid-wrap .pick-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.ed2-scroll .pick{min-width:0}
+.ed2-scroll .pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed2-scroll .np-grid-wrap .np-sample{min-width:0;width:100%}
+/* previews */
+.ed2-prev{flex:1;min-width:0;overflow-y:auto;padding:16px 24px 90px}
+.ed2-cards{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-bottom:20px}
+.ed2-col{flex:0 1 auto;min-width:0}
+.ed2-col:first-child{width:380px;max-width:100%}
+.ed2-col:last-child{width:300px;max-width:100%}
+.ed2-lbl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:var(--text-muted);margin:0 0 8px}
+.ed2-prev .pcard.preview{border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.ed2-prev .pc-name{cursor:pointer}.ed2-prev .pc-name:hover .nm,.ed2-name:hover{text-decoration:underline}
+/* the small-profile preview keeps its own effect and frame inside it */
+.ed2 .ed-pop .profilepop.prev,.ed-pop .profilepop.prev{position:relative;width:300px;max-width:100%;border-radius:10px;overflow:hidden;background:var(--bg-float,#232428);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.ed2 .ed-pop .profilepop.prev.has-pfr{overflow:hidden}
+.ed2 .ed-pop .profilepop.prev .pc-name{pointer-events:auto}
+.ed2-np{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.ed2-ml{width:260px;max-width:100%;background:var(--bg-sidebar,#2b2d31);border-radius:10px;padding:10px 8px}
+.ed2-mh{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-muted);padding:4px 8px 8px}
+.ed2-ml .np-sample{height:42px}
+.ed2-msg{flex:1;min-width:260px;display:flex;gap:14px;align-items:flex-start;background:var(--bg-main,#313338);border-radius:10px;padding:14px 16px}
+.ed2-mb{min-width:0}.ed2-mn{display:flex;align-items:baseline;gap:8px}.ed2-name{cursor:pointer;font-weight:600}
+.ed2-mn time{font-size:12px;color:var(--text-muted)}
+.ed2 .ed-save{left:0}
+@media (max-width:900px){.ed2-body{flex-direction:column;overflow-y:auto}.ed2-form{width:100%;border-right:0}.ed2-scroll{padding-bottom:16px;overflow:visible}.ed2-prev{overflow:visible}}
+/* Owner Tools: give Orbs; server roles: Add Members */
+.ot-gift .ot-find input{max-width:200px}
+.rl-add{margin-left:8px;vertical-align:middle}
+.ram-list{max-height:min(420px,55vh);overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:2px}
+.ram-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.ram-row:hover{background:var(--bg-card-hover,rgba(78,80,88,.3))}
+.ram-row input{position:absolute;opacity:0;pointer-events:none}
+.ram-row .cbx{width:20px;height:20px;border-radius:5px;border:2px solid var(--text-muted);flex:none;display:grid;place-items:center}
+.ram-row input:checked+.cbx{background:var(--brand,#5865f2);border-color:var(--brand,#5865f2)}
+.ram-row input:checked+.cbx::after{content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ram-n{display:flex;flex-direction:column;min-width:0}.ram-n small{color:var(--text-muted)}
+.mm-addrole{opacity:.7}.mmrow:hover .mm-addrole{opacity:1}
+
+</style>
 <style data-src="css/lite.css">
 /* css/lite.css - v1.10 "lite mode": automatic on Chromebooks and other weak devices (see ICH.isLite).
    Stops the decorative infinite animations, drops blur effects and lets the browser skip drawing messages and member
@@ -2490,8 +2553,8 @@ window.ICH.VERSION='1.15.2';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-06';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.15.2+20261206.013834';
-window.ICH.BUILD_N=20261206013834;
+window.ICH.BUILD_ID='1.15.2+20261206.021401';
+window.ICH.BUILD_N=20261206021401;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3447,7 +3510,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -3941,7 +4004,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
     /* only the users whose cosmetics really changed are rebuilt (this used to rebuild every account on every change) */
     Object.keys(raw.users).forEach(id=>{if(prev[id]!==v[id]&&JSON.stringify(prev[id])!==JSON.stringify(v[id]))refreshUser(id)})});
-  listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
+  listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};if(R._presAgain)R._presAgain();setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
   listenRaw('muted',v=>{raw.muted=v||{};setSeg('mutes','ichmutes',Object.entries(raw.muted).filter(([,t])=>typeof t==='number'&&t>Date.now()+SKEW).map(([u,t])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,until:t-SKEW,at:0,by:'',reason:''})))});
   listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
   listen('friendRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([f,x])=>{wantUser(f);return {id:f+'>'+ME,from:f,to:ME,at:N(x.at)||0,msg:String(x.msg||'')}}));
@@ -3985,9 +4048,15 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
     listenRaw('sec/pres/'+ME+'/'+slot,v=>{if(v==null&&live&&ME===String(me)&&!healT)healT=setTimeout(()=>{healT=0;if(live&&ME===String(me))claim()},400+Math.random()*1600)});
     clearInterval(R._hb);R._hb=setInterval(()=>{if(live&&ME===String(me))put(0)},60e3)}
   const PRES_MS=180e3;
+  /* v1.15.2: suspended accounts (banned/<id>) and people banned from ICH (ich2/bans/ich/<id>) always show as offline, even
+     while signed in, until the suspension ends or they're unbanned (the rules also stop them saying they're online) */
+  const benched=id=>raw.banned[id]===true||!!raw.ichBans[id];
   const presCompute=()=>{const v=raw.presRaw||{},t=Date.now()+SKEW,on=new Set();
-    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<PRES_MS&&ts-t<PRES_MS))on.add(id)});
-    if(ME)on.add(ME);const same=raw.online&&raw.online.size===on.size&&[...on].every(x=>raw.online.has(x));raw.online=on;R.online=on;return !same};
+    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(benched(id))return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<PRES_MS&&ts-t<PRES_MS))on.add(id)});
+    if(ME&&!benched(ME))on.add(ME);const same=raw.online&&raw.online.size===on.size&&[...on].every(x=>raw.online.has(x));raw.online=on;R.online=on;return !same};
+  const presAgain=()=>{if(presCompute())emit('presence','sync')};
+  listenRaw('banned',v=>{raw.banned=v&&typeof v==='object'?v:{};presAgain()});
+  R._presAgain=presAgain;
   listenRaw('sec/pres',v=>{raw.presRaw=v||{};presCompute();let n=0;for(const id of raw.online){if(n++>=60)break;wantUser(id)}
     /* v1.10: presence churns constantly on a busy site, so redraw at most every 3 s and never repaint the chat for it */
     if(!presT){const run=()=>{presT=0;emit('presence','sync')};presT=setTimeout(run,Date.now()-presLast>3000?150:3000);presLast=Date.now()}});
@@ -6451,7 +6520,7 @@ function card(u,o){
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio)+'</div></div>';
-  if(o.full)h+=fullInfo(u);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
+  if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
   if(u.activity&&S().presence(u)!=='offline'&&!o.noActivity){const a=u.activity;h+='<div class="pc-act"><div class="pc-lbl">'+(a.type==='listening'?'Listening to':'Playing')+'</div><div class="pa-row"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.detail||'')+'</small><small class="g">'+icon('gamepad',12)+' '+Math.floor((Date.now()-a.since)/6e4)+'m</small></div></div></div>'}
   return h+'</div>'+(fr&&!o.frameOuter?ui.frameLayer(fr):'')+'</div>';
 }
@@ -6463,13 +6532,13 @@ function fpActs(uid){const st=friendState(uid);
   const fb={friends:'',blocked:'<button class="btn secondary" data-act="unblockFromProfile" data-id="'+uid+'">Unblock</button>',sent:'<button class="btn secondary" data-act="cancelFromCard" data-id="'+uid+'">'+icon('userclock',16)+' Pending</button>',incoming:'<button class="btn success" data-act="acceptFromCard" data-id="'+uid+'">'+icon('usercheck',16)+' Accept</button>',none:'<button class="btn primary" data-act="addFriendFromCard" data-id="'+uid+'">'+icon('userplus',16)+' Add Friend</button>'}[st]||'';
   return '<button class="btn secondary" data-act="msgUser" data-id="'+uid+'">'+icon('chat',16)+' Message</button>'+fb+(st==='friends'?'<button class="btn secondary icon-only" data-act="friendStateInfo" data-id="'+uid+'" data-tip="Friends" aria-label="Friends">'+icon('usercheck',16)+'</button>':'')+(ICH.modButton?ICH.modButton(uid):'')+'<button class="btn secondary icon-only" data-act="userMore" data-id="'+uid+'" aria-label="More">'+icon('moreh',16)+'</button>'}
 P.fpActs=fpActs;
-function fullInfo(u){
+function fullInfo(u,o){
   const me=S().meId(),f=S().friendRow(me,u.id);
   /* v1.11: dates the database doesn't have (old accounts, friendships made on the old site) are left out instead of showing 1970 */
   let h=u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'';
   if(f&&u.id!==me&&f.since>0)h+='<div class="pc-sec"><div class="pc-lbl">Friends Since</div><div>'+ICH.dateLong(f.since)+'</div></div>';
   /* v1.15.2: Connections are hidden for now */
-  h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
+  if(!(o&&o.preview))h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
   return h;
 }
 P.card=card;
@@ -6539,7 +6608,8 @@ function widgetHtml(w,edit,idx,len){
 function boardHtml(u,edit){const ws=u.widgets||[];return (edit?'<div class="board-h"><b>Your Widgets</b><button class="btn secondary sm" data-act="wAdd">'+icon('plus',14)+' Add Widget</button></div>':'')+(ws.length?ws.map((w,i)=>widgetHtml(w,edit,i,ws.length)).join(''):ui.empty('layout','No widgets yet',edit?'Add a widget to show off your games.':u.display+' hasn\u2019t added any widgets.'))}
 /* ---------- editor ---------- */
 let draft=null,sec=null,eroot=null,lockedPicked={};
-const SECTIONS=[['np','Nameplate',C.NAMEPLATES],['avatar','Avatar & Decoration'],['ns','Display Name Style',C.NAMESTYLES],['theme','Theme & Banner'],['fxfr','Profile Effect & Frame'],['about','About Me']];
+const SECTIONS=[['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar','image','Your picture and the decoration around it.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
+  ['theme','Banner & Theme','palette','The top of your profile and the colours of the card.'],['fxfr','Effect & Frame','sparkle','A moving effect over your profile and a frame around it.'],['np','Nameplate','layout','The background behind your name in member lists.']];
 function previewUser(){return Object.assign({},S().me(),draft)}
 const CLASSIC=[['','None',''],['ring','Simple Ring',''],['dots','Dotted',''],['dash','Dashed',''],['glow','Soft Glow',''],['leaf','Leaves',''],['spark','Sparkle','vip'],['frost','Frost','vip'],['flame','Ember','vip'],['bloom','Bloom','vip'],['crown','Crowned','mvp'],['prism','Prism','mvp'],['aurora','Aurora','mvp'],['gold','Gold Trim','mvp']];
 const tierNow=()=>ICH.Entitlements.tier(S().meId());
@@ -6557,18 +6627,10 @@ function previewFor(type,it){const u=Object.assign({},previewUser());
   if(type==='ns')return '<span class="nm ns-'+it.id+'">'+esc(u.display)+'</span>';
   if(type==='fr')return '<div class="fr-sample'+(it.id!=='none'?' frame-'+it.id:'')+'"></div>';
   if(type==='fx')return '<div class="fx-sample">'+ui.fxLayer(it.id)+'</div>';return ''}
+function editorTabs(){return SECTIONS.map(([k,l,ic])=>'<button class="ed2-tab'+(sec===k?' on':'')+'" data-act="eSec" data-id="'+k+'" role="tab" aria-selected="'+(sec===k)+'">'+icon(ic,16)+'<span>'+esc(l)+'</span></button>').join('')}
 function editorLeft(){
-  if(!sec)return SECTIONS.map(([k,l])=>{
-    let thumb='';const u=previewUser();
-    if(k==='np')thumb=ui.npSample(u,u.nameplate,true);
-    if(k==='avatar')thumb='<div class="two">'+ui.avatar(Object.assign({},u,{deco:'none'}),56)+ui.avatar(u,56)+'</div>';
-    if(k==='ns')thumb='<div class="name-sample big">'+ui.name(u)+'</div>';
-    if(k==='theme'){const L=ICH.Art.profileLook(u,true);thumb='<div class="two"><div class="sw" style="'+L.banner+'"></div><div class="sw" style="'+(L.themed?'background:linear-gradient(180deg,'+L.a+','+L.b+')':'background:var(--bg-float)')+'"></div></div>'}
-    if(k==='fxfr')thumb='<div class="two"><div class="fx-sample">'+ui.fxLayer(u.effect)+'</div><div class="fr-sample'+(u.frame!=='none'?' frame-'+u.frame:'')+'"></div></div>';
-    if(k==='about')thumb='<div class="name-sample"><small>'+esc(u.pronouns||'pronouns')+' \u2022 '+esc((u.bio||'').slice(0,24))+'</small></div>';
-    return '<div class="esec"><div class="esec-h">'+l+'</div><button class="esec-b" data-act="eSec" data-id="'+k+'" aria-label="Edit '+esc(l)+'">'+thumb+'</button></div>'}).join('');
-  let h='<button class="linkbtn back" data-act="eSec" data-id="">'+icon('left',14)+' Back</button><div class="esec-h">'+esc(SECTIONS.find(s=>s[0]===sec)[1])+'</div>';
-  if(sec==='np')h+=pickItem('np',C.NAMEPLATES,'nameplate');
+  const S0=SECTIONS.find(x=>x[0]===sec)||SECTIONS[0];let h='<div class="ed2-sh"><h3>'+esc(S0[1])+'</h3><p>'+esc(S0[3])+'</p></div>';
+  if(sec==='np')h+='<div class="np-grid-wrap">'+pickItem('np',C.NAMEPLATES,'nameplate')+'</div>';
   if(sec==='ns'){const NF=ICH.NameFX,ok=canStyle(),u=previewUser(),cs=draft.nameColors||[],nch=ok?'':'<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<p class="ed-hint">'+(ok?'Pick a font, an effect and colours. They show everywhere your name does.':'Display name styles are a Nitro perk. You can try them here, but they won’t be saved.')+'</p>'+
       '<div class="sub-h">Font '+nch+'</div><div class="nf-grid">'+NF.FONTS.map(([k,l,f])=>'<button class="nf-opt'+((draft.nameFont||'')===k?' sel':'')+'" data-act="nfFont" data-v="'+k+'" style="'+(f?'font-family:'+esc(f):'')+'"><b>Aa</b><small>'+esc(l)+'</small></button>').join('')+'</div>'+
@@ -6583,17 +6645,23 @@ function editorLeft(){
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
     '<div class="sub-h">Profile Theme '+(nT?'':nch)+'</div><p class="ed-hint">Two colours that wash over your whole profile card.</p><div class="pick-grid">'+[{id:'',name:'None',grad:null}].concat(C.THEMES.filter(t=>!t.event||S().owns('th_'+t.id))).map(t=>{const sel=JSON.stringify(draft.themeColors||null)===JSON.stringify(t.grad||null);return '<button class="pick'+(sel?' sel':'')+'" data-act="pickTheme" data-t="'+t.id+'" aria-label="'+t.name+'"><div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+t.name+'</span></button>'}).join('')+'</div>'}
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
-  if(sec==='about')h+='<label class="lbl">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
+  if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique.</small></div>'+
+    '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. You can also click your name in the preview.</small></div>'+
+    '<label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
-function baseDraft(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft0(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft(){return baseDraft0()}
 function isDirty(){return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
 function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
-function rerender(keepInputs){if(!eroot)return;$('#eLeft',eroot).innerHTML=editorLeft();$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();bindInputs();updSave()}
+function npPrev(){const u=previewUser(),now=new Date();return '<div class="ed2-np"><div class="ed2-ml"><div class="ed2-mh">Online — 1</div>'+ui.npSample(u,u.nameplate,true)+'</div>'+
+  '<div class="ed2-msg">'+ui.avatar(u,40)+'<div class="ed2-mb"><div class="ed2-mn"><span class="ed2-name" data-tip="Click to change your username">'+ui.name(u)+'</span><time>Today at '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time></div><div>This is how you look in chat.</div></div></div></div>'}
+function prevAll(){if(!eroot)return;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();const n=$('#eNp',eroot);if(n)n.innerHTML=npPrev()}
+function rerender(keepInputs){if(!eroot)return;const t=$('#eTabs',eroot);if(t)t.innerHTML=editorTabs();$('#eLeft',eroot).innerHTML=editorLeft();prevAll();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
-  [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()}});
+  [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;prevAll();updSave()}});
   const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6)return ICH.toast('Image too large (6MB max)','err');
     const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);cb(out);rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
   read('avUp',d=>{draft.avatarImg=d;draft.avatarGif=null},256,256);
@@ -6605,14 +6673,21 @@ function bindInputs(){
         let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;
         if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');rerender()};
       im.onerror=()=>ICH.toast('Not a valid image','err');im.src=gif};fr.readAsDataURL(f)}}}read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
-  ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();updSave()}});
-  const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()};
+  ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;prevAll();updSave()}});
+  const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;prevAll();updSave()};
 }
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec=null;
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='about';
   ICH.popout.close();
-  const m=ICH.modal.open({raw:true,cls:'editor',dismissable:false,html:'<button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button><div class="ed-left"><div class="ed-prof"><b>Main Profile</b></div><div id="eLeft" class="ed-scroll"></div></div><div class="ed-mid"><div id="ePrev"></div></div><div class="ed-right"><div class="ed-rh">Profile popout preview</div><div id="eBoard" class="ed-scroll ed-pop"></div></div><div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
-    mount:el=>{eroot=el;rerender()},onClose:()=>{eroot=null}});
+  /* v1.15.2: tabs instead of click-into sections, previews side by side, and the nameplate + chat look under them */
+  const m=ICH.modal.open({raw:true,cls:'editor ed2',dismissable:false,html:'<div class="ed2-head"><h2>Edit Profile</h2><button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
+    '<div class="ed2-body"><div class="ed2-form"><nav class="ed2-tabs" id="eTabs" role="tablist"></nav><div id="eLeft" class="ed2-scroll"></div></div>'+
+    '<div class="ed2-prev"><div class="ed2-cards"><div class="ed2-col"><div class="ed2-lbl">Full profile</div><div id="ePrev"></div></div><div class="ed2-col"><div class="ed2-lbl">Profile popout</div><div id="eBoard" class="ed-pop"></div></div></div>'+
+    '<div class="ed2-lbl">Nameplate &amp; chat</div><div id="eNp"></div></div></div>'+
+    '<div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
+    mount:el=>{eroot=el;rerender();
+      /* click your name in a preview: change your username (like Discord) */
+      el.addEventListener('click',e=>{const n=e.target.closest('.ed2-prev .pc-name,.ed2-prev .ed2-name');if(n&&A.editUsername)A.editUsername()})},onClose:()=>{eroot=null}});
 };
 A.editProfile=()=>P.openEditor();
 A.nfFont=el=>{draft.nameFont=el.dataset.v||null;rerender()};
@@ -6623,7 +6698,7 @@ A.pickClassic=el=>{const v=el.dataset.v,t=(CLASSIC.find(x=>x[0]===v)||[])[2];dra
 A.csEmoji=el=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'bottom',cls:'expop rpop'});ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();draft.statusEmoji=v;rerender()})};
 A.csClear=()=>{draft.customStatus='';draft.statusEmoji='';rerender()};
 A.toastSoon=()=>ICH.toast('Nothing to configure here in the preview');
-A.eSec=el=>{sec=el.dataset.id||null;rerender()};
+A.eSec=el=>{sec=el.dataset.id||'about';rerender();const sc=eroot&&$('#eLeft',eroot);if(sc)sc.scrollTop=0};
 A.pick=el=>{const t=el.dataset.type,v=el.dataset.v;draft[el.dataset.key]=v;if(!owned(t,v))ICH.toast('Preview only \u2014 get it in the Shop to keep it','');rerender()};
 A.pickAv=el=>{const i=+el.dataset.i;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
 A.pickBanner=el=>{draft.banner=Object.assign({},draft.banner,{color:el.dataset.c});delete draft.banner.grad;rerender()};
@@ -7393,7 +7468,7 @@ ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};
 function memberMenu(sid,uid,e){
   const me=S().meId(),u=S().user(uid),muted=S().isMuted(sid,uid),canMod=S().canManageMember(sid,me,uid);
-  const canRoles=S().can(sid,me,'manageRoles')&&canMod;
+  const canRoles=S().can(sid,me,'manageRoles')&&(canMod||uid===me);/* v1.15.2: your own roles too (below your highest), like Discord */
   ICH.menu.open([{label:'Profile',icon:'user',onClick:()=>ICH.Profile.openFull(u)},uid!==me&&{label:'Message',icon:'chat',onClick:()=>A.msgUser({dataset:{id:uid}})},{sep:1},
     {label:'Change Nickname',icon:'edit',onClick:async()=>{const v=await ICH.modal.prompt({title:'Change nickname',label:'Nickname',value:(S().member(sid,uid)||{}).nick||'',max:32});if(v!==null){const r=S().setNick(sid,uid,v);if(!r.ok)ICH.toast(r.error,'err')}}},
     {label:'Roles',icon:'shield',disabled:!canRoles,sub:S().roles(sid).filter(r=>r.pos>0).map(r=>({label:r.name,dot:r.color||'#99aab5',checked:S().member(sid,uid)&&S().member(sid,uid).roles.includes(r.id),keepOpen:false,onClick:()=>{const has=S().member(sid,uid).roles.includes(r.id),x=S().assignRole(sid,uid,r.id,!has);if(!x.ok)ICH.toast(x.error,'err')}}))},{sep:1},
@@ -7527,11 +7602,11 @@ roles(s){
   '<div class="rl-edit"><div class="rl-eh"><h3>Edit Role \u2014 '+esc(r.name)+'</h3>'+(r.pos>0?'<button class="btn danger sm" data-act="delRole" data-id="'+r.id+'" '+(locked?'disabled':'')+'>'+icon('trash',14)+' Delete</button>':'')+'</div>'+(locked&&can?'<div class="scope-note">'+icon('lock',16)+' This role is at or above your highest role. You can\u2019t edit it.</div>':'')+
   '<label class="lbl">Role name</label><input class="input" id="roleName" value="'+esc(r.name)+'" '+(locked||r.pos===0?'disabled':'')+' maxlength="40"><label class="lbl">Role color</label><div class="colors">'+['#f23f43','#f0b232','#23a55a','#00b0f4','#5865f2','#f47fff','#faa61a','#99aab5'].map(c=>'<button class="colordot'+(r.color===c?' sel':'')+'" style="background:'+c+'" data-act="roleColor" data-id="'+r.id+'" data-c="'+c+'" '+(locked||r.pos===0?'disabled':'')+' aria-label="'+c+'"></button>').join('')+'<input type="color" id="roleColor" value="'+(r.color||'#99aab5')+'" '+(locked||r.pos===0?'disabled':'')+' aria-label="Custom color"></div><label class="lbl">Description</label><input class="input" id="roleDesc" value="'+esc(r.desc||'')+'" '+(locked?'disabled':'')+' maxlength="120"><label class="chk"><input type="checkbox" '+(r.hoist?'checked':'')+' '+(locked||r.pos===0?'disabled':'')+' data-act="roleHoist" data-id="'+r.id+'"> Display role members separately</label>'+
   '<h4 class="perm-title">Permissions</h4>'+C.PERM_GROUPS.map(g=>'<div class="pgroup"><div class="pg-h">'+g.name+'</div>'+g.perms.map(([k,l,d])=>'<div class="prow'+(k==='administrator'?' danger':'')+'"><div><b>'+l+'</b><small>'+d+'</small></div>'+ui.toggle(!!(r.perms||{})[k],'togglePerm',r.id+'|'+k,locked)+'</div>').join('')+'</div>').join('')+
-  '<h4 class="perm-title">Members with this role ('+members.length+')</h4><div class="chips">'+(members.map(m=>'<span class="rolechip">'+esc(S().displayName(m.userId))+(r.pos>0&&can?'<button data-act="unassign" data-id="'+r.id+'|'+m.userId+'" aria-label="Remove">'+icon('x',10)+'</button>':'')+'</span>').join('')||'<small class="muted">No members yet.</small>')+'</div></div></div>'},
+  '<h4 class="perm-title">Members with this role ('+members.length+')'+(r.pos>0&&!locked?' <button class="btn primary sm rl-add" data-act="roleAddMembers" data-id="'+r.id+'">'+icon('userplus',14)+' Add Members</button>':'')+'</h4><div class="chips">'+(members.map(m=>'<span class="rolechip">'+esc(S().displayName(m.userId))+(r.pos>0&&can?'<button data-act="unassign" data-id="'+r.id+'|'+m.userId+'" aria-label="Remove">'+icon('x',10)+'</button>':'')+'</span>').join('')||'<small class="muted">No members yet.</small>')+'</div></div></div>'},
 members(s){
   const me=S().meId(),ms=S().membersOf(s.id);
   return '<h2>Members <small>'+ms.length+'</small></h2><div class="search-in">'+icon('search',16)+'<input id="memQ" placeholder="Search members" aria-label="Search members"></div><div class="mtable">'+ms.map(m=>{const u=S().user(m.userId);if(!u)return '';const rr=S().memberRoles(s.id,u.id).filter(r=>r.pos>0);
-    return '<div class="mmrow" data-q="'+esc((u.display+u.username).toLowerCase())+'">'+ui.avatar(u,32,{status:true})+'<div class="mm-n"><b>'+ui.name(u)+'</b><small>'+esc(u.username)+(s.ownerId===u.id?' \u2022 Owner':'')+'</small></div><div class="mm-r">'+rr.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+(S().isMuted(s.id,u.id)?'<span class="chip warn">MUTED</span>':'')+'</div><button class="ibtn" data-act="memberMore" data-sid="'+s.id+'" data-id="'+u.id+'" aria-label="Member actions">'+icon('more',18)+'</button></div>'}).join('')+'</div>'},
+    return '<div class="mmrow" data-q="'+esc((u.display+u.username).toLowerCase())+'">'+ui.avatar(u,32,{status:true})+'<div class="mm-n"><b>'+ui.name(u)+'</b><small>'+esc(u.username)+(s.ownerId===u.id?' \u2022 Owner':'')+'</small></div><div class="mm-r">'+rr.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+(S().isMuted(s.id,u.id)?'<span class="chip warn">MUTED</span>':'')+'</div>'+(S().can(s.id,me,'manageRoles')&&(u.id===me||S().canManageMember(s.id,me,u.id))?'<button class="ibtn mm-addrole" data-act="memberAddRole" data-sid="'+s.id+'" data-id="'+u.id+'" data-tip="Add role" aria-label="Add role">'+icon('plus',16)+'</button>':'')+'<button class="ibtn" data-act="memberMore" data-sid="'+s.id+'" data-id="'+u.id+'" aria-label="Member actions">'+icon('more',18)+'</button></div>'}).join('')+'</div>'},
 channels(s){const me=S().meId(),mg=S().can(s.id,me,'manageChannels');return '<h2>Channels</h2>'+(mg?'<button class="btn primary sm" data-act="newChannel" data-id="'+s.id+'">'+icon('plus',14)+' Create Channel</button>':'')+'<div class="mtable">'+S().channels(s.id).map(c=>'<div class="mmrow">'+icon(c.type==='category'?'down':c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash',18)+'<div class="mm-n"><b>'+esc(c.name)+'</b><small>'+c.type+(c.priv?' \u2022 private':'')+'</small></div><div class="mm-r"></div>'+(mg?'<button class="ibtn" data-act="chUp" data-id="'+c.id+'" aria-label="Move up">'+icon('up',16)+'</button><button class="ibtn" data-act="chDown" data-id="'+c.id+'" aria-label="Move down">'+icon('down',16)+'</button><button class="ibtn" data-act="editChannel" data-id="'+c.id+'" aria-label="Edit">'+icon('edit',16)+'</button>':'')+'</div>').join('')+'</div>'},
 invites(s){return '<h2>Invites</h2><button class="btn primary sm" data-act="invite" data-id="'+s.id+'">'+icon('plus',14)+' Create Invite</button><div class="mtable">'+(S().invites(s.id).map(i=>{const st=i.exp&&i.exp<Date.now()?'Expired':i.max&&i.uses>=i.max?'Maxed out':'Active';return '<div class="mmrow"><div class="mm-n"><b><code>'+i.code+'</code></b><small>by '+esc(S().displayName(i.by))+' \u2022 '+i.uses+(i.max?'/'+i.max:'')+' uses \u2022 '+(i.exp?'expires '+ICH.stamp(i.exp):'never expires')+'</small></div><div class="mm-r"><span class="chip '+(st==='Active'?'ok':'warn')+'">'+st+'</span></div><button class="ibtn" data-act="copyInv" data-id="'+i.code+'" aria-label="Copy">'+icon('copy',16)+'</button><button class="ibtn" data-act="delInv" data-id="'+i.code+'" aria-label="Revoke">'+icon('trash',16)+'</button></div>'}).join('')||ui.empty('link','No invites','Create one to bring people in.'))+'</div>'},
 moderation(s){const mu=S().mutes(s.id);return '<h2>Moderation</h2><div class="scope-note">'+icon('info',16)+' Mutes and bans here are <b>scoped to '+esc(s.name)+'</b>. They never affect a person\u2019s account, DMs or other servers. Only ICH owners can delete accounts, and that is a separate platform action.</div><h3 class="sec-h">Muted members ('+mu.length+')</h3><div class="mtable">'+(mu.map(m=>'<div class="mmrow">'+ui.avatar(S().user(m.userId),32)+'<div class="mm-n"><b>'+esc(S().displayName(m.userId))+'</b><small>'+esc(m.reason||'No reason')+' \u2022 '+(m.until?'until '+ICH.stamp(m.until):'permanent')+'</small></div><div class="mm-r"></div><button class="btn secondary sm" data-act="unmute" data-sid="'+s.id+'" data-id="'+m.userId+'">Unmute</button></div>').join('')||'<p class="muted">Nobody is muted.</p>')+'</div><h3 class="sec-h">Verification & filters</h3><div class="prow"><div><b>Explicit media filter</b><small>Scan media from members without roles (demo setting).</small></div>'+ui.toggle(S().pref('srv.'+s.id+'.filter',true),'prefToggle','srv.'+s.id+'.filter')+'</div><div class="prow"><div><b>Require verified email</b><small>Members must verify before chatting (demo setting).</small></div>'+ui.toggle(S().pref('srv.'+s.id+'.verify',false),'prefToggle','srv.'+s.id+'.verify')+'</div>'},
@@ -7545,6 +7620,21 @@ A.delRole=async el=>{const r=S().role(el.dataset.id);if(await ICH.modal.confirm(
 A.roleUp=(el,e)=>{e.stopPropagation();rerr(S().moveRole(el.dataset.id,1))};A.roleDown=(el,e)=>{e.stopPropagation();rerr(S().moveRole(el.dataset.id,-1))};
 A.roleColor=el=>rerr(S().updateRole(el.dataset.id,{color:el.dataset.c}));A.roleHoist=el=>rerr(S().updateRole(el.dataset.id,{hoist:el.checked}));
 A.togglePerm=el=>{const [rid,k]=el.dataset.id.split('|'),r=S().role(rid);const x=S().updateRole(rid,{perms:Object.assign({},r.perms,{[k]:!(r.perms||{})[k]})});rerr(x)};
+/* v1.15.2: give roles from the role page ("Add Members") and from the Members list (+), like Discord */
+const assignable=(sid,r)=>{const me=S().meId(),s=S().server(sid);return r&&r.pos>0&&(s.ownerId===me||r.pos<S().topPos(sid,me))&&(!(r.perms||{}).administrator||S().isAdmin(sid,me))};
+A.memberAddRole=el=>{const sid=el.dataset.sid,uid=el.dataset.id,m=S().member(sid,uid),me=S().meId();if(!m)return;
+  const list=S().roles(sid).filter(r=>assignable(sid,r));if(!list.length)return ICH.toast('There are no roles you can give. Create one in Roles first.','err');
+  ICH.menu.openFor(el,[{header:'Roles'}].concat(list.map(r=>({label:r.name,dot:r.color||'#99aab5',checked:(S().member(sid,uid)||{roles:[]}).roles.includes(r.id),keepOpen:false,onClick:()=>{const has=S().member(sid,uid).roles.includes(r.id);rerr(S().assignRole(sid,uid,r.id,!has))}}))),{align:'right'})};
+A.roleAddMembers=el=>{const r=S().role(el.dataset.id);if(!r)return;const sid=r.serverId,me=S().meId();
+  const cands=()=>S().membersOf(sid).filter(m=>!m.roles.includes(r.id)&&(m.userId===me||S().canManageMember(sid,me,m.userId)));const pick=new Set();
+  const rows=q=>{q=String(q||'').toLowerCase();const l=cands().map(m=>S().user(m.userId)).filter(u=>u&&(!q||(u.display+' '+u.username).toLowerCase().includes(q))).slice(0,100);
+    return l.length?l.map(u=>'<label class="ram-row"><input type="checkbox" data-u="'+esc(u.id)+'"'+(pick.has(u.id)?' checked':'')+'><span class="cbx"></span>'+ui.avatar(u,32,{status:true})+'<span class="ram-n"><b>'+esc(u.display||u.username)+'</b><small>'+esc(u.username)+'</small></span></label>').join(''):'<p class="muted pad">'+(cands().length?'Nobody matches that.':'Everyone you can give this role to already has it.')+'</p>'};
+  ICH.modal.open({title:'Add Members',sub:'to '+r.name,cls:'sm ram',html:'<div class="search-in">'+icon('search',16)+'<input id="ramQ" placeholder="Search members" autocomplete="off" aria-label="Search members"></div><div class="ram-list" id="ramList">'+rows('')+'</div>',
+    footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="ramGo">Add</button>',
+    mount:(m,close)=>{const L=$('#ramList',m),Q=$('#ramQ',m);Q.focus();Q.oninput=()=>{L.innerHTML=rows(Q.value)};
+      m.addEventListener('change',e=>{const c=e.target.closest('[data-u]');if(c){c.checked?pick.add(c.dataset.u):pick.delete(c.dataset.u)}});
+      $('#ramGo',m).onclick=()=>{if(!pick.size)return ICH.toast('Pick at least one member.','err');let n=0,err=null;pick.forEach(u=>{const x=S().assignRole(sid,u,r.id,true);if(x.ok)n++;else err=x.error});
+        close();ICH.toast(n?'Gave '+r.name+' to '+n+' member'+(n===1?'':'s')+(err?' (some were skipped: '+err+')':''):err,n?'ok':'err');ICH.render()}}})};
 A.unassign=el=>{const [rid,uid]=el.dataset.id.split('|');rerr(S().assignRole(ICH.route.a,uid,rid,false))};
 A.memberMore=el=>{const r=el.getBoundingClientRect();memberMenu(el.dataset.sid,el.dataset.id,{clientX:r.left-180,clientY:r.bottom})};
 A.unmute=el=>rerr(S().unmuteMember(el.dataset.sid,el.dataset.id));A.unban=el=>{const r=rerr(S().unbanMember(el.dataset.sid,el.dataset.id));r.ok&&ICH.toast('Ban revoked','ok')};
@@ -8438,7 +8528,9 @@ async function checkSusp(id){let b=null;try{b=await R.get('banned/'+id)}catch(_)
   let d=null;try{d=await R.get('ich2/suspensions/'+id)}catch(_){}d=d&&typeof d==='object'?d:{};
   const until=+d.until||0;if(until&&until<=Date.now()+(+R.skew||0)){try{await R.update({['banned/'+id]:null,['ich2/suspensions/'+id]:null});return null}catch(_){}}
   return {reason:String(d.reason||''),until,at:+d.at||0}}
-function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};try{ICH.onSuspended&&ICH.onSuspended(me,sp)}catch(_){}
+function suspended(me,sp){document.body.classList.remove('ready');document.body.dataset.page='auth';sp=sp||{};
+  /* v1.15.2: a timed suspension ends by itself: reload then, so signing in lifts it (and you show as online again) */
+  if(sp.until){const left=sp.until-(Date.now()+(+R.skew||0));clearTimeout(R._suspT);if(left<20*864e5)R._suspT=setTimeout(()=>location.reload(),Math.max(1500,left+2500))}try{ICH.onSuspended&&ICH.onSuspended(me,sp)}catch(_){}
   const del=!sp.at&&me&&me.deleted,until=sp.until?new Date(sp.until-(+R.skew||0)):null;
   $('#app').innerHTML='<div class="auth"><main class="auth-card mode-register susp"><div class="susp-ic">'+icon('lock',40)+'</div><h1>'+(del?'Account deleted':'Account suspended')+'</h1>'+
     '<p class="sub">'+(del?'Your account <b>'+esc(me.username)+'</b> was removed by the Itsuki’s Chat Hub owners and can’t be used anymore.':'Your account <b>'+esc(me.username||'')+'</b> has been suspended by the Itsuki’s Chat Hub owners.')+'</p>'+
@@ -8620,8 +8712,22 @@ ICH.ownerPage=function(){if(!OT.lists||Date.now()-(OT.at||0)>15000){OT.at=Date.n
     '<h3>Suspended accounts <button class="lnk" data-act="otReload">Refresh</button></h3>'+list(L&&L.susp,'Nobody is suspended.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+' · '+(x.until?left(x.until-Date.now())+' left':'permanent')+'</span><button class="btn secondary sm" data-act="otUnsuspend" data-id="'+esc(x.id)+'">Unsuspend</button></div>')+
     '<h3>Banned from chatting in ICH</h3>'+list(L&&L.bans,'Nobody is banned.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+(x.by?' · by '+esc(St.displayName(String(x.by))):'')+'</span><button class="btn secondary sm" data-act="otUnban" data-id="'+esc(x.id)+'">Unban</button></div>')+
     '<h3>Timed out in ICH</h3>'+list(L&&L.mutes,'Nobody is timed out.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+left(x.until-Date.now()-(+R.skew||0))+' left</span><button class="btn secondary sm" data-act="otUnmute" data-id="'+esc(x.id)+'">Remove</button></div>')+
+    (St.meId()===SUPER?'<h3>Give Orbs to everyone online</h3><div class="ot-gift"><p class="muted">Everyone online right now except you ('+Math.max(0,((R.online&&R.online.size)||0)-(R.online&&R.online.has(SUPER)?1:0))+' people) gets this many Orbs. They see a “You got Orbs” message.</p><div class="ot-find">'+icon('nitro',18)+'<input class="input" id="otGiftN" type="number" min="1" max="100000" step="1" placeholder="Amount, e.g. 500"><button class="btn primary" data-act="otGiftOnline">Give Orbs</button></div></div>':'')+
     (St.meId()===SUPER?'<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>':'')};
 ICH.ownerExtra=null;
+/* v1.15.2: 3000 gives everyone online some Orbs (ich2/orbs/<id>; only 3000's account can write other people's) */
+A.otGiftOnline=async()=>{if(!superOnly())return;const amt=Math.round(+(($('#otGiftN')||{}).value||0));if(!(amt>=1&&amt<=100000))return ICH.toast('Type an amount from 1 to 100,000.','err');
+  const ids=[...(R.online||[])].map(String).filter(id=>id!==SUPER&&/^[0-9]+$/.test(id));if(!ids.length)return ICH.toast('Nobody else is online right now.','err');
+  if(!await ICH.modal.confirm({title:'Give '+amt.toLocaleString()+' Orbs?',text:'Each of the '+ids.length+' people online right now gets '+amt.toLocaleString()+' Orbs ('+(amt*ids.length).toLocaleString()+' in total).',ok:'Give Orbs'}))return;
+  const tag='gift:'+amt+':'+Date.now().toString(36),patch={};let i=0;
+  const cur={};await Promise.all(Array.from({length:Math.min(8,ids.length)},async()=>{while(i<ids.length){const id=ids[i++];try{cur[id]=+(await R.get('ich2/orbs/'+id+'/n'))||0}catch(_){cur[id]=null}}}));
+  ids.forEach(id=>{if(cur[id]==null)return;patch['ich2/orbs/'+id+'/n']=Math.min(10000000,cur[id]+amt);patch['ich2/orbs/'+id+'/last']=tag});
+  const n=Object.keys(patch).length/2;if(!n)return ICH.toast('Couldn’t read anyone’s Orbs. Try again.','err');
+  try{await R.update(patch);ICH.toast('Gave '+amt.toLocaleString()+' Orbs to '+n+' '+(n===1?'person':'people')+' online.','ok');const f=$('#otGiftN');if(f)f.value=''}catch(e){ICH.toast('Couldn’t give the Orbs: '+(e&&e.message||e),'err')}};
+/* ...and they hear about it */
+{const SEEN='ich-orb-gifts';ICH.IDB.onChange(st=>{if(st!=='wallet')return;const w=ICH.IDB.get('wallet',St.meId());const m=w&&/^gift:(\d+):([0-9a-z]+)$/.exec(w.last||'');if(!m)return;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN)||'[]')}catch(_){}if(seen.includes(m[2]))return;seen=seen.concat(m[2]).slice(-20);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(_){}
+  if(Date.now()-parseInt(m[2],36)<864e5)ICH.toast('🎁 You got '+(+m[1]).toLocaleString()+' Orbs from Itsuki’s Chat Hub!','ok')})}
 const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
 /* v1.11: Orbs, Nitro, staff roles, owners, cosmetics and clean-up are the site owner's (3000) alone. The rules say the same. */
 const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};

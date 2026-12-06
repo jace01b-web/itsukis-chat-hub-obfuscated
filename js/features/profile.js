@@ -30,7 +30,7 @@ function card(u,o){
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio)+'</div></div>';
-  if(o.full)h+=fullInfo(u);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
+  if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
   if(u.activity&&S().presence(u)!=='offline'&&!o.noActivity){const a=u.activity;h+='<div class="pc-act"><div class="pc-lbl">'+(a.type==='listening'?'Listening to':'Playing')+'</div><div class="pa-row"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.detail||'')+'</small><small class="g">'+icon('gamepad',12)+' '+Math.floor((Date.now()-a.since)/6e4)+'m</small></div></div></div>'}
   return h+'</div>'+(fr&&!o.frameOuter?ui.frameLayer(fr):'')+'</div>';
 }
@@ -42,13 +42,13 @@ function fpActs(uid){const st=friendState(uid);
   const fb={friends:'',blocked:'<button class="btn secondary" data-act="unblockFromProfile" data-id="'+uid+'">Unblock</button>',sent:'<button class="btn secondary" data-act="cancelFromCard" data-id="'+uid+'">'+icon('userclock',16)+' Pending</button>',incoming:'<button class="btn success" data-act="acceptFromCard" data-id="'+uid+'">'+icon('usercheck',16)+' Accept</button>',none:'<button class="btn primary" data-act="addFriendFromCard" data-id="'+uid+'">'+icon('userplus',16)+' Add Friend</button>'}[st]||'';
   return '<button class="btn secondary" data-act="msgUser" data-id="'+uid+'">'+icon('chat',16)+' Message</button>'+fb+(st==='friends'?'<button class="btn secondary icon-only" data-act="friendStateInfo" data-id="'+uid+'" data-tip="Friends" aria-label="Friends">'+icon('usercheck',16)+'</button>':'')+(ICH.modButton?ICH.modButton(uid):'')+'<button class="btn secondary icon-only" data-act="userMore" data-id="'+uid+'" aria-label="More">'+icon('moreh',16)+'</button>'}
 P.fpActs=fpActs;
-function fullInfo(u){
+function fullInfo(u,o){
   const me=S().meId(),f=S().friendRow(me,u.id);
   /* v1.11: dates the database doesn't have (old accounts, friendships made on the old site) are left out instead of showing 1970 */
   let h=u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'';
   if(f&&u.id!==me&&f.since>0)h+='<div class="pc-sec"><div class="pc-lbl">Friends Since</div><div>'+ICH.dateLong(f.since)+'</div></div>';
   /* v1.15.2: Connections are hidden for now */
-  h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
+  if(!(o&&o.preview))h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
   return h;
 }
 P.card=card;
@@ -118,7 +118,8 @@ function widgetHtml(w,edit,idx,len){
 function boardHtml(u,edit){const ws=u.widgets||[];return (edit?'<div class="board-h"><b>Your Widgets</b><button class="btn secondary sm" data-act="wAdd">'+icon('plus',14)+' Add Widget</button></div>':'')+(ws.length?ws.map((w,i)=>widgetHtml(w,edit,i,ws.length)).join(''):ui.empty('layout','No widgets yet',edit?'Add a widget to show off your games.':u.display+' hasn\u2019t added any widgets.'))}
 /* ---------- editor ---------- */
 let draft=null,sec=null,eroot=null,lockedPicked={};
-const SECTIONS=[['np','Nameplate',C.NAMEPLATES],['avatar','Avatar & Decoration'],['ns','Display Name Style',C.NAMESTYLES],['theme','Theme & Banner'],['fxfr','Profile Effect & Frame'],['about','About Me']];
+const SECTIONS=[['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar','image','Your picture and the decoration around it.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
+  ['theme','Banner & Theme','palette','The top of your profile and the colours of the card.'],['fxfr','Effect & Frame','sparkle','A moving effect over your profile and a frame around it.'],['np','Nameplate','layout','The background behind your name in member lists.']];
 function previewUser(){return Object.assign({},S().me(),draft)}
 const CLASSIC=[['','None',''],['ring','Simple Ring',''],['dots','Dotted',''],['dash','Dashed',''],['glow','Soft Glow',''],['leaf','Leaves',''],['spark','Sparkle','vip'],['frost','Frost','vip'],['flame','Ember','vip'],['bloom','Bloom','vip'],['crown','Crowned','mvp'],['prism','Prism','mvp'],['aurora','Aurora','mvp'],['gold','Gold Trim','mvp']];
 const tierNow=()=>ICH.Entitlements.tier(S().meId());
@@ -136,18 +137,10 @@ function previewFor(type,it){const u=Object.assign({},previewUser());
   if(type==='ns')return '<span class="nm ns-'+it.id+'">'+esc(u.display)+'</span>';
   if(type==='fr')return '<div class="fr-sample'+(it.id!=='none'?' frame-'+it.id:'')+'"></div>';
   if(type==='fx')return '<div class="fx-sample">'+ui.fxLayer(it.id)+'</div>';return ''}
+function editorTabs(){return SECTIONS.map(([k,l,ic])=>'<button class="ed2-tab'+(sec===k?' on':'')+'" data-act="eSec" data-id="'+k+'" role="tab" aria-selected="'+(sec===k)+'">'+icon(ic,16)+'<span>'+esc(l)+'</span></button>').join('')}
 function editorLeft(){
-  if(!sec)return SECTIONS.map(([k,l])=>{
-    let thumb='';const u=previewUser();
-    if(k==='np')thumb=ui.npSample(u,u.nameplate,true);
-    if(k==='avatar')thumb='<div class="two">'+ui.avatar(Object.assign({},u,{deco:'none'}),56)+ui.avatar(u,56)+'</div>';
-    if(k==='ns')thumb='<div class="name-sample big">'+ui.name(u)+'</div>';
-    if(k==='theme'){const L=ICH.Art.profileLook(u,true);thumb='<div class="two"><div class="sw" style="'+L.banner+'"></div><div class="sw" style="'+(L.themed?'background:linear-gradient(180deg,'+L.a+','+L.b+')':'background:var(--bg-float)')+'"></div></div>'}
-    if(k==='fxfr')thumb='<div class="two"><div class="fx-sample">'+ui.fxLayer(u.effect)+'</div><div class="fr-sample'+(u.frame!=='none'?' frame-'+u.frame:'')+'"></div></div>';
-    if(k==='about')thumb='<div class="name-sample"><small>'+esc(u.pronouns||'pronouns')+' \u2022 '+esc((u.bio||'').slice(0,24))+'</small></div>';
-    return '<div class="esec"><div class="esec-h">'+l+'</div><button class="esec-b" data-act="eSec" data-id="'+k+'" aria-label="Edit '+esc(l)+'">'+thumb+'</button></div>'}).join('');
-  let h='<button class="linkbtn back" data-act="eSec" data-id="">'+icon('left',14)+' Back</button><div class="esec-h">'+esc(SECTIONS.find(s=>s[0]===sec)[1])+'</div>';
-  if(sec==='np')h+=pickItem('np',C.NAMEPLATES,'nameplate');
+  const S0=SECTIONS.find(x=>x[0]===sec)||SECTIONS[0];let h='<div class="ed2-sh"><h3>'+esc(S0[1])+'</h3><p>'+esc(S0[3])+'</p></div>';
+  if(sec==='np')h+='<div class="np-grid-wrap">'+pickItem('np',C.NAMEPLATES,'nameplate')+'</div>';
   if(sec==='ns'){const NF=ICH.NameFX,ok=canStyle(),u=previewUser(),cs=draft.nameColors||[],nch=ok?'':'<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<p class="ed-hint">'+(ok?'Pick a font, an effect and colours. They show everywhere your name does.':'Display name styles are a Nitro perk. You can try them here, but they won’t be saved.')+'</p>'+
       '<div class="sub-h">Font '+nch+'</div><div class="nf-grid">'+NF.FONTS.map(([k,l,f])=>'<button class="nf-opt'+((draft.nameFont||'')===k?' sel':'')+'" data-act="nfFont" data-v="'+k+'" style="'+(f?'font-family:'+esc(f):'')+'"><b>Aa</b><small>'+esc(l)+'</small></button>').join('')+'</div>'+
@@ -162,17 +155,23 @@ function editorLeft(){
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
     '<div class="sub-h">Profile Theme '+(nT?'':nch)+'</div><p class="ed-hint">Two colours that wash over your whole profile card.</p><div class="pick-grid">'+[{id:'',name:'None',grad:null}].concat(C.THEMES.filter(t=>!t.event||S().owns('th_'+t.id))).map(t=>{const sel=JSON.stringify(draft.themeColors||null)===JSON.stringify(t.grad||null);return '<button class="pick'+(sel?' sel':'')+'" data-act="pickTheme" data-t="'+t.id+'" aria-label="'+t.name+'"><div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+t.name+'</span></button>'}).join('')+'</div>'}
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
-  if(sec==='about')h+='<label class="lbl">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
+  if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique.</small></div>'+
+    '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. You can also click your name in the preview.</small></div>'+
+    '<label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
-function baseDraft(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft0(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft(){return baseDraft0()}
 function isDirty(){return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
 function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
-function rerender(keepInputs){if(!eroot)return;$('#eLeft',eroot).innerHTML=editorLeft();$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();bindInputs();updSave()}
+function npPrev(){const u=previewUser(),now=new Date();return '<div class="ed2-np"><div class="ed2-ml"><div class="ed2-mh">Online — 1</div>'+ui.npSample(u,u.nameplate,true)+'</div>'+
+  '<div class="ed2-msg">'+ui.avatar(u,40)+'<div class="ed2-mb"><div class="ed2-mn"><span class="ed2-name" data-tip="Click to change your username">'+ui.name(u)+'</span><time>Today at '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time></div><div>This is how you look in chat.</div></div></div></div>'}
+function prevAll(){if(!eroot)return;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();const n=$('#eNp',eroot);if(n)n.innerHTML=npPrev()}
+function rerender(keepInputs){if(!eroot)return;const t=$('#eTabs',eroot);if(t)t.innerHTML=editorTabs();$('#eLeft',eroot).innerHTML=editorLeft();prevAll();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
-  [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()}});
+  [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;prevAll();updSave()}});
   const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6)return ICH.toast('Image too large (6MB max)','err');
     const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);cb(out);rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
   read('avUp',d=>{draft.avatarImg=d;draft.avatarGif=null},256,256);
@@ -184,14 +183,21 @@ function bindInputs(){
         let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;
         if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');rerender()};
       im.onerror=()=>ICH.toast('Not a valid image','err');im.src=gif};fr.readAsDataURL(f)}}}read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
-  ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();updSave()}});
-  const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});updSave()};
+  ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;prevAll();updSave()}});
+  const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;prevAll();updSave()};
 }
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec=null;
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='about';
   ICH.popout.close();
-  const m=ICH.modal.open({raw:true,cls:'editor',dismissable:false,html:'<button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button><div class="ed-left"><div class="ed-prof"><b>Main Profile</b></div><div id="eLeft" class="ed-scroll"></div></div><div class="ed-mid"><div id="ePrev"></div></div><div class="ed-right"><div class="ed-rh">Profile popout preview</div><div id="eBoard" class="ed-scroll ed-pop"></div></div><div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
-    mount:el=>{eroot=el;rerender()},onClose:()=>{eroot=null}});
+  /* v1.15.2: tabs instead of click-into sections, previews side by side, and the nameplate + chat look under them */
+  const m=ICH.modal.open({raw:true,cls:'editor ed2',dismissable:false,html:'<div class="ed2-head"><h2>Edit Profile</h2><button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
+    '<div class="ed2-body"><div class="ed2-form"><nav class="ed2-tabs" id="eTabs" role="tablist"></nav><div id="eLeft" class="ed2-scroll"></div></div>'+
+    '<div class="ed2-prev"><div class="ed2-cards"><div class="ed2-col"><div class="ed2-lbl">Full profile</div><div id="ePrev"></div></div><div class="ed2-col"><div class="ed2-lbl">Profile popout</div><div id="eBoard" class="ed-pop"></div></div></div>'+
+    '<div class="ed2-lbl">Nameplate &amp; chat</div><div id="eNp"></div></div></div>'+
+    '<div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
+    mount:el=>{eroot=el;rerender();
+      /* click your name in a preview: change your username (like Discord) */
+      el.addEventListener('click',e=>{const n=e.target.closest('.ed2-prev .pc-name,.ed2-prev .ed2-name');if(n&&A.editUsername)A.editUsername()})},onClose:()=>{eroot=null}});
 };
 A.editProfile=()=>P.openEditor();
 A.nfFont=el=>{draft.nameFont=el.dataset.v||null;rerender()};
@@ -202,7 +208,7 @@ A.pickClassic=el=>{const v=el.dataset.v,t=(CLASSIC.find(x=>x[0]===v)||[])[2];dra
 A.csEmoji=el=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'bottom',cls:'expop rpop'});ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();draft.statusEmoji=v;rerender()})};
 A.csClear=()=>{draft.customStatus='';draft.statusEmoji='';rerender()};
 A.toastSoon=()=>ICH.toast('Nothing to configure here in the preview');
-A.eSec=el=>{sec=el.dataset.id||null;rerender()};
+A.eSec=el=>{sec=el.dataset.id||'about';rerender();const sc=eroot&&$('#eLeft',eroot);if(sc)sc.scrollTop=0};
 A.pick=el=>{const t=el.dataset.type,v=el.dataset.v;draft[el.dataset.key]=v;if(!owned(t,v))ICH.toast('Preview only \u2014 get it in the Shop to keep it','');rerender()};
 A.pickAv=el=>{const i=+el.dataset.i;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
 A.pickBanner=el=>{draft.banner=Object.assign({},draft.banner,{color:el.dataset.c});delete draft.banner.grad;rerender()};

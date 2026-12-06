@@ -26,6 +26,7 @@ What it changes (nothing else is touched):
      text at most), allowed for Nitro (mvp or a running Nitro trial) and owners, like the banner.
   8. v1.15.2: a reaction may hold the database's time it was added (so "reacted by" lists the newest), or `true` as before.
   9. v1.15.2: 3000 has unlimited snowballs (no daily limit, no once-an-hour-per-person limit). Only 3000, set here.
+ 10. v1.15.2: people banned from ICH can't mark themselves online (sec/pres), like suspended accounts already couldn't.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -429,6 +430,10 @@ def main():
     fu = r['messages']['$key']['$msg']['files']['$i']['url']
     fu['.validate'] = '(' + fu['.validate'] + ') || ' + FILE_URL
     r['avatars']['$id']['g'] = {".validate": AV_GIF}
+    # v1.15.2: suspended accounts (already) and people banned from ICH can't mark themselves online
+    pw = r['sec']['pres']['$id']['$conn']
+    assert "root.child('banned').child($id).val() !== true" in pw['.write']
+    pw['.write'] = pw['.write'] + " && !root.child('ich2').child('bans').child('ich').child($id).exists()"
     # v1.15.2: reactions may be stamped with the database's time
     rx = r['reactions']['$key']['$msg']['$emoji']['$id']
     assert rx['.validate'] == "newData.val() === true", rx['.validate']

@@ -75,7 +75,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -569,7 +569,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
     /* only the users whose cosmetics really changed are rebuilt (this used to rebuild every account on every change) */
     Object.keys(raw.users).forEach(id=>{if(prev[id]!==v[id]&&JSON.stringify(prev[id])!==JSON.stringify(v[id]))refreshUser(id)})});
-  listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
+  listenRaw('ich2/bans/ich',v=>{raw.ichBans=v||{};if(R._presAgain)R._presAgain();setSeg('bans','ichbans',Object.entries(raw.ichBans).map(([u,x])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,by:String((x||{}).by||''),reason:String((x||{}).reason||''),at:N((x||{}).at)||0,until:null})))});
   listenRaw('muted',v=>{raw.muted=v||{};setSeg('mutes','ichmutes',Object.entries(raw.muted).filter(([,t])=>typeof t==='number'&&t>Date.now()+SKEW).map(([u,t])=>({id:OFFICIAL+':'+u,serverId:OFFICIAL,userId:u,until:t-SKEW,at:0,by:'',reason:''})))});
   listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
   listen('friendRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([f,x])=>{wantUser(f);return {id:f+'>'+ME,from:f,to:ME,at:N(x.at)||0,msg:String(x.msg||'')}}));
@@ -613,9 +613,15 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
     listenRaw('sec/pres/'+ME+'/'+slot,v=>{if(v==null&&live&&ME===String(me)&&!healT)healT=setTimeout(()=>{healT=0;if(live&&ME===String(me))claim()},400+Math.random()*1600)});
     clearInterval(R._hb);R._hb=setInterval(()=>{if(live&&ME===String(me))put(0)},60e3)}
   const PRES_MS=180e3;
+  /* v1.15.2: suspended accounts (banned/<id>) and people banned from ICH (ich2/bans/ich/<id>) always show as offline, even
+     while signed in, until the suspension ends or they're unbanned (the rules also stop them saying they're online) */
+  const benched=id=>raw.banned[id]===true||!!raw.ichBans[id];
   const presCompute=()=>{const v=raw.presRaw||{},t=Date.now()+SKEW,on=new Set();
-    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<PRES_MS&&ts-t<PRES_MS))on.add(id)});
-    if(ME)on.add(ME);const same=raw.online&&raw.online.size===on.size&&[...on].every(x=>raw.online.has(x));raw.online=on;R.online=on;return !same};
+    Object.keys(v).forEach(id=>{const u=raw.users[id];if(u&&u.deleted)return;if(benched(id))return;if(Object.values(v[id]||{}).some(ts=>typeof ts==='number'&&t-ts<PRES_MS&&ts-t<PRES_MS))on.add(id)});
+    if(ME&&!benched(ME))on.add(ME);const same=raw.online&&raw.online.size===on.size&&[...on].every(x=>raw.online.has(x));raw.online=on;R.online=on;return !same};
+  const presAgain=()=>{if(presCompute())emit('presence','sync')};
+  listenRaw('banned',v=>{raw.banned=v&&typeof v==='object'?v:{};presAgain()});
+  R._presAgain=presAgain;
   listenRaw('sec/pres',v=>{raw.presRaw=v||{};presCompute();let n=0;for(const id of raw.online){if(n++>=60)break;wantUser(id)}
     /* v1.10: presence churns constantly on a busy site, so redraw at most every 3 s and never repaint the chat for it */
     if(!presT){const run=()=>{presT=0;emit('presence','sync')};presT=setTimeout(run,Date.now()-presLast>3000?150:3000);presLast=Date.now()}});
