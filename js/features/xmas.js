@@ -206,7 +206,8 @@ function todayTab(v){const t=now(),u=XS.u||{},hr=u.hourly||{},st=v.streak||{n:0,
   /* chat + snowballs */
   const ch=num(v.chat&&v.chat.today),sn=num(v.snow&&v.snow.today);
   const chat=card(icon('chat',24),'Chat Snowflakes',ch+' / '+E.chat.dailyCap+' today · +'+E.chat.perMsg+' for each message of 3+ words (30 s apart)'+bar(ch,E.chat.dailyCap),'<button class="btn secondary sm" data-act="go" data-to="server/'+OFF()+'/winter">Chat</button>',ch>=E.chat.dailyCap);
-  const snow=card(ART().emoji?ART().emoji('wfsnowball',34):'❄','Snowballs',sn+' / '+E.snow.perDay+' today · right-click anyone in the ICH server and pick “Throw Snowball”'+bar(sn,E.snow.perDay),'',sn>=E.snow.perDay);
+  const inf=String(meId())===String(ICH.SUPER_ID||'3000');/* 3000: unlimited snowballs */
+  const snow=card(ART().emoji?ART().emoji('wfsnowball',34):'❄','Snowballs',(inf?sn+' today · unlimited':sn+' / '+E.snow.perDay+' today')+' · right-click anyone in the ICH server and pick “Throw Snowball”'+(inf?'':bar(sn,E.snow.perDay)),'',!inf&&sn>=E.snow.perDay);
   /* next reward */
   const nx=tier.tier+1,fr=X.rewardOf('f',nx),gr=goldNow()?X.rewardOf('g',nx):null,toGo=tier.need?Math.max(0,tier.need-num(v.sf)):0;
   const next=tier.tier>=X.MAX_TIER?card(icon('trophy',24),'Pass complete!','You reached the last tier. Amazing!','',true):
@@ -261,7 +262,7 @@ function santaTab(){const s=XS.santa||{},t=now(),me=S().me();
     else body+='<div class="xm-santa-form"><label for="xmGiftAmt"><b>Your gift</b> (from your own Orbs)</label><div class="xm-santa-row"><input type="range" id="xmGiftAmt" min="'+s.min+'" max="'+s.max+'" step="50" value="'+s.min+'"><b id="xmGiftOut">'+s.min+'</b> Orbs</div><button class="btn primary" data-act="xmSantaGift"'+(XS.busy?' disabled':'')+'>Wrap and send</button><small class="muted">The Orbs leave your account now and arrive on Christmas Day. You have '+fmtN((ICH.Orbs?ICH.Orbs.wallet().orbs:0))+'.</small></div>'}
   return '<div class="xm-santa">'+body+'</div>'}
 function snowTab(v){const sn=v.snow||{},rec=(sn.recent||[]).slice().reverse();
-  return '<div class="xm-stats"><div><b>'+fmtN(sn.thrown)+'</b><small>snowballs thrown</small></div><div><b>'+fmtN(sn.hitBy)+'</b><small>times you got hit</small></div><div><b>'+(E.snow.perDay-num(sn.today))+'</b><small>throws left today</small></div></div>'+
+  return '<div class="xm-stats"><div><b>'+fmtN(sn.thrown)+'</b><small>snowballs thrown</small></div><div><b>'+fmtN(sn.hitBy)+'</b><small>times you got hit</small></div><div><b>'+(String(meId())===String(ICH.SUPER_ID||'3000')?'∞':(E.snow.perDay-num(sn.today)))+'</b><small>throws left today</small></div></div>'+
     '<h3>How to throw</h3><p class="muted">Right-click (or long-press) someone in Itsuki’s Chat Hub and pick <b>'+SF+' Throw Snowball</b>. +'+E.snow.sf+' '+SF+' per hit, '+E.snow.perDay+' a day, the same person once an hour. You can’t throw at people who blocked you or who are timed out or banned.</p>'+
     '<h3>Recent hits on you</h3>'+(rec.length?'<div class="xm-lb">'+rec.map(([id,at])=>{const u=S().user(String(id));return '<div class="xm-lb-r">'+(u?ui().avatar(u,28):'')+'<span class="xm-lb-n"><b>'+esc(u?S().displayName(String(id)):'Someone')+'</b><small>'+esc(ICH.fmtRel?ICH.fmtRel(at):new Date(at).toLocaleString())+'</small></span><span class="xm-lb-v">'+SF+'</span></div>'}).join('')+'</div>':'<p class="muted">Nobody has hit you yet.</p>')+
     '<div class="xm-card-row"><span><b>Let people throw snowballs at me</b><small>Turn off to stop snowball fights with you.</small></span>'+ui().toggle(!sn.off,'xmSnowOk','')+'</div>'}
@@ -356,9 +357,12 @@ if(ICH.ctx&&ICH.ctx.user){const _u=ICH.ctx.user;
   ICH.ctx.user=function(id,e,el){const r=ICH.route||{},me=meId();
     const inIch=(r.page==='server'&&r.a===OFF())||(el&&el.closest&&el.closest('[data-sid="'+OFF()+'"]'));
     if(!inIch||String(id)===String(me)||phase()!=='live')return _u.apply(this,arguments);
-    const _open=ICH.menu.open;ICH.menu.open=function(items,x,y,cls){ICH.menu.open=_open;const i=items.findIndex(it=>it&&it.sep);const add={label:SF+' Throw Snowball',icon:'sparkle',onClick:()=>A.xmThrow(String(id))};
-      const list=items.slice();list.splice(i<0?list.length:i,0,add);return _open(list,x,y,cls)};
-    try{return _u.apply(this,arguments)}finally{ICH.menu.open=_open}}}
+    const _open=ICH.menu.open,wrap=function(items,x,y,cls){ICH.menu.open=_open;const i=items.findIndex(it=>it&&it.sep);const add={label:SF+' Throw Snowball',icon:'sparkle',onClick:()=>A.xmThrow(String(id))};
+      const list=items.slice();list.splice(i<0?list.length:i,0,add);return _open(list,x,y,cls)};ICH.menu.open=wrap;
+    /* v1.15.2: for staff the menu opens later (the mod tools first look up the person's suspension, js/features/ich111.js), so
+       the snowball item has to wait for that instead of being taken off straight away (that's why mods and up never saw it) */
+    let res;try{res=_u.apply(this,arguments)}catch(err){ICH.menu.open=_open;throw err}
+    const done=()=>{if(ICH.menu.open===wrap)ICH.menu.open=_open};if(res&&typeof res.then==='function')res.then(done,done);else done();return res}}
 
 /* ======================= the rest of the site ======================= */
 /* the sidebar button: LIVE, a red dot when there's something to claim; hidden 2 weeks after the end */

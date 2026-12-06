@@ -25,6 +25,7 @@ What it changes (nothing else is touched):
      A message may point at one (files/<i>/url = 'ich2f:<fid>'). Nitro animated avatars: avatars/<id>/g (a GIF, 2.9 MB of
      text at most), allowed for Nitro (mvp or a running Nitro trial) and owners, like the banner.
   8. v1.15.2: a reaction may hold the database's time it was added (so "reacted by" lists the newest), or `true` as before.
+  9. v1.15.2: 3000 has unlimited snowballs (no daily limit, no once-an-hour-per-person limit). Only 3000, set here.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -134,12 +135,12 @@ METER_SF = changed('mbs') + " && newData.val() === " + OD + " + (" + MK + ".ends
 TGT = P + ".child('sbl').val()"
 SNOW = " && ".join([
     "newData.val() === " + OD + " + 1", today(n('sbd')),
-    n('sbn') + " === (" + o('sbd') + " === " + n('sbd') + " ? " + o('sbn') + " + 1 : 1)", n('sbn') + " <= " + str(CFG['snowN']),
+    n('sbn') + " === (" + o('sbd') + " === " + n('sbd') + " ? " + o('sbn') + " + 1 : 1)", "(" + n('sbn') + " <= " + str(CFG['snowN']) + " || $id === '3000')",
     P + ".child('sbl').isString()", TGT + " !== $id", "root.child('users').child(" + TGT + ").exists()",
     "root.child('users').child(" + TGT + ").child('deleted').val() !== true",
     "!root.child('blocked').child(" + TGT + ").child($id).exists()", "!root.child('blocked').child($id).child(" + TGT + ").exists()",
     P + ".child('sbt').child(" + TGT + ").val() === now",
-    "(!" + Q + ".child('sbt').child(" + TGT + ").exists() || " + Q + ".child('sbt').child(" + TGT + ").val() + " + str(CFG['snowGap']) + " <= now)",
+    "(!" + Q + ".child('sbt').child(" + TGT + ").exists() || " + Q + ".child('sbt').child(" + TGT + ").val() + " + str(CFG['snowGap']) + " <= now || $id === '3000')",
     "newData.parent().parent().parent().child('hits').child(" + TGT + ").child($id).val() === now", LIVE])
 DL = P + ".child('dl').val()"
 DK, DV = P + ".child('dk').val()", P + ".child('dv').val()"
@@ -449,6 +450,7 @@ def main():
     if size >= LIMIT:
         print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
         sys.exit(1)
+    assert out.count("|| $id === '3000')") >= 2, 'the 3000 snowball exception is missing'
     for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW, "ich2f:", "data:image/gif;base64,"]:
         if need not in out:
             print('expected change missing: ' + need)

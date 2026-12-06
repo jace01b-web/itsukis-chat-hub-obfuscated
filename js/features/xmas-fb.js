@@ -173,8 +173,9 @@ async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'p
 /* ---------------- snowballs ---------------- */
 async function snowball(target){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};target=String(target);const t=now(),u=roll(base(),t),me=meId(),d=dayN(t);
   if(target===String(me))return {ok:false,reason:'target'};
-  const n=u.sbd===d?u.sbn:0;if(n>=E.snow.perDay)return {ok:false,reason:'cap',msg:'You’ve thrown all '+E.snow.perDay+' snowballs for today.'};
-  const last=num((u.sbt||{})[target]);if(last&&t-last<E.snow.sameTargetMs)return {ok:false,reason:'again',msg:'You already hit them this hour. Try someone else!'};
+  const inf=String(me)===String(ICH.SUPER_ID||'3000');/* v1.15.2: 3000 has unlimited snowballs (the rules say the same) */
+  const n=u.sbd===d?u.sbn:0;if(n>=E.snow.perDay&&!inf)return {ok:false,reason:'cap',msg:'You’ve thrown all '+E.snow.perDay+' snowballs for today.'};
+  const last=num((u.sbt||{})[target]);if(last&&t-last<E.snow.sameTargetMs&&!inf)return {ok:false,reason:'again',msg:'You already hit them this hour. Try someone else!'};
   if(S().iBlocked&&S().iBlocked(target))return {ok:false,reason:'blocked',msg:'You can’t throw snowballs at this person.'};
   u.sb++;u.sbn=n+1;u.sbd=d;u.sbl=target;if(!u.x.c.tg.includes(target))u.x.c.tg.push(target);u.sbt=Object.assign({},u.sbt||{},{[target]:SV});u.x.wq.hits++;ev(u,E.snow.sf,'snow');
   try{await commit(u,{['xmas/hits/'+target+'/'+me]:SV})}catch(e){return {ok:false,reason:denied(e)?'target':'offline',msg:denied(e)?'That snowball didn’t land. They may have blocked you, or you hit them recently.':null}}

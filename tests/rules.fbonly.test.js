@@ -138,6 +138,11 @@ ok(!snow(101, 102, now + 60e3).ok, 'same person again within the hour is refused
 ok(snow(101, 102, now + 3601e3).ok, '…fine an hour later');
 ok(!snow(101, 101, now + 2).ok, 'can’t hit yourself');
 ok(!sim.update('u102', { 'xmas/hits/101/102': now + 3 }, now + 3).ok, 'a hit without the throw is refused');
+/* v1.15.2: 3000 has unlimited snowballs */
+{ let all = true; for (let i = 0; i < 12; i++) { const r = snow(3000, i % 2 ? '101' : '102', now + 10 + i * 1000); if (!r.ok) { all = false; break } }
+  ok(all && U(3000).sbn === 12, '3000: 12 snowballs in a row (no daily limit)');
+  ok(snow(3000, '102', now + 20e3).ok, '3000: the same person again within the hour'); }
+ok(!snow(101, 102, now + 3602e3 + 30e3).ok, 'everyone else keeps the once-an-hour limit');
 
 /* ---------- leaderboards ---------- */
 ok(sim.update('u101', { 'xmas/lb/101': U(101).sf }, now).ok, 'leaderboard entry = my real total');

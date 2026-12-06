@@ -155,7 +155,15 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
     const id=await q.evaluate(()=>window.ICH&&ICH.Store&&ICH.Store.meId());ok(!!id&&sim.get('users/'+id)&&sim.get('users/'+id).username==='newbie','sign-up works without a backend (account #'+id+')');
     ok(!errs.length,'no page errors on sign-up'+(errs.length?': '+errs[0]:''));await ctx.close()}
   /* owners */
-  const pc=await openPage(b,'carol');await go(pc,'#/settings/owner');await sleep(3000);
+  const pc=await openPage(b,'carol');
+  /* v1.15.2: staff (carol is an owner) see "Throw Snowball" too - their menu opens after a suspension lookup */
+  await go(pc,'#/server/ich/global');await pc.evaluate(()=>ICH.ctx.user('101',{clientX:400,clientY:300}));await sleep(1500);
+  { const thr=await pc.$('text=Throw Snowball');ok(!!thr,'staff: ❄ Throw Snowball in the menu');if(thr)await thr.click();await sleep(2000);
+    ok(sim.get('xmas/hits/101/103')!=null,'staff: the snowball lands');await pc.keyboard.press('Escape'); }
+  /* 3000: unlimited snowballs */
+  { let n=0;for(let i=0;i<12;i++){const r2=await ps.evaluate(t=>ICH.XmasFB.call('throw',{target:t}),i%2?'101':'102');if(r2&&r2.ok)n++;else{console.log('    3000 throw',i,JSON.stringify(r2));break}await sleep(150)}
+    ok(n===12&&(sim.get('xmas/u/3000')||{}).sbn>=12,'3000: 12 snowballs in a row, more than the daily 10'); }
+  await go(pc,'#/settings/owner');await sleep(3000);
   ok(await pc.evaluate(()=>/Event: Winterfest 2026/.test(document.body.innerText)&&/participants/.test(document.body.innerText)),'Owner Tools → Event shows stats');
   ok(await pc.evaluate(()=>!document.querySelector('[data-act="xmOGrant"]')),'other owners get no grant buttons');
   r=await pc.evaluate(()=>ICH.XmasFB.call('oGrant',{target:'101',sf:10}));ok(!r.ok,'…and can’t grant');
