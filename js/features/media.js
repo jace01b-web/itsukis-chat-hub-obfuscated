@@ -41,8 +41,8 @@ function html(a,m,idx){const f=F();if(!f)return '';
     return '<div class="att fgif'+(sens?' fsens':'')+(big?' fbig':'')+'" data-mk="'+mk+'"'+src+' data-act="'+(sens?'mUnblur':'mBox')+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><img data-fimg alt="'+name+'" draggable="false"><span class="gtag">GIF</span>'+
       (big?'<span class="fg-big">'+icon('download',16)+' Load GIF · '+size+'</span>':'')+'<span class="fload"><i></i></span>'+(sens?COVER:'')+up+'</div>'}
   if(a.type==='video'){const b=box(a,400,300,16,9);
-    return '<div class="att fvid'+(sens?' fsens':'')+'" data-mk="'+mk+'"'+src+' style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><div class="fv-face" data-act="'+(sens?'mUnblur':'mPlay')+'" role="button" aria-label="Play '+name+'"><span class="fv-poster" data-fposter></span><span class="fv-play">'+BIGPLAY+'</span>'+
-      (a.dur?'<span class="fv-dur">'+fmtT(a.dur)+'</span>':'')+'<span class="fv-name">'+name+'</span><span class="fload"><i></i></span></div>'+(sens?COVER:'')+up+'</div>'}
+    return '<div class="att fvid'+(sens?' fsens':'')+'" data-mk="'+mk+'"'+src+' data-name="'+name+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><div class="fv-face" data-act="'+(sens?'mUnblur':'mPlay')+'" role="button" aria-label="Play '+name+'"><span class="fv-poster" data-fposter></span><span class="fv-play">'+BIGPLAY+'</span>'+
+      (a.dur?'<span class="fv-dur">'+fmtT(a.dur)+'</span>':'')+'<span class="fv-name">'+name+'</span><button class="fv-tdl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',18)+'</button><span class="fload"><i></i></span></div>'+(sens?COVER:'')+up+'</div>'}
   if(a.type==='audio')return '<div class="att faud" data-mk="'+mk+'" data-ak="'+esc(a.fid||a.up||'')+'"'+src+' data-name="'+name+'"><div class="fa-top">'+fileIcon(a.name,'audio')+'<div class="fa-meta"><a class="fa-name" data-act="mDl" title="'+name+'">'+name+'</a><small>'+size+'</small></div>'+
     '<button class="fa-dl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',20)+'</button></div>'+
     '<div class="fa-ctl"><button class="fa-pp" data-act="aPlay" aria-label="Play">'+PLAY+'</button><span class="fa-time"><span class="fa-cur">0:00</span><span class="fa-sl">/</span><span class="fa-tot">'+(a.dur?fmtT(a.dur):'-:--')+'</span></span>'+
@@ -90,7 +90,7 @@ const vids=new Map(),auds=new Map();
 function hydrate(root){const r=root&&root.querySelectorAll?root:document;
   r.querySelectorAll('.fgif[data-mk]').forEach(el=>{const im=el.querySelector('img[data-fimg]');if(!im||im.getAttribute('src'))return;const u=urlNow(el);if(u){im.src=u;el.classList.remove('fbig');el.classList.add('ready')}else if(io)io.observe(el);else loadGif(el)});
   r.querySelectorAll('.fvid[data-mk]').forEach(el=>{const v=vids.get(el.dataset.mk);
-    if(v&&v.parentNode!==el){el.appendChild(v);el.classList.add('playing');if(v.__want&&v.paused)v.play().catch(()=>{})}
+    if(v&&v.parentNode!==el){el.appendChild(v);el.classList.add('playing');const vv=v.__v;if(vv.__want&&vv.paused)vv.play().catch(()=>{})}
     else if(!v){const p=el.querySelector('[data-fposter]');if(p&&!p.__done){if(el.dataset.up||F().cachedMeta(el.dataset.fid))loadPoster(el);else if(io)io.observe(el);else loadPoster(el)}}});
   r.querySelectorAll('.faud[data-ak]').forEach(el=>syncBox(el));
   r.querySelectorAll('[data-up]').forEach(el=>paintUp(el))}
@@ -102,15 +102,53 @@ A.mBox=el=>{const box=el.closest('.fgif');if(!box)return;if(box.classList.contai
   ICH.modal.open({raw:true,cls:'lightbox',html:'<img src="'+esc(u)+'" alt="Full size GIF"><button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button>'})};
 A.mUnblur=el=>{const box=el.closest('[data-mk]');if(!box)return;ICH.Safety&&ICH.Safety.shown.add(box.dataset.mk.replace(/:(\d+)$/,':f$1'));box.classList.remove('fsens');const c=box.querySelector(':scope>.sens-cover');if(c)c.remove();
   if(box.classList.contains('fgif'))box.dataset.act='mBox';const face=box.querySelector('.fv-face');if(face)face.dataset.act='mPlay'};
-A.mPlay=async el=>{const box=el.closest('.fvid');if(!box||box.__busy)return;const k=box.dataset.mk;let v=vids.get(k);
-  if(v){if(v.parentNode!==box)box.appendChild(v);box.classList.add('playing');v.play().catch(()=>{});return}
+/* ---------- the video player (Discord's: big play button, then a bar with play, time, seek, volume, fullscreen) ---------- */
+const FS_IN='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const FS_OUT='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+function buildPlayer(box,u){const v=document.createElement('video');v.className='fv-vid';v.playsInline=true;v.preload='auto';v.src=u;v.__want=true;v.volume=vol;v.muted=muted;
+  const w=document.createElement('div');w.className='fv-live';w.tabIndex=0;w.__v=v;
+  w.innerHTML='<span class="fv-spin" aria-hidden="true"></span><button class="fv-big" aria-label="Play">'+BIGPLAY+'</button>'+
+    '<div class="fv-top"><span class="fv-tname"></span><button class="fv-tdl" data-act="mDl" data-tip="Download" aria-label="Download">'+icon('download',18)+'</button></div>'+
+    '<div class="fv-ctl"><button class="fv-b fv-pp" aria-label="Pause">'+PAUSE+'</button>'+
+    '<span class="fv-time"><span class="fv-cur">0:00</span><span class="fa-sl">/</span><span class="fv-tot">0:00</span></span>'+
+    '<div class="fv-track" role="slider" aria-label="Seek" tabindex="-1"><i class="fv-buf"></i><i class="fv-prog"></i><i class="fv-knob"></i></div>'+
+    '<div class="fv-vw"><button class="fv-b fv-vol" aria-label="Mute">'+VOL+'</button><div class="fv-vpop"><input type="range" class="fv-vr" min="0" max="1" step="0.01" aria-label="Volume"></div></div>'+
+    '<button class="fv-b fv-fs" aria-label="Full screen">'+FS_IN+'</button></div>';
+  w.insertBefore(v,w.firstChild);w.querySelector('.fv-tname').textContent=box.dataset.name||'';
+  const $=c=>w.querySelector(c),pp=$('.fv-pp'),cur=$('.fv-cur'),tot=$('.fv-tot'),prog=$('.fv-prog'),knob=$('.fv-knob'),buf=$('.fv-buf'),tr=$('.fv-track'),vr=$('.fv-vr');
+  let raf=0,idleT=0;
+  const paint=()=>{const d=isFinite(v.duration)?v.duration:0,t=v.currentTime,r=d?Math.min(100,t/d*100):0;cur.textContent=fmtT(t);if(d)tot.textContent=fmtT(d);prog.style.width=r+'%';knob.style.left=r+'%';
+    if(d&&v.buffered&&v.buffered.length)buf.style.width=Math.min(100,v.buffered.end(v.buffered.length-1)/d*100)+'%'};
+  const loop=()=>{paint();raf=v.paused?0:requestAnimationFrame(loop)};
+  const state=()=>{const on=!v.paused;w.classList.toggle('paused',!on);pp.innerHTML=on?PAUSE:PLAY;pp.setAttribute('aria-label',on?'Pause':'Play');if(on&&!raf)raf=requestAnimationFrame(loop);if(!on)paint();wake()};
+  const wake=()=>{w.classList.remove('idle');clearTimeout(idleT);if(!v.paused)idleT=setTimeout(()=>{if(!v.paused&&!w.querySelector('.fv-vw:hover,.fv-ctl:hover,.fv-vr:focus')&&!tr.classList.contains('drag'))w.classList.add('idle')},2500)};
+  w.__sync=()=>{v.volume=vol;v.muted=muted;if(document.activeElement!==vr)vr.value=muted?0:vol;volFill(vr);w.classList.toggle('muted',muted||vol===0)};w.__sync();
+  const toggle=()=>{if(v.paused){pauseOthers(v);v.play().catch(()=>{})}else v.pause()};
+  const fs=()=>{if(fsEl()===w){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else if(w.requestFullscreen||w.webkitRequestFullscreen)(w.requestFullscreen||w.webkitRequestFullscreen).call(w);else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()};
+  ['play','pause','ended'].forEach(e=>v.addEventListener(e,state));
+  ['timeupdate','loadedmetadata','durationchange','progress','seeked'].forEach(e=>v.addEventListener(e,paint));
+  v.addEventListener('waiting',()=>w.classList.add('buffering'));['playing','canplay','pause'].forEach(e=>v.addEventListener(e,()=>w.classList.remove('buffering')));
+  v.addEventListener('play',()=>{v.__want=true;pauseOthers(v)});v.addEventListener('pause',()=>{if(v.isConnected)v.__want=false});v.addEventListener('ended',()=>{v.__want=false});
+  v.addEventListener('click',toggle);v.addEventListener('dblclick',fs);$('.fv-big').addEventListener('click',toggle);pp.addEventListener('click',toggle);$('.fv-fs').addEventListener('click',fs);
+  $('.fv-vol').addEventListener('click',()=>A.aMute());
+  vr.addEventListener('input',()=>setVol(+vr.value));
+  w.addEventListener('pointermove',wake);w.addEventListener('pointerleave',()=>{if(!v.paused){clearTimeout(idleT);w.classList.add('idle')}});
+  const seek=x=>{const d=v.duration;if(!isFinite(d))return;const r=tr.getBoundingClientRect();v.currentTime=Math.min(1,Math.max(0,(x-r.left)/r.width))*d;paint()};
+  tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tr.classList.add('drag');seek(e.clientX);const mv=ev=>seek(ev.clientX),up=()=>{tr.classList.remove('drag');document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);wake()};document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)});
+  w.addEventListener('keydown',e=>{if(e.target===vr)return;const k=e.key;let hit=true;
+    if(k===' '||k==='k'||k==='K')toggle();else if(k==='ArrowRight'||k==='l')v.currentTime=Math.min(v.duration||0,v.currentTime+5);else if(k==='ArrowLeft'||k==='j')v.currentTime=Math.max(0,v.currentTime-5);
+    else if(k==='f'||k==='F')fs();else if(k==='m'||k==='M')A.aMute();else hit=false;if(hit){e.preventDefault();wake()}});
+  const fsc=()=>{const on=fsEl()===w;w.classList.toggle('fs',on);$('.fv-fs').innerHTML=on?FS_OUT:FS_IN;$('.fv-fs').setAttribute('aria-label',on?'Exit full screen':'Full screen')};
+  document.addEventListener('fullscreenchange',fsc);document.addEventListener('webkitfullscreenchange',fsc);
+  v.addEventListener('error',()=>{fail(box,'This video can’t be played in your browser. Download it instead.');const b=w.closest('.fvid');if(b)b.classList.remove('playing');vids.delete(box.dataset.mk);w.remove()});
+  state();return w}
+A.mPlay=async el=>{const box=el.closest('.fvid');if(!box||box.__busy)return;const k=box.dataset.mk;let w=vids.get(k);
+  if(w){if(w.parentNode!==box)box.appendChild(w);box.classList.add('playing');pauseOthers(w.__v);w.__v.play().catch(()=>{});return}
   box.__busy=true;setLoad(box,0);let u;try{u=await srcOf(box,p=>setLoad(box,p))}catch(e){box.__busy=false;fail(box,e&&e.message);return ICH.toast(e&&e.message||'Couldn’t load that video.','err')}
   box.__busy=false;setLoad(box,null);
-  v=document.createElement('video');v.className='fv-vid';v.controls=true;v.playsInline=true;v.preload='auto';v.src=u;v.__want=true;
-  v.addEventListener('play',()=>{v.__want=true;pauseOthers(v)});v.addEventListener('pause',()=>{if(v.isConnected)v.__want=false});v.addEventListener('ended',()=>{v.__want=false});
-  v.addEventListener('error',()=>{fail(box,'This video can’t be played in your browser. Download it instead.');box.classList.remove('playing');vids.delete(k);v.remove()});
-  vids.set(k,v);box.appendChild(v);box.classList.add('playing');v.play().catch(()=>{})};
-function pauseOthers(me){vids.forEach(v=>{if(v!==me&&!v.paused)v.pause()});auds.forEach(p=>{if(p.a!==me&&!p.a.paused)p.a.pause()})}
+  w=buildPlayer(box,u);vids.set(k,w);box.appendChild(w);box.classList.add('playing');pauseOthers(w.__v);w.__v.play().catch(()=>{});try{w.focus({preventScroll:true})}catch(_){}};
+function pauseOthers(me){vids.forEach(w=>{const v=w.__v;if(v!==me&&!v.paused)v.pause()});auds.forEach(p=>{if(p.a&&p.a!==me&&!p.a.paused)p.a.pause()})}
 A.mDl=async el=>{const box=el.closest('[data-mk]');if(!box||box.__dl)return;const name=box.dataset.name||(box.querySelector('.ff-name,.fa-name')||{}).textContent||'file';
   box.__dl=true;setLoad(box,0);let u;try{u=await srcOf(box,p=>setLoad(box,p))}catch(e){box.__dl=false;setLoad(box,null);return ICH.toast(e&&e.message||'Couldn’t download that file.','err')}
   box.__dl=false;setLoad(box,null);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),100)};
@@ -124,7 +162,9 @@ function syncBox(el){const p=auds.get(el.dataset.ak),a=p&&p.a,dur=a&&isFinite(a.
   const c=el.querySelector('.fa-cur');if(c)c.textContent=fmtT(cur);const t=el.querySelector('.fa-tot');if(t&&dur)t.textContent=fmtT(dur);
   const pr=dur?Math.min(100,cur/dur*100):0,pg=el.querySelector('.fa-prog'),kn=el.querySelector('.fa-knob');if(pg)pg.style.width=pr+'%';if(kn)kn.style.left=pr+'%';
   const bf=el.querySelector('.fa-buf');if(bf){let b=p&&p.loading?p.lp*100:0;if(a&&dur&&a.buffered&&a.buffered.length)b=a.buffered.end(a.buffered.length-1)/dur*100;bf.style.width=Math.min(100,b)+'%'}
-  const vr=el.querySelector('.fa-vr');if(vr&&document.activeElement!==vr)vr.value=muted?0:vol;el.classList.toggle('muted',muted||vol===0)}
+  const vr=el.querySelector('.fa-vr');if(vr){if(document.activeElement!==vr)vr.value=muted?0:vol;volFill(vr)}el.classList.toggle('muted',muted||vol===0)}
+/* the filled part of a volume slider (Chrome / Safari have no separate 'filled' part to style) */
+function volFill(r){const x=Math.round((+r.value||0)*100);r.style.background='linear-gradient(to right,var(--vf) 0 '+x+'%,rgba(255,255,255,.3) '+x+'%) center/100% 4px no-repeat'}
 A.aPlay=async el=>{const box=el.closest('.faud');if(!box)return;const ak=box.dataset.ak;let p=auds.get(ak);
   if(p&&p.a){if(p.a.paused){pauseOthers(p.a);p.a.play().catch(()=>{})}else p.a.pause();return}
   if(p&&p.loading)return;p={a:null,loading:true,lp:0};auds.set(ak,p);syncAll(ak);
@@ -134,9 +174,11 @@ A.aPlay=async el=>{const box=el.closest('.faud');if(!box)return;const ak=box.dat
   a.addEventListener('ended',()=>{a.currentTime=0;syncAll(ak)});
   a.addEventListener('error',()=>{auds.delete(ak);syncAll(ak);ICH.toast('Your browser can’t play this audio file. Download it instead.','err')});
   pauseOthers(a);a.play().catch(()=>{});syncAll(ak)};
-A.aMute=el=>{muted=!muted&&vol>0;if(!muted&&vol===0)vol=1;auds.forEach(p=>{if(p.a){p.a.muted=muted;p.a.volume=vol}});document.querySelectorAll('.faud').forEach(syncBox)};
-document.addEventListener('input',e=>{const r=e.target;if(!r.classList||!r.classList.contains('fa-vr'))return;vol=+r.value;muted=false;try{localStorage.setItem(VK,String(vol))}catch(_){}
-  auds.forEach(p=>{if(p.a){p.a.volume=vol;p.a.muted=false}});document.querySelectorAll('.faud').forEach(syncBox)});
+/* one volume for every player, like Discord (kept on this device) */
+function volAll(){auds.forEach(p=>{if(p.a){p.a.muted=muted;p.a.volume=vol}});vids.forEach(w=>w.__sync&&w.__sync());document.querySelectorAll('.faud').forEach(syncBox)}
+function setVol(x){vol=Math.min(1,Math.max(0,x));muted=false;try{localStorage.setItem(VK,String(vol))}catch(_){}volAll()}
+A.aMute=()=>{muted=!muted&&vol>0;if(!muted&&vol===0)vol=1;volAll()};
+document.addEventListener('input',e=>{const r=e.target;if(r.classList&&r.classList.contains('fa-vr'))setVol(+r.value)});
 /* seeking: click or drag on the bar, or arrow keys */
 function seekTo(tr,x){const box=tr.closest('.faud'),p=box&&auds.get(box.dataset.ak);if(!p||!p.a||!isFinite(p.a.duration))return false;const r=tr.getBoundingClientRect();p.a.currentTime=Math.min(1,Math.max(0,(x-r.left)/r.width))*p.a.duration;syncAll(box.dataset.ak);return true}
 document.addEventListener('pointerdown',e=>{const tr=e.target.closest&&e.target.closest('.fa-track');if(!tr)return;
@@ -148,7 +190,7 @@ document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.clos
   e.preventDefault();p.a.currentTime=Math.max(0,p.a.currentTime+(e.key==='ArrowRight'?5:-5))});
 
 /* ---------- keep players alive through redraws, drop ones that are gone ---------- */
-let sweepT=0;function sweep(){clearTimeout(sweepT);sweepT=setTimeout(()=>{vids.forEach((v,k)=>{if(!v.isConnected){v.pause();vids.delete(k)}});
+let sweepT=0;function sweep(){clearTimeout(sweepT);sweepT=setTimeout(()=>{vids.forEach((w,k)=>{if(!w.isConnected){w.__v.pause();vids.delete(k)}});
   auds.forEach((p,k)=>{if(!document.querySelector('.faud[data-ak="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]')&&p.a){p.a.pause();auds.delete(k)}})},2500)}
 new MutationObserver(ms=>{let hit=false,gone=false;for(const m of ms){for(const n of m.addedNodes){if(n.nodeType===1&&(n.matches&&n.matches('[data-mk]')||n.querySelector&&n.querySelector('[data-mk]'))){hit=true;break}}if(m.removedNodes.length)gone=true}
   if(hit)hydrate(document);if(gone&&(vids.size||auds.size))sweep()}).observe(document.documentElement,{childList:true,subtree:true});
