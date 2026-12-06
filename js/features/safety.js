@@ -80,7 +80,7 @@ async function setFlag(m,on){if(!ONLINE){ICH.IDB.put('messages',Object.assign({}
   try{await ICH.Remote.update({['ich2/flags/'+m.chId+'/'+m.id]:on?'d':null});ICH.toast(on?'Marked as sensitive. Its pictures are blurred for everyone.':'No longer marked as sensitive','ok')}
   catch(e){ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that.':'Couldn’t change it','err')}}
 if(ICH.ctx&&ICH.ctx.msg){const _m=ICH.ctx.msg;ICH.ctx.msg=function(id,e,el){const m=ICH.IDB.get('messages',id);
-  const hasImg=m&&(m.attach||[]).some(a=>a.type==='image'||a.type==='gif');
+  const hasImg=m&&((m.attach||[]).some(a=>a.type==='image'||a.type==='gif')||!!(ICH.Embeds&&ICH.Embeds.hasMedia(m)));/* v1.17: link embeds too */
   if(!hasImg||!mayFlag(m))return _m.apply(this,arguments);
   const _open=ICH.menu.open;ICH.menu.open=function(items,x,y,cls){ICH.menu.open=_open;const add=[{sep:1},m.flag?{label:'Unmark as Sensitive',icon:'eye',onClick:()=>setFlag(m,false)}:{label:'Mark as Sensitive',icon:'eyeoff',onClick:()=>setFlag(m,true)}];return _open(items.concat(add),x,y,cls)};
   try{return _m.apply(this,arguments)}finally{ICH.menu.open=_open}}}

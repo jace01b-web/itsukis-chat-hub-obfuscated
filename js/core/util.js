@@ -27,7 +27,12 @@ function md(text,opts){
   s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
   s=s.replace(/\|\|([^|\n]+)\|\|/g,'<span class="spoiler" data-act="spoiler">$1</span>');
-  s=s.replace(/(https?:\/\/[^\s<]+)/g,'<a class="lnk" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  /* v1.17: like Discord, <https://...> is a link with no embed (the brackets aren't shown), trailing punctuation such as
+     "see https://x.com." isn't part of the link, and links inside `code` stay plain text */
+  const links=x=>x.replace(/&lt;(https?:\/\/[^\s<]+?)&gt;|https?:\/\/[^\s<]+/g,(m,sup)=>{let u=sup||m,tail='';
+    if(!sup)for(;;){const t=/(?:[.,:;!?]|&quot;|&#39;|&gt;)$/.exec(u);if(t){tail=t[0]+tail;u=u.slice(0,-t[0].length);continue}
+      if(/[)\]]$/.test(u)){const c=u.slice(-1),o=c===')'?'(':'[';if(u.split(o).length<u.split(c).length){tail=c+tail;u=u.slice(0,-1);continue}}break}
+    return '<a class="lnk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+tail});
   /* v1.15.2: @everyone / @here, usernames with dashes or 1 letter, and "@bob." (trailing punctuation) */
   /* mentions never inside code (v1.15.3) */
   const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+'<span class="at-mention">@'+n+'</span>';
@@ -37,7 +42,7 @@ function md(text,opts){
   const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
     if(!u){try{ICH.Remote&&ICH.Remote.wantLegacyUser&&ICH.Remote.wantLegacyUser(id)}catch(_){}return '<span class="at-mention dead">@unknown-user</span>'}
     return '<span class="at-mention" data-act="profile" data-id="'+esc(u.id)+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'});
-  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(x))).join('');
+  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(links(x)))).join('');
   if(/^(\p{Extended_Pictographic}|\s)+$/u.test(text)&&text.trim())s='<span class="jumbo">'+s+'</span>';
   return s.replace(/\n/g,'<br>');
 }

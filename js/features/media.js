@@ -52,6 +52,18 @@ function html(a,m,idx){const f=F();if(!f)return '';
   return '<div class="att ffile" data-mk="'+mk+'"'+src+' data-name="'+name+'">'+fileIcon(a.name,'file')+'<div class="ff-meta"><a class="ff-name" data-act="mDl" title="'+name+'">'+name+'</a><small class="ff-size">'+size+'</small></div>'+
     '<button class="ff-dl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',22)+'</button><span class="fload line"><i></i></span>'+up+'</div>'}
 
+A.extOpen=A.extOpen||(el=>{const u=el.getAttribute('href');if(/^https?:\/\//.test(u||''))window.open(u,'_blank','noopener,noreferrer')});
+/* v1.17: a video or audio file posted as a link (js/features/embeds.js) gets the same players. a = {type, url, name, w, h, poster} */
+function linkHtml(a,mk){const u=String(a.url||'');if(!/^https:\/\//.test(u))return '';const name=esc(a.name||'file'),k=esc(mk||u);
+  if(a.type==='video'){const b=box({w:a.w||400,h:a.h||225},400,300,16,9),pst=a.poster&&/^https:\/\//.test(a.poster)?' style="background-image:url(&quot;'+esc(a.poster.replace(/["\\()]/g,encodeURIComponent))+'&quot;)" data-pdone="1"':'';
+    return '<div class="att fvid flink" data-mk="'+k+'" data-url="'+esc(u)+'" data-name="'+name+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><div class="fv-face" data-act="mPlay" role="button" aria-label="Play '+name+'"><span class="fv-poster" data-fposter'+pst+'></span><span class="fv-play">'+BIGPLAY+'</span>'+
+      '<span class="fv-name">'+name+'</span><a class="fv-tdl" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" data-act="extOpen" data-tip="Open original" aria-label="Open '+name+'">'+icon('download',18)+'</a><span class="fload"><i></i></span></div></div>'}
+  return '<div class="att faud flink" data-mk="'+k+'" data-ak="'+esc('url:'+u)+'" data-url="'+esc(u)+'" data-name="'+name+'"><div class="fa-top">'+fileIcon(a.name,'audio')+'<div class="fa-meta"><a class="fa-name" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+name+'">'+name+'</a><small>'+esc((()=>{try{return new URL(u).hostname}catch(_){return ''}})())+'</small></div>'+
+    '<a class="fa-dl" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" data-tip="Open original" aria-label="Open '+name+'">'+icon('download',20)+'</a></div>'+
+    '<div class="fa-ctl"><button class="fa-pp" data-act="aPlay" aria-label="Play">'+PLAY+'</button><span class="fa-time"><span class="fa-cur">0:00</span><span class="fa-sl">/</span><span class="fa-tot">-:--</span></span>'+
+    '<div class="fa-track" role="slider" aria-label="Seek" tabindex="0"><i class="fa-buf"></i><i class="fa-prog"></i><i class="fa-knob"></i></div>'+
+    '<div class="fa-vw"><button class="fa-vol" data-act="aMute" aria-label="Mute">'+VOL+'</button><div class="fa-vpop"><input type="range" class="fa-vr" min="0" max="1" step="0.01" aria-label="Volume"></div></div></div><span class="fload line"><i></i></span></div>'}
+
 /* the small preview in the composer before sending */
 function pendThumb(a){const s=a.up&&F()?F().stagedOf(a.up):null;
   if(a.type==='gif'&&s)return '<img src="'+esc(s.url)+'" alt="">';
@@ -73,13 +85,14 @@ function probe(a){const s=a.up&&F()?F().stagedOf(a.up):null;if(!s)return Promise
   return Promise.race([work,new Promise(r=>setTimeout(r,9000))]).then(()=>a)}
 
 /* ---------- loading into the page ---------- */
-const urlNow=el=>{const f=F();if(!f)return null;if(el.dataset.up){const s=f.stagedOf(el.dataset.up);return s?s.url:null}return f.cachedUrl(el.dataset.fid)};
+const urlNow=el=>{if(el.dataset.url)return el.dataset.url;const f=F();if(!f)return null;if(el.dataset.up){const s=f.stagedOf(el.dataset.up);return s?s.url:null}return f.cachedUrl(el.dataset.fid)};
 const setLoad=(el,v)=>{const b=el.querySelector('.fload');if(!b)return;el.classList.toggle('loading',v!=null&&v<1);const i=b.firstChild;if(i)i.style.width=Math.round((v||0)*100)+'%'};
 function fail(el,msg){el.classList.remove('loading');el.classList.add('fdead');el.setAttribute('data-tip',msg||'This file couldn’t be loaded.')}
 function loadGif(el,force){if(el.__busy)return;if(el.classList.contains('fbig')&&!force)return;const fid=el.dataset.fid;if(!fid)return;el.__busy=true;setLoad(el,0);
   F().url(fid,v=>document.querySelectorAll('.fgif[data-fid="'+fid+'"]').forEach(x=>setLoad(x,v))).then(u=>{document.querySelectorAll('.fgif[data-fid="'+fid+'"]').forEach(x=>{const im=x.querySelector('img[data-fimg]');if(im&&!im.getAttribute('src'))im.src=u;x.classList.remove('fbig','loading');x.classList.add('ready');x.__busy=false})},
     e=>{el.__busy=false;fail(el,e&&e.message)})}
-function loadPoster(el){const fid=el.dataset.fid,p=el.querySelector('[data-fposter]');if(!p||p.__done)return;p.__done=true;
+function loadPoster(el){const fid=el.dataset.fid,p=el.querySelector('[data-fposter]');if(!p||p.__done)return;p.__done=true;if(p.dataset.pdone)return;
+  if(el.dataset.url){const v=document.createElement('video');v.muted=true;v.preload='metadata';v.playsInline=true;v.src=el.dataset.url+'#t=0.5';v.className='fv-prev';v.onerror=()=>v.remove();p.appendChild(v);return}
   if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(s){const v=document.createElement('video');v.muted=true;v.preload='metadata';v.playsInline=true;v.src=s.url+'#t=0.5';v.className='fv-prev';p.appendChild(v)}return}
   const set=m=>{if(m&&typeof m.p==='string'&&/^data:image\/jpeg;base64,/.test(m.p))p.style.backgroundImage='url("'+m.p+'")'};
   const c=F().cachedMeta(fid);if(c)return set(c);F().meta(fid).then(set,e=>{if(/deleted/i.test(e&&e.message||''))fail(el,'This file was deleted.')})}
@@ -92,13 +105,13 @@ function hydrate(root){const r=root&&root.querySelectorAll?root:document;
   r.querySelectorAll('.fgif[data-mk]').forEach(el=>{const im=el.querySelector('img[data-fimg]');if(!im||im.getAttribute('src'))return;const u=urlNow(el);if(u){im.src=u;el.classList.remove('fbig');el.classList.add('ready')}else if(io)io.observe(el);else loadGif(el)});
   r.querySelectorAll('.fvid[data-mk]').forEach(el=>{const v=vids.get(el.dataset.mk);
     if(v&&v.parentNode!==el){el.appendChild(v);el.classList.add('playing');const vv=v.__v;if(vv.__want&&vv.paused)vv.play().catch(()=>{})}
-    else if(!v){const p=el.querySelector('[data-fposter]');if(p&&!p.__done){if(el.dataset.up||F().cachedMeta(el.dataset.fid))loadPoster(el);else if(io)io.observe(el);else loadPoster(el)}}});
+    else if(!v){const p=el.querySelector('[data-fposter]');if(p&&!p.__done){if(p.dataset.pdone)p.__done=true;else if(el.dataset.up||(!el.dataset.url&&F()&&F().cachedMeta(el.dataset.fid)))loadPoster(el);else if(io)io.observe(el);else loadPoster(el)}}});
   r.querySelectorAll('.faud[data-ak]').forEach(el=>syncBox(el));
   r.querySelectorAll('[data-up]').forEach(el=>paintUp(el))}
 function paintUp(el){const s=F()&&F().stagedOf(el.dataset.up),b=el.querySelector('.upbar');if(!b)return;const v=s?s.prog:0;b.firstChild.style.width=Math.round(v*100)+'%';b.classList.toggle('done',!s||v>=1)}
 
 /* ---------- actions ---------- */
-async function srcOf(el,onProg){if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(!s)throw new Error('This file is no longer available.');return s.url}return F().url(el.dataset.fid,onProg)}
+async function srcOf(el,onProg){if(el.dataset.url)return el.dataset.url;if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(!s)throw new Error('This file is no longer available.');return s.url}return F().url(el.dataset.fid,onProg)}
 A.mBox=el=>{const box=el.closest('.fgif');if(!box)return;if(box.classList.contains('fbig'))return loadGif(box,true);const u=urlNow(box);if(!u)return loadGif(box,true);
   /* v1.15.3: the viewer (js/features/gifs.js): click off to close, star + Download underneath */
   const mk=box.dataset.mk||'',i=mk.lastIndexOf(':'),m=i>0?ICH.IDB.get('messages',mk.slice(0,i)):null,a=m?(m.attach||[])[+mk.slice(i+1)]:null;
@@ -152,7 +165,7 @@ A.mPlay=async el=>{const box=el.closest('.fvid');if(!box||box.__busy)return;cons
   box.__busy=false;setLoad(box,null);
   w=buildPlayer(box,u);vids.set(k,w);box.appendChild(w);box.classList.add('playing');pauseOthers(w.__v);w.__v.play().catch(()=>{});try{w.focus({preventScroll:true})}catch(_){}};
 function pauseOthers(me){vids.forEach(w=>{const v=w.__v;if(v!==me&&!v.paused)v.pause()});auds.forEach(p=>{if(p.a&&p.a!==me&&!p.a.paused)p.a.pause()})}
-A.mDl=async el=>{const box=el.closest('[data-mk]');if(!box||box.__dl)return;const name=box.dataset.name||(box.querySelector('.ff-name,.fa-name')||{}).textContent||'file';
+A.mDl=async el=>{const box=el.closest('[data-mk]');if(!box||box.__dl)return;if(box.dataset.url){window.open(box.dataset.url,'_blank','noopener,noreferrer');return}const name=box.dataset.name||(box.querySelector('.ff-name,.fa-name')||{}).textContent||'file';
   box.__dl=true;setLoad(box,0);let u;try{u=await srcOf(box,p=>setLoad(box,p))}catch(e){box.__dl=false;setLoad(box,null);return ICH.toast(e&&e.message||'Couldn’t download that file.','err')}
   box.__dl=false;setLoad(box,null);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),100)};
 
@@ -212,5 +225,5 @@ document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(
 document.addEventListener('dragover',e=>{if(hasFiles(e)&&chatEl())e.preventDefault()});
 document.addEventListener('drop',e=>{dragN=0;document.body.classList.remove('fdrop');if(!hasFiles(e)||!chatEl()||!ICH.Chat||!ICH.Chat.addFiles)return;e.preventDefault();ICH.Chat.addFiles([...e.dataTransfer.files])});
 
-ICH.Media={html,pendThumb,probe,hydrate,commitLocal,fileIcon,fmtT};
+ICH.Media={html,linkHtml,pendThumb,probe,hydrate,commitLocal,fileIcon,fmtT};
 })();

@@ -234,10 +234,25 @@ function rowKey(n,i){if(n.nodeType!==1)return '#'+i;const d=n.dataset||{};if(d.m
   const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
 function stampRows(m){[...m.children].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
 function anchorOf(m){const top=m.getBoundingClientRect().top;for(const n of m.children){if(!n.dataset||!n.dataset.mid)continue;const r=n.getBoundingClientRect();if(r.bottom>top+1)return {n,off:r.top-top}}return null}
+/* v1.17: a row with a video playing in an embed (js/features/embeds.js) is updated in place instead of replaced, so a
+   reaction, an edit or the timestamp updating doesn't restart the video (an iframe reloads whenever it is moved or replaced) */
+function sameNode(a,b){if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName)return false;if(a.nodeType!==1)return true;
+  if(a.getAttribute('data-ek')!==b.getAttribute('data-ek'))return false;return (a.classList[0]||'')===(b.classList[0]||'')}
+function morph(a,b){if(!sameNode(a,b))return false;if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return true}
+  if(a.classList.contains('emb-live')&&!a.classList.contains('stopped'))return true;if(!a.querySelector('.emb-live'))return false;
+  [...a.attributes].forEach(x=>{if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});[...b.attributes].forEach(x=>{if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)});
+  const olds=[...a.childNodes];let oi=0;
+  for(const nn of [...b.childNodes]){let j=oi;while(j<olds.length&&!sameNode(olds[j],nn))j++;
+    if(j>=olds.length){a.insertBefore(nn,olds[oi]||null);continue}
+    for(let k=oi;k<j;k++)olds[k].remove();const o=olds[j];oi=j+1;
+    if(o.nodeType===1&&o.outerHTML===nn.outerHTML)continue;if(!morph(o,nn))a.replaceChild(nn,o)}
+  for(let k=oi;k<olds.length;k++)olds[k].remove();return true}
 function patchList(m,html){const t=document.createElement('template');t.innerHTML=html;const olds=new Map();[...m.children].forEach((n,i)=>{const k=rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
   const keep=new Set();let ref=m.firstChild;
   [...t.content.childNodes].forEach((nn,i)=>{if(nn.nodeType!==1){return}const k=rowKey(nn,i),sig=nn.outerHTML,o=olds.get(k);let use;
-    if(o&&o.__sig===sig&&!keep.has(o))use=o;else{use=nn;use.__sig=sig}keep.add(use);
+    if(o&&o.__sig===sig&&!keep.has(o))use=o;
+    else if(o&&!keep.has(o)&&o.querySelector&&o.querySelector('.emb-live')&&morph(o,nn)){use=o;use.__sig=sig;if(o===hoverMsg)setTimeout(()=>ensureToolbar(o),0)}
+    else{use=nn;use.__sig=sig}keep.add(use);
     if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling});
   [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
 function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);

@@ -18,6 +18,16 @@ ICH.CONFIG={
   /* GIPHY (100 calls/hour on this key). Results are cached per search so typing doesn't burn calls. */
   SELLER_USERNAME:'suki',  /* purchases: 'DM Suki' opens a DM with this account */
   GIPHY_KEY:un([101, 68, 113, 90, 120, 113, 122, 47, 117, 114, 71, 64, 124, 83, 47, 36, 98, 79, 82, 69, 103, 109, 94, 70, 46, 103, 93, 71, 94, 111, 113, 83]),
+  /* v1.17 link embeds (js/features/embeds.js). There's no backend, so each page looks links up itself: open provider APIs
+     first (YouTube/noembed, Vimeo, X via fxtwitter, GitHub, Wikipedia), any other site through Jina Reader (reader, free,
+     ~20 look-ups a minute per network) with the relays in pageProxies racing it, then Microlink (5 a day), then noembed.
+     {u} = the link (encoded), {raw} = the link as is. on:false turns embeds off.
+     1.17.1: codetabs and corsproxy.io removed (corsproxy now needs a paid key); allorigins kept as a backup but it is often down. */
+  EMBEDS:{on:true,max:5,
+    imgProxy:'https://wsrv.nl/?url={u}&w={w}&we&default={u}',   /* pictures from unknown sites ('' = load them directly) */
+    reader:'https://r.jina.ai/{raw}',
+    pageProxies:['https://api.allorigins.win/get?url={u}'],
+    microlink:'https://api.microlink.io/?url={u}',noembed:'https://noembed.com/embed?url={u}'},
   /* The official server. Bans there only stop chatting (no kick, no IP ban). */
   OFFICIAL_SERVER:'ich',
   /* Auth alias for username-only accounts (unchanged from v54 so every existing account signs in). */

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.16.0+20261206.045426">
+<meta name="ich-build" content="1.17.1+20261206.160001">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2315,6 +2315,82 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .gfv.gfv-dead{opacity:.5}
 
 </style>
+<style data-src="css/embeds.css">
+/* css/embeds.css - v1.17 link embeds (js/features/embeds.js), sized like Discord's */
+.embeds{display:grid;gap:4px;justify-items:start;margin-top:2px;max-width:100%;min-width:0}
+.emb-wait{height:1px;width:1px;margin-top:-1px;pointer-events:none}
+/* the card */
+.emb{--ec:var(--bg-app);position:relative;display:grid;box-sizing:border-box;max-width:min(432px,100%);min-width:0;margin-top:4px;padding:8px 16px 16px 12px;
+  border-radius:4px;border-left:4px solid var(--ec);background:var(--bg-sidebar);color:var(--text-2);font-size:14px;line-height:1.375;overflow:hidden}
+:root[data-theme="light"] .emb{--ec:#e3e5e8}
+.emb-grid{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.emb.has-thumb .emb-grid{grid-template-columns:minmax(0,1fr) auto}
+.emb-main{min-width:0;display:flex;flex-direction:column}
+.emb-site{margin-top:8px;font-size:12px;line-height:16px;font-weight:400;color:var(--text-2);overflow-wrap:anywhere}
+.emb-site a{color:inherit;text-decoration:none}.emb-site a:hover{text-decoration:underline}
+.emb-author{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;line-height:1.375;font-weight:600;color:var(--text);min-width:0;overflow-wrap:anywhere}
+.emb-author a{color:inherit;text-decoration:none}.emb-author a:hover{text-decoration:underline}
+.emb-aic{flex:none;width:24px;height:24px;border-radius:50%;overflow:hidden;background:var(--bg-hover)}.emb-aic img{width:100%;height:100%;object-fit:cover;display:block}
+.emb-aic.emb-dead{display:none}
+.emb-title{margin-top:8px;font-size:16px;line-height:1.375;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.emb-tl{color:var(--text-link);text-decoration:none}.emb-tl:hover{text-decoration:underline}
+.emb-desc{margin-top:8px;font-size:14px;line-height:1.375;color:var(--text-2);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:9;overflow:hidden}
+.emb-desc .lnk{color:var(--text-link)}
+.emb.tw .emb-desc{-webkit-line-clamp:16}
+.emb-thumb{grid-column:2;grid-row:1;position:relative;align-self:start;margin:8px 0 0 16px;width:80px;height:80px;border-radius:4px;overflow:hidden;cursor:pointer;display:block}
+.emb-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.emb-thumb.emb-dead{display:none}
+/* big picture under the card */
+.emb-media{position:relative;margin-top:16px;max-width:400px;max-height:300px;border-radius:4px;overflow:hidden;cursor:pointer;background:var(--bg-hover);display:block}
+.emb-media img{display:block;width:100%;height:100%;max-height:300px;object-fit:cover}
+.emb-media.emb-dead{display:none}
+/* videos (YouTube, Vimeo, Twitch, TikTok, Streamable) */
+.emb-vid{position:relative;margin-top:16px;width:400px;max-width:100%;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:#000}
+.emb-vid.vert{width:240px;aspect-ratio:9/16}
+.emb-still{display:block;width:100%;height:100%;object-fit:cover}.emb-still.none{background:linear-gradient(135deg,#18181b,#2b2d31)}
+.emb-ctl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+.emb-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:24px;border:0;padding:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;opacity:.9;transition:opacity var(--t-fast),transform var(--t-fast)}
+.emb-btn:hover{opacity:1;background:rgba(0,0,0,.75);transform:scale(1.04)}.emb-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.emb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.emb-live{position:absolute;inset:0;background:#000}.emb-live iframe,.emb-if{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+/* Spotify / SoundCloud players */
+.emb-player{margin-top:4px;width:400px;max-width:100%}
+.emb-pf{display:block;width:100%;border:0;border-radius:12px;background:var(--bg-sidebar)}
+.emb-player.sc .emb-pf{border-radius:4px}
+.emb-player.ig{width:400px}.emb-player.ig .emb-pf{background:#fff;border-radius:8px;transition:height .2s}
+.emb-player.rd .emb-pf{border-radius:8px;transition:height .2s;background:transparent}
+/* footer */
+.emb-foot{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-2);overflow-wrap:anywhere}
+.emb-xic{font:700 14px/1 var(--font);color:var(--text)}
+/* X / Twitter */
+.emb-stats{display:flex;gap:14px;margin-top:8px;font-size:13px;font-weight:600;color:var(--text-2)}
+.emb-quote{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--bg-hover);font-size:13px}.emb-quote span{color:var(--text-muted)}.emb-quote div{margin-top:4px}
+.emb-imgs{position:relative;margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:400px;max-width:100%;border-radius:4px;overflow:hidden}
+.emb-imgs.n3 .emb-ph:first-child{grid-row:span 2}
+.emb-ph{display:block;aspect-ratio:1;overflow:hidden;cursor:pointer;background:var(--bg-hover)}.emb-imgs.n3 .emb-ph:first-child{aspect-ratio:auto}
+.emb-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.emb-twv{margin-top:16px}.emb-twv .att.fvid{margin-top:0}
+/* pictures / GIFs posted as links: just the media, no card */
+.emb-only{position:relative;display:block;margin-top:4px;max-width:min(400px,100%);border-radius:8px;overflow:hidden;cursor:pointer;line-height:0}
+.emb-only img,.emb-only video{display:block;max-width:100%;max-height:350px;width:auto;height:auto;object-fit:contain}
+.emb-only[style*="aspect-ratio"] img{width:100%;height:100%;max-height:none}
+.emb-only .gtag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font:700 10px/1.4 var(--font);padding:1px 5px;border-radius:4px;z-index:2}
+.emb-only.gifv{cursor:default}
+.emb-gopen{position:absolute;right:6px;top:6px;display:flex;padding:4px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;opacity:0;transition:opacity var(--t-fast)}.emb-only:hover .emb-gopen{opacity:1}
+.emb-only.emb-dead{display:none}
+/* sensitive-content blur (same look as uploaded pictures) */
+.esens{cursor:pointer}
+.esens img,.esens video,.esens .emb-ph{filter:blur(28px) saturate(.6);transform:scale(1.15)}
+.esens-pending img,.esens-pending video{filter:blur(18px) saturate(.6)}
+.esens>.sens-cover{z-index:3;line-height:1.2}
+.emb-thumb.esens .sens-pill{padding:4px;font-size:0;gap:0}.emb-thumb.esens small{display:none}
+.emb-only.esens{min-width:220px;min-height:160px}
+.emb-vid.esens .emb-ctl{display:none}
+/* phones */
+@media (max-width:600px){.emb{padding:6px 12px 12px 10px}.emb-vid,.emb-imgs,.emb-player{width:100%}}
+.lite .emb-btn{transition:none}
+
+</style>
 <style data-src="css/frames.css">
 /* css/frames.css - Profile Frames (generated by tools/gen_frames.py: edit that, then run it). v1.15: drawn as a layer just inside
    the profile's edge (.pfr) plus a glow outside the popup / window (.has-pfr), so the popup can't clip them away. */
@@ -2591,12 +2667,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.16.0';
+window.ICH.VERSION='1.17.1';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-06';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.16.0+20261206.045426';
-window.ICH.BUILD_N=20261206045426;
+window.ICH.BUILD_ID='1.17.1+20261206.160001';
+window.ICH.BUILD_N=20261206160001;
 
 </script>
 <script data-src="js/core/config.js">
@@ -2620,6 +2696,16 @@ ICH.CONFIG={
   /* GIPHY (100 calls/hour on this key). Results are cached per search so typing doesn't burn calls. */
   SELLER_USERNAME:'suki',  /* purchases: 'DM Suki' opens a DM with this account */
   GIPHY_KEY:un([101, 68, 113, 90, 120, 113, 122, 47, 117, 114, 71, 64, 124, 83, 47, 36, 98, 79, 82, 69, 103, 109, 94, 70, 46, 103, 93, 71, 94, 111, 113, 83]),
+  /* v1.17 link embeds (js/features/embeds.js). There's no backend, so each page looks links up itself: open provider APIs
+     first (YouTube/noembed, Vimeo, X via fxtwitter, GitHub, Wikipedia), any other site through Jina Reader (reader, free,
+     ~20 look-ups a minute per network) with the relays in pageProxies racing it, then Microlink (5 a day), then noembed.
+     {u} = the link (encoded), {raw} = the link as is. on:false turns embeds off.
+     1.17.1: codetabs and corsproxy.io removed (corsproxy now needs a paid key); allorigins kept as a backup but it is often down. */
+  EMBEDS:{on:true,max:5,
+    imgProxy:'https://wsrv.nl/?url={u}&w={w}&we&default={u}',   /* pictures from unknown sites ('' = load them directly) */
+    reader:'https://r.jina.ai/{raw}',
+    pageProxies:['https://api.allorigins.win/get?url={u}'],
+    microlink:'https://api.microlink.io/?url={u}',noembed:'https://noembed.com/embed?url={u}'},
   /* The official server. Bans there only stop chatting (no kick, no IP ban). */
   OFFICIAL_SERVER:'ich',
   /* Auth alias for username-only accounts (unchanged from v54 so every existing account signs in). */
@@ -2942,7 +3028,12 @@ function md(text,opts){
   s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
   s=s.replace(/\|\|([^|\n]+)\|\|/g,'<span class="spoiler" data-act="spoiler">$1</span>');
-  s=s.replace(/(https?:\/\/[^\s<]+)/g,'<a class="lnk" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  /* v1.17: like Discord, <https://...> is a link with no embed (the brackets aren't shown), trailing punctuation such as
+     "see https://x.com." isn't part of the link, and links inside `code` stay plain text */
+  const links=x=>x.replace(/&lt;(https?:\/\/[^\s<]+?)&gt;|https?:\/\/[^\s<]+/g,(m,sup)=>{let u=sup||m,tail='';
+    if(!sup)for(;;){const t=/(?:[.,:;!?]|&quot;|&#39;|&gt;)$/.exec(u);if(t){tail=t[0]+tail;u=u.slice(0,-t[0].length);continue}
+      if(/[)\]]$/.test(u)){const c=u.slice(-1),o=c===')'?'(':'[';if(u.split(o).length<u.split(c).length){tail=c+tail;u=u.slice(0,-1);continue}}break}
+    return '<a class="lnk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+tail});
   /* v1.15.2: @everyone / @here, usernames with dashes or 1 letter, and "@bob." (trailing punctuation) */
   /* mentions never inside code (v1.15.3) */
   const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+'<span class="at-mention">@'+n+'</span>';
@@ -2952,7 +3043,7 @@ function md(text,opts){
   const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
     if(!u){try{ICH.Remote&&ICH.Remote.wantLegacyUser&&ICH.Remote.wantLegacyUser(id)}catch(_){}return '<span class="at-mention dead">@unknown-user</span>'}
     return '<span class="at-mention" data-act="profile" data-id="'+esc(u.id)+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'});
-  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(x))).join('');
+  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(links(x)))).join('');
   if(/^(\p{Extended_Pictographic}|\s)+$/u.test(text)&&text.trim())s='<span class="jumbo">'+s+'</span>';
   return s.replace(/\n/g,'<br>');
 }
@@ -7048,10 +7139,25 @@ function rowKey(n,i){if(n.nodeType!==1)return '#'+i;const d=n.dataset||{};if(d.m
   const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
 function stampRows(m){[...m.children].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
 function anchorOf(m){const top=m.getBoundingClientRect().top;for(const n of m.children){if(!n.dataset||!n.dataset.mid)continue;const r=n.getBoundingClientRect();if(r.bottom>top+1)return {n,off:r.top-top}}return null}
+/* v1.17: a row with a video playing in an embed (js/features/embeds.js) is updated in place instead of replaced, so a
+   reaction, an edit or the timestamp updating doesn't restart the video (an iframe reloads whenever it is moved or replaced) */
+function sameNode(a,b){if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName)return false;if(a.nodeType!==1)return true;
+  if(a.getAttribute('data-ek')!==b.getAttribute('data-ek'))return false;return (a.classList[0]||'')===(b.classList[0]||'')}
+function morph(a,b){if(!sameNode(a,b))return false;if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return true}
+  if(a.classList.contains('emb-live')&&!a.classList.contains('stopped'))return true;if(!a.querySelector('.emb-live'))return false;
+  [...a.attributes].forEach(x=>{if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});[...b.attributes].forEach(x=>{if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)});
+  const olds=[...a.childNodes];let oi=0;
+  for(const nn of [...b.childNodes]){let j=oi;while(j<olds.length&&!sameNode(olds[j],nn))j++;
+    if(j>=olds.length){a.insertBefore(nn,olds[oi]||null);continue}
+    for(let k=oi;k<j;k++)olds[k].remove();const o=olds[j];oi=j+1;
+    if(o.nodeType===1&&o.outerHTML===nn.outerHTML)continue;if(!morph(o,nn))a.replaceChild(nn,o)}
+  for(let k=oi;k<olds.length;k++)olds[k].remove();return true}
 function patchList(m,html){const t=document.createElement('template');t.innerHTML=html;const olds=new Map();[...m.children].forEach((n,i)=>{const k=rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
   const keep=new Set();let ref=m.firstChild;
   [...t.content.childNodes].forEach((nn,i)=>{if(nn.nodeType!==1){return}const k=rowKey(nn,i),sig=nn.outerHTML,o=olds.get(k);let use;
-    if(o&&o.__sig===sig&&!keep.has(o))use=o;else{use=nn;use.__sig=sig}keep.add(use);
+    if(o&&o.__sig===sig&&!keep.has(o))use=o;
+    else if(o&&!keep.has(o)&&o.querySelector&&o.querySelector('.emb-live')&&morph(o,nn)){use=o;use.__sig=sig;if(o===hoverMsg)setTimeout(()=>ensureToolbar(o),0)}
+    else{use=nn;use.__sig=sig}keep.add(use);
     if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling});
   [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
 function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
@@ -7307,6 +7413,18 @@ function html(a,m,idx){const f=F();if(!f)return '';
   return '<div class="att ffile" data-mk="'+mk+'"'+src+' data-name="'+name+'">'+fileIcon(a.name,'file')+'<div class="ff-meta"><a class="ff-name" data-act="mDl" title="'+name+'">'+name+'</a><small class="ff-size">'+size+'</small></div>'+
     '<button class="ff-dl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',22)+'</button><span class="fload line"><i></i></span>'+up+'</div>'}
 
+A.extOpen=A.extOpen||(el=>{const u=el.getAttribute('href');if(/^https?:\/\//.test(u||''))window.open(u,'_blank','noopener,noreferrer')});
+/* v1.17: a video or audio file posted as a link (js/features/embeds.js) gets the same players. a = {type, url, name, w, h, poster} */
+function linkHtml(a,mk){const u=String(a.url||'');if(!/^https:\/\//.test(u))return '';const name=esc(a.name||'file'),k=esc(mk||u);
+  if(a.type==='video'){const b=box({w:a.w||400,h:a.h||225},400,300,16,9),pst=a.poster&&/^https:\/\//.test(a.poster)?' style="background-image:url(&quot;'+esc(a.poster.replace(/["\\()]/g,encodeURIComponent))+'&quot;)" data-pdone="1"':'';
+    return '<div class="att fvid flink" data-mk="'+k+'" data-url="'+esc(u)+'" data-name="'+name+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><div class="fv-face" data-act="mPlay" role="button" aria-label="Play '+name+'"><span class="fv-poster" data-fposter'+pst+'></span><span class="fv-play">'+BIGPLAY+'</span>'+
+      '<span class="fv-name">'+name+'</span><a class="fv-tdl" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" data-act="extOpen" data-tip="Open original" aria-label="Open '+name+'">'+icon('download',18)+'</a><span class="fload"><i></i></span></div></div>'}
+  return '<div class="att faud flink" data-mk="'+k+'" data-ak="'+esc('url:'+u)+'" data-url="'+esc(u)+'" data-name="'+name+'"><div class="fa-top">'+fileIcon(a.name,'audio')+'<div class="fa-meta"><a class="fa-name" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+name+'">'+name+'</a><small>'+esc((()=>{try{return new URL(u).hostname}catch(_){return ''}})())+'</small></div>'+
+    '<a class="fa-dl" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" data-tip="Open original" aria-label="Open '+name+'">'+icon('download',20)+'</a></div>'+
+    '<div class="fa-ctl"><button class="fa-pp" data-act="aPlay" aria-label="Play">'+PLAY+'</button><span class="fa-time"><span class="fa-cur">0:00</span><span class="fa-sl">/</span><span class="fa-tot">-:--</span></span>'+
+    '<div class="fa-track" role="slider" aria-label="Seek" tabindex="0"><i class="fa-buf"></i><i class="fa-prog"></i><i class="fa-knob"></i></div>'+
+    '<div class="fa-vw"><button class="fa-vol" data-act="aMute" aria-label="Mute">'+VOL+'</button><div class="fa-vpop"><input type="range" class="fa-vr" min="0" max="1" step="0.01" aria-label="Volume"></div></div></div><span class="fload line"><i></i></span></div>'}
+
 /* the small preview in the composer before sending */
 function pendThumb(a){const s=a.up&&F()?F().stagedOf(a.up):null;
   if(a.type==='gif'&&s)return '<img src="'+esc(s.url)+'" alt="">';
@@ -7328,13 +7446,14 @@ function probe(a){const s=a.up&&F()?F().stagedOf(a.up):null;if(!s)return Promise
   return Promise.race([work,new Promise(r=>setTimeout(r,9000))]).then(()=>a)}
 
 /* ---------- loading into the page ---------- */
-const urlNow=el=>{const f=F();if(!f)return null;if(el.dataset.up){const s=f.stagedOf(el.dataset.up);return s?s.url:null}return f.cachedUrl(el.dataset.fid)};
+const urlNow=el=>{if(el.dataset.url)return el.dataset.url;const f=F();if(!f)return null;if(el.dataset.up){const s=f.stagedOf(el.dataset.up);return s?s.url:null}return f.cachedUrl(el.dataset.fid)};
 const setLoad=(el,v)=>{const b=el.querySelector('.fload');if(!b)return;el.classList.toggle('loading',v!=null&&v<1);const i=b.firstChild;if(i)i.style.width=Math.round((v||0)*100)+'%'};
 function fail(el,msg){el.classList.remove('loading');el.classList.add('fdead');el.setAttribute('data-tip',msg||'This file couldn’t be loaded.')}
 function loadGif(el,force){if(el.__busy)return;if(el.classList.contains('fbig')&&!force)return;const fid=el.dataset.fid;if(!fid)return;el.__busy=true;setLoad(el,0);
   F().url(fid,v=>document.querySelectorAll('.fgif[data-fid="'+fid+'"]').forEach(x=>setLoad(x,v))).then(u=>{document.querySelectorAll('.fgif[data-fid="'+fid+'"]').forEach(x=>{const im=x.querySelector('img[data-fimg]');if(im&&!im.getAttribute('src'))im.src=u;x.classList.remove('fbig','loading');x.classList.add('ready');x.__busy=false})},
     e=>{el.__busy=false;fail(el,e&&e.message)})}
-function loadPoster(el){const fid=el.dataset.fid,p=el.querySelector('[data-fposter]');if(!p||p.__done)return;p.__done=true;
+function loadPoster(el){const fid=el.dataset.fid,p=el.querySelector('[data-fposter]');if(!p||p.__done)return;p.__done=true;if(p.dataset.pdone)return;
+  if(el.dataset.url){const v=document.createElement('video');v.muted=true;v.preload='metadata';v.playsInline=true;v.src=el.dataset.url+'#t=0.5';v.className='fv-prev';v.onerror=()=>v.remove();p.appendChild(v);return}
   if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(s){const v=document.createElement('video');v.muted=true;v.preload='metadata';v.playsInline=true;v.src=s.url+'#t=0.5';v.className='fv-prev';p.appendChild(v)}return}
   const set=m=>{if(m&&typeof m.p==='string'&&/^data:image\/jpeg;base64,/.test(m.p))p.style.backgroundImage='url("'+m.p+'")'};
   const c=F().cachedMeta(fid);if(c)return set(c);F().meta(fid).then(set,e=>{if(/deleted/i.test(e&&e.message||''))fail(el,'This file was deleted.')})}
@@ -7347,13 +7466,13 @@ function hydrate(root){const r=root&&root.querySelectorAll?root:document;
   r.querySelectorAll('.fgif[data-mk]').forEach(el=>{const im=el.querySelector('img[data-fimg]');if(!im||im.getAttribute('src'))return;const u=urlNow(el);if(u){im.src=u;el.classList.remove('fbig');el.classList.add('ready')}else if(io)io.observe(el);else loadGif(el)});
   r.querySelectorAll('.fvid[data-mk]').forEach(el=>{const v=vids.get(el.dataset.mk);
     if(v&&v.parentNode!==el){el.appendChild(v);el.classList.add('playing');const vv=v.__v;if(vv.__want&&vv.paused)vv.play().catch(()=>{})}
-    else if(!v){const p=el.querySelector('[data-fposter]');if(p&&!p.__done){if(el.dataset.up||F().cachedMeta(el.dataset.fid))loadPoster(el);else if(io)io.observe(el);else loadPoster(el)}}});
+    else if(!v){const p=el.querySelector('[data-fposter]');if(p&&!p.__done){if(p.dataset.pdone)p.__done=true;else if(el.dataset.up||(!el.dataset.url&&F()&&F().cachedMeta(el.dataset.fid)))loadPoster(el);else if(io)io.observe(el);else loadPoster(el)}}});
   r.querySelectorAll('.faud[data-ak]').forEach(el=>syncBox(el));
   r.querySelectorAll('[data-up]').forEach(el=>paintUp(el))}
 function paintUp(el){const s=F()&&F().stagedOf(el.dataset.up),b=el.querySelector('.upbar');if(!b)return;const v=s?s.prog:0;b.firstChild.style.width=Math.round(v*100)+'%';b.classList.toggle('done',!s||v>=1)}
 
 /* ---------- actions ---------- */
-async function srcOf(el,onProg){if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(!s)throw new Error('This file is no longer available.');return s.url}return F().url(el.dataset.fid,onProg)}
+async function srcOf(el,onProg){if(el.dataset.url)return el.dataset.url;if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(!s)throw new Error('This file is no longer available.');return s.url}return F().url(el.dataset.fid,onProg)}
 A.mBox=el=>{const box=el.closest('.fgif');if(!box)return;if(box.classList.contains('fbig'))return loadGif(box,true);const u=urlNow(box);if(!u)return loadGif(box,true);
   /* v1.15.3: the viewer (js/features/gifs.js): click off to close, star + Download underneath */
   const mk=box.dataset.mk||'',i=mk.lastIndexOf(':'),m=i>0?ICH.IDB.get('messages',mk.slice(0,i)):null,a=m?(m.attach||[])[+mk.slice(i+1)]:null;
@@ -7407,7 +7526,7 @@ A.mPlay=async el=>{const box=el.closest('.fvid');if(!box||box.__busy)return;cons
   box.__busy=false;setLoad(box,null);
   w=buildPlayer(box,u);vids.set(k,w);box.appendChild(w);box.classList.add('playing');pauseOthers(w.__v);w.__v.play().catch(()=>{});try{w.focus({preventScroll:true})}catch(_){}};
 function pauseOthers(me){vids.forEach(w=>{const v=w.__v;if(v!==me&&!v.paused)v.pause()});auds.forEach(p=>{if(p.a&&p.a!==me&&!p.a.paused)p.a.pause()})}
-A.mDl=async el=>{const box=el.closest('[data-mk]');if(!box||box.__dl)return;const name=box.dataset.name||(box.querySelector('.ff-name,.fa-name')||{}).textContent||'file';
+A.mDl=async el=>{const box=el.closest('[data-mk]');if(!box||box.__dl)return;if(box.dataset.url){window.open(box.dataset.url,'_blank','noopener,noreferrer');return}const name=box.dataset.name||(box.querySelector('.ff-name,.fa-name')||{}).textContent||'file';
   box.__dl=true;setLoad(box,0);let u;try{u=await srcOf(box,p=>setLoad(box,p))}catch(e){box.__dl=false;setLoad(box,null);return ICH.toast(e&&e.message||'Couldn’t download that file.','err')}
   box.__dl=false;setLoad(box,null);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),100)};
 
@@ -7467,7 +7586,7 @@ document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(
 document.addEventListener('dragover',e=>{if(hasFiles(e)&&chatEl())e.preventDefault()});
 document.addEventListener('drop',e=>{dragN=0;document.body.classList.remove('fdrop');if(!hasFiles(e)||!chatEl()||!ICH.Chat||!ICH.Chat.addFiles)return;e.preventDefault();ICH.Chat.addFiles([...e.dataTransfer.files])});
 
-ICH.Media={html,pendThumb,probe,hydrate,commitLocal,fileIcon,fmtT};
+ICH.Media={html,linkHtml,pendThumb,probe,hydrate,commitLocal,fileIcon,fmtT};
 })();
 
 </script>
@@ -8151,7 +8270,7 @@ appearance(){const a=ICH.appearance(),me=S().meId(),nitro=EN().hasPerk?EN().hasP
    '<p class="ap-sub">Default Themes</p><div class="th-sw">'+sw4.map(([k,c])=>'<button class="th-sq'+(a.theme===k?' sel':'')+'" style="background:'+c+'" data-act="setAp" data-k="theme" data-v="'+k+'" aria-label="'+k+'" title="'+k[0].toUpperCase()+k.slice(1)+'"></button>').join('')+'</div>'+
    '<p class="ap-sub">Color Themes '+icon('nitro',14)+'</p><p class="muted sm">Make ICH yours. Only with Nitro.</p><div class="th-sw">'+CT.map(([g,n])=>'<button class="th-sq ct'+((a.colorTheme||'')===g?' sel':'')+(g&&!nitro?' locked':'')+'" style="background:'+(g?'linear-gradient(135deg,'+g+')':'var(--bg-card)')+'" data-act="setCTheme" data-v="'+g+'" title="'+n+'">'+(g?'':icon('x',16))+'</button>').join('')+'</div>'+
    '<p class="ap-sub">Accent Color</p><div class="colors">'+['#5865f2','#eb459e','#23a55a','#f0b232','#f23f43','#00b0f4','#9b59b6'].map(c=>'<button class="colordot'+(a.accent===c?' sel':'')+'" style="background:'+c+'" data-act="setAp" data-k="accent" data-v="'+c+'" aria-label="Accent '+c+'"></button>').join('')+'</div>'+
-   '<h3>Messages</h3><p class="ap-sub">Show images, videos, and GIFs…</p>'+row('When posted as links to chat','',ui.toggle(a.showLinkMedia!==false,'apSwitchDef','showLinkMedia'))+row('When uploaded directly to ICH','',ui.toggle(a.showUploads!==false,'apSwitchDef','showUploads'))+row('Show emoji reactions','',ui.toggle(a.showReactions!==false,'apSwitchDef','showReactions'))+
+   '<h3>Messages</h3><p class="ap-sub">Show images, videos, and GIFs…</p>'+row('When posted as links to chat','',ui.toggle(a.showLinkMedia!==false,'apSwitchDef','showLinkMedia'))+row('When uploaded directly to ICH','',ui.toggle(a.showUploads!==false,'apSwitchDef','showUploads'))+row('Show embeds and preview website links pasted into chat','YouTube, X, GitHub and other links get a preview card, like Discord. Links are looked up by your browser through public link-preview services.',ui.toggle(a.showEmbeds!==false,'apSwitchDef','showEmbeds'))+row('Show emoji reactions','',ui.toggle(a.showReactions!==false,'apSwitchDef','showReactions'))+
    '<p class="ap-sub">Message display</p><div class="opts">'+[['cozy','Cozy','Modern, beautiful, and easy on the eyes'],['compact','Compact','Fit more messages on screen (no avatars)']].map(([d,l,t])=>'<button class="opt'+(a.msgStyle===d?' sel':'')+'" data-act="setAp" data-k="msgStyle" data-v="'+d+'"><span><b>'+l+'</b><small>'+t+'</small></span><i class="radio"></i></button>').join('')+'</div>'+
    '<h3>Chat Box</h3>'+row('Show the GIF button','',ui.toggle(a.gifButton!==false,'apSwitchDef','gifButton'))+row('Show the emoji button','',ui.toggle(a.emojiButton!==false,'apSwitchDef','emojiButton'))+
    '<h3>Holiday</h3>'+row('Holiday effects','Light snowfall over the chat, twinkling lights on the ICH icon, the Christmas chat bubble and other Winterfest touches. Off in lite mode and with reduced motion.',ui.toggle(a.holiday!==false,'apSwitchDef','holiday'))+
@@ -10003,13 +10122,391 @@ async function setFlag(m,on){if(!ONLINE){ICH.IDB.put('messages',Object.assign({}
   try{await ICH.Remote.update({['ich2/flags/'+m.chId+'/'+m.id]:on?'d':null});ICH.toast(on?'Marked as sensitive. Its pictures are blurred for everyone.':'No longer marked as sensitive','ok')}
   catch(e){ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that.':'Couldn’t change it','err')}}
 if(ICH.ctx&&ICH.ctx.msg){const _m=ICH.ctx.msg;ICH.ctx.msg=function(id,e,el){const m=ICH.IDB.get('messages',id);
-  const hasImg=m&&(m.attach||[]).some(a=>a.type==='image'||a.type==='gif');
+  const hasImg=m&&((m.attach||[]).some(a=>a.type==='image'||a.type==='gif')||!!(ICH.Embeds&&ICH.Embeds.hasMedia(m)));/* v1.17: link embeds too */
   if(!hasImg||!mayFlag(m))return _m.apply(this,arguments);
   const _open=ICH.menu.open;ICH.menu.open=function(items,x,y,cls){ICH.menu.open=_open;const add=[{sep:1},m.flag?{label:'Unmark as Sensitive',icon:'eye',onClick:()=>setFlag(m,false)}:{label:'Mark as Sensitive',icon:'eyeoff',onClick:()=>setFlag(m,true)}];return _open(items.concat(add),x,y,cls)};
   try{return _m.apply(this,arguments)}finally{ICH.menu.open=_open}}}
 /* warm the checker up after sign-in on capable devices, so the first picture isn't slow */
 setTimeout(()=>{if(ICH.MODE==='online'&&!(ICH.isLite&&ICH.isLite()))try{(window.requestIdleCallback||setTimeout)(()=>load(),{timeout:8000})}catch(_){}},20000);
 ICH.Safety={state,scanList,check,load,sensitiveText,shown};
+})();
+
+</script>
+<script data-src="js/features/embeds.js">
+/* js/features/embeds.js - v1.17 link embeds, like Discord's.
+ *
+ * Any link in a message gets a preview under it:
+ *   - pictures / GIFs / videos / audio posted as links show the media itself (a message that is only that link hides the link)
+ *   - YouTube, Vimeo, Twitch, TikTok, Streamable: a card with the video's still; the play button plays it right in the chat
+ *   - Spotify and SoundCloud: their own players
+ *   - X / Twitter posts (text, pictures, video, likes), GitHub repos / issues / people, Wikipedia articles: rich cards
+ *   - GIPHY and Tenor links show the GIF, like Discord
+ *   - every other site: its title, description and picture (the same "Open Graph" tags Discord reads)
+ *
+ * There is no backend, so each viewer's page looks the link up itself: providers with an open API are asked directly, any
+ * other page is read by Jina Reader (config.js EMBEDS.reader, ~0.5 s, 20 a minute per network) with the public relays in
+ * EMBEDS.pageProxies racing it, then Microlink (5 a day), then noembed. Answers are kept on this device for 3 days, so a link
+ * is looked up once, and only when its message scrolls near the screen. If no service answered at all (offline, rate limit,
+ * school filter) the miss is only remembered for 10 minutes; a page that really has no preview, for 6 hours.
+ * v1.17.1: Instagram posts / reels and Reddit posts use those sites' own embed players.
+ * Pictures from unknown sites load through an image relay (EMBEDS.imgProxy, wsrv.nl): the linked site never sees who viewed
+ * the message, pictures are shrunk for slow connections, and the sensitive-image checker (js/features/safety.js) can read them.
+ *
+ * Like Discord: a link inside <angle brackets>, `code` or a ||spoiler|| gets no embed. Settings > Appearance > Messages
+ * has "Show embeds and preview website links" and "When posted as links to chat". At most 5 embeds per message.
+ * Embed text goes through the same name filter as usernames; pictures go through the same sensitive-content blur as uploads. */
+(function(){
+'use strict';
+const ICH=window.ICH,Chat=ICH.Chat;if(!Chat)return;
+const {esc,icon}=ICH,S=()=>ICH.Store,A=ICH.actions;
+const DEF={on:true,max:5,
+  imgProxy:'https://wsrv.nl/?url={u}&w={w}&we&default={u}',
+  reader:'https://r.jina.ai/{raw}',
+  pageProxies:['https://api.allorigins.win/get?url={u}'],
+  microlink:'https://api.microlink.io/?url={u}',
+  noembed:'https://noembed.com/embed?url={u}'};
+const C=()=>Object.assign({},DEF,(ICH.CONFIG||{}).EMBEDS||{});
+const ap=()=>{try{return ICH.appearance()}catch(_){return {}}};
+const cardsOn=()=>C().on!==false&&ap().showEmbeds!==false;
+const mediaOn=()=>C().on!==false&&ap().showLinkMedia!==false;
+
+/* ================= text helpers ================= */
+const NAME_RX=(()=>{try{const F=ICH.FILTER_SRC;return F&&F.name?new RegExp(F.name,'gi'):null}catch(_){return null}})();
+const clean=(s,n)=>{s=String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f‪-‮⁦-⁩]/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  if(NAME_RX)s=s.replace(NAME_RX,x=>'•'.repeat(Math.min(6,x.length)));if(n&&s.length>n)s=s.slice(0,n-1).replace(/\s+\S*$/,'')+'…';return s};
+const hexColor=c=>{c=String(c||'').trim();return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c)?c:''};
+const httpsUrl=v=>{if(!v)return '';try{const u=new URL(String(v));if(!/^https?:$/.test(u.protocol))return '';if(u.protocol==='http:')u.protocol='https:';return u.href}catch(_){return ''}};
+const num=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,'')+'M':n>=1e4?(n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,'')+'K':n.toLocaleString()};
+const EXT_ICON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 2a1 1 0 1 0 0 2h3.59l-8.3 8.3a1 1 0 1 0 1.42 1.4L20 5.42V9a1 1 0 1 0 2 0V3a1 1 0 0 0-1-1h-6Z"/><path fill="currentColor" d="M5 4a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-6a1 1 0 1 0-2 0v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6a1 1 0 1 0 0-2H5Z"/></svg>';
+const PLAY_ICON='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
+
+/* ================= which links a message has ================= */
+/* same rules as the link styling in ICH.md (util.js): trailing punctuation isn't part of the link */
+function trimUrl(u){for(;;){const t=/[.,:;!?'"]$/.exec(u);if(t){u=u.slice(0,-1);continue}
+  if(/[)\]]$/.test(u)){const o=u.slice(-1)===')'?'(':'[',c=u.slice(-1);if(u.split(o).length<u.split(c).length){u=u.slice(0,-1);continue}}break}return u}
+const INV_RX=/#\/invite\/[A-Za-z0-9_-]{4,40}/;
+const urlMemo=new Map();
+function urlsOf(text){text=String(text||'');if(text.indexOf('http')<0)return [];if(urlMemo.has(text))return urlMemo.get(text);
+  const t=text.replace(/```[\s\S]*?```/g,' ').replace(/`[^`\n]*`/g,' ').replace(/\|\|[\s\S]*?\|\|/g,' ');
+  const out=[],seen=new Set(),rx=/<(https?:\/\/[^\s>]+)>|(https?:\/\/[^\s<]+)/g;let m;
+  while((m=rx.exec(t))&&out.length<C().max){if(m[1])continue;const u=trimUrl(m[2]);let x;try{x=new URL(u)}catch(_){continue}
+    if(!/^https?:$/.test(x.protocol)||x.username||x.password||INV_RX.test(u))continue;
+    try{if(location.host&&x.host===location.host)continue}catch(_){}
+    if(seen.has(x.href))continue;seen.add(x.href);out.push(x.href)}
+  if(urlMemo.size>800)urlMemo.clear();urlMemo.set(text,out);return out}
+
+/* ================= what kind of link it is ================= */
+const ID11=/^[A-Za-z0-9_-]{11}$/;
+const TWITCH_SKIP=/^(directory|p|settings|downloads|jobs|turbo|store|search|login|signup|subscriptions|inventory|wallet|drops|friends|following|prime|videos|products|team|broadcast|moderator|popout|bits|creatorcamp)$/i;
+const GH_SKIP=/^(settings|orgs|organizations|marketplace|topics|explore|features|pricing|login|join|signup|sponsors|about|enterprise|collections|trending|notifications|new|search|apps|codespaces|pulls|issues|readme|team|security|customer-stories|contact|site|watching|stars|dashboard|logout|account|copilot|events|discussions|solutions|resources|premium-support|github-copilot)$/i;
+function ytStart(q){const t=q.get('t')||q.get('start')||'';if(/^\d+$/.test(t))return +t;const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t);return m&&t?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0}
+const detMemo=new Map();
+function detect(raw){if(detMemo.has(raw))return detMemo.get(raw);const d=detect0(raw);if(detMemo.size>800)detMemo.clear();detMemo.set(raw,d);return d}
+function detect0(raw){let x;try{x=new URL(raw)}catch(_){return null}
+  const host=x.hostname.toLowerCase(),h=host.replace(/^(www|m|mobile)\./,''),p=x.pathname,q=x.searchParams,seg=p.split('/').filter(Boolean);
+  const ext=((/\.([a-z0-9]{2,5})$/i.exec(p)||[])[1]||'').toLowerCase();
+  /* media posted as a link */
+  if(h==='i.imgur.com'&&ext==='gifv')return {t:'gifv',src:raw.replace(/\.gifv(?=$|[?#])/i,'.mp4'),orig:raw};
+  if(/^(png|jpe?g|gif|webp|avif|bmp|apng|svg|jfif)$/.test(ext))return {t:'img',src:raw,gif:ext==='gif'};
+  if(/^(mp4|webm|mov|m4v|ogv)$/.test(ext))return {t:'vid',src:raw};
+  if(/^(mp3|ogg|oga|wav|m4a|flac|aac|opus)$/.test(ext))return {t:'aud',src:raw};
+  /* YouTube */
+  if(/^(youtube\.com|music\.youtube\.com|youtube-nocookie\.com)$/.test(h)||h==='youtu.be'){
+    let id='';if(h==='youtu.be')id=seg[0]||'';else if(seg[0]==='watch')id=q.get('v')||'';else if(/^(shorts|embed|live|v|e)$/.test(seg[0]||''))id=seg[1]||'';
+    const list=q.get('list')||'';
+    if(ID11.test(id))return {t:'yt',id,start:ytStart(q),short:seg[0]==='shorts'};
+    if(seg[0]==='playlist'&&/^[A-Za-z0-9_-]{10,64}$/.test(list))return {t:'yt',list};
+    return {t:'page'}}
+  /* Vimeo */
+  if(h==='vimeo.com'||h==='player.vimeo.com'){const i=seg.findIndex(s=>/^\d{5,12}$/.test(s));if(i>=0){const nx=seg[i+1];return {t:'vimeo',id:seg[i],hash:nx&&/^[0-9a-f]{6,20}$/i.test(nx)?nx:(q.get('h')||'')}}return {t:'page'}}
+  /* Twitch */
+  if(h==='clips.twitch.tv'&&/^[A-Za-z0-9_-]{4,100}$/.test(seg[0]||''))return {t:'twitch',clip:seg[0]};
+  if(h==='twitch.tv'){if(seg[1]==='clip'&&/^[A-Za-z0-9_-]{4,100}$/.test(seg[2]||''))return {t:'twitch',clip:seg[2]};
+    if(seg[0]==='videos'&&/^\d+$/.test(seg[1]||''))return {t:'twitch',video:seg[1]};
+    if(seg.length===1&&/^[A-Za-z0-9_]{3,25}$/.test(seg[0])&&!TWITCH_SKIP.test(seg[0]))return {t:'twitch',channel:seg[0].toLowerCase()};return {t:'page'}}
+  /* TikTok */
+  if(h==='tiktok.com'){const i=seg.indexOf('video');if(i>=0&&/^\d{8,24}$/.test(seg[i+1]||''))return {t:'tiktok',id:seg[i+1]};return {t:'page'}}
+  /* Streamable */
+  if(h==='streamable.com'&&/^[a-z0-9]{4,12}$/i.test(seg[seg[0]==='e'||seg[0]==='o'?1:0]||'')&&seg.length<=2)return {t:'streamable',id:seg[seg[0]==='e'||seg[0]==='o'?1:0]};
+  /* Spotify / SoundCloud: their own players */
+  if(h==='open.spotify.com'){const s=seg[0]&&/^intl-/.test(seg[0])?seg.slice(1):seg;if(/^(track|album|playlist|episode|show|artist)$/.test(s[0]||'')&&/^[A-Za-z0-9]{22}$/.test(s[1]||''))return {t:'spotify',kind:s[0],id:s[1]};return {t:'page'}}
+  if(h==='soundcloud.com'&&seg.length>=2&&!/^(discover|stream|search|you|upload|settings|pages|charts|jobs|terms-of-use|messages|notifications)$/.test(seg[0]))return {t:'sc',sets:seg[1]==='sets'};
+  /* Instagram posts / reels, Reddit posts: their own embed players */
+  if(h==='instagram.com'){const i=seg.findIndex(x=>/^(p|reel|reels|tv)$/.test(x));if(i>=0&&/^[A-Za-z0-9_-]{5,40}$/.test(seg[i+1]||''))return {t:'ig',kind:seg[i]==='p'||seg[i]==='tv'?'p':'reel',id:seg[i+1]};return {t:'page'}}
+  if(/^(reddit\.com|old\.reddit\.com|new\.reddit\.com|np\.reddit\.com)$/.test(h)&&seg[0]==='r'&&seg[2]==='comments'&&/^[A-Za-z0-9_]{2,21}$/.test(seg[1]||'')&&/^[a-z0-9]{4,10}$/.test(seg[3]||''))return {t:'reddit',sub:seg[1],id:seg[3]};
+  /* X / Twitter */
+  if(/^(twitter\.com|x\.com|fxtwitter\.com|vxtwitter\.com|fixupx\.com|fixvx\.com|twittpr\.com|nitter\.net)$/.test(h)){const i=seg.findIndex(s=>s==='status'||s==='statuses');
+    if(i>=1&&/^\d{1,25}$/.test(seg[i+1]||''))return {t:'x',user:/^[A-Za-z0-9_]{1,15}$/.test(seg[i-1])?seg[i-1]:'i',id:seg[i+1]};return {t:'page'}}
+  /* GitHub */
+  if(h==='github.com'&&seg.length&&!GH_SKIP.test(seg[0])&&/^[A-Za-z0-9-]{1,39}$/.test(seg[0])){
+    if(seg.length===1)return {t:'gh',user:seg[0]};
+    if(/^[A-Za-z0-9._-]{1,100}$/.test(seg[1])){const repo=seg[1].replace(/\.git$/,'');
+      if(seg.length===2)return {t:'gh',owner:seg[0],repo};
+      if((seg[2]==='issues'||seg[2]==='pull')&&/^\d+$/.test(seg[3]||'')&&seg.length<=5)return {t:'gh',owner:seg[0],repo,num:seg[3]}}
+    return {t:'page'}}
+  /* Wikipedia */
+  {const w=/^([a-z-]{2,12})\.(?:m\.)?wikipedia\.org$/.exec(host);if(w&&seg[0]==='wiki'&&seg[1]&&!/^(Special|File|Talk|User|Wikipedia|Help|Category|Portal|Template):/i.test(decodeURIComponent(seg[1])))return {t:'wiki',lang:w[1],title:seg.slice(1).join('/')}}
+  /* GIPHY / Tenor */
+  if(h==='giphy.com'&&(seg[0]==='gifs'||seg[0]==='embed'||seg[0]==='stickers')&&seg[1]){const id=seg[1].split('-').pop();if(/^[A-Za-z0-9]{6,40}$/.test(id))return {t:'img',src:'https://i.giphy.com/media/'+id+'/giphy.gif',gif:true,orig:raw}}
+  if(h==='tenor.com'&&/^view$/.test(seg[0]||seg[1]||''))return {t:'page',gifv:true};
+  return {t:'page'}}
+
+/* ================= remembered answers (this device) ================= */
+const CK='ich-emb-v2',OK_TTL=3*864e5,NO_TTL=6*36e5,SOFT_TTL=10*6e4;/* v2: drops misses remembered by 1.17.0 */
+try{localStorage.removeItem('ich-emb-v1')}catch(_){}
+let cache=(()=>{try{const v=JSON.parse(localStorage.getItem(CK)||'{}');return v&&typeof v==='object'?v:{}}catch(_){return {}}})();
+let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{const k=Object.keys(cache);if(k.length>350)k.sort((a,b)=>cache[a][0]-cache[b][0]).slice(0,k.length-300).forEach(x=>delete cache[x]);
+  try{localStorage.setItem(CK,JSON.stringify(cache))}catch(_){cache={};try{localStorage.removeItem(CK)}catch(__){}}},800)};
+function cget(u){const e=cache[u];if(!e)return undefined;const age=Date.now()-e[0];if(age>(e[1]?OK_TTL:(e[2]||NO_TTL))||age<0){delete cache[u];return undefined}return e[1]||null}
+function cput(u,d,ttl){cache[u]=d?[Date.now(),d]:[Date.now(),0,ttl||NO_TTL];save()}
+/* did any service actually answer for this link? (if not, the miss is retried in 10 minutes) */
+const heard=new Set();
+
+/* ================= looking links up ================= */
+const svcDown={};/* a relay that keeps failing is skipped for a while */
+const down=k=>{const t=svcDown[k];return t&&t.until>Date.now()};
+const hurt=(k,long)=>{const t=svcDown[k]||(svcDown[k]={n:0,until:0});t.n++;if(long||t.n>=3){t.until=Date.now()+(long?6*36e5:10*6e4);t.n=0}};
+const healed=k=>{if(svcDown[k])svcDown[k].n=0};
+try{const ml=+localStorage.getItem('ich-emb-ml')||0;if(ml>Date.now())svcDown.microlink={n:0,until:ml}}catch(_){}
+async function get(url,ms,headers){const ctl='AbortController' in window?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),ms||9000);
+  try{return await fetch(url,{signal:ctl?ctl.signal:undefined,credentials:'omit',referrerPolicy:'no-referrer',headers:headers||{}})}finally{if(t)clearTimeout(t)}}
+/* forUrl: the link being looked up, to note that a provider answered for it */
+async function getJSON(url,ms,forUrl){const r=await get(url,ms);if(forUrl&&r.status!==429&&r.status<500)heard.add(forUrl);if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});return r.json()}
+const fill=(tpl,u)=>tpl.split('{u}').join(encodeURIComponent(u));
+const BOT_PAGE=/^(just a moment|attention required|access denied|forbidden|403|404|not found|are you a robot|verify you are human|please wait|security check|one more step|robot check|error)\b/i;
+function parseHtml(html,base){const doc=new DOMParser().parseFromString(String(html).slice(0,900000),'text/html');
+  const meta=(...names)=>{for(const n of names){const el=doc.querySelector('meta[property="'+n+'"]')||doc.querySelector('meta[name="'+n+'"]');const v=el&&el.getAttribute('content');if(v&&v.trim())return v.trim()}return ''};
+  const abs=v=>{if(!v)return '';try{return httpsUrl(new URL(v,base).href)}catch(_){return ''}};
+  const title=meta('og:title','twitter:title')||((doc.querySelector('title')||{}).textContent||'').trim();
+  const d={site:meta('og:site_name','application-name','apple-mobile-web-app-title'),title,desc:meta('og:description','twitter:description','description'),
+    color:hexColor(meta('theme-color')),url:abs(meta('og:url'))||base};
+  const au=meta('author','article:author','twitter:creator');if(au&&!/^https?:/.test(au))d.author=au;
+  const img=abs(meta('og:image:secure_url','og:image','og:image:url','twitter:image','twitter:image:src'));
+  if(img){const w=+meta('og:image:width')||0,hh=+meta('og:image:height')||0,card=meta('twitter:card');d.img={u:img,w,h:hh};d.big=card==='summary_large_image'||card==='player'||(!card&&w>=600&&hh>=300)}
+  const vid=abs(meta('og:video:secure_url','og:video:url','og:video')),vt=meta('og:video:type');if(vid&&/^video\/(mp4|webm)$/i.test(vt||'video/mp4')&&/\.(mp4|webm)(\?|$)/i.test(vid))d.vid=vid;
+  if(!d.title&&!d.desc&&!d.img)return null;if(BOT_PAGE.test(d.title)&&!d.img)return null;return d}
+async function viaRelays(url){const list=(C().pageProxies||[]).filter(Boolean);
+  for(const tpl of list){if(down(tpl))continue;
+    try{const r=await get(fill(tpl,url),7000);if(r.status===429){hurt(tpl,true);continue}if(!r.ok){continue}
+      let txt=await r.text(),base=url;
+      if(/^\s*\{/.test(txt)){try{const j=JSON.parse(txt);if(j&&typeof j.contents==='string'){txt=j.contents;base=(j.status&&j.status.url)||url;if(j.status&&j.status.http_code>=400)continue}}catch(_){}}
+      healed(tpl);heard.add(url);
+      if(/^data:image\//.test(txt))return {only:'img'};
+      const d=parseHtml(txt,httpsUrl(base)||url);if(d)return d}
+    catch(e){hurt(tpl)}}
+  return null}
+async function viaMicrolink(url){const tpl=C().microlink;if(!tpl||down('microlink'))return null;
+  try{const r=await get(fill(tpl,url),12000);
+    if(r.status===429){const until=Date.now()+6*36e5;svcDown.microlink={n:0,until};try{localStorage.setItem('ich-emb-ml',String(until))}catch(_){}return null}
+    const j=await r.json();if(j)heard.add(url);if(!j||j.status!=='success'||!j.data)return null;const x=j.data;
+    if(x.title&&BOT_PAGE.test(x.title)&&!x.image)return null;
+    const d={site:x.publisher||'',title:x.title||'',desc:x.description||'',author:x.author||'',url:httpsUrl(x.url)||url};
+    if(x.image&&x.image.url){d.img={u:httpsUrl(x.image.url),w:+x.image.width||0,h:+x.image.height||0};d.big=d.img.w>=600&&d.img.h>=300}
+    if(x.video&&x.video.url&&/\.(mp4|webm)(\?|$)/i.test(x.video.url))d.vid=httpsUrl(x.video.url);
+    return d.title||d.desc||(d.img&&d.img.u)?d:null}catch(e){hurt('microlink');return null}}
+async function viaNoembed(url){const tpl=C().noembed;if(!tpl||down('noembed'))return null;
+  try{const j=await getJSON(fill(tpl,url),8000);healed('noembed');if(j&&!j.error)heard.add(url);if(!j||j.error||!j.title&&!j.thumbnail_url)return null;
+    return {site:j.provider_name||'',siteUrl:httpsUrl(j.provider_url),title:j.title||'',author:j.author_name||'',authorUrl:httpsUrl(j.author_url),url:httpsUrl(j.url)||url,
+      img:j.thumbnail_url?{u:httpsUrl(j.thumbnail_url),w:+j.thumbnail_width||0,h:+j.thumbnail_height||0}:null}}catch(e){hurt('noembed');return null}}
+function probeImg(url){return new Promise(res=>{const im=new Image(),t=setTimeout(()=>{im.src='';res(null)},7000);im.referrerPolicy='no-referrer';
+  im.onload=()=>{clearTimeout(t);res(im.naturalWidth>1?{only:'img',w:im.naturalWidth,h:im.naturalHeight}:null)};im.onerror=()=>{clearTimeout(t);res(null)};im.src=url})}
+/* Jina Reader: opens the page and returns all its <meta> tags as JSON (works for most sites, including ones that need JavaScript) */
+async function viaReader(url){const tpl=C().reader;if(!tpl||down('reader'))return null;
+  try{const r=await get(tpl.split('{raw}').join(url).split('{u}').join(encodeURIComponent(url)),12000,{'Accept':'application/json','X-Return-Format':'text','X-Retain-Images':'none','X-Timeout':'10'});
+    if(r.status===429){svcDown.reader={n:0,until:Date.now()+9e4};return null}if(!r.ok){hurt('reader');return null}
+    const j=await r.json(),x=j&&j.data;healed('reader');if(!x)return null;heard.add(url);if(+x.httpStatus>=400&&!x.metadata)return null;
+    const md={};Object.keys(x.metadata||{}).forEach(k=>{md[k.toLowerCase()]=x.metadata[k]});
+    const v=(...ks)=>{for(const k of ks){let y=md[k];if(Array.isArray(y))y=y[0];if(typeof y==='string'&&y.trim())return y.trim()}return ''};
+    const base=httpsUrl(x.finalUrl||x.url)||url,abs=y=>{if(!y)return '';try{return httpsUrl(new URL(y,base).href)}catch(_){return ''}};
+    const d={site:v('og:site_name','application-name','apple-mobile-web-app-title'),title:v('og:title','twitter:title')||String(x.title||'').trim(),
+      desc:v('og:description','twitter:description','description')||String(x.description||'').trim(),color:hexColor(v('theme-color')),url:abs(v('og:url'))||base};
+    const au=v('author','article:author');if(au&&!/^https?:/.test(au))d.author=au;
+    const img=abs(v('og:image:secure_url','og:image','og:image:url','twitter:image','twitter:image:src'));
+    if(img){const w=+v('og:image:width')||0,hh=+v('og:image:height')||0,card=v('twitter:card');d.img={u:img,w,h:hh};d.big=card==='summary_large_image'||card==='player'||(!card&&w>=600&&hh>=300)}
+    const vid=abs(v('og:video:secure_url','og:video:url','og:video')),vt=v('og:video:type');if(vid&&/^video\/(mp4|webm)$/i.test(vt||'video/mp4')&&/\.(mp4|webm)(\?|$)/i.test(vid))d.vid=vid;
+    if(!d.title&&!d.desc&&!d.img)return null;if(BOT_PAGE.test(d.title)&&!d.img)return null;return d}catch(e){hurt('reader');return null}}
+/* the first service with a real answer wins */
+const firstOf=ps=>new Promise(res=>{let left=ps.length;if(!left)res(null);ps.forEach(p=>Promise.resolve(p).then(v=>{if(v){res(v);res=()=>{}}},()=>{}).finally(()=>{if(--left===0)res(null)}))});
+async function page(url,spec){
+  return (await firstOf([viaReader(url),new Promise(r=>setTimeout(r,1200)).then(()=>viaRelays(url))]))||(await viaMicrolink(url))||(await viaNoembed(url))||(spec&&spec.t==='page'&&!spec.gifv?await probeImg(url):null)}
+
+/* provider lookups (open APIs that allow pages to read them) */
+const R={
+  async yt(url){const d=await viaNoembed(url);if(d)return d;
+    try{const j=await getJSON('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(url),7000,url);return {title:j.title,author:j.author_name,authorUrl:httpsUrl(j.author_url)}}catch(_){return null}},
+  async vimeo(url){try{const j=await getJSON('https://vimeo.com/api/oembed.json?url='+encodeURIComponent(url),8000,url);
+      return {title:j.title,author:j.author_name,authorUrl:httpsUrl(j.author_url),img:j.thumbnail_url?{u:httpsUrl(j.thumbnail_url),w:+j.thumbnail_width||0,h:+j.thumbnail_height||0}:null,desc:j.description||''}}catch(_){return viaNoembed(url)}},
+  async tiktok(url){try{const j=await getJSON('https://www.tiktok.com/oembed?url='+encodeURIComponent(url),8000,url);
+      return {title:j.title,author:j.author_name,authorUrl:httpsUrl(j.author_url),img:j.thumbnail_url?{u:httpsUrl(j.thumbnail_url),w:+j.thumbnail_width||0,h:+j.thumbnail_height||0}:null}}catch(_){return (await viaNoembed(url))||page(url)}},
+  async x(url,s){
+    try{const j=await getJSON('https://api.fxtwitter.com/'+s.user+'/status/'+s.id,8000,url),t=j&&j.tweet;if(!t)throw 0;const a=t.author||{},md=t.media||{};
+      return {tw:1,text:t.text||'',name:a.name||'',handle:a.screen_name||s.user,avatar:httpsUrl(a.avatar_url),at:(+t.created_timestamp||0)*1000,likes:+t.likes||0,rts:+t.retweets||0,replies:+t.replies||0,
+        photos:(md.photos||[]).slice(0,4).map(p=>({u:httpsUrl(p.url),w:+p.width||0,h:+p.height||0})),
+        video:(md.videos||[])[0]?{u:httpsUrl(md.videos[0].url),poster:httpsUrl(md.videos[0].thumbnail_url),w:+md.videos[0].width||0,h:+md.videos[0].height||0}:null,
+        quote:t.quote?{name:(t.quote.author||{}).name||'',handle:(t.quote.author||{}).screen_name||'',text:t.quote.text||''}:null}}catch(_){}
+    try{const t=await getJSON('https://api.vxtwitter.com/'+s.user+'/status/'+s.id,8000,url);if(!t||!t.text&&!t.media_extended)throw 0;const me=t.media_extended||[];
+      const v=me.find(x=>x.type==='video'||x.type==='gif');
+      return {tw:1,text:t.text||'',name:t.user_name||'',handle:t.user_screen_name||s.user,avatar:httpsUrl(t.user_profile_image_url),at:(+t.date_epoch||0)*1000,likes:+t.likes||0,rts:+t.retweets||0,replies:+t.replies||0,
+        photos:me.filter(x=>x.type==='image').slice(0,4).map(p=>({u:httpsUrl(p.url),w:+(p.size||{}).width||0,h:+(p.size||{}).height||0})),
+        video:v?{u:httpsUrl(v.url),poster:httpsUrl(v.thumbnail_url),w:+(v.size||{}).width||0,h:+(v.size||{}).height||0}:null}}catch(_){}
+    return null},
+  async gh(url,s){const api='https://api.github.com/';
+    try{if(s.user){const u=await getJSON(api+'users/'+s.user,8000,url);return {site:'GitHub',title:u.name?u.name+' ('+u.login+')':u.login,desc:u.bio||'',thumb:httpsUrl(u.avatar_url),
+          foot:[u.public_repos!=null?num(u.public_repos)+' repositories':'',u.followers!=null?num(u.followers)+' followers':''].filter(Boolean).join(' · ')}}
+      if(s.num){const i=await getJSON(api+'repos/'+s.owner+'/'+s.repo+'/issues/'+s.num,8000,url),pr=!!i.pull_request;
+        return {site:'GitHub',title:(pr?'Pull request':'Issue')+' #'+i.number+': '+(i.title||''),desc:i.body||'',author:(i.user||{}).login||'',authorIcon:httpsUrl((i.user||{}).avatar_url),authorUrl:httpsUrl((i.user||{}).html_url),
+          foot:s.owner+'/'+s.repo+' · '+(i.state==='open'?'Open':pr&&i.pull_request.merged_at?'Merged':'Closed'),at:Date.parse(i.created_at)||0,color:i.state==='open'?'#1f883d':pr?'#8250df':'#cf222e'}}
+      const r=await getJSON(api+'repos/'+s.owner+'/'+s.repo,8000,url);
+      return {site:'GitHub',title:'GitHub - '+r.full_name+(r.description?': '+r.description:''),desc:r.description||'',img:{u:'https://opengraph.githubassets.com/1/'+r.full_name,w:1200,h:600},big:1,
+        foot:['★ '+num(r.stargazers_count),r.forks_count?'⑂ '+num(r.forks_count):'',r.language||''].filter(Boolean).join(' · ')}}
+    catch(_){return page(url)}},
+  async wiki(url,s){try{const j=await getJSON('https://'+s.lang+'.wikipedia.org/api/rest_v1/page/summary/'+s.title,8000,url);if(!j||!j.title)throw 0;
+      return {site:'Wikipedia',title:j.title,desc:j.extract||j.description||'',thumb:j.thumbnail?httpsUrl(j.thumbnail.source):''}}catch(_){return page(url)}}};
+function lookup(url,s){switch(s.t){case 'yt':return R.yt(url);case 'vimeo':return R.vimeo(url);case 'tiktok':return R.tiktok(url);case 'x':return R.x(url,s);case 'gh':return R.gh(url,s);
+  case 'wiki':return R.wiki(url,s);case 'twitch':case 'streamable':case 'page':return page(url,s);default:return Promise.resolve(null)}}
+const NEEDS=new Set(['yt','vimeo','tiktok','x','gh','wiki','twitch','streamable','page']);
+/* keep only what an embed shows (cached on this device) */
+function tidy(d){if(!d)return null;const o={};
+  ['site','title','desc','author','foot'].forEach(k=>{if(d[k])o[k]=clean(d[k],k==='desc'?(d.tw?600:350):k==='title'?256:128)});
+  ['url','siteUrl','authorUrl','authorIcon','thumb','avatar','vid'].forEach(k=>{const v=httpsUrl(d[k]);if(v)o[k]=v});
+  if(d.color)o.color=hexColor(d.color);if(d.img&&httpsUrl(d.img.u))o.img={u:httpsUrl(d.img.u),w:+d.img.w||0,h:+d.img.h||0};if(d.big)o.big=1;if(d.only)o.only=d.only;
+  if(d.tw){o.tw=1;o.text=clean(d.text,1200);o.name=clean(d.name,64);o.handle=String(d.handle||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,15);o.at=+d.at||0;o.likes=+d.likes||0;o.rts=+d.rts||0;o.replies=+d.replies||0;
+    o.photos=(d.photos||[]).filter(p=>p.u).slice(0,4);if(d.video&&d.video.u)o.video={u:d.video.u,poster:httpsUrl(d.video.poster),w:+d.video.w||0,h:+d.video.h||0};
+    if(d.quote&&d.quote.text)o.quote={name:clean(d.quote.name,64),handle:String(d.quote.handle||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,15),text:clean(d.quote.text,300)}}
+  if(d.at)o.at=+d.at||0;if(d.w)o.w=d.w;if(d.h)o.h=d.h;return o}
+
+/* only links whose message is near the screen are looked up, two at a time */
+const busy=new Set(),queue=[];let running=0,redrawT=0;
+const redraw=()=>{if(redrawT)return;redrawT=setTimeout(()=>{redrawT=0;ICH.refresh&&ICH.refresh(['messages'])},120)};
+function want(url){if(cget(url)!==undefined||busy.has(url))return;busy.add(url);queue.push(url);pump()}
+async function pump(){while(running<2&&queue.length){const url=queue.pop();running++;
+  (async()=>{let d=null;heard.delete(url);try{const s=detect(url)||{t:'page'};d=tidy(await lookup(url,s))}catch(e){d=null}
+    cput(url,d,heard.has(url)?NO_TTL:SOFT_TTL);heard.delete(url);busy.delete(url);running--;redraw();pump()})()}}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const u=e.target.getAttribute('data-eneed');if(u)want(u)}),{rootMargin:'600px 0px'}):null;
+function watch(root){(root.matches&&root.matches('[data-eneed]')?[root]:[]).concat([...(root.querySelectorAll?root.querySelectorAll('[data-eneed]'):[])]).forEach(el=>{if(el.__ew)return;el.__ew=1;if(io)io.observe(el);else want(el.getAttribute('data-eneed'))})}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)watch(n)}).observe(document.documentElement,{childList:true,subtree:true});
+
+/* ================= pictures ================= */
+/* trusted picture hosts load directly; anything else through the image relay (falls back to the original if the relay fails) */
+const DIRECT=/(^|\.)(ytimg\.com|ggpht\.com|giphy\.com|tenor\.com|twimg\.com|githubusercontent\.com|githubassets\.com|wikimedia\.org|vimeocdn\.com|scdn\.co|sndcdn\.com|jtvnw\.net|tiktokcdn\.com|tiktokcdn-us\.com|imgur\.com|discordapp\.(com|net)|wsrv\.nl)$/i;
+function prox(u,w){const tpl=C().imgProxy;if(!tpl||!u)return u;let h='';try{h=new URL(u).hostname}catch(_){return u}if(DIRECT.test(h))return u;
+  return tpl.split('{u}').join(encodeURIComponent(u)).split('{w}').join(String(w||800))}
+/* a version the sensitive-image checker can read (it needs CORS) */
+const checkSrc=u=>{const tpl=C().imgProxy;return tpl?tpl.split('{u}').join(encodeURIComponent(u)).split('{w}').join('320').replace(/&default=[^&]*/,''):u};
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.hasAttribute('data-eorig'))return;const o=im.getAttribute('data-eorig');
+  if(o&&im.getAttribute('src')!==o&&!im.__e){im.__e=1;im.src=o;return}const box=im.closest('.emb-only,.emb-thumb,.emb-media,.emb-ph,.emb-tav,.emb-aic');if(box)box.classList.add('emb-dead')},true);
+const imgTag=(u,w,cls,alt)=>{const p=prox(u,w);return '<img'+(cls?' class="'+cls+'"':'')+' src="'+esc(p)+'"'+(p!==u?' data-eorig="'+esc(u)+'"':'')+' alt="'+esc(alt||'')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'};
+/* the sensitive-content blur, same as uploaded pictures */
+function sensState(m,i,u,trusted){const SF=ICH.Safety;if(!SF||!m)return 'ok';let on=true;try{on=S().pref('privacy.blur',true)!==false}catch(_){}if(!on)return 'ok';
+  if(SF.shown&&SF.shown.has(m.id+':e'+i))return 'ok';if(m.flag==='n'||m.flag==='d')return 'nsfw';
+  if(trusted)return SF.sensitiveText&&SF.sensitiveText(m.text)?'nsfw':'ok';
+  return SF.state(m,'e'+i,checkSrc(u))}
+const cover=(st,m,i)=>st==='ok'?'':'<span class="sens-cover"'+(st==='pending'?'':' data-act="embUnblur"')+' data-mid="'+esc(m.id)+'" data-i="'+i+'"><span class="sens-pill">'+icon(st==='pending'?'eye':'eyeoff',16)+(st==='pending'?'Checking image…':'Sensitive content')+'</span>'+(st==='pending'?'':'<small>Click to show</small>')+'</span>';
+const sensCls=st=>st==='ok'?'':' esens esens-'+st;
+
+/* ================= drawing ================= */
+const A_=(u,cls,inner)=>'<a'+(cls?' class="'+cls+'"':'')+' href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+inner+'</a>';
+const playing=new Map();/* ek -> iframe src, for videos playing in the chat */
+const IFRAME_OK=/^https:\/\/(www\.instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/embed\/|embed\.reddit\.com\/r\/|www\.youtube\.com\/embed\/|player\.vimeo\.com\/video\/|clips\.twitch\.tv\/embed\?|player\.twitch\.tv\/\?|www\.tiktok\.com\/player\/v1\/|streamable\.com\/e\/|open\.spotify\.com\/embed\/|w\.soundcloud\.com\/player\/\?)/;
+const frame=(src,cls,h)=>IFRAME_OK.test(src)?'<iframe class="'+cls+'" src="'+esc(src)+'"'+(h?' style="height:'+h+'px"':'')+' allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>':'';
+const live=(ek,src)=>'<div class="emb-live" data-ek="'+esc(ek)+'">'+frame(src,'emb-if')+'</div>';
+function twitchParents(){const s=new Set();const add=x=>{try{const h=new URL(x).hostname;if(h)s.add(h)}catch(_){}};try{if(location.hostname)s.add(location.hostname)}catch(_){}
+  try{[...(location.ancestorOrigins||[])].forEach(add)}catch(_){}try{if(document.referrer)add(document.referrer)}catch(_){}if(!s.size)s.add('localhost');return [...s].map(h=>'parent='+encodeURIComponent(h)).join('&')}
+function playSrc(s){switch(s.t){
+  case 'yt':return s.list?'https://www.youtube.com/embed/videoseries?list='+encodeURIComponent(s.list)+'&autoplay=1':'https://www.youtube.com/embed/'+s.id+'?autoplay=1&rel=0'+(s.start?'&start='+s.start:'');
+  case 'vimeo':return 'https://player.vimeo.com/video/'+s.id+'?autoplay=1'+(s.hash?'&h='+encodeURIComponent(s.hash):'');
+  case 'twitch':return s.clip?'https://clips.twitch.tv/embed?clip='+encodeURIComponent(s.clip)+'&autoplay=true&'+twitchParents():'https://player.twitch.tv/?'+(s.video?'video=v'+s.video:'channel='+encodeURIComponent(s.channel))+'&autoplay=true&'+twitchParents();
+  case 'tiktok':return 'https://www.tiktok.com/player/v1/'+s.id+'?autoplay=1&rel=0';
+  case 'streamable':return 'https://streamable.com/e/'+s.id+'?autoplay=1';
+  default:return ''}}
+const PROV={yt:['YouTube','https://www.youtube.com','#ff0000'],vimeo:['Vimeo','https://vimeo.com','#00adef'],twitch:['Twitch','https://www.twitch.tv','#9146ff'],tiktok:['TikTok','https://www.tiktok.com','#ff0050'],streamable:['Streamable','https://streamable.com','#0f90fa']};
+/* the card: provider, author, title, description, small picture on the right, big media underneath, footer */
+function card(o){const thumb=o.thumb||'';
+  return '<article class="emb'+(thumb?' has-thumb':'')+(o.cls?' '+o.cls:'')+'"'+(o.color?' style="--ec:'+o.color+'"':'')+(o.need?' data-eneed="'+esc(o.need)+'"':'')+'><div class="emb-grid"><div class="emb-main">'+
+    (o.site?'<div class="emb-site">'+(o.siteUrl?A_(o.siteUrl,'',esc(o.site)):esc(o.site))+'</div>':'')+
+    (o.author?'<div class="emb-author">'+(o.authorIcon?'<span class="emb-aic">'+imgTag(o.authorIcon,48,'','')+'</span>':'')+(o.authorUrl?A_(o.authorUrl,'',esc(o.author)):'<span>'+esc(o.author)+'</span>')+'</div>':'')+
+    (o.title?'<div class="emb-title">'+(o.url?A_(o.url,'emb-tl',esc(o.title)):esc(o.title))+'</div>':'')+
+    (o.desc?'<div class="emb-desc">'+o.desc+'</div>':'')+(o.inner||'')+'</div>'+thumb+'</div>'+(o.media||'')+
+    (o.foot?'<div class="emb-foot">'+(o.footIcon||'')+'<span>'+o.foot+'</span></div>':'')+'</article>'}
+const descHtml=t=>{t=String(t||'');let out='',last=0,m;const rx=/https?:\/\/[^\s<>"]+/g;
+  while((m=rx.exec(t))){const v=trimUrl(m[0]);if(!v){continue}out+=esc(t.slice(last,m.index))+A_(v,'lnk',esc(v));last=m.index+v.length;rx.lastIndex=last}
+  return (out+esc(t.slice(last))).replace(/\n/g,'<br>')};
+function videoBox(m,ek,s,d,url,i){const src=playSrc(s),still=d&&d.img&&d.img.u||(s.t==='yt'&&s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':''),vert=s.t==='tiktok';
+  const st=still?sensState(m,i,still,s.t!=='page'):'ok';
+  if(playing.has(ek))return '<div class="emb-vid'+(vert?' vert':'')+'">'+live(ek,playing.get(ek))+'</div>';
+  return '<div class="emb-vid'+(vert?' vert':'')+sensCls(st)+'">'+(still?imgTag(still,640,'emb-still',''):'<span class="emb-still none"></span>')+
+    '<div class="emb-ctl">'+(src?'<button class="emb-btn" data-act="embPlay" data-ek="'+esc(ek)+'" data-src="'+esc(src)+'" aria-label="Play">'+PLAY_ICON+'</button>':'')+
+    A_(url,'emb-btn','<span class="emb-sr">Open in browser</span>'+EXT_ICON)+'</div>'+cover(st,m,i)+'</div>'}
+function bigImg(m,i,u,w,h,trusted){w=Math.round(+w||0);h=Math.round(+h||0);const st=sensState(m,i,u,trusted);
+  return '<div class="emb-media'+sensCls(st)+'" data-act="embView" data-src="'+esc(u)+'"'+(w&&h?' style="aspect-ratio:'+w+'/'+h+'"':'')+'>'+imgTag(u,800,'','')+cover(st,m,i)+'</div>'}
+function thumbImg(m,i,u,trusted){const st=sensState(m,i,u,trusted);return '<span class="emb-thumb'+sensCls(st)+'" data-act="embView" data-src="'+esc(u)+'">'+imgTag(u,160,'','')+cover(st,m,i)+'</span>'}
+function mediaOnly(m,i,u,gif,name,w,h){w=Math.round(+w||0);h=Math.round(+h||0);const st=sensState(m,i,u,false);
+  return '<div class="emb-only'+(gif?' gif':'')+sensCls(st)+'" data-act="embView" data-src="'+esc(u)+'" data-kind="'+(gif?'gif':'image')+'" data-name="'+esc(name||'')+'"'+(w&&h?' style="aspect-ratio:'+w+'/'+h+';width:'+Math.min(400,w)+'px"':'')+'>'+
+    (gif?'<img src="'+esc(u)+'" alt="'+esc(name||'GIF')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-eorig="'+esc(u)+'"><span class="gtag">GIF</span>':imgTag(u,800,'',name||''))+cover(st,m,i)+'</div>'}
+function gifvVid(m,i,src,orig){const st=sensState(m,i,src,true);return '<div class="emb-only gif gifv'+sensCls(st)+'"><video src="'+esc(src)+'" autoplay muted loop playsinline preload="metadata" referrerpolicy="no-referrer"></video><span class="gtag">GIF</span>'+(orig?A_(orig,'emb-gopen',EXT_ICON):'')+cover(st,m,i)+'</div>'}
+const nameOf=u=>{try{return decodeURIComponent(new URL(u).pathname.split('/').pop()||'')||'file'}catch(_){return 'file'}};
+function one(m,url,i){const s=detect(url);if(!s)return '';const ek=m.id+'|'+i;
+  if(s.t==='img')return mediaOn()?mediaOnly(m,i,s.src,s.gif,nameOf(s.orig||s.src)):'';
+  if(s.t==='gifv')return mediaOn()?gifvVid(m,i,s.src,s.orig):'';
+  if((s.t==='vid'||s.t==='aud')&&ICH.Media&&ICH.Media.linkHtml)return mediaOn()?ICH.Media.linkHtml({type:s.t==='vid'?'video':'audio',url:s.src,name:nameOf(s.src)},'e:'+ek):'';
+  if(!cardsOn())return '';
+  if(s.t==='spotify')return '<div class="emb-player sp">'+frame('https://open.spotify.com/embed/'+s.kind+'/'+s.id+'?utm_source=generator','emb-pf',s.kind==='track'||s.kind==='episode'?152:352)+'</div>';
+  if(s.t==='ig')return '<div class="emb-player ig">'+frame('https://www.instagram.com/'+s.kind+'/'+s.id+'/embed/captioned/','emb-pf',560)+'</div>';
+  if(s.t==='reddit')return '<div class="emb-player rd">'+frame('https://embed.reddit.com/r/'+s.sub+'/comments/'+s.id+'/?embed=true&theme='+(document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'),'emb-pf',320)+'</div>';
+  if(s.t==='sc')return '<div class="emb-player sc">'+frame('https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_teaser=false&visual='+(s.sets?'true':'false'),'emb-pf',s.sets?300:166)+'</div>';
+  const d=NEEDS.has(s.t)?cget(url):null,need=NEEDS.has(s.t)&&d===undefined?url:'';
+  const pv=PROV[s.t];
+  if(pv){/* video sites: a card with the still and a play button, even before the title has loaded */
+    const dd=d||{};
+    return card({cls:'vid'+(s.t==='tiktok'?' vert':''),color:pv[2],site:pv[0],siteUrl:pv[1],author:dd.author,authorUrl:dd.authorUrl,title:dd.title||(s.t==='twitch'&&s.channel?s.channel:''),url,
+      desc:s.t==='vimeo'||s.t==='twitch'?descHtml(clean(dd.desc,200)):'',media:videoBox(m,ek,s,dd,url,i),need})}
+  if(need)return '<div class="emb-wait" data-eneed="'+esc(url)+'"></div>';
+  if(!d)return '';
+  if(d.only==='img')return mediaOn()?mediaOnly(m,i,url,false,nameOf(url),d.w,d.h):'';
+  if(s.gifv&&(d.vid||d.img&&/\.gif(\?|$)/i.test(d.img.u)))return mediaOn()?(d.vid?gifvVid(m,i,d.vid,url):mediaOnly(m,i,d.img.u,true,'GIF')):'';
+  if(d.tw)return tweet(m,url,i,d,ek);
+  const trusted=s.t==='gh'||s.t==='wiki';
+  const big=d.img&&d.img.u&&(d.big||!d.title&&!d.desc),thumb=!big&&(d.thumb||d.img&&d.img.u);
+  return card({color:d.color,site:d.site,siteUrl:d.siteUrl,author:d.author,authorUrl:d.authorUrl,authorIcon:d.authorIcon,title:d.title,url:d.url||url,desc:descHtml(d.desc||''),
+    thumb:thumb?thumbImg(m,i,thumb,trusted):'',media:big?bigImg(m,i,d.img.u,d.img.w,d.img.h,trusted):'',foot:d.foot?esc(d.foot)+(d.at?' • '+esc(ICH.stamp(d.at)):''):d.at?esc(ICH.stamp(d.at)):''})}
+function tweet(m,url,i,d,ek){
+  const photos=d.photos||[],n=photos.length;let media='';
+  if(d.video&&ICH.Media&&ICH.Media.linkHtml&&mediaOn())media='<div class="emb-twv">'+ICH.Media.linkHtml({type:'video',url:d.video.u,name:'video.mp4',w:d.video.w,h:d.video.h,poster:d.video.poster},'e:'+ek)+'</div>';
+  else if(n===1)media=bigImg(m,i,photos[0].u,photos[0].w,photos[0].h,false);
+  else if(n>1){const st=sensState(m,i,photos[0].u,false);media='<div class="emb-imgs n'+n+sensCls(st)+'">'+photos.map(p=>'<span class="emb-ph" data-act="embView" data-src="'+esc(p.u)+'">'+imgTag(p.u,400,'','')+'</span>').join('')+cover(st,m,i)+'</div>'}
+  const q=d.quote?'<div class="emb-quote"><b>'+esc(d.quote.name)+'</b> <span>@'+esc(d.quote.handle)+'</span><div>'+descHtml(d.quote.text)+'</div></div>':'';
+  const stats='<span class="emb-stats">'+(d.replies?'<span data-tip="Replies">💬 '+num(d.replies)+'</span>':'')+(d.rts?'<span data-tip="Reposts">🔁 '+num(d.rts)+'</span>':'')+(d.likes?'<span data-tip="Likes">❤️ '+num(d.likes)+'</span>':'')+'</span>';
+  return card({cls:'tw',color:'#1d9bf0',author:(d.name||d.handle)+(d.handle?' (@'+d.handle+')':''),authorUrl:'https://x.com/'+d.handle,authorIcon:d.avatar,desc:descHtml(d.text),inner:q+((d.replies||d.rts||d.likes)?stats:''),media,
+    foot:'X'+(d.at?' • '+esc(ICH.stamp(d.at)):''),footIcon:'<span class="emb-xic">𝕏</span>'})}
+function html(m){if(!m||!m.text||m.sys||m.failed||m.deleted)return '';if(!cardsOn()&&!mediaOn())return '';
+  const list=urlsOf(m.text);if(!list.length)return '';let h='';list.forEach((u,i)=>{try{h+=one(m,u,i)}catch(e){console.warn('[embeds]',e)}});
+  return h?'<div class="embeds">'+h+'</div>':''}
+/* a message that is only a picture / GIF link shows just the picture, like Discord */
+function onlyMedia(m){if(!m||!m.text||!mediaOn())return false;const t=m.text.trim();if(!/^https?:\/\/\S+$/.test(t))return false;const l=urlsOf(t);if(l.length!==1||trimUrl(t)!==t)return false;
+  const s=detect(l[0]);if(!s)return false;if(s.t==='img'||s.t==='gifv')return true;
+  if(s.t==='page'){const d=cget(l[0]);return !!(d&&(d.only==='img'||s.gifv&&(d.vid||d.img&&/\.gif(\?|$)/i.test(d.img.u))))}return false}
+
+/* Instagram and Reddit players say how tall they are */
+window.addEventListener('message',e=>{if(!/^https:\/\/(www\.instagram\.com|embed\.reddit\.com)$/.test(e.origin||''))return;let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}if(!d||typeof d!=='object')return;
+  const h=+(d.details&&d.details.height)||(typeof d.data==='number'?d.data:+(d.data&&d.data.height))||+d.height;if(!(h>60))return;
+  document.querySelectorAll('.emb-player iframe').forEach(f=>{if(f.contentWindow===e.source)f.style.height=Math.min(900,Math.max(120,Math.round(h)))+'px'})});
+
+/* ================= hooks ================= */
+const _ex=Chat.extras;Chat.extras=function(m){let h=_ex?_ex.apply(this,arguments):'';try{h+=html(m)}catch(e){console.warn('[embeds]',e)}return h};
+const _hide=Chat.hidesText;Chat.hidesText=function(m){return !!(_hide&&_hide.apply(this,arguments))||onlyMedia(m)};
+A.embPlay=el=>{const src=el.dataset.src,ek=el.dataset.ek,box=el.closest('.emb-vid');if(!box||!IFRAME_OK.test(src||''))return;
+  playing.forEach((v,k)=>{if(k!==ek){playing.delete(k);const old=document.querySelector('.emb-live[data-ek="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(old){old.innerHTML='';old.classList.add('stopped')}}});/* one video at a time, like Discord */
+  playing.set(ek,src);box.className=box.className.replace(/\besens\S*/g,'');box.innerHTML=live(ek,src);ICH.refresh(['messages'])};
+A.embView=el=>{const box=el.closest('[data-src]');if(!box||box.classList.contains('esens')||box.classList.contains('emb-dead'))return;const u=box.dataset.src;if(!httpsUrl(u))return;
+  if(ICH.Viewer&&ICH.Viewer.open)ICH.Viewer.open({src:u,kind:box.dataset.kind==='gif'?'gif':'image',name:box.dataset.name||nameOf(u)});else window.open(u,'_blank','noopener')};
+A.embUnblur=el=>{const c=el.closest('.sens-cover');if(!c)return;const k=c.dataset.mid+':e'+c.dataset.i;if(ICH.Safety&&ICH.Safety.shown)ICH.Safety.shown.add(k);
+  const box=c.parentNode;c.remove();if(box)box.className=box.className.replace(/\besens\S*/g,'');ICH.refresh(['messages'])};
+/* a video stops when its message leaves the screen for good (another channel) */
+const gone={};setInterval(()=>{if(!playing.size)return;playing.forEach((v,k)=>{const el=document.querySelector('.emb-live[data-ek="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(el){delete gone[k];return}
+  gone[k]=(gone[k]||0)+1;if(gone[k]>=2){playing.delete(k);delete gone[k]}})},1500);
+
+ICH.Embeds={urlsOf,detect,html,hasMedia:m=>!!(m&&m.text&&urlsOf(m.text).length),lookup:(u)=>{const s=detect(u)||{t:'page'};return lookup(u,s).then(tidy)},
+  clearCache(){cache={};try{localStorage.removeItem(CK)}catch(_){}ICH.refresh&&ICH.refresh(['messages'])},_cache:()=>cache,_playing:playing,trimUrl};
 })();
 
 </script>
