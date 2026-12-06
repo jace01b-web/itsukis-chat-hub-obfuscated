@@ -27,6 +27,19 @@ What it changes (nothing else is touched):
   8. v1.15.2: a reaction may hold the database's time it was added (so "reacted by" lists the newest), or `true` as before.
   9. v1.15.2: 3000 has unlimited snowballs (no daily limit, no once-an-hour-per-person limit). Only 3000, set here.
  10. v1.15.2: people banned from ICH can't mark themselves online (sec/pres), like suspended accounts already couldn't.
+ 11. v1.16: anti ban evasion + anti raid, for the ICH server only, by BROWSER (never by network, so a school is never caught):
+     (all under sec/ev, which only ICH staff can read as a whole)
+     sec/dv/<id> = {d, at}    the browser ("device key", 22 random characters kept by the page) the account uses now; it
+                              can't move to another key while its current one is locked
+     sec/ud/<id>/<d>, sec/dl/<d>/<id> = time   which browsers an account used / which accounts used a browser (staff read)
+     sec/dk/<d> = {u, t, at}  a browser locked from ICH chat because account u was timed out / banned / suspended
+                              (t = until, 0 = until lifted). Admins+ lock any browser u used; mods only for as long as u's
+                              timeout; a punished account may lock its own browser. Staff (or anyone, once expired) lift it.
+     sec/reg/<uid>/at         the account's creation time, stamped by the database (the page writes it once, at sign-up).
+                              This switches the existing new-account limits on without a backend.
+     sec/ev/c: from (accounts numbered from here must have reg/at), age (minimum age to chat in ICH, default 10 min,
+              6 h while locked down), dev (false = no browser check). sec/cfg/lockUntil: raid lockdown, staff may set <= 6 h.
+     A new ICH message (not staff) needs: a device key on file that isn't locked, and the account old enough.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -309,6 +322,54 @@ SEC_PIN2 = {
 }
 
 
+# ---------------- v1.16: anti ban evasion + anti raid (see 11. above) ----------------
+DKEY = "/^[A-Za-z0-9_-]{22}$/"
+def staff_of(x):   # x = an id expression (string): is that account ICH staff?
+    return ("(root.child('owners').child(" + x + ").val() === 1 || " + x + " === '3000' || root.child('secretowner').child(" + x + ").val() === 1 || "
+            "root.child('admin').child(" + x + ").val() === 1 || root.child('mods').child(" + x + ").val() === 1)")
+STAFF_ME = "(auth != null && " + staff_of(ME) + ")"
+BANNER_ME = ("(" + OWNER + " || root.child('secretowner').child(" + ME + ").val() === 1 || root.child('admin').child(" + ME + ").val() === 1)")
+EV = "root.child('sec').child('ev')"
+def locked(d):     # browser key expression d is locked right now
+    k = EV + ".child('dk').child(" + d + ")"
+    return "(" + k + ".exists() && (" + k + ".child('t').val() === 0 || " + k + ".child('t').val() > now))"
+CFG_ = "root.child('sec').child('cfg')"
+EVC = EV + ".child('c')"
+LOCK_ON = ("(" + CFG_ + ".child('lockdown').val() === true || (" + CFG_ + ".child('lockUntil').isNumber() && " + CFG_ + ".child('lockUntil').val() > now))")
+SELF_ID = "auth != null && root.child('idToUid').child($id).val() === auth.uid"
+DK_U = "newData.child('u').val() + ''"
+STAMP = {".write": SELF_ID, ".validate": "newData.val() === now && $d.matches(" + DKEY + ")"}
+SEC_EV = {".read": STAFF_ME,
+    # c = settings: from (accounts numbered from here need sec/reg/<uid>/at), age (ICH minimum account age), dev (false = no browser check)
+    "c": {".read": "auth != null", ".write": OWNER,
+          "from": {".validate": "newData.isNumber() && newData.val() >= 1"},
+          "age": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2592000000"},
+          "dev": {".validate": "newData.isBoolean()"},
+          "$other": {".validate": False}},
+    "dv": {"$id": {
+        ".read": SELF_ID,
+        ".write": SELF_ID + " && newData.exists() && (!data.exists() || data.child('d').val() === newData.child('d').val() || !" + locked("data.child('d').val()") + ")",
+        ".validate": "newData.child('d').isString() && newData.child('d').val().matches(" + DKEY + ") && newData.child('at').val() === now"}},
+    "ud": {"$id": {"$d": STAMP}},
+    "dl": {"$d": {"$id": STAMP}},
+    "dk": {"$d": {
+        ".read": "auth != null",
+        ".write": "auth != null && (newData.exists() ? (" + EV + ".child('ud').child(" + DK_U + ").child($d).exists() && !" + staff_of(DK_U) + " && ("
+                  + BANNER_ME + " || (root.child('mods').child(" + ME + ").val() === 1 && newData.child('t').val() > 0 && newData.child('t').val() <= root.child('muted').child(" + DK_U + ").val()) || "
+                  "(" + DK_U + " === " + ME + " && !" + locked("$d") + "))) : (" + STAFF_ME + " || (data.child('t').val() > 0 && data.child('t').val() <= now)))",
+        ".validate": "newData.hasChildren(['u','t','at']) && newData.child('t').isNumber() && newData.child('t').val() >= 0 && newData.child('at').val() === now"}},
+}
+REG_AT = "root.child('sec').child('reg').child(auth.uid).child('at')"
+S_ID = "newData.child('senderId').val() + ''"
+DV_S = EV + ".child('dv').child(" + S_ID + ")"
+ICH_AGE = "(" + LOCK_ON + " ? 21600000 : (" + EVC + ".child('age').isNumber() ? " + EVC + ".child('age').val() : 600000))"
+EVADE_MSG = (" && ($key.beginsWith('dm_') || (root.child('channelServer').child($key).exists() && root.child('channelServer').child($key).val() !== 'ich') || " + staff_of(S_ID) + " || ("
+             "(" + EVC + ".child('dev').val() === false || (" + DV_S + ".child('d').isString() && !" + locked(DV_S + ".child('d').val()") + ")) && "
+             "(!(" + EVC + ".child('from').isNumber() && newData.child('senderId').val() >= " + EVC + ".child('from').val()) || (" + REG_AT + ".isNumber() && now - " + REG_AT + ".val() >= " + ICH_AGE + "))))")
+ICHBAN_MSG = ("(!root.child('ich2').child('bans').child('ich').child(newData.child('senderId').val() + '').exists() || $key.beginsWith('dm_') || "
+              "(root.child('channelServer').child($key).exists() && root.child('channelServer').child($key).val() !== 'ich'))")
+
+
 def walk(o, fn, path=''):
     if isinstance(o, dict):
         for k in list(o.keys()):
@@ -438,6 +499,14 @@ def main():
     rx = r['reactions']['$key']['$msg']['$emoji']['$id']
     assert rx['.validate'] == "newData.val() === true", rx['.validate']
     rx['.validate'] = "newData.val() === true || newData.val() === now"
+    # v1.16: anti ban evasion + anti raid (11. above)
+    r['sec']['ev'] = SEC_EV
+    reg = r['sec']['reg']['$uid']
+    reg['.write'] = "auth != null && auth.uid === $uid && !data.exists() && newData.child('at').val() === now && !newData.child('ok').exists()"
+    cfg['lockUntil'] = {".write": STAFF_ME, ".validate": "newData.isNumber() && newData.val() <= now + 21600000"}
+    mw = r['messages']['$key']['$msg']
+    assert mw['.write'].count(ICHBAN_MSG) == 1, 'ICH ban clause not found in the message rule'
+    mw['.write'] = mw['.write'].replace(ICHBAN_MSG, ICHBAN_MSG + EVADE_MSG)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
@@ -456,7 +525,7 @@ def main():
         print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
         sys.exit(1)
     assert out.count("|| $id === '3000')") >= 2, 'the 3000 snowball exception is missing'
-    for need in ["needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW, "ich2f:", "data:image/gif;base64,"]:
+    for need in ["child('dk')", "child('from')", "needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW, "ich2f:", "data:image/gif;base64,"]:
         if need not in out:
             print('expected change missing: ' + need)
             sys.exit(1)

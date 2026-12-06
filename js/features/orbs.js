@@ -12,6 +12,10 @@ const BUNDLES={bundle_midnight:3200,bundle_reverie:2500};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
 /* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
 const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1):1}catch(_){return 1}};
+/* v1.16: spending reads the balance from the database right before writing. Working from the number on screen meant a stale
+   (or not yet loaded) wallet could write a LOWER balance than the real one, and the rules allow any decrease when spending. */
+async function liveWallet(me){let v;try{v=R().getT?await R().getT('ich2/orbs/'+me,10000):await R().get('ich2/orbs/'+me)}catch(_){throw new Error('Couldn’t check your Orbs balance. Try again.')}
+  v=v&&typeof v==='object'?v:{};return {n:Math.max(0,+v.n||0),spinAt:typeof v.spinAt==='number'?v.spinAt:null}}
 const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,mult:MULT,
   priceOf(id){if(BUNDLES[id])return BUNDLES[id];return PRICES[String(id).split('_')[0]]},
   now(){return Date.now()+(online()?(+R().skew||0):0)},
@@ -31,8 +35,9 @@ const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,
     if(S().owns(item.id))throw new Error('You already own this.');
     if(O.balance()<price)throw new Error('Not enough Orbs. You need '+(price-O.balance()).toLocaleString()+' more.');
     if(ICH.isSuper&&ICH.isSuper(me)){const p={};[item.id].concat(item.includes||[]).forEach(x=>p['ich2/inventory/'+me+'/'+x]={at:Date.now(),type:x.split('_')[0],orbs:0});if(online())await R().update(p);return 0}
-    const ids=[item.id].concat((item.includes||[]).filter(x=>!S().owns(x))),n=O.balance()-price;
-    if(online()){const o={n,last:item.id};if(typeof w.spinAt==='number')o.spinAt=w.spinAt;const p={['ich2/orbs/'+me]:o};
+    const ids=[item.id].concat((item.includes||[]).filter(x=>!S().owns(x)));let n=O.balance()-price;
+    if(online()){const cur=await liveWallet(me);if(cur.n<price)throw new Error('Not enough Orbs. You need '+(price-cur.n).toLocaleString()+' more.');n=cur.n-price;
+      const o={n,last:item.id};if(typeof cur.spinAt==='number')o.spinAt=cur.spinAt;const p={['ich2/orbs/'+me]:o};
       ids.forEach(x=>p['ich2/inventory/'+me+'/'+x]={at:Date.now(),type:x.split('_')[0],orbs:x===item.id?price:0});
       await R().update(p)}
     else ids.forEach(x=>ICH.IDB.put('inventory',{id:me+':'+x,userId:me,itemId:x,at:Date.now(),type:x.split('_')[0]}));
@@ -42,8 +47,9 @@ const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,
   async buyNitro(){const me=S().meId(),w=O.wallet();
     if(O.hasNitro())throw new Error('You already have Nitro.');
     if(O.balance()<NITRO_ORBS)throw new Error('Not enough Orbs. You need '+(NITRO_ORBS-O.balance()).toLocaleString()+' more.');
-    const n=O.balance()-NITRO_ORBS,until=Math.round(O.now()+TRIAL_DAYS*DAY);
-    if(online()){const o={n,last:'nitro3'};if(typeof w.spinAt==='number')o.spinAt=w.spinAt;await R().update({['ich2/orbs/'+me]:o,['ich2/nitroTrial/'+me]:until})}
+    let n=O.balance()-NITRO_ORBS;const until=Math.round(O.now()+TRIAL_DAYS*DAY);
+    if(online()){const cur=await liveWallet(me);if(cur.n<NITRO_ORBS)throw new Error('Not enough Orbs. You need '+(NITRO_ORBS-cur.n).toLocaleString()+' more.');n=cur.n-NITRO_ORBS;
+      const o={n,last:'nitro3'};if(typeof cur.spinAt==='number')o.spinAt=cur.spinAt;await R().update({['ich2/orbs/'+me]:o,['ich2/nitroTrial/'+me]:until})}
     else ICH.IDB.put('entitlements',{id:me,tier:'nitro',legacy:'trial',since:Date.now(),until:Date.now()+TRIAL_DAYS*DAY,source:'orbs'});
     ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:n,last:'nitro3',history:[{at:Date.now(),n:-NITRO_ORBS,why:'3 days of Nitro'}].concat(w.history||[]).slice(0,50)}));
     return until},

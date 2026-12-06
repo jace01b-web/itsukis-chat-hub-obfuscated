@@ -18,11 +18,13 @@ function table() {
   rw.thc = {}; Object.entries(X.ITEMS).forEach(([id, it]) => { if (it.type === 'th' && it.grad) rw.thc[it.grad.slice(0, 2).join(',').replace(/#/g, '').replace(',', '_')] = id });
   return rw;
 }
+/* v1.16: up-to-date pages keep a browser key on file (sec/ev/dv), which ICH chat needs */
+const DK = n => String(n).repeat(22).slice(0, 22), DV0 = () => ({ 101: { d: DK('a'), at: T0 - 1 }, 102: { d: DK('b'), at: T0 - 1 }, 103: { d: DK('c'), at: T0 - 1 } });
 function seed() {
   return {
     uidToId: { u101: 101, u102: 102, u103: 103, u3000: 3000 }, idToUid: { 101: 'u101', 102: 'u102', 103: 'u103', 3000: 'u3000' },
     users: { 101: { username: 'alice', createdAt: T0 - 90 * DAY }, 102: { username: 'bob', createdAt: T0 - 90 * DAY }, 103: { username: 'carol', createdAt: T0 - 90 * DAY }, 3000: { username: 'suki' } },
-    owners: { 103: 1 }, sec: { cfg: {} }, ich2: { orbs: { 101: { n: 2000 }, 102: { n: 300 } } }, xmas: { rw: table() }, messages: { global: {} },
+    owners: { 103: 1 }, sec: { cfg: {}, ev: { dv: DV0() } }, ich2: { orbs: { 101: { n: 2000 }, 102: { n: 300 } } }, xmas: { rw: table() }, messages: { global: {} },
   };
 }
 const ZERO = () => { const z = {}; ['sf', 'sc', 'ca', 'cd', 'cn', 'xw', 'sl', 'ld', 'st', 'fz', 'sq', 'qd', 'qn', 'sw', 'wk', 'wn', 'sm', 'mw', 'sb', 'sbd', 'sbn', 'sd', 'dt', 'ss', 'sg', 'ct', 'ww', 'wb', 'sh', 'ha', 'hd', 'hn'].forEach(k => z[k] = 0); z.cls = ','; z.drs = ','; z.mbs = ','; return z };
@@ -197,7 +199,7 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   let n = 2, t = T0 + 5000, okTries = 0; for (let i = 0; i < 15; i++) { t += 4001; if (s5.update('u101', { 'sec/pin2try/u101': { at: t, h: T0 + 20, n: n + 1 } }, t, { token: t2 }).ok) { n++; okTries++ } }
   ok(okTries === 10, 'at most 12 tries an hour (' + okTries + ' more allowed)');
   ok(s5.update('u3000', { 'sec/pin2/101': null, 'sec/pin2On/101': null }, T0).ok, '3000 can reset it');
-  ok(makeSim(RULES, Object.assign(seed(), { sec: { cfg: { needPin: false }, pin2On: { 101: true }, pin2: { 101: 'x'.repeat(64) } } })).update('u101', msg, T0, { token: t2 }).ok, 'Emergency off skips it'); }
+  ok(makeSim(RULES, Object.assign(seed(), { sec: { cfg: { needPin: false }, ev: { dv: DV0() }, pin2On: { 101: true }, pin2: { 101: 'x'.repeat(64) } } })).update('u101', msg, T0, { token: t2 }).ok, 'Emergency off skips it'); }
 
 /* ---------- v1.14.7: #suggestions, 1 message every 6 hours (same rule as #promote-your-server) ---------- */
 { const s6 = makeSim(RULES, seed()); const H6 = 6 * 3600e3;
@@ -273,5 +275,78 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   ok(!s10.update('u102', { 'sec/pres/102/a1': T0 }, T0).ok, 'presence: a suspended account can’t either');
   ok(s10.update('u103', { 'sec/pres/103/a1': T0 }, T0).ok, 'presence: everyone else can');
   ok(s10.update('u103', { 'ich2/bans/ich/101': null }, T0 + 1).ok && s10.update('u101', { 'sec/pres/101/a1': T0 + 2 }, T0 + 2).ok, 'presence: once unbanned, online again'); }
+
+
+/* ---------- v1.16: anti ban evasion (browser locks, ICH only) + account age + raid lockdown ---------- */
+{ const KA = DK('a'), KB = DK('b'), KN = 'N'.repeat(22), KX = 'X'.repeat(22);
+  const base = seed(); Object.assign(base.uidToId, { u104: 104, u105: 105, u201: 201, u202: 202 }); Object.assign(base.idToUid, { 104: 'u104', 105: 'u105', 201: 'u201', 202: 'u202' });
+  Object.assign(base.users, { 104: { username: 'adam' }, 105: { username: 'mo' }, 201: { username: 'newbie' }, 202: { username: 'fresh' } });
+  base.admin = { 104: 1 }; base.mods = { 105: 1 };
+  base.sec.ev.dv[104] = { d: DK('d'), at: T0 - 1 }; base.sec.ev.dv[105] = { d: DK('e'), at: T0 - 1 };
+  base.sec.ev.ud = { 101: { [KA]: T0 - 5 }, 102: { [KB]: T0 - 5 } }; base.sec.ev.dl = { [KA]: { 101: T0 - 5 }, [KB]: { 102: T0 - 5 } };
+  base.dmMembers = { dm_101_102: { 101: true, 102: true } }; base.channelServer = { csrv_x: 'srvx' }; base.roomMembers = { csrv_x: { 101: true, 102: true } };
+  base.servers = { srvx: { name: 'Other', ownerId: 101, createdAt: T0 } }; base.serverMembers = { srvx: { 101: { at: T0 }, 102: { at: T0 } } };
+  const ev = makeSim(RULES, base); let t = T0 + 10000;
+  const post = (id, chan, at) => { at = at || (t += 5000); const key = '-M' + crypto.randomBytes(6).toString('hex'); return ev.update('u' + id, { ['rate/' + id + '/' + (at - 300)]: at - 300, ['lastSend/' + id]: { '.sv': 'timestamp' }, ['messages/' + chan + '/' + key]: { senderId: id, at: at - 300, text: 'hello there friends' } }, at).ok };
+  /* recording which browser an account uses */
+  ok(ev.update('u101', { 'sec/ev/dv/101': { d: KA, at: { '.sv': 'timestamp' } }, ['sec/ev/ud/101/' + KA]: { '.sv': 'timestamp' }, ['sec/ev/dl/' + KA + '/101']: { '.sv': 'timestamp' } }, t).ok, 'evasion: an account records its browser key (stamped by the database)');
+  ok(!ev.update('u101', { 'sec/ev/dv/102': { d: KA, at: { '.sv': 'timestamp' } } }, t).ok, 'evasion: …only its own');
+  ok(!ev.update('u101', { 'sec/ev/dv/101': { d: 'short', at: { '.sv': 'timestamp' } } }, t).ok && !ev.update('u101', { 'sec/ev/dv/101': { d: KA, at: 5 } }, t).ok, 'evasion: bad keys and made-up times are refused');
+  ok(!ev.update('u102', { ['sec/ev/dl/' + KA + '/101']: { '.sv': 'timestamp' } }, t + 7).ok, 'evasion: nobody can link someone else to a browser');
+  ok(!ev.read('u101', 'sec/ev/dl', t) && !ev.read('u102', 'sec/ev/ud', t) && ev.read('u105', 'sec/ev/dl', t) && ev.read('u103', 'sec/ev/ud', t), 'evasion: only ICH staff can see which accounts share a browser');
+  /* bob (102) uses alice's browser too */
+  ok(ev.update('u102', { 'sec/ev/dv/102': { d: KA, at: { '.sv': 'timestamp' } }, ['sec/ev/ud/102/' + KA]: { '.sv': 'timestamp' }, ['sec/ev/dl/' + KA + '/102']: { '.sv': 'timestamp' } }, t += 1000).ok, 'evasion: a second account on the same browser');
+  ok(post(102, 'global'), 'evasion: chat works before anything is locked');
+  /* who may lock */
+  ok(!ev.update('u102', { ['sec/ev/dk/' + KA]: { u: 101, t: 0, at: { '.sv': 'timestamp' } } }, t).ok, 'lock: a regular member can’t lock someone’s browser');
+  ok(!ev.update('u104', { ['sec/ev/dk/' + KX]: { u: 101, t: 0, at: { '.sv': 'timestamp' } } }, t).ok, 'lock: an admin can’t lock a browser the account never used');
+  ok(!ev.update('u104', { ['sec/ev/dk/' + DK('e')]: { u: 105, t: 0, at: { '.sv': 'timestamp' } } }, t).ok, 'lock: staff browsers can’t be locked');
+  ok(ev.update('u104', { ['sec/ev/dk/' + KA]: { u: 101, t: 0, at: { '.sv': 'timestamp' } } }, t += 1000).ok, 'lock: an admin locks alice’s browser (she was banned)');
+  ok(!post(102, 'global'), 'lock: bob, on the same browser, can’t chat in ICH');
+  ok(post(102, 'dm_101_102') && post(102, 'csrv_x'), 'lock: …but DMs and other servers still work');
+  ok(!ev.update('u102', { 'sec/ev/dv/102': { d: KN, at: { '.sv': 'timestamp' } } }, t += 1000).ok, 'lock: his account can’t switch to a new browser key while the old one is locked');
+  ok(post(104, 'global'), 'lock: staff are never locked out');
+  ok(ev.read('u102', 'sec/ev/dk/' + KA, t) && !ev.read('u102', 'sec/ev/dk', t), 'lock: anyone can check one browser key, nobody but staff can list them');
+  ok(!ev.update('u102', { ['sec/ev/dk/' + KA]: null }, t).ok, 'lock: a member can’t lift it');
+  ok(ev.update('u105', { ['sec/ev/dk/' + KA]: null }, t += 1000).ok && post(102, 'global'), 'lock: staff lift it, chat works again');
+  /* mods: only as long as the timeout */
+  ev.update('u105', { 'muted/101': t + 600000 }, t);
+  ok(!ev.update('u105', { ['sec/ev/dk/' + KA]: { u: 101, t: t + 9e6, at: { '.sv': 'timestamp' } } }, t).ok && !ev.update('u105', { ['sec/ev/dk/' + KA]: { u: 101, t: 0, at: { '.sv': 'timestamp' } } }, t).ok, 'lock: a mod can’t lock longer than the timeout');
+  ok(ev.update('u105', { ['sec/ev/dk/' + KA]: { u: 101, t: t + 600000, at: { '.sv': 'timestamp' } } }, t).ok, 'lock: a mod locks it for the timeout');
+  ok(!post(102, 'global', t + 1000) && post(102, 'global', t + 700000), 'lock: it ends by itself with the timeout');
+  ok(ev.update('u102', { ['sec/ev/dk/' + KA]: null }, t + 700001).ok, 'lock: anyone may clear an expired lock');
+  t += 800000;
+  /* a punished account locking its own browser */
+  ok(ev.update('u101', { ['sec/ev/dk/' + KA]: { u: 101, t: 0, at: { '.sv': 'timestamp' } } }, t).ok, 'self lock: an account can lock its own browser');
+  ok(!ev.update('u101', { ['sec/ev/dk/' + KA]: { u: 101, t: t + 1000, at: { '.sv': 'timestamp' } } }, t += 10).ok, 'self lock: …but can’t shorten a lock that’s on');
+  ok(!ev.update('u101', { ['sec/ev/dk/' + KB]: { u: 102, t: 0, at: { '.sv': 'timestamp' } } }, t).ok, 'self lock: …and can’t lock someone else’s');
+  ev.update('u103', { ['sec/ev/dk/' + KA]: null }, t += 10);
+  /* a modded page that never sends a browser key */
+  ok(!post(201, 'global'), 'evasion: an account with no browser key on file can’t chat in ICH');
+  ok(ev.update('u103', { 'sec/ev/c/dev': false }, t).ok && post(201, 'global') && ev.update('u103', { 'sec/ev/c/dev': null }, t).ok, 'evasion: owners can switch the browser check off');
+  ok(!ev.update('u104', { 'sec/ev/c/dev': false }, t).ok, 'evasion: …admins can’t');
+  /* account age */
+  ev.update('u201', { 'sec/ev/dv/201': { d: KN, at: { '.sv': 'timestamp' } } }, t);
+  ev.update('u202', { 'sec/ev/dv/202': { d: DK('f'), at: { '.sv': 'timestamp' } } }, t);
+  ok(ev.update('u103', { 'sec/ev/c/from': 200 }, t).ok && !ev.update('u101', { 'sec/ev/c/from': 1 }, t).ok, 'age: owners set where “new accounts” start');
+  ok(!post(201, 'global'), 'age: a new account that never stamped its creation time can’t chat in ICH');
+  ok(post(101, 'global'), 'age: older accounts aren’t affected');
+  ok(!ev.update('u201', { 'sec/reg/u201': { at: t - 9e6 } }, t).ok, 'age: the creation time can’t be backdated');
+  ok(!ev.update('u201', { 'sec/reg/u201': { at: { '.sv': 'timestamp' }, ok: true, exp: t + 9e9 } }, t).ok, 'age: …or carry a sign-up ticket');
+  ok(ev.update('u201', { 'sec/reg/u201': { at: { '.sv': 'timestamp' } } }, t).ok, 'age: stamped by the database');
+  ok(!ev.update('u201', { 'sec/reg/u201': { at: { '.sv': 'timestamp' } } }, t + 999).ok, 'age: …once');
+  ok(!post(201, 'global', t + 60000), 'age: under 10 minutes old: no ICH chat');
+  ok(post(201, 'global', t + 600000 + 5000), 'age: after 10 minutes it can chat');
+  ok(ev.update('u103', { 'sec/ev/c/age': 3600000 }, t).ok && !post(201, 'global', t + 1800000) && post(201, 'global', t + 3600000 + 9000), 'age: owners can change the minimum (1 hour)');
+  ev.update('u103', { 'sec/ev/c/age': null }, t);
+  /* raid lockdown */
+  const tr = t + 5 * 3600000;
+  ok(!ev.update('u101', { 'sec/cfg/lockUntil': tr + 1800000 }, tr).ok, 'raid: members can’t start a lockdown');
+  ok(!ev.update('u105', { 'sec/cfg/lockUntil': tr + 7 * 3600000 }, tr).ok, 'raid: staff can’t lock down for more than 6 hours');
+  ok(ev.update('u105', { 'sec/cfg/lockUntil': tr + 1800000 }, tr).ok, 'raid: a mod starts a 30-minute lockdown');
+  ok(!post(201, 'global', tr + 1000), 'raid: during a lockdown accounts under 6 hours old can’t chat in ICH');
+  ok(post(101, 'global', tr + 2000) && post(105, 'global', tr + 3000), 'raid: older accounts and staff still can');
+  ok(post(201, 'global', tr + 1800000 + 5000), 'raid: when the lockdown ends, the normal minimum applies again');
+}
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

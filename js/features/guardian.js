@@ -1,0 +1,211 @@
+/* js/features/guardian.js - v1.16 anti ban evasion + anti raid, for the ICH server only. The database rules enforce all of
+ * it (tools/xmas_rules.py, part 11); this file keeps the records up to date and explains to people why they can't post.
+ *
+ *   Browser key   every browser gets a random 22-character key, kept in three places (local storage, IndexedDB, a cookie)
+ *                 so it survives most clean-ups. Each sign-in records it: sec/ev/dv/<id> (the browser this account is on),
+ *                 sec/ev/ud/<id>/<key> and sec/ev/dl/<key>/<id> (who used which browser; only ICH staff can read those).
+ *   Browser lock  when someone is timed out, banned from ICH chat or suspended, every browser that account ever used is
+ *                 locked from chatting in ICH (sec/ev/dk/<key>): any other account on those browsers can't post in ICH
+ *                 either, until it ends or staff lift it. DMs and other servers are never affected. It's by browser, never
+ *                 by network, so a whole school or house is never caught by one person.
+ *   Account age   the database stamps when each account was made (sec/reg/<uid>/at). New accounts can chat in ICH after
+ *                 10 minutes (owners can change it), 6 hours during a raid lockdown. Accounts older than this version
+ *                 aren't affected. This also switches the older new-account limits back on (no DM / friend requests,
+ *                 links or files for the first 10 minutes, 4 s between messages) - they used to need the backend.
+ *   Raids         a burst of new accounts (8 in 5 minutes) or of new accounts posting in ICH (5 in 2 minutes) turns
+ *                 lockdown on for 30 minutes from any ICH staff member's page: no new accounts can be made and accounts
+ *                 under 6 hours old can't post in ICH. Staff can start / end it from the ICH server menu.
+ *   Staff (mods, admins, owners) are never locked. */
+(function(){
+'use strict';
+const ICH=window.ICH;if(ICH.MODE!=='online')return;
+const {esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,R=ICH.Remote,A=ICH.actions;
+const OFF=()=>(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich',SUPER=String(ICH.SUPER_ID||'3000');
+const EV='sec/ev/',KEYRE=/^[A-Za-z0-9_-]{22}$/,SV={'.sv':'timestamp'};
+const AGE_DEF=600000,AGE_RAID=21600000,RAID_MIN=30;
+const skew=()=>+R.skew||0,now=()=>Date.now()+skew();
+const fmtLeft=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.ceil(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+(m%60)+'m':Math.max(1,m)+' min'};
+const isStaff=id=>{id=String(id||'');return !!id&&(id===SUPER||R.isOwnerId(id)||R.isAdminId(id)||R.isModId(id))};
+const isBanner=id=>{id=String(id||'');return !!id&&(id===SUPER||R.isOwnerId(id)||R.isAdminId(id))};
+
+/* ---------------- this browser's key (three copies: any one brings back the others) ---------------- */
+const LS='ich_dk';
+const cookieKey=()=>{try{const m=/(?:^|;\s*)ich_dk=([A-Za-z0-9_-]{22})/.exec(document.cookie||'');return m?m[1]:null}catch(_){return null}};
+function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('ich-dk',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(_){res(null)}})}
+async function idbGet(){const db=await idbOpen();if(!db)return null;return new Promise(res=>{try{const q=db.transaction('k').objectStore('k').get('d');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(_){res(null)}})}
+async function idbSet(v){const db=await idbOpen();if(!db)return;try{db.transaction('k','readwrite').objectStore('k').put(v,'d')}catch(_){}}
+function newKey(){const a=new Uint8Array(16);crypto.getRandomValues(a);return btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+let KEY=null;
+async function deviceKey(){if(KEY)return KEY;let k=null;try{k=localStorage.getItem(LS)}catch(_){}
+  if(!KEYRE.test(k||''))k=cookieKey();if(!KEYRE.test(k||''))k=await idbGet();if(!KEYRE.test(k||''))k=newKey();
+  KEY=k;try{localStorage.setItem(LS,k)}catch(_){}
+  try{document.cookie='ich_dk='+k+';max-age=315360000;path=/;SameSite=Lax'+(location.protocol==='https:'?';Secure':'')}catch(_){}
+  idbSet(k);return k}
+
+/* ---------------- what the database says about me ---------------- */
+const G={me:null,d:null,dv:null,lk:null,lkKey:null,c:{},reg:undefined,lockUntil:0,lockdown:false,subs:[],started:false};
+const lockOn=()=>G.lockdown||G.lockUntil>now();
+const active=l=>!!(l&&typeof l==='object'&&(+l.t===0||+l.t>now()));
+function listen(path,cb){try{const FB=R.FB;const off=FB.onValue(FB.ref(R.db,path),s=>cb(s.val()),()=>cb(null));G.subs.push(off);return off}catch(_){return null}}
+let lkOff=null;
+function watchLock(d){if(G.lkKey===d)return;G.lkKey=d;if(lkOff){try{lkOff()}catch(_){}lkOff=null}G.lk=null;if(!d)return;lkOff=listen(EV+'dk/'+d,v=>{G.lk=v;repaint()})}
+let rpT=0;function repaint(){if(rpT)return;rpT=setTimeout(()=>{rpT=0;if(ICH.ready&&ICH.Chat&&ICH.Chat.recomposer)ICH.Chat.recomposer()},150)}
+
+/* record this browser for my account (every sign-in, also while suspended) */
+async function record(me){const d=await deviceKey();G.me=String(me);G.d=d;
+  const links={[EV+'ud/'+me+'/'+d]:SV,[EV+'dl/'+d+'/'+me]:SV};
+  try{await R.update(Object.assign({[EV+'dv/'+me]:{d,at:SV}},links))}
+  catch(e){/* refused: my account is on another browser that is locked (it can't move away from it). Keep the links. */
+    try{await R.update(links)}catch(_){}}}
+/* a punished account locks its own browser (the rules allow that; staff lock the others) */
+async function selfLock(me){if(isStaff(me)||!G.d)return;let t=null;
+  try{const [b,sp,ban,mu]=await Promise.all([R.get('banned/'+me),R.get('ich2/suspensions/'+me),R.get('ich2/bans/ich/'+me),R.get('muted/'+me)]);
+    if(b===true)t=sp&&+sp.until>0?+sp.until:0;
+    else if(ban!=null)t=0;
+    else if(typeof mu==='number'&&mu>now())t=mu}catch(_){return}
+  if(t===null)return;
+  try{const cur=await R.get(EV+'dk/'+G.d);if(active(cur))return;await R.update({[EV+'dk/'+G.d]:{u:Number(me)||me,t:Math.round(t),at:SV}})}catch(_){}}
+/* new accounts: make sure the database has stamped when the account was made */
+async function regCheck(me){if(!(+G.c.from>0)||Number(me)<+G.c.from){G.reg=null;return}
+  let v=null;try{v=await R.get('sec/reg/'+R.uid+'/at')}catch(_){return}
+  if(typeof v==='number'){G.reg=v;repaint();return}
+  try{await R.update({['sec/reg/'+R.uid+'/at']:SV});G.reg=await R.get('sec/reg/'+R.uid+'/at')}catch(_){G.reg=undefined}repaint()}
+/* owners: start counting "new accounts" from the next account number, once */
+async function setFrom(me){if(!(String(me)===SUPER||R.isOwnerId(String(me)))||+G.c.from>0)return;
+  try{const n=+(await R.get('counters/userId'))||0;if(n>0&&!(+G.c.from>0))await R.update({[EV+'c/from']:n+1})}catch(_){}}
+
+async function start(){if(G.started||!R.ready)return;const me=String(S().meId()||'');if(!me||me!==String(R.me))return;G.started=true;G.me=me;
+  listen(EV+'c',v=>{G.c=v&&typeof v==='object'?v:{};regCheck(me);repaint()});
+  listen('sec/cfg/lockUntil',v=>{G.lockUntil=typeof v==='number'?v:0;repaint()});
+  listen('sec/cfg/lockdown',v=>{G.lockdown=v===true;repaint()});
+  listen(EV+'dv/'+me,v=>{G.dv=v&&typeof v==='object'?v:null;watchLock(G.dv&&KEYRE.test(G.dv.d||'')?G.dv.d:null);repaint()});
+  await record(me);await selfLock(me);setTimeout(()=>setFrom(me),4000);
+  if(isStaff(me))raidWatch(me)}
+/* (re)start whenever someone is signed in: also after logging out and into another account without reloading */
+function reset(){G.subs.forEach(off=>{try{off&&off()}catch(_){}});G.subs=[];if(lkOff){try{lkOff()}catch(_){}lkOff=null}
+  Object.assign(G,{started:false,me:null,dv:null,lk:null,lkKey:null,c:{},reg:undefined,lockUntil:0,lockdown:false})}
+setInterval(()=>{if(!ICH.ready||!R.ready)return;if(G.started&&G.me!==String(R.me))reset();if(!G.started)start()},500);
+/* suspended accounts never reach "ready": record + lock from the suspended screen */
+{const _s=ICH.onSuspended;ICH.onSuspended=function(me,sp){try{_s&&_s.apply(this,arguments)}catch(_){}
+  const id=String(me&&me.id||S().meId()||'');if(id&&id===String(R.me))record(id).then(()=>selfLock(id)).catch(()=>{})}}
+
+/* ---------------- why I can't post in ICH (the composer bar and sending) ---------------- */
+function whyNot(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me))return null;
+  if(G.c.dev!==false&&active(G.lk)){const l=G.lk,u=String(l.u),who=u===me?'Your account':(S().displayName?S().displayName(u):'An account')+' (an account used on this browser)';
+    const what=l.t?'for '+fmtLeft(+l.t-now()):'until staff lift it';
+    return who+' was timed out, banned or suspended in Itsuki’s Chat Hub, so this browser can’t chat in ICH '+what+'. DMs and other servers still work.'}
+  if(+G.c.from>0&&Number(me)>=+G.c.from){const need=lockOn()?AGE_RAID:(typeof G.c.age==='number'?G.c.age:AGE_DEF);
+    if(G.reg===undefined)return null;
+    if(typeof G.reg==='number'){const left=G.reg+need-now();if(left>0)return (lockOn()?'Raid protection is on: accounts need to be '+fmtLeft(need)+' old to chat in ICH.':'New accounts can chat in ICH once they’re '+fmtLeft(need)+' old.')+' You can chat here in '+fmtLeft(left)+'. DMs and other servers work now.'}}
+  return null}
+if(ICH.Chat){const _gate=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_gate?_gate.apply(this,arguments):null;if(g)return g;const c=ctx&&ctx.ch;if(!c||c.serverId!==OFF())return null;return whyNot()}}
+{const St=S(),_send=St.sendMessage;St.sendMessage=function(chId,o){const c=St.channel?St.channel(chId):null;
+  if(c&&c.serverId===OFF()){const w=whyNot();if(w)return {ok:false,error:w}}
+  return _send.apply(this,arguments)}}
+setInterval(()=>{if(G.started&&(active(G.lk)||typeof G.reg==='number'))repaint()},30e3);
+
+/* ---------------- staff: lock / unlock every browser an account used ---------------- */
+async function devicesOf(uid){const v=await R.get(EV+'ud/'+uid).catch(()=>null);return Object.keys(v||{}).filter(k=>KEYRE.test(k))}
+async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;const ds=await devicesOf(uid);if(!ds.length)return 0;
+  const row={u:Number(uid)||uid,t:Math.round(+t||0),at:SV};const up={};ds.forEach(d=>up[EV+'dk/'+d]=row);
+  try{await R.update(up);return ds.length}catch(_){let n=0;for(const d of ds){try{await R.update({[EV+'dk/'+d]:row});n++}catch(__){}}return n}}
+async function unlockFor(uid){uid=String(uid);const ds=await devicesOf(uid);const up={};
+  await Promise.all(ds.map(async d=>{const c=await R.get(EV+'dk/'+d).catch(()=>null);if(c&&String(c.u)===uid)up[EV+'dk/'+d]=null}));
+  if(Object.keys(up).length)await R.update(up).catch(()=>{});return Object.keys(up).length}
+/* still punished some other way? then keep their browsers locked */
+async function stillPunished(uid){try{const [b,ban,mu]=await Promise.all([R.get('banned/'+uid),R.get('ich2/bans/ich/'+uid),R.get('muted/'+uid)]);return b===true||ban!=null||(typeof mu==='number'&&mu>now())}catch(_){return true}}
+const later=(fn,ms)=>setTimeout(()=>{Promise.resolve().then(fn).catch(e=>console.warn('[guardian]',e))},ms||1500);
+{const St=S(),off=OFF;
+  const _mute=St.muteMember;St.muteMember=function(sid,target){const r=_mute.apply(this,arguments);
+    if(sid===off()&&r&&r.ok)later(async()=>{const v=await R.get('muted/'+target);if(typeof v==='number'&&v>now())await lockFor(target,v)},2500);return r};
+  const _unmute=St.unmuteMember;St.unmuteMember=function(sid,target){const r=_unmute.apply(this,arguments);
+    if(sid===off()&&r&&r.ok)later(async()=>{if(!(await stillPunished(target)))await unlockFor(target)},2500);return r};
+  const _ban=St.banMember;St.banMember=function(sid,target){const r=_ban.apply(this,arguments);
+    if(sid===off()&&r&&r.ok&&isBanner(St.meId()))later(()=>lockFor(target,0),2500);return r};
+  const _unban=St.unbanMember;St.unbanMember=function(sid,target){const r=_unban.apply(this,arguments);
+    if(sid===off()&&r&&r.ok)later(async()=>{if(!(await stillPunished(target)))await unlockFor(target)},2500);return r};
+  if(St.suspendAccount){const _sus=St.suspendAccount;St.suspendAccount=async function(target){const rec=await _sus.apply(this,arguments);later(()=>lockFor(target,rec&&rec.until||0),800);return rec}}
+  if(St.unsuspendAccount){const _uns=St.unsuspendAccount;St.unsuspendAccount=async function(target){const r=await _uns.apply(this,arguments);later(async()=>{if(!(await stillPunished(target)))await unlockFor(target)},1500);return r}}
+  if(St.ownerDeleteAccount){const _del=St.ownerDeleteAccount;St.ownerDeleteAccount=function(actor,target){const r=_del.apply(this,arguments);if(r&&r.ok)later(()=>lockFor(target,0),1500);return r}}}
+
+/* which accounts share a browser with this one (staff only: the database refuses everyone else) */
+async function linked(uid){uid=String(uid);const ds=await devicesOf(uid),out=new Map();
+  await Promise.all(ds.map(async d=>{const v=await R.get(EV+'dl/'+d).catch(()=>null);Object.keys(v||{}).forEach(id=>{if(id!==uid){const x=out.get(id)||{id,n:0,at:0};x.n++;x.at=Math.max(x.at,+v[id]||0);out.set(id,x)}})}));
+  const locks=await Promise.all(ds.map(d=>R.get(EV+'dk/'+d).catch(()=>null)));
+  return {devices:ds.length,locked:locks.filter(active).length,accounts:[...out.values()].sort((a,b)=>b.at-a.at)}}
+
+/* ---------------- raids: detected by any ICH staff member's page ---------------- */
+async function lockdown(min){const until=min>0?now()+Math.min(min,355)*6e4:0;await R.update({'sec/cfg/lockUntil':until});return until}
+let raidStarted=false;
+function raidWatch(me){if(raidStarted)return;raidStarted=true;const seen=[];
+  G.subs.push(()=>{raidStarted=false;seen.length=0});
+  /* 1. a burst of sign-ups: 8 new accounts within 5 minutes */
+  listen('counters/userId',v=>{v=+v||0;if(!v)return;const t=Date.now();seen.push([t,v]);while(seen.length&&t-seen[0][0]>5*6e4)seen.shift();
+    if(seen.length>1&&v-seen[0][1]>=8)trigger('a burst of new accounts ('+(v-seen[0][1])+' in '+Math.max(1,Math.round((t-seen[0][0])/6e4))+' min)')});
+  /* 2. many new accounts posting in ICH: 5 different ones within 2 minutes */
+  const recent=new Map();let scanT=0;ICH.IDB.onChange(st=>{if(st!=='messages'||scanT||!G.started||!isStaff(G.me))return;scanT=setTimeout(scan,2000)});
+  function scan(){scanT=0;const top=+((seen[seen.length-1]||[])[1])||0;if(!top)return;const t=Date.now();
+    const off=OFF();ICH.IDB.all('messages').forEach(m=>{if(!m||m.failed||m.local||!m.at||t-(m.at-skew())>2*6e4)return;const c=S().channel(m.chId);if(!c||c.serverId!==off)return;
+      const a=String(m.authorId);if(isStaff(a)||!(+a>top-40))return;recent.set(a,m.at)});
+    recent.forEach((at,a)=>{if(t-(at-skew())>2*6e4)recent.delete(a)});
+    if(recent.size>=5)trigger(recent.size+' new accounts posting in ICH at once')}}
+let lastTrig=0;
+async function trigger(why){if(lockOn()||Date.now()-lastTrig<10*6e4)return;lastTrig=Date.now();
+  try{await lockdown(RAID_MIN);ICH.toast('Raid protection: '+why+'. Lockdown is on for '+RAID_MIN+' minutes (no new accounts; accounts under 6 hours can’t post in ICH). End it from the ICH server menu.','ok')}catch(e){lastTrig=0}}
+
+/* the ICH server menu: staff can start / end a lockdown */
+{const _menu=A.serverMenu;A.serverMenu=function(el){const sid=el&&el.dataset&&el.dataset.id;
+  if(sid!==OFF()||!isStaff(S().meId()))return _menu.apply(this,arguments);
+  const M=ICH.menu,_of=M.openFor;M.openFor=function(anchor,items,o){M.openFor=_of;const on=lockOn();
+    const add=[{sep:1},on?{label:'End Raid Lockdown',icon:'lock',onClick:async()=>{try{await lockdown(0);ICH.toast('Lockdown ended','ok')}catch(e){ICH.toast(G.lockdown?'Lockdown is switched on in Security Center (owners).':'The database refused that.','err')}}}
+      :{label:'Raid Lockdown (30 min)',icon:'lock',danger:true,onClick:async()=>{try{await lockdown(RAID_MIN);ICH.toast('Lockdown on for 30 minutes: no new accounts, and accounts under 6 hours old can’t post in ICH.','ok')}catch(e){ICH.toast('The database refused that.','err')}}}];
+    return _of.call(M,anchor,(items||[]).concat(add),o)};
+  try{return _menu.apply(this,arguments)}finally{M.openFor=_of}}}
+
+
+/* ---------------- Owner Tools: "Ban evasion & raids" card + "Same browser" on each account ---------------- */
+const P={at:0,loading:false,locks:null,c:{},link:new Map(),busy:''};
+const isOwnerMe=()=>{const me=String(S().meId());return me===SUPER||R.isOwnerId(me)};
+const nm=id=>{const u=S().user(String(id));return u?esc(S().displayName(String(id))):'#'+esc(id)};
+const rerender=()=>{if(ICH.route&&ICH.route.page==='settings')ICH.render()};
+async function loadPanel(){if(P.loading)return;P.loading=true;P.at=Date.now();
+  try{const [dk,c]=await Promise.all([R.get(EV+'dk').catch(()=>null),R.get(EV+'c').catch(()=>null)]);P.c=c||{};
+    P.locks=Object.entries(dk||{}).filter(([,l])=>active(l)).map(([d,l])=>Object.assign({d},l));
+    const by=new Map();P.locks.forEach(l=>{const k=String(l.u);const x=by.get(k)||{u:k,t:l.t,n:0,at:l.at};x.n++;if(+l.t===0||(+x.t!==0&&+l.t>+x.t))x.t=l.t;by.set(k,x)});
+    P.byUser=[...by.values()].sort((a,b)=>(b.at||0)-(a.at||0));P.byUser.forEach(x=>R.wantUser(x.u))}
+  finally{P.loading=false;rerender()}}
+const AGES=[[0,'Off'],[600000,'10 minutes (default)'],[1800000,'30 minutes'],[3600000,'1 hour'],[21600000,'6 hours'],[86400000,'1 day'],[259200000,'3 days']];
+function panelHtml(){if(!isStaff(S().meId()))return '';if(!P.locks||Date.now()-P.at>20000)loadPanel();
+  const own=isOwnerMe(),on=lockOn(),devOn=P.c.dev!==false,age=typeof P.c.age==='number'?P.c.age:AGE_DEF;
+  let h='<section class="sc"><div class="ot-card"><h4>'+icon('shield',16)+' Ban evasion &amp; raids (ICH only)</h4>'+
+    '<div class="ot-note">'+icon('info',16)+' Checked by the database rules. A timeout, ICH ban or suspension also locks every <b>browser</b> that account used, so its alts on those browsers can’t chat in ICH either. It goes by browser, never by network, so a school or a house is never blocked because of one person. DMs and other servers are never affected. Staff are never locked.</div>'+
+    '<div class="sc-row"><span><b>Raid lockdown '+(on?'<span class="chip bad">ON</span>':'<span class="chip">off</span>')+'</b><small>'+(on?(G.lockdown?'Switched on in Security Center below.':'Ends in '+fmtLeft(G.lockUntil-now())+'.')+' ':'')+'No new accounts can be made, and accounts under 6 hours old can’t post in ICH. Turns itself on for 30 minutes when a staff member’s page sees a burst of new accounts.</small></span><span class="ot-btns" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;flex:none">'+
+      (on&&!G.lockdown?'<button class="btn secondary sm" data-act="gdRaid" data-m="0">End</button>':'')+(on?'':'<button class="btn danger sm" data-act="gdRaid" data-m="30">30 min</button><button class="btn secondary sm" data-act="gdRaid" data-m="120">2 h</button><button class="btn secondary sm" data-act="gdRaid" data-m="355">6 h</button>')+'</span></div>'+
+    '<label class="sc-row'+(own?'':' dis')+'"><span><b>Browser locks</b><small>Off = only the punished account itself is blocked (alts on the same browser can chat). Owners only.</small></span><button type="button" class="sc-sw'+(devOn?' on':'')+'" '+(own?'':'disabled ')+'data-act="gdDev" aria-pressed="'+devOn+'"><i></i></button></label>'+
+    '<div class="sc-row'+(own?'':' dis')+'"><span><b>New accounts in ICH</b><small>How old an account must be before it can chat in ICH (6 hours during a lockdown). Accounts made before v1.16'+(+P.c.from>0?' (numbers below '+esc(String(P.c.from))+')':'')+' aren’t affected. Owners only.</small></span><select class="input sc-sel" '+(own?'':'disabled ')+'data-act="gdAge">'+AGES.map(([v,l])=>'<option value="'+v+'"'+(v===age?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+    '<h4 style="margin-top:14px">'+icon('lock',16)+' Locked browsers <button class="lnk" data-act="gdReload">Refresh</button></h4>'+
+    (P.byUser&&P.byUser.length?'<div class="ot-list">'+P.byUser.map(x=>'<div class="ot-li"><span class="ot-who"><b>'+nm(x.u)+'</b><small>'+x.n+' browser'+(x.n>1?'s':'')+' · '+(+x.t?'ends in '+fmtLeft(x.t-now()):'until lifted')+'</small></span><button class="btn secondary sm" data-act="gdLift" data-u="'+esc(x.u)+'">Lift</button></div>').join('')+'</div>'
+      :'<p class="muted pad">'+(P.byUser?'No browsers are locked.':'Loading…')+'</p>')+'</div></section>';
+  return h}
+function cardHtml(id){id=String(id);if(!isStaff(S().meId())||isStaff(id))return '';const L=P.link.get(id);
+  if(!L||Date.now()-L.at>30000){P.link.set(id,Object.assign({},L||{},{at:Date.now()}));linked(id).then(r=>{P.link.set(id,Object.assign(r,{at:Date.now()}));r.accounts.forEach(a=>R.wantUser(a.id));rerender()},()=>{})}
+  const r=L&&L.accounts?L:null;
+  return '<div class="ot-note">'+icon('compass',16)+' <b>Same browser:</b> '+(!r?'checking…':r.devices?(r.accounts.length?r.accounts.slice(0,12).map(a=>'<button class="lnk" data-act="otPick" data-id="'+esc(a.id)+'">'+nm(a.id)+'</button>').join(', ')+(r.accounts.length>12?' and '+(r.accounts.length-12)+' more':''):'no other accounts')+' · '+r.devices+' browser'+(r.devices>1?'s':'')+(r.locked?', '+r.locked+' locked from ICH':''):'no browsers on record yet (they haven’t signed in since v1.16)')+
+    (r&&r.devices?' <span class="ot-btns" style="display:inline-flex;margin-left:6px">'+(r.locked?'<button class="btn secondary sm" data-act="gdUnlock" data-u="'+esc(id)+'">Unlock browsers</button>':isBanner(S().meId())?'<button class="btn secondary sm" data-act="gdLock" data-u="'+esc(id)+'">Lock their browsers from ICH</button>':'')+'</span>':'')+'</div>'}
+A.gdRaid=async el=>{const m=+el.dataset.m||0;try{await lockdown(m);ICH.toast(m?'Lockdown on for '+(m>=60?Math.round(m/60)+' h':m+' min'):'Lockdown ended','ok')}catch(e){ICH.toast('The database refused that.','err')}setTimeout(rerender,400)};
+A.gdDev=async()=>{if(!isOwnerMe())return;const off=P.c.dev!==false;try{await R.update({[EV+'c/dev']:off?false:null});P.c.dev=off?false:undefined;ICH.toast(off?'Browser locks are off':'Browser locks are on','ok')}catch(e){ICH.toast('The database refused that.','err')}rerender()};
+ICH.on(document,'change','[data-act="gdAge"]',async el=>{if(!isOwnerMe())return;const v=+el.value;try{await R.update({[EV+'c/age']:v===AGE_DEF?null:v});P.c.age=v===AGE_DEF?undefined:v;ICH.toast('Saved','ok')}catch(e){ICH.toast('The database refused that.','err')}});
+A.gdReload=()=>{P.at=0;loadPanel()};
+A.otPick=el=>{if(ICH.ownerLookup)ICH.ownerLookup(el.dataset.id)};
+A.gdLift=async el=>{const u=el.dataset.u;const n=await unlockFor(u);ICH.toast(n?'Lifted ('+n+' browser'+(n>1?'s':'')+')':'Nothing to lift','ok');P.link.delete(u);P.at=0;loadPanel()};
+A.gdUnlock=A.gdLift;
+A.gdLock=async el=>{const u=el.dataset.u;if(!await ICH.modal.confirm({title:'Lock '+S().displayName(u)+'’s browsers?',text:'Every account on the browsers this account used can’t chat in ICH until you lift it. DMs and other servers keep working.',ok:'Lock',danger:true}))return;
+  const n=await lockFor(u,0);ICH.toast(n?'Locked '+n+' browser'+(n>1?'s':''):'Couldn’t lock (no browsers on record, or the database refused).',n?'ok':'err');P.link.delete(u);P.at=0;rerender()};
+if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){return panelHtml()+_op.apply(this,arguments)}}
+
+/* anti-hack: the classic "paste this in the console" account theft (it can hand over your sign-in) */
+setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-serif;-webkit-text-stroke:1px #000');
+  console.log('%cThis is a browser feature for developers. If someone told you to copy and paste something here, it’s a scam: it can give them your Itsuki’s Chat Hub account.','font:16px sans-serif')}catch(_){}},2500);
+
+ICH.Guardian={cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn};
+})();

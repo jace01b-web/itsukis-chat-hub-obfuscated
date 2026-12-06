@@ -25,7 +25,7 @@ A.accountPop=el=>{
   ICH.popout.open(html,el,{place:'top',cls:'acctpop'});
 };
 A.statusMenu=el=>ICH.menu.openFor(el,statusItems(),{side:'right',cls:'statusmenu'});
-A.switchMenu=el=>{const me=S().meId();ICH.menu.openFor(el,S().accounts().map(u=>({label:u.username,statusHtml:'<span class="mav">'+ui.avatar(u,24,{deco:false})+'</span>',checked:u.id===me||undefined,onClick:()=>{if(u.id===me)return;S().switchAccount(u.id);ICH.popout.close();ICH.applyAppearance();ICH.toast('Switched to '+u.username,'ok');ICH.go('friends/online');ICH.refresh(['*'])}})).concat([{sep:1},{label:'Manage Accounts',onClick:()=>{ICH.popout.close();ICH.go('settings/accounts')}}]),{side:'right'})};
+A.switchMenu=el=>{const me=S().meId();ICH.menu.openFor(el,S().accounts().map(u=>({label:u.username,statusHtml:'<span class="mav">'+ui.avatar(u,24,{deco:false})+'</span>',checked:u.id===me||undefined,onClick:()=>{if(u.id===me)return;const r=S().switchAccount(u.id);ICH.popout.close();if(r&&r.relogin)return;ICH.applyAppearance();ICH.toast('Switched to '+u.username,'ok');ICH.go('friends/online');ICH.refresh(['*'])}})).concat([{sep:1},{label:'Manage Accounts',onClick:()=>{ICH.popout.close();ICH.go('settings/accounts')}}]),{side:'right'})};
 A.copyMyId=()=>ICH.copy(S().meId()).then(()=>{ICH.toast('Copied User ID','ok');ICH.popout.close()});
 A.badgesInfo=()=>{const me=S().me();ICH.menu.open((me.badges||[]).map(b=>({label:ICH.Catalog.BADGES[b].name,icon:ICH.Catalog.BADGES[b].icon,disabled:true})).concat(me.badges.length?[]:[{label:'No badges yet',disabled:true}]),innerWidth/2-100,innerHeight/2-60)};
 A.clipsInfo=()=>ICH.toast('Clips are not part of this preview');

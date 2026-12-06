@@ -38,8 +38,9 @@ function html(a,m,idx){const f=F();if(!f)return '';
   const mk=esc((m&&m.id||'x')+':'+idx),src=a.fid?' data-fid="'+esc(a.fid)+'"':' data-up="'+esc(a.up||'')+'"',name=esc(a.name||'file'),size=f.fmtSize(a.size);
   const up=a.up&&!a.fid?'<span class="upbar"><i></i></span>':'',sens=(a.type==='gif'||a.type==='video')&&isSens(m,idx,a);
   if(a.type==='gif'){const b=box(a,400,350,300,220),big=a.fid&&(+a.size||0)>GIF_AUTO;
-    return '<div class="att fgif'+(sens?' fsens':'')+(big?' fbig':'')+'" data-mk="'+mk+'"'+src+' data-act="'+(sens?'mUnblur':'mBox')+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><img data-fimg alt="'+name+'" draggable="false"><span class="gtag">GIF</span>'+
-      (big?'<span class="fg-big">'+icon('download',16)+' Load GIF · '+size+'</span>':'')+'<span class="fload"><i></i></span>'+(sens?COVER:'')+up+'</div>'}
+    return '<div class="att fgif'+(sens?' fsens':'')+(big?' fbig':'')+'" data-mk="'+mk+'"'+src+' data-name="'+name+'" data-act="'+(sens?'mUnblur':'mBox')+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><img data-fimg alt="'+name+'"><span class="gtag">GIF</span>'+
+      (big?'<span class="fg-big">'+icon('download',16)+' Load GIF · '+size+'</span>':'')+'<span class="fload"><i></i></span>'+(sens?COVER:'')+up+
+      (a.fid&&m&&m.id&&!m.failed&&ICH.GifFavs?ICH.GifFavs.chatStar(a):'')+'</div>'}
   if(a.type==='video'){const b=box(a,400,300,16,9);
     return '<div class="att fvid'+(sens?' fsens':'')+'" data-mk="'+mk+'"'+src+' data-name="'+name+'" style="width:'+b.w+'px;aspect-ratio:'+b.ar+'"><div class="fv-face" data-act="'+(sens?'mUnblur':'mPlay')+'" role="button" aria-label="Play '+name+'"><span class="fv-poster" data-fposter></span><span class="fv-play">'+BIGPLAY+'</span>'+
       (a.dur?'<span class="fv-dur">'+fmtT(a.dur)+'</span>':'')+'<span class="fv-name">'+name+'</span><button class="fv-tdl" data-act="mDl" data-tip="Download" aria-label="Download '+name+'">'+icon('download',18)+'</button><span class="fload"><i></i></span></div>'+(sens?COVER:'')+up+'</div>'}
@@ -99,7 +100,9 @@ function paintUp(el){const s=F()&&F().stagedOf(el.dataset.up),b=el.querySelector
 /* ---------- actions ---------- */
 async function srcOf(el,onProg){if(el.dataset.up){const s=F().stagedOf(el.dataset.up);if(!s)throw new Error('This file is no longer available.');return s.url}return F().url(el.dataset.fid,onProg)}
 A.mBox=el=>{const box=el.closest('.fgif');if(!box)return;if(box.classList.contains('fbig'))return loadGif(box,true);const u=urlNow(box);if(!u)return loadGif(box,true);
-  ICH.modal.open({raw:true,cls:'lightbox',html:'<img src="'+esc(u)+'" alt="Full size GIF"><button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button>'})};
+  /* v1.15.3: the viewer (js/features/gifs.js): click off to close, star + Download underneath */
+  const mk=box.dataset.mk||'',i=mk.lastIndexOf(':'),m=i>0?ICH.IDB.get('messages',mk.slice(0,i)):null,a=m?(m.attach||[])[+mk.slice(i+1)]:null;
+  ICH.Viewer.open({src:u,kind:'gif',name:box.dataset.name||'GIF',a:a&&a.type==='gif'&&a.fid?a:null,m})};
 A.mUnblur=el=>{const box=el.closest('[data-mk]');if(!box)return;ICH.Safety&&ICH.Safety.shown.add(box.dataset.mk.replace(/:(\d+)$/,':f$1'));box.classList.remove('fsens');const c=box.querySelector(':scope>.sens-cover');if(c)c.remove();
   if(box.classList.contains('fgif'))box.dataset.act='mBox';const face=box.querySelector('.fv-face');if(face)face.dataset.act='mPlay'};
 /* ---------- the video player (Discord's: big play button, then a bar with play, time, seek, volume, fullscreen) ---------- */

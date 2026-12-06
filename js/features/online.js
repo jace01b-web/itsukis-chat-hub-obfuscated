@@ -58,6 +58,8 @@ Auth.register=async function({username,display,password,dob}){
     for(let i=0;i<8&&id==null;i++){const n=((await R.getT('counters/userId',12000))||0)+1;try{await R.within(R.update({'counters/userId':n,['idToUid/'+n]:cred.user.uid,['uidToId/'+cred.user.uid]:n}),15000,'db-timeout');id=n}catch(e){if(e&&e.code==='db-timeout')throw e;await new Promise(r=>setTimeout(r,200+Math.random()*300))}}
     if(id==null)throw new Error('Could not reserve a user ID. Try again.');
     await R.within(R.update({['usernames/'+key]:id,['users/'+id]:{username,createdAt:Date.now(),lastNameChange:0,provider:'password'},['usernameLogin/'+key]:{alias:key}}),15000,'db-timeout');
+    /* v1.16: the database stamps when the account was made (new-account limits, ICH minimum age). Best effort: it's retried at sign-in. */
+    R.update({['sec/reg/'+cred.user.uid+'/at']:{'.sv':'timestamp'}}).catch(()=>{});
     R.newProfile={id:String(id)};Auth.watchdog();return {ok:true,id:String(id)};
   }catch(err){R.registering=null;try{await FB.deleteUser&&FB.deleteUser(cred.user)}catch(_){}return {ok:false,errors:{username:err&&err.code==='db-timeout'?DB_MSG:/permission/i.test(err.message)?'That username was just taken. Try another.':err.message}}}
 };
@@ -76,7 +78,8 @@ function bootFail(title,msg){
   else if(ICH.toast)ICH.toast(msg,'err')}
 ICH.bootFail=bootFail;
 Auth.enter=async function(){/* onAuthStateChanged does the rest */};
-Auth.logout=async function(){ICH.ready=false;R._dob=null;R._dobAsk=0;try{R.stop();await R.FB.signOut(R.auth)}catch(_){}ICH.setHash('');Auth.show('login')};
+const loginPre=()=>R._pre?{username:R._pre}:undefined;/* v1.16: Switch Accounts fills the username in */
+Auth.logout=async function(){ICH.ready=false;R._dob=null;R._dobAsk=0;try{R.stop();await R.FB.signOut(R.auth)}catch(_){}ICH.setHash('');Auth.show('login',loginPre())};
 /* ---------------- boot ---------------- */
 ICH.onlineBoot=async function(){
   const loading=$('#boot');const say=t=>{const p=loading&&loading.querySelector('p');if(p)p.textContent=t};
@@ -84,7 +87,7 @@ ICH.onlineBoot=async function(){
   ICH.IDB.onChange(store=>{if(ICH.ready)ICH.refresh([store])});
   window.addEventListener('hashchange',()=>{if(!/^#\/(settings|serversettings)/.test(location.hash))ICH.lastMain=location.hash});
   R.FB.onAuthStateChanged(R.auth,async user=>{
-    if(!user){R.stop();if(loading)loading.remove();Auth.show('login');return}
+    if(!user){R.stop();if(loading)loading.remove();Auth.show('login',loginPre());if(R._pre)setTimeout(()=>{R._pre=null;const p=$('#auPass');if(p)p.focus()},60);return}
     try{say('Loading your account…');
       let id=null;for(let i=0;i<20&&id==null;i++){id=await R.getT('uidToId/'+user.uid,15000);if(id==null)await new Promise(r=>setTimeout(r,250))}
       if(id==null){await R.FB.signOut(R.auth);Auth.show('login');setTimeout(()=>bootFail('Account not set up','This sign-in has no ICH account attached (the sign-up didn’t finish). Make the account again with Sign up.'),50);return}
@@ -155,6 +158,16 @@ St.presence=function(u){u=typeof u==='string'?St.user(u):u;if(!u)return 'offline
    the cache survives reloads, so someone you had seen before never got their new name, bio or picture again. */
 const _user=St.user;St.user=function(id){const u=_user.call(St,id);if(id&&R.ready)R.wantUser(id);return u};
 const _byName=St.userByName;St.userByName=function(n){const u=_byName.call(St,n);if(u)return u;const id=R.idOf(n);if(id){R.wantUser(id);return St.user(id)}return u};
+/* v1.16: switching accounts on the live site is a real sign-in. It used to change only which account the PAGE showed while
+   the database still saw the account you were signed in with, so your messages failed ("Failed to send"), typing showed the
+   other account, and your servers, DMs and Orbs looked gone or reset (the page was reading the other account's). Nothing was
+   lost: the rules refused every write. Now: sign out, then the login form opens with that username filled in. */
+St.switchAccount=function(id){id=String(id||'');if(!id||id===String(R.me))return okr();const u=St.user(id),name=u&&u.username||'';
+  R._pre=name||null;(async()=>{try{await Auth.logout()}catch(_){}if(name)ICH.toast('Log in as @'+name+' to switch to that account.')})();
+  return okr({relogin:true})};
+/* ...and if the page and the sign-in ever disagree about who you are, the sign-in wins */
+setInterval(()=>{if(!ICH.ready||!R.ready||!R.me)return;const me=String(S().meId()||'');if(me&&me!==String(R.me)){console.warn('[account] page showed',me,'but signed in as',R.me);
+  ICH.IDB.meta.set('me',String(R.me));ICH.IDB.meta.set('session',String(R.me));ICH.applyAppearance&&ICH.applyAppearance();ICH.refresh&&ICH.refresh(['*'])}},2000);
 St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
   const t=Math.round(Date.now()+(+R.skew||0)),rec={at:t,by:Number(St.meId())||St.meId(),reason:String(reason||'').slice(0,300),until:ms?t+ms:0};
   await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});try{ICH.Guard&&ICH.Guard.ipBlock(target,'suspend')}catch(_){}return rec};
@@ -290,6 +303,7 @@ function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card mute
       (sp?chip('bad','Suspended'+(sp.until?' · '+left(sp.until-now)+' left':' · permanent')):'')+(ban?chip('bad','Banned from ICH chat'):'')+(mute?chip('warn','Timed out'+(mrow&&mrow.until?' · '+left(mrow.until-now)+' left':'')):'')+(u.deleted?chip('bad','Deleted'):'')+'</div></div>'+
       '<button class="ibtn" data-act="otClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
     (sp&&sp.reason?'<div class="ot-note">'+icon('info',16)+' Suspended for: <b>'+esc(sp.reason)+'</b></div>':'')+
+    (ICH.Guardian&&ICH.Guardian.cardHtml?ICH.Guardian.cardHtml(id):'')+
     (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div><div class="ot-btns" style="margin-top:8px"><button class="btn secondary sm" data-act="otPinReset">Reset their extra password</button></div></div>':'')+
     (own?'<p class="muted">Owners can’t be moderated, suspended or deleted from here.</p>':
     '<div class="ot-grid">'+

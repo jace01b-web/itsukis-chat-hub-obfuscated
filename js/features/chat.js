@@ -27,7 +27,7 @@ function attachHtml(a,m,idx){
   if((a.fid||a.up)&&ICH.Media)return ICH.Media.html(a,m||{},idx==null?0:idx);/* v1.15: uploaded GIF / video / audio / file */
   if(a.type==='image'){const src=a.src||ICH.Art.promo({a:'hsl('+(a.hue||200)+',45%,25%)',b:'hsl('+((a.hue||200)+40)+',50%,40%)',seed:a.name||'i',w:a.w||520,h:a.h||300,n:9,glyph:'moon'});
     return '<div class="att img" data-act="lightbox" data-src="'+esc(src)+'"><img src="'+esc(src)+'" alt="'+esc(a.name||'image')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||400,420)+'px)"></div>'}
-  if(a.type==='gif'&&a.url)return '<div class="att gifimg"><img src="'+esc(a.url)+'" alt="'+esc(a.title||'GIF')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||300,400)+'px)"><span class="gtag">GIF</span></div>';
+  if(a.type==='gif'&&a.url)return '<div class="att gifimg" data-act="gifView"'+(m&&m.id?' data-mk="'+esc(m.id+':'+(idx==null?0:idx))+'"':'')+'><img src="'+esc(a.url)+'" alt="'+esc(a.title||'GIF')+'" loading="lazy" style="max-width:min(100%,'+Math.min(a.w||300,400)+'px)"><span class="gtag">GIF</span>'+(m&&m.id&&!m.failed&&ICH.GifFavs?ICH.GifFavs.chatStar(a):'')+'</div>';
   if(a.type==='gif')return '<div class="att gif"><div class="gifbox" style="--h:'+a.hue+'"><b>'+esc(a.label)+'</b><i>GIF</i></div></div>';
   if(a.type==='sticker')return '<div class="att stk"><img src="'+ICH.Art.promo({a:a.a,b:a.b,seed:a.label,w:160,h:160,glyph:a.g,gs:1.2,gx:20,gy:20,n:5})+'" alt="sticker '+esc(a.label)+'"></div>';
   return '<div class="att file">'+icon('file',34)+'<div><a>'+esc(a.name)+'</a><small>'+esc(a.size||'')+'</small></div>'+icon('download',18)+'</div>';
@@ -309,7 +309,13 @@ A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!
 A.reactPick=el=>{const id=el.dataset.id;const menu=ICH.popout.open('<div class="qreact">'+QUICK.concat(EMOJI.slice(0,10)).map(e=>'<button data-e="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>',el,{place:'top',cls:'qpop'});
   ICH.on(menu,'click','button',b=>{const r=S().toggleReaction(id,b.dataset.e);ICH.popout.close();if(r&&!r.ok)ICH.toast(r.error,'err');else pushRecent(b.dataset.e)})};
 A.spoiler=el=>el.classList.toggle('shown');
-A.lightbox=el=>ICH.modal.open({raw:true,cls:'lightbox',html:'<img src="'+esc(el.dataset.src)+'" alt="Full size image"><button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button>'});
+/* v1.15.3: the viewer (js/features/gifs.js): no close button, click off the picture to close; Download underneath */
+A.lightbox=el=>{const m=el.dataset.mid&&ICH.IDB.get('messages',el.dataset.mid),imgs=m?(m.attach||[]).filter(a=>a.type==='image'&&a.src):[],a=imgs[+el.dataset.i||0];
+  ICH.Viewer.open({src:el.dataset.src,kind:'image',name:a&&a.src===el.dataset.src?a.name:''})};
+/* a GIPHY GIF in a message opens in the viewer too */
+A.gifView=el=>{const box=el.closest('.gifimg');if(!box||box.classList.contains('gif-dead'))return;const im=box.querySelector('img');if(!im)return;
+  const mk=box.dataset.mk||'',i=mk.lastIndexOf(':'),m=i>0?ICH.IDB.get('messages',mk.slice(0,i)):null,a=m?(m.attach||[])[+mk.slice(i+1)]:null;
+  ICH.Viewer.open({src:im.currentSrc||im.src,kind:'gif',name:a&&a.title||im.alt||'GIF',a:a&&a.type==='gif'?a:null,m})};
 A.cancelEdit=()=>{st.editing=null;relist()};
 A.saveEdit=()=>{const e=$('#editBox');if(!e)return;const r=S().editMessage(st.editing,e.value);if(!r.ok)return ICH.toast(r.error,'err');st.editing=null};
 document.addEventListener('keydown',e=>{if(e.target.id==='editBox'){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.saveEdit()}if(e.key==='Escape'){e.stopPropagation();A.cancelEdit()}}},true);
@@ -377,8 +383,10 @@ A.picker=el=>{
     (tab==='emoji'?ICH.EmojiPicker.html():tab==='gif'?'<div class="ex-grid gifs">'+GIFS.map(([l,h])=>'<button class="gifbtn" data-g="'+l+'" data-h="'+h+'" style="--h:'+h+'"><b>'+l+'</b><i>GIF</i></button>').join('')+'</div><small class="muted">Locally generated placeholders. No GIF service is contacted.</small>':'<div class="ex-grid stickers">'+STICKERS.map(([l,o])=>'<button data-s="'+l+'" aria-label="'+l+'"><img src="'+ICH.Art.promo({a:o.a,b:o.b,seed:l,w:120,h:120,glyph:o.g,gs:.9,gx:14,gy:14,n:4})+'" alt=""></button>').join('')+'</div>')};
   const ins=v=>{const t=$('#composer');if(/^<:/.test(v)&&ICH.Emoji)v=ICH.Emoji.toText(v)+' ';if(t){t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus()}};
   let bound=false;const bindE=()=>{if(tab==='emoji'&&!bound){bound=true;ICH.EmojiPicker.bind(p,(v,e)=>{ins(v);if(!e.shiftKey)ICH.popout.close()})}};
-  draw();place();bindE();
-  ICH.on(p,'click','.ex-tabs .tab',b=>{tab=b.dataset.t;draw();place();bindE()});
+  /* v1.15.3: the offline preview's GIF grid gets the Favorites tile too (online, giphy.js adds it to the trending list) */
+  const favTile=()=>{if(tab==='gif'&&ICH.MODE!=='online'&&ICH.GifFavs)ICH.GifFavs.addTile(p.querySelector('.ex-grid.gifs'))};
+  draw();favTile();place();bindE();
+  ICH.on(p,'click','.ex-tabs .tab',b=>{tab=b.dataset.t;draw();favTile();place();bindE()});
   ICH.on(p,'click','[data-g]',b=>{ICH.popout.close();send({attach:[{type:'gif',label:b.dataset.g,hue:+b.dataset.h}]})});
   ICH.on(p,'click','[data-s]',b=>{const o=STICKERS.find(s=>s[0]===b.dataset.s);ICH.popout.close();send({attach:[{type:'sticker',label:o[0],a:o[1].a,b:o[1].b,g:o[1].g}]})});
   p.addEventListener('input',e=>{if(e.target.id==='exq'){const q=e.target.value.toLowerCase();p.querySelectorAll('[data-g],[data-s],[data-e]').forEach(b=>b.hidden=q&&!((b.dataset.g||b.dataset.s||b.dataset.e)+'').includes(q))}});

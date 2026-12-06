@@ -131,3 +131,45 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .fa-vr::-webkit-slider-thumb,.fv-vr::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .fa-vr::-moz-range-thumb,.fv-vr::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .fa-vr:focus-visible,.fv-vr:focus-visible{outline:2px solid var(--brand,#5865f2);outline-offset:2px;border-radius:4px}
+
+/* ---------- v1.15.3 the viewer: no close button (click off the picture), name + star + Download underneath ---------- */
+.lightbox.lbx{display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:94vw;max-height:none;overflow:visible;padding:0;animation:pop .14s var(--ease)}
+.lbx-media{display:flex;justify-content:center}
+.lightbox.lbx .lbx-media img{display:block;max-width:92vw;max-height:calc(88vh - 52px);min-width:80px;min-height:60px;object-fit:contain;border-radius:8px;cursor:default;background:rgba(0,0,0,.25)}
+.lbx-bar{display:flex;align-items:center;gap:10px;min-width:min(260px,92vw);color:#fff}
+.lbx-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px var(--font);color:rgba(255,255,255,.85);cursor:default}
+.lbx-tools{display:flex;gap:6px;margin-left:auto;flex:none}
+.lbx-b{width:38px;height:38px;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;transition:background .12s,color .12s,transform .12s}
+.lbx-b:hover{background:rgba(0,0,0,.8)}.lbx-b.busy{opacity:.6;pointer-events:none}
+.lbx-b.gstar svg path,.gfav svg path{fill:none;transition:fill .12s}
+.lbx-b.gstar.on,.gfav.on{color:#f0b232}.lbx-b.gstar.on svg path,.gfav.on svg path{fill:currentColor}
+
+/* ---------- v1.15.3 GIF Favorites: the star in a GIF's corner (shows on hover, like Discord) ---------- */
+.att.gifimg{cursor:zoom-in}
+.gfav{position:absolute;top:6px;right:6px;z-index:6;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;opacity:0;transition:opacity .12s,transform .12s,background .12s;cursor:pointer}
+.gfav:hover{background:rgba(0,0,0,.82);transform:scale(1.06)}
+.att.gifimg:hover .gfav,.att.fgif:hover .gfav,.gphy:hover .gfav,.gfav:focus-visible,.gfav.on:focus{opacity:1}
+.gfav.pop svg{animation:gfavPop .32s var(--ease)}
+@keyframes gfavPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.fsens .gfav,.fbig .gfav,.fdead .gfav,.gif-dead .gfav,.att.fgif:not(.ready) .gfav{display:none}
+@media (hover:none){.att.gifimg .gfav,.att.fgif .gfav{opacity:1;width:28px;height:28px}.gphy .gfav{opacity:1}}
+.gphy{position:relative;cursor:pointer}.gphy:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gphy .gfav{top:4px;right:4px;width:28px;height:28px}.gphy .gfav svg{width:17px;height:17px}
+
+/* the picker: the Favorites tile, then the favorites */
+.gfav-tile{position:relative;border-radius:6px;overflow:hidden;aspect-ratio:4/3;background:linear-gradient(135deg,#3b3f8f,#5865f2);color:#fff;cursor:pointer;width:100%;min-height:80px}
+.gfav-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.45)}
+.gfav-tile .gft-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:100%;font:800 14px var(--font);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.gfav-tile .gft-in svg{color:#f0b232}.gfav-tile .gft-in svg path{fill:currentColor}.gfav-tile small{font:600 11px var(--font);opacity:.85}
+.gfav-tile:hover{outline:2px solid var(--accent)}
+.ex-grid.gifs .gfav-tile{height:100px;aspect-ratio:auto}.ex-grid.gifs[data-giphy] .gfav-tile{height:auto;aspect-ratio:4/3}
+.gfv-head{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:800 14px var(--font);padding:2px 0 4px}
+.gfv-head>svg{color:#f0b232}.gfv-head>svg path{fill:currentColor}
+.gfv-back{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--text)}.gfv-back:hover{background:var(--bg-hover)}
+.gfv-empty{grid-column:1/-1}
+.ex-grid[data-favs]{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:330px;overflow-y:auto}
+.gfv.gfv-up{display:flex;align-items:center;justify-content:center;text-align:center}
+.gfv-name{padding:6px;font:600 11px var(--font);color:var(--text-muted);overflow:hidden;word-break:break-word;display:flex;flex-direction:column;gap:2px}
+.gfv.gfv-up.ready .gfv-name{display:none}
+.gfv.gfv-up img{position:absolute;inset:0}
+.gfv.gfv-dead{opacity:.5}
