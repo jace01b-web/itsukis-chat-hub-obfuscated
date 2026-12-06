@@ -150,11 +150,11 @@ const Store={
   serverUnread(sid){let un=0,men=0;const lvl=Store.notifLevel(sid);Store.channels(sid).forEach(c=>{if(c.type==='category'||c.type==='voice'||Store.notifMuted(c.id))return;un+=Store.unreadCount(c.id);if(lvl!=='nothing'&&Store.notifLevel(c.id,sid)!=='nothing')men+=Store.mentionCount(c.id)});
     if(Store.notifMuted(sid))un=0;return {un,men}},
   unreadCount(chId){const t=Store.readOf(chId),me=Store.meId();return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
-  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('@('+me.username+(ne?'':'|everyone|here')+')\\b','i');return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
+  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(ne?'':'|everyone|here')+')\\b','i');return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
   repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return !!r&&r.authorId===Store.meId()},
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
   sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){
-    const me=Store.meId();text=(text||'').trim();if(!text&&!(attach&&attach.length))return fail('Empty message');
+    const me=Store.meId();text=(text||'').trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(chId)).trim();/* v1.15.3: pings -> <@id> */if(!text&&!(attach&&attach.length))return fail('Empty message');
     const maxLen=Store.limit('msgLength');if(text.length>maxLen)return fail('Messages are limited to '+maxLen.toLocaleString()+' characters'+(maxLen<4000?' (Nitro: 4,000).':'.'));
     const ch=D().get('channels',chId),dm=D().get('dms',chId);
     if(ch){const sid=ch.serverId;
@@ -188,7 +188,7 @@ const Store={
   dismissNotice(id){const m=D().get('messages',id);if(m&&m.ephemeral&&m.visibleTo===Store.meId())D().del('messages',id);return ok()},
   addIncoming(chId,authorId,text){const m={id:uid('m'),chId,authorId,at:now(),text,reactions:{},attach:[]};D().put('messages',m);
     const dm=D().get('dms',chId);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));return m},
-  editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(!text)return fail('Message cannot be empty.');
+  editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(m.chId)).trim();if(!text)return fail('Message cannot be empty.');
     D().put('messages',Object.assign({},m,{text,editedAt:now()}));return ok()},
   deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=m.authorId===me||(m.ephemeral&&m.visibleTo===me);
     const sid=Store.channelServerId(m.chId);if(!allowed&&sid)allowed=Store.can(sid,me,'manageMessages');

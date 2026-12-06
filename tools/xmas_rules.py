@@ -24,6 +24,7 @@ What it changes (nothing else is touched):
      uploader writes the details and the pieces (each once, within 3 hours); the uploader or a site owner can delete it.
      A message may point at one (files/<i>/url = 'ich2f:<fid>'). Nitro animated avatars: avatars/<id>/g (a GIF, 2.9 MB of
      text at most), allowed for Nitro (mvp or a running Nitro trial) and owners, like the banner.
+  8. v1.15.2: a reaction may hold the database's time it was added (so "reacted by" lists the newest), or `true` as before.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -427,6 +428,10 @@ def main():
     fu = r['messages']['$key']['$msg']['files']['$i']['url']
     fu['.validate'] = '(' + fu['.validate'] + ') || ' + FILE_URL
     r['avatars']['$id']['g'] = {".validate": AV_GIF}
+    # v1.15.2: reactions may be stamped with the database's time
+    rx = r['reactions']['$key']['$msg']['$emoji']['$id']
+    assert rx['.validate'] == "newData.val() === true", rx['.validate']
+    rx['.validate'] = "newData.val() === true || newData.val() === now"
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))

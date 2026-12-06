@@ -28,7 +28,16 @@ function md(text,opts){
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
   s=s.replace(/\|\|([^|\n]+)\|\|/g,'<span class="spoiler" data-act="spoiler">$1</span>');
   s=s.replace(/(https?:\/\/[^\s<]+)/g,'<a class="lnk" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-  s=s.replace(/@([a-zA-Z0-9_.]{2,32})/g,(m,n)=>{const u=ICH.Store&&ICH.Store.userByName(n);return u?'<span class="at-mention" data-act="profile" data-id="'+u.id+'">@'+esc(u.display||u.username)+'</span>':m});
+  /* v1.15.2: @everyone / @here, usernames with dashes or 1 letter, and "@bob." (trailing punctuation) */
+  /* mentions never inside code (v1.15.3) */
+  const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+'<span class="at-mention">@'+n+'</span>';
+    const St=ICH.Store;if(!St)return m;let u=St.userByName(n),tail='';if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=St.userByName(t);if(u)tail=n.slice(t.length)}}
+    return u?pre+'<span class="at-mention" data-act="profile" data-id="'+u.id+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'+tail:m});
+  /* v1.15.3: pings by id (<@123>) always show the person's current name */
+  const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
+    if(!u){try{ICH.Remote&&ICH.Remote.wantLegacyUser&&ICH.Remote.wantLegacyUser(id)}catch(_){}return '<span class="at-mention dead">@unknown-user</span>'}
+    return '<span class="at-mention" data-act="profile" data-id="'+esc(u.id)+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'});
+  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(x))).join('');
   if(/^(\p{Extended_Pictographic}|\s)+$/u.test(text)&&text.trim())s='<span class="jumbo">'+s+'</span>';
   return s.replace(/\n/g,'<br>');
 }

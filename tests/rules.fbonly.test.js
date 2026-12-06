@@ -254,4 +254,12 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   ok(s7.update('u101', { 'avatars/101/g': '' }, T0).ok, 'avatar GIF: anyone can clear theirs');
   { const s8 = makeSim(RULES, Object.assign(seed(), { ich2: Object.assign(seed().ich2, { nitroTrial: { 101: T0 + 86400e3 } }) })); ok(s8.update('u101', { 'avatars/101/g': G }, T0).ok, 'avatar GIF: allowed during a Nitro trial'); ok(!s8.update('u101', { 'avatars/101/g': G + 'B' }, T0 + 2 * 86400e3).ok, 'avatar GIF: refused once the trial ends'); } }
 
+/* ---------- v1.15.2: reactions stamped with the time ---------- */
+{ const s9 = makeSim(RULES, seed()); const at = T0 + 5000;
+  s9.update('u101', { ['rate/101/' + (at - 300)]: at - 300, 'lastSend/101': { '.sv': 'timestamp' }, 'messages/global/-Mrx1': { senderId: 101, at: at - 300, text: 'react to this' } }, at);
+  ok(s9.update('u102', { 'reactions/global/-Mrx1/fire/102': { '.sv': 'timestamp' } }, at + 1000).ok, 'reactions: can be stamped with the database time');
+  ok(s9.update('u103', { 'reactions/global/-Mrx1/fire/103': true }, at + 2000).ok, 'reactions: `true` (older builds) still works');
+  ok(!s9.update('u101', { 'reactions/global/-Mrx1/fire/101': at - 9e6 }, at + 3000).ok, 'reactions: a made-up time is refused');
+  ok(!s9.update('u101', { 'reactions/global/-Mrx1/fire/102': { '.sv': 'timestamp' } }, at + 4000).ok, 'reactions: nobody can react as someone else'); }
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

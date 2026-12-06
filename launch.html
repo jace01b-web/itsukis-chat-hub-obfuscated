@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.15.1+20261206.004907">
+<meta name="ich-build" content="1.15.2+20261206.013048">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2321,6 +2321,55 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 @media (prefers-reduced-motion:reduce){.pfr,.pfr::before,.pfr::after{animation:none!important}}
 
 </style>
+<style data-src="css/mentions.css">
+/* css/mentions.css - v1.15.2: @ / # autocomplete, channel links, "reacted by" tooltip and the Reactions window,
+   profile effects over the whole small profile, the single-card full profile */
+/* autocomplete (Discord's) */
+.mac{position:fixed;z-index:var(--z-popout,1000);background:var(--bg-float,#2b2d31);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 8px 16px rgba(0,0,0,.28);overflow:hidden}
+.mac-in{padding:0 0 8px}
+.mac-h{padding:12px 16px 6px;font:700 12px/16px var(--font);letter-spacing:.02em;text-transform:uppercase;color:var(--text-muted,#b5bac1)}
+.mac-r{display:flex;align-items:center;gap:10px;margin:0 8px;padding:0 8px;height:34px;border-radius:4px;cursor:pointer;color:var(--text-normal,#dbdee1);min-width:0}
+.mac-r.on{background:var(--bg-mod-selected,rgba(78,80,88,.6));color:#fff}
+.mac-av{flex:none;display:flex}.mac-av .av .st{transform:scale(.9)}
+.mac-ic{flex:none;width:24px;display:flex;justify-content:center;color:var(--channel-icon,#80848e)}
+.mac-r.on .mac-ic{color:var(--text-normal,#dbdee1)}
+.mac-n{flex:0 1 auto;min-width:0;font:500 16px/20px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit}
+.mac-u{flex:1 1 auto;min-width:0;text-align:right;font:400 14px/18px var(--font);color:var(--text-muted,#b5bac1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mac-u.mac-cat{text-transform:uppercase;font-size:12px;font-weight:600;letter-spacing:.02em}
+.mac-r.sp .mac-u{font-size:13px}
+/* "#channel" in messages */
+.ch-mention{cursor:pointer;white-space:nowrap}
+.ch-mention .mac-hash{width:15px;height:15px;vertical-align:-2px;margin-right:1px}
+/* "reacted by" */
+.rx-tip{position:fixed;z-index:calc(var(--z-popout,1000) + 5);display:flex;align-items:center;gap:10px;max-width:280px;padding:8px 12px;border-radius:8px;background:var(--bg-tooltip,#111214);box-shadow:0 8px 16px rgba(0,0,0,.3);color:var(--text-normal,#dbdee1);font:500 14px/18px var(--font);pointer-events:none;animation:rxTip .1s ease-out}
+.rx-tip b{color:#fff;font-weight:600}
+.rx-tip-e{flex:none;font-size:32px;line-height:1;display:flex}.rx-tip-e img,.rx-tip-e .cemoji{width:32px;height:32px}
+@keyframes rxTip{from{opacity:0;transform:translateY(3px)}}
+/* the Reactions window */
+.rxm-modal{width:min(460px,100%)}
+.rxm{display:flex;height:min(340px,60vh);margin:-4px -16px -16px;border-top:1px solid var(--border)}
+.rxm-side{flex:none;width:96px;overflow-y:auto;padding:8px;background:var(--bg-secondary,rgba(0,0,0,.12));display:flex;flex-direction:column;gap:2px}
+.rxm-e{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border:0;border-radius:4px;background:none;color:var(--text-muted,#b5bac1);cursor:pointer;font:600 14px var(--font)}
+.rxm-e:hover{background:rgba(78,80,88,.3);color:var(--text-normal,#dbdee1)}.rxm-e.on{background:rgba(78,80,88,.6);color:#fff}
+.rxm-ei{font-size:20px;line-height:1;display:flex}.rxm-ei img{width:20px;height:20px}
+.rxm-list{flex:1;min-width:0;overflow-y:auto;padding:8px 12px}
+.rxm-u{display:flex;align-items:center;gap:10px;height:44px;border-bottom:1px solid var(--border,rgba(255,255,255,.06))}
+.rxm-u:last-child{border-bottom:0}
+.rxm-un{font:600 15px var(--font);color:var(--text-normal,#f2f3f5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rxm-uu{font:400 13px var(--font);color:var(--text-muted,#b5bac1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the small profile: the effect covers the whole popup (down to "View Full Profile") */
+.profilepop>.fx{z-index:5;border-radius:inherit}
+/* your own full profile: just the card */
+.fullprofile.fp-solo{width:min(440px,100%);height:auto;max-height:calc(100vh - 32px)}
+.fullprofile.fp-solo .fp-left{width:100%;overflow-y:auto}
+.fullprofile.fp-solo .fp-left .pcard{border-radius:8px;min-height:0}
+/* v1.15.3: pings in the message box are pills (a highlight layer drawn behind the text box, js/features/mentions.js) */
+.mhl{position:absolute;margin:0;pointer-events:none;color:transparent;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;overflow:hidden;border-style:solid;border-color:transparent;z-index:0;background:none}
+.mhl mark{color:transparent;background:rgba(88,101,242,.3);border-radius:3px;box-shadow:0 0 0 2px rgba(88,101,242,.3)}
+.has-mhl{position:relative;z-index:1;background-color:transparent!important}
+.at-mention.dead{opacity:.75;cursor:default}
+
+</style>
 <style data-src="css/lite.css">
 /* css/lite.css - v1.10 "lite mode": automatic on Chromebooks and other weak devices (see ICH.isLite).
    Stops the decorative infinite animations, drops blur effects and lets the browser skip drawing messages and member
@@ -2437,12 +2486,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.15.1';
+window.ICH.VERSION='1.15.2';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-06';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.15.1+20261206.004907';
-window.ICH.BUILD_N=20261206004907;
+window.ICH.BUILD_ID='1.15.2+20261206.013048';
+window.ICH.BUILD_N=20261206013048;
 
 </script>
 <script data-src="js/core/config.js">
@@ -2789,7 +2838,16 @@ function md(text,opts){
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
   s=s.replace(/\|\|([^|\n]+)\|\|/g,'<span class="spoiler" data-act="spoiler">$1</span>');
   s=s.replace(/(https?:\/\/[^\s<]+)/g,'<a class="lnk" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-  s=s.replace(/@([a-zA-Z0-9_.]{2,32})/g,(m,n)=>{const u=ICH.Store&&ICH.Store.userByName(n);return u?'<span class="at-mention" data-act="profile" data-id="'+u.id+'">@'+esc(u.display||u.username)+'</span>':m});
+  /* v1.15.2: @everyone / @here, usernames with dashes or 1 letter, and "@bob." (trailing punctuation) */
+  /* mentions never inside code (v1.15.3) */
+  const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+'<span class="at-mention">@'+n+'</span>';
+    const St=ICH.Store;if(!St)return m;let u=St.userByName(n),tail='';if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=St.userByName(t);if(u)tail=n.slice(t.length)}}
+    return u?pre+'<span class="at-mention" data-act="profile" data-id="'+u.id+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'+tail:m});
+  /* v1.15.3: pings by id (<@123>) always show the person's current name */
+  const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
+    if(!u){try{ICH.Remote&&ICH.Remote.wantLegacyUser&&ICH.Remote.wantLegacyUser(id)}catch(_){}return '<span class="at-mention dead">@unknown-user</span>'}
+    return '<span class="at-mention" data-act="profile" data-id="'+esc(u.id)+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'});
+  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(x))).join('');
   if(/^(\p{Extended_Pictographic}|\s)+$/u.test(text)&&text.trim())s='<span class="jumbo">'+s+'</span>';
   return s.replace(/\n/g,'<br>');
 }
@@ -3518,13 +3576,19 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
   const sig=keys.join(',');if(accessDone[sid]===sig){text.forEach(watchPreview);return}accessDone[sid]=sig;const p={};keys.forEach(k=>p['roomMembers/'+k+'/'+ME]=true);
   FB.update(FB.ref(db),p).then(()=>text.forEach(watchPreview),()=>{delete accessDone[sid]})}
 /* ---------- messages ---------- */
+/* v1.15.2: adding a reaction stores when (so "reacted by" can list the newest). Until the new rules are published the
+   database only takes `true`: then it falls back to that, and stays on it for this visit. */
+let rxMode='ts';
+function rxAdd(path){const plain=()=>R.update({[path]:true}).catch(e=>{console.warn('[remote] reaction refused',e&&e.message);R.onDenied&&R.onDenied({[path]:true},e)});
+  if(rxMode==='true')return plain();R.update({[path]:{'.sv':'timestamp'}}).then(()=>{rxMode='ts'},e=>{if(denied(e)){rxMode='true';plain()}else plain()})}
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
     /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
     if(up){const pv={};String(f.preview||'').split(',').forEach(kv=>{const i=kv.indexOf(':');if(i>0)pv[kv.slice(0,i)]=kv.slice(i+1)});
       attach.push({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:String(f.name||'file'),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''});return}
     attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
-  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
+  /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
+  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
@@ -3575,7 +3639,7 @@ function reqFrom(key){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME)retu
    send refreshes your request with its text, so it shows up (with a preview) in their Message Requests */
 function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!FB)return;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;if(!o)return;
   if((raw.dmm[key]||{})[o]||cache.friends.has([ME,o].sort().join('|')))return;
-  const msg=(String(r.text||'').trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
+  const msg=(String(ICH.Mentions?ICH.Mentions.plain(r.text||''):(r.text||'')).trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
   const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
   FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
 function dmRows(){const rows=[];const me=ME;
@@ -3642,7 +3706,8 @@ const MAP={
         return null}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
-      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
+      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had===has)return;const path='reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME;
+        if(!has)out[path]=null;else rxAdd(path)});
       return out},
     del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
@@ -4475,11 +4540,11 @@ const Store={
   serverUnread(sid){let un=0,men=0;const lvl=Store.notifLevel(sid);Store.channels(sid).forEach(c=>{if(c.type==='category'||c.type==='voice'||Store.notifMuted(c.id))return;un+=Store.unreadCount(c.id);if(lvl!=='nothing'&&Store.notifLevel(c.id,sid)!=='nothing')men+=Store.mentionCount(c.id)});
     if(Store.notifMuted(sid))un=0;return {un,men}},
   unreadCount(chId){const t=Store.readOf(chId),me=Store.meId();return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
-  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('@('+me.username+(ne?'':'|everyone|here')+')\\b','i');return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
+  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(ne?'':'|everyone|here')+')\\b','i');return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
   repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return !!r&&r.authorId===Store.meId()},
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
   sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){
-    const me=Store.meId();text=(text||'').trim();if(!text&&!(attach&&attach.length))return fail('Empty message');
+    const me=Store.meId();text=(text||'').trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(chId)).trim();/* v1.15.3: pings -> <@id> */if(!text&&!(attach&&attach.length))return fail('Empty message');
     const maxLen=Store.limit('msgLength');if(text.length>maxLen)return fail('Messages are limited to '+maxLen.toLocaleString()+' characters'+(maxLen<4000?' (Nitro: 4,000).':'.'));
     const ch=D().get('channels',chId),dm=D().get('dms',chId);
     if(ch){const sid=ch.serverId;
@@ -4513,7 +4578,7 @@ const Store={
   dismissNotice(id){const m=D().get('messages',id);if(m&&m.ephemeral&&m.visibleTo===Store.meId())D().del('messages',id);return ok()},
   addIncoming(chId,authorId,text){const m={id:uid('m'),chId,authorId,at:now(),text,reactions:{},attach:[]};D().put('messages',m);
     const dm=D().get('dms',chId);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));return m},
-  editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(!text)return fail('Message cannot be empty.');
+  editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(m.chId)).trim();if(!text)return fail('Message cannot be empty.');
     D().put('messages',Object.assign({},m,{text,editedAt:now()}));return ok()},
   deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=m.authorId===me||(m.ephemeral&&m.visibleTo===me);
     const sid=Store.channelServerId(m.chId);if(!allowed&&sid)allowed=Store.can(sid,me,'manageMessages');
@@ -6377,7 +6442,7 @@ function card(u,o){
   o=o||{};u=S().profileView(u);const me=S().meId(),isMe=u.id===me,sid=o.sid;if(!o.preview&&ICH.wantBanner)try{ICH.wantBanner(u.id)}catch(_){}
   const ms=isMe?[]:S().mutualServers(me,u.id),mf=isMe?[]:S().mutualFriends(me,u.id);
   const look=ICH.Art.profileLook(u,!!o.preview),avs=o.full?120:80;
-  const fr=ui.frameId(u),frame=fr?' framed':'',fx=ui.fxLayer(u.effect);/* v1.15: the frame is a layer inside the edge (o.frameOuter: the caller puts it on the popup / window) */
+  const fr=ui.frameId(u),frame=fr?' framed':'',fx=o.fxOuter?'':ui.fxLayer(u.effect);/* v1.15.2: o.fxOuter = the caller puts the profile effect on the whole popup. v1.15: the frame is a layer inside the edge (o.frameOuter: the caller puts it on the popup / window) */
   const roles=sid?S().memberRoles(sid,u.id).filter(r=>r.pos>0):[];
   let h='<div data-uid="'+esc(u.id)+'" class="pcard'+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed?' style="--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+'"':'')+'>'+fx+
    '<div class="pc-banner" style="'+look.banner+'">'+(o.noActions?'':'<div class="pc-acts" data-uid="'+u.id+'">'+(isMe?'<button class="pc-btn" data-act="userMore" data-id="'+u.id+'" data-tip="More" aria-label="More">'+icon('moreh',18)+'</button>':actsHtml(u))+'</div>')+'</div>'+
@@ -6403,7 +6468,7 @@ function fullInfo(u){
   /* v1.11: dates the database doesn't have (old accounts, friendships made on the old site) are left out instead of showing 1970 */
   let h=u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'';
   if(f&&u.id!==me&&f.since>0)h+='<div class="pc-sec"><div class="pc-lbl">Friends Since</div><div>'+ICH.dateLong(f.since)+'</div></div>';
-  h+='<div class="pc-sec"><div class="pc-lbl">Connections</div>'+((u.connections||[]).map(c=>'<div class="conn">'+icon('link',16)+'<span>'+esc(c.name)+'</span><small>'+esc(c.type)+'</small></div>').join('')||'<small class="muted">None</small>')+(u.id===me?'<button class="linkbtn" data-act="addConn">'+icon('plus',14)+' Add Connection</button>':'')+'</div>';
+  /* v1.15.2: Connections are hidden for now */
   h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
   return h;
 }
@@ -6416,15 +6481,16 @@ window.addEventListener('ich-avgif',e=>{const id=String(e.detail);document.query
   const old=el.querySelector('.av.big');if(old&&tmp.firstChild)old.replaceWith(tmp.firstChild)})});
 P.popout=function(uid_,anchor,sid){
   const u=S().user(uid_);if(!u)return;const me=S().meId();
-  const html='<div class="pp-in">'+card(u,{sid,frameOuter:true})+(u.id!==me?'<div class="pc-msg"><input class="input" id="pcMsg" placeholder="Message @'+esc(u.display)+'" autocomplete="off"></div>':'<div class="pc-msg"><button class="btn secondary w100" data-act="editProfile">Edit Profile</button></div>')+'<div class="pc-foot"><button class="linkbtn" data-act="viewFull" data-id="'+u.id+'">View Full Profile</button></div></div>';
-  const p=ICH.popout.open(html,anchor,{cls:'profilepop'});ui.frameOn(p,ui.frameId(S().profileView(u)));{const pc=$('.pcard',p);if(pc&&pc.classList.contains('themed'))p.style.setProperty('--th-b',pc.style.getPropertyValue('--th-b'))}const i=$('#pcMsg',p);
+  const html='<div class="pp-in">'+card(u,{sid,frameOuter:true,fxOuter:true})+(u.id!==me?'<div class="pc-msg"><input class="input" id="pcMsg" placeholder="Message @'+esc(u.display)+'" autocomplete="off"></div>':'<div class="pc-msg"><button class="btn secondary w100" data-act="editProfile">Edit Profile</button></div>')+'<div class="pc-foot"><button class="linkbtn" data-act="viewFull" data-id="'+u.id+'">View Full Profile</button></div></div>';
+  const p=ICH.popout.open(html,anchor,{cls:'profilepop'});{const pv=S().profileView(u);/* the effect covers the whole popup, down to "View Full Profile" */p.insertAdjacentHTML('beforeend',ui.fxLayer(pv.effect));ui.frameOn(p,ui.frameId(pv))}{const pc=$('.pcard',p);if(pc&&pc.classList.contains('themed'))p.style.setProperty('--th-b',pc.style.getPropertyValue('--th-b'))}const i=$('#pcMsg',p);
   if(i)i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){const r=S().openDm(u.id);if(!r.ok)return ICH.toast(r.error,'err');const m=S().sendMessage(r.dm.id,{text:i.value});ICH.popout.close();m.ok?(ICH.go('dm/'+r.dm.id),ICH.Chat&&ICH.Chat.simReply(r.dm.id)):ICH.toast(m.error,'err')}};
 };
 P.openFull=function(u){
   u=typeof u==='string'?S().user(u):u;if(!u)return;u=S().profileView(u);const me=S().meId(),isMe=u.id===me;ICH.popout.close();
   const ms=isMe?[]:S().mutualServers(me,u.id),mf=isMe?[]:S().mutualFriends(me,u.id);
-  const tabs=isMe?[['activity','Activity'],['wish','Wishlist']]:[['activity','Activity'],['friends',(mf.length||'No')+' Mutual Friends'],['servers',ms.length+' Mutual Servers']];
-  let tab=tabs[0][0];
+  /* v1.15.2: Activity and Wishlist are gone for now: your own full profile is just the card, others' show mutual friends / servers */
+  const tabs=isMe?[]:[['friends',(mf.length||'No')+' Mutual Friend'+(mf.length===1?'':'s')],['servers',ms.length+' Mutual Server'+(ms.length===1?'':'s')]];
+  let tab=tabs.length?tabs[0][0]:'';
   const body=()=>{
     if(tab==='board')return boardHtml(u,false);
     if(tab==='activity'){const a=u.activity&&S().presence(u)!=='offline';return a?'<div class="act-big"><span class="ac-art lg" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:u.activity.name,glyph:'star',w:120,h:120,n:5})+'"></span><div><small>'+(u.activity.type==='listening'?'Listening':'Playing')+'</small><h3>'+esc(u.activity.name)+'</h3><p>'+esc(u.activity.detail||'')+'</p></div></div>':'<div class="empty-act"><b>'+esc(u.display)+' doesn\u2019t have any activity to share here</b><p>Guess they\u2019re cosplaying as a ghost \uD83D\uDC7B leave some cookies to lure them out</p>'+(!isMe?'<button class="btn secondary" data-act="msgUser" data-id="'+u.id+'">'+icon('chat',14)+' Message</button>':'')+'</div>'}
@@ -6432,7 +6498,7 @@ P.openFull=function(u){
     if(tab==='friends')return mf.length?mf.map(i=>{const x=S().user(i);return '<div class="frow" data-act="profile" data-id="'+i+'">'+ui.avatar(x,32,{status:true})+'<div class="frow-t"><div class="frow-n">'+ui.name(x)+'</div></div></div>'}).join(''):ui.empty('friends','No mutual friends','');
     return ms.length?ms.map(s=>'<div class="frow" data-act="openServerFrom" data-id="'+s.id+'">'+ui.srvIcon(s,32)+'<div class="frow-t"><div class="frow-n">'+esc(s.name)+'</div></div></div>').join(''):ui.empty('compass','No mutual servers','');
   };
-  const m=ICH.modal.open({raw:true,cls:'fullprofile',html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+(isMe?'':'')+'</div><div class="fp-right"><nav class="tabs fp-tabs">'+tabs.map(([k,l],i)=>'<button class="tab'+(i?'':' active')+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>',
+  const m=ICH.modal.open({raw:true,cls:'fullprofile'+(tabs.length?'':' fp-solo'),html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+'</div>'+(tabs.length?'<div class="fp-right"><nav class="tabs fp-tabs">'+tabs.map(([k,l],i)=>'<button class="tab'+(i?'':' active')+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>':''),
     mount:(el,close)=>{ICH.on(el,'click','.fp-tabs .tab',t=>{tab=t.dataset.t;$$('.fp-tabs .tab',el).forEach(x=>x.classList.toggle('active',x===t));$('#fpBody',el).innerHTML=body()});
       ICH.on(el,'click','[data-act]',t=>{if(['profile','msgUser','openServerFrom'].includes(t.dataset.act))close()})}});
   {const box=m.el&&(m.el.classList.contains('fullprofile')?m.el:m.el.querySelector('.fullprofile'));ui.frameOn(box,ui.frameId(u))}
@@ -6523,7 +6589,7 @@ function editorLeft(){
 function baseDraft(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function isDirty(){return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
-function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true})+ui.frameLayer(fr)+'</div>'}
+function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
 function rerender(keepInputs){if(!eroot)return;$('#eLeft',eroot).innerHTML=editorLeft();$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
@@ -6668,7 +6734,7 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
-  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?esc(r.text.replace(/\s+/g,' ').slice(0,120)):'<i>Click to see attachment</i> '+icon('image',12);
+  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?esc((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,120)):'<i>Click to see attachment</i> '+icon('image',12);
   return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(r.authorId))+'</b><span class="rtext">'+txt+'</span></div>';
 }
 function msgHtml(m,prev,i,list,ctx){
@@ -6680,10 +6746,11 @@ function msgHtml(m,prev,i,list,ctx){
   if(brk)out+='<div class="dsep"><span>'+ICH.dateLong(m.at)+'</span></div>';
   if(st.unreadFrom&&m.at>st.unreadFrom&&m.authorId!==me&&!m.visibleTo&&(!prev||prev.at<=st.unreadFrom)&&!st.unreadShown){st.unreadShown=true;out+='<div class="newsep"><span>NEW</span></div>'}
   const grouped=prev&&!brk&&!isSys&&!prev.sys&&prev.authorId===m.authorId&&m.at-prev.at<7*6e4&&!m.replyTo&&!(out.includes('newsep'))&&!prev.__hiddenEnd;
-  const re=new RegExp('@('+(S().me().username)+'|everyone)\\b','i'),mention=!isSys&&m.authorId!==me&&(re.test(m.text||'')||S().repliesToMe(m));
+  /* v1.15.2: like Discord, pinging yourself highlights too; @here counts */
+  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|everyone|here)(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
-  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(ICH.Emoji?ICH.Emoji.toText(m.text):m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
+  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
     (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text,{emoAuthor:m.authorId,emoSid:S().channelServerId(m.chId)})+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
   const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
@@ -6899,8 +6966,8 @@ function addFiles(files){
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 function searchPop(anchor,c,q){
-  const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(m.text||'').toLowerCase().includes(ql)).reverse().slice(0,25);
-  ICH.popout.open('<div class="spop"><b>'+res.length+' result'+(res.length===1?'':'s')+'</b>'+(res.length?res.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(m.text).replace(new RegExp(ql.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),x=>'<mark>'+x+'</mark>')+'</p></div></div>').join(''):ui.empty('search','Nothing found','Try a different keyword.'))+'</div>',anchor,{place:'left',cls:'searchpop'});}
+  const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(ICH.Mentions?ICH.Mentions.plain((m.text||'')):(m.text||'')).toLowerCase().includes(ql)).reverse().slice(0,25);
+  ICH.popout.open('<div class="spop"><b>'+res.length+' result'+(res.length===1?'':'s')+'</b>'+(res.length?res.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc((ICH.Mentions?ICH.Mentions.plain(m.text):m.text)).replace(new RegExp(ql.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),x=>'<mark>'+x+'</mark>')+'</p></div></div>').join(''):ui.empty('search','Nothing found','Try a different keyword.'))+'</div>',anchor,{place:'left',cls:'searchpop'});}
 /* ---------- actions ---------- */
 A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
@@ -6954,7 +7021,7 @@ function msgMenu(id,x,y,anchor){
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
-    {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(m.text).then(()=>ICH.toast('Copied text','ok'))},
+    {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text).then(()=>ICH.toast('Copied text','ok'))},
     {label:m.pinned?'Unpin Message':'Pin Message',icon:'pin',disabled:!canPin,onClick:()=>A.pinMsg({dataset:{id}})},
     {label:S().isBookmarked(id)?'Remove Bookmark':'Bookmark Message',icon:'bookmark',onClick:()=>A.bookmarkMsg({dataset:{id}})},
     {label:'Mark Unread',icon:'markunread',onClick:()=>A.markUnread({dataset:{id}})},
@@ -6988,7 +7055,7 @@ document.addEventListener('keydown',e=>{const msgs=e.target.closest&&e.target.cl
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();confirmDelete(id,e.shiftKey)}else if(e.key==='Enter'||e.key==='ContextMenu'){e.preventDefault();const r=cur.getBoundingClientRect();msgMenu(id,r.right-40,r.top+8)}});
 A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.clientX,e.clientY);
 A.showPins=el=>{const c=ctxInfo(ICH.route),p=S().pinned(c.id).reverse();
-  ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(m.text||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
+  ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc((ICH.Mentions?ICH.Mentions.plain(m.text):m.text)||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
 A.toggleMembers=()=>{
   /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */
@@ -7023,7 +7090,7 @@ Chat.simReply=function(chId){
   setTimeout(()=>{st.typing=null;const pool=REPLIES[o]||REPLIES.default;const m=S().addIncoming(chId,o,pool[Math.floor(Math.random()*pool.length)]);
     const viewing=(ICH.route.page==='dm'||ICH.route.page==='favorites')&&ICH.route.a===chId;
     if(viewing)Chat.seen(chId);
-    else if(S().me().status!=='dnd'&&S().pref('notif',{messages:true}).messages!==false)ICH.toast(S().displayName(o)+': '+m.text)},1800+Math.random()*1500);
+    else if(S().me().status!=='dnd'&&S().pref('notif',{messages:true}).messages!==false)ICH.toast(S().displayName(o)+': '+(ICH.Mentions?ICH.Mentions.plain(m.text):m.text))},1800+Math.random()*1500);
 };
 ICH.Chat.listHtml=listHtml;ICH.Chat.ctxInfo=ctxInfo;
 /* typing anywhere goes into the message box (Discord): not while you're in another field, a menu, a picker or a modal */
@@ -8664,7 +8731,7 @@ St.msgRequests=function(){
   const ids=new Set(rows.map(d=>d.id)),newest={};
   ICH.IDB.all('messages').forEach(m=>{if(m&&ids.has(m.chId)&&!m.visibleTo&&(!newest[m.chId]||m.at>newest[m.chId].at))newest[m.chId]=m});
   return rows.map(d=>{const n=newest[d.id],at=Math.max(+d.request.at||0,n?n.at:0);
-    const txt=d.request.msg||(n?(n.text||((n.attach||[]).length?'Sent an attachment':'')):'');
+    const txt=d.request.msg||(n?((ICH.Mentions&&n.text?ICH.Mentions.plain(n.text):n.text)||((n.attach||[]).length?'Sent an attachment':'')):'');
     return Object.assign({},d,{reqAt:at,reqText:txt})}).sort((a,b)=>b.reqAt-a.reqAt)};
 /* pending requests are not in the DM list (or the unread avatars on the rail) */
 const _dms=St.dms;St.dms=function(){return _dms.apply(St,arguments).filter(d=>!St.isMsgRequest(d))};
@@ -9280,6 +9347,251 @@ ICH.bindServerEmoji=function(p,sid){const f=$('#emoFile',p);if(!f)return;f.oncha
     ICH.toast('Added :'+name+':','ok');ICH.render()}catch(e){ICH.toast(/denied/i.test(e.message||'')?'You need Manage Expressions in this server.':e.message,'err')}}};
 A.emoDel=async el=>{const sid=el.dataset.sid,id=el.dataset.id;if(!await ICH.modal.confirm({title:'Delete Emoji',text:'Delete this emoji? Messages that used it will show its :name: instead.',ok:'Delete',danger:true}))return;
   try{if(online())await R().update({['serverEmoji/'+sid+'/'+id]:null});else{const all=Object.assign({},localEmoji());if(all[sid]){all[sid]=Object.assign({},all[sid]);delete all[sid][id]}ICH.IDB.put('settings',{id:LOCAL_KEY,value:all})}ICH.render()}catch(e){ICH.toast('Couldn’t delete it','err')}};
+})();
+
+</script>
+<script data-src="js/features/mentions.js">
+/* js/features/mentions.js - v1.15.2 Discord's @ and # autocomplete in the composer (and the edit box).
+ *
+ *   @          the 5 people most recently active here who are online (you included), then other people online
+ *   @name      the 5 closest matches: exact, then starts with, then a word starting with, then containing (online and
+ *              recently active people first). @everyone / @here are offered to people allowed to use them.
+ *   #          this server's text channels (5, in sidebar order);  #name  the closest channel names
+ * Up / Down to move, Enter or Tab to pick, Esc to close. Only users already loaded on this page are searched (nothing is
+ * downloaded to fill the list), at most 5 shown at a time.
+ *
+ * v1.15.3 pings are stored by id, like Discord: in the box you see "@username", the message says <@userId> (and
+ * <#channelId> for channels), so renaming never breaks an old ping; it always shows the current name.
+ *   - In the box a picked ping is one piece ("pill"): highlighted, Backspace / Delete removes all of it, the caret can't go
+ *     inside it, and copy / paste keeps it a ping. (Kept in the text between two invisible marks, U+2068 / U+2069.)
+ *   - On send, pills and typed exact "@username" / "#channel" become ids (not inside `code`). Editing turns them back into
+ *     pills; "Copy Text", reply previews, pins, search and notifications show names. */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH,icon=ICH.icon,A=ICH.actions,S=()=>ICH.Store,ui=()=>ICH.ui;
+const MAX=5;
+const HASH='<svg class="mac-hash" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.99 3.16A1 1 0 1 0 9 2.84L8.15 8H4a1 1 0 0 0 0 2h3.82l-.67 4H3a1 1 0 1 0 0 2h3.82l-.8 4.84a1 1 0 0 0 1.97.32L8.85 16h4.97l-.8 4.84a1 1 0 0 0 1.97.32l.86-5.16H20a1 1 0 1 0 0-2h-3.82l.67-4H21a1 1 0 1 0 0-2h-3.82l.8-4.84a1 1 0 1 0-1.97-.32L15.15 8h-4.97l.8-4.84ZM14.15 14l.67-4H9.85l-.67 4h4.97Z"/></svg>';
+const MEGA='<svg class="mac-hash" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.56 2a3 3 0 0 0-2.46 1.28 3.85 3.85 0 0 1-1.86 1.42l-8.9 3.18a.5.5 0 0 0-.34.47v10.09a3 3 0 0 0 2.27 2.9l.62.16c1.57.4 3.15-.56 3.55-2.12a.92.92 0 0 1 1.23-.63l2.36.94c.42.27.79.62 1.07 1.03A3 3 0 0 0 19.56 22h.94a.5.5 0 0 0 .5-.5v-19a.5.5 0 0 0-.5-.5h-.94ZM4.5 9a.5.5 0 0 0-.5.5v5c0 .28.22.5.5.5h.5a.5.5 0 0 0 .5-.5v-5a.5.5 0 0 0-.5-.5h-.5Z"/></svg>';
+const AT='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 4.6 18.88 1 1 0 1 0-.92-1.78A8 8 0 1 1 20 12v.75c0 1.06-.86 1.75-1.75 1.75S16.5 13.81 16.5 12.75V8a1 1 0 1 0-2 0v.27a4.5 4.5 0 1 0 .73 6.42A3.73 3.73 0 0 0 18.25 16.5 3.74 3.74 0 0 0 22 12.75V12A10 10 0 0 0 12 2Zm0 12.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>';
+
+const OFFICIAL=()=>(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich';
+const ctx=()=>ICH.Chat&&ICH.Chat.ctxInfo?ICH.Chat.ctxInfo(ICH.route):{};
+const onlineNow=u=>{try{return S().presence(u)!=='offline'}catch(_){return false}};
+function onlineIds(){const R=ICH.Remote;if(ICH.MODE==='online'&&R&&R.online)return [...R.online];return ICH.IDB.all('users').filter(onlineNow).map(u=>u.id)}
+/* who spoke here lately, newest first */
+function recentAuthors(c){const seen=new Set(),out=[];const ms=S().messages(c.id)||[];for(let i=ms.length-1;i>=0&&out.length<40&&i>=ms.length-150;i--){const a=ms[i].authorId;if(!a||ms[i].sys||seen.has(a))continue;seen.add(a);out.push(a)}return out}
+function okUser(u,c){if(!u||u.deleted)return false;const sid=c.ch&&c.ch.serverId;return !(sid&&sid!==OFFICIAL()&&!S().isMember(sid,u.id))}
+function roleColor(sid,id){if(!sid)return '';try{const r=S().memberRoles(sid,id).filter(r=>r.color)[0];return r?r.color:''}catch(_){return ''}}
+function nickOf(sid,id){if(!sid||!S().member)return '';const m=S().member(sid,id);return m&&m.nick||''}
+
+function users(c,q){const me=S().meId(),sid=c.ch&&c.ch.serverId,rec=recentAuthors(c),recI=new Map(rec.map((id,i)=>[id,i])),dmM=new Set(c.dm?c.dm.members:[]);
+  const get=id=>S().user(id),out=[],seen=new Set(),push=u=>{if(out.length<MAX&&u&&!seen.has(u.id)&&okUser(u,c)){seen.add(u.id);out.push(u)}};
+  if(!q){/* recently active and online (you count), then online, then recently active */
+    const on=new Set(onlineIds());on.add(me);
+    if(c.dm)c.dm.members.forEach(id=>push(get(id)));
+    rec.forEach(id=>{if(on.has(id))push(get(id))});
+    for(const id of on){if(out.length>=MAX)break;push(get(id))}
+    rec.forEach(id=>push(get(id)));if(!seen.has(me))push(get(me));
+    return out}
+  const ql=q.toLowerCase(),scored=[];
+  ICH.IDB.all('users').forEach(u=>{if(!okUser(u,c))return;const un=(u.username||'').toLowerCase(),dn=(u.display||'').toLowerCase(),nk=nickOf(sid,u.id).toLowerCase();let s=9;
+    for(const n of [un,dn,nk]){if(!n)continue;if(n===ql)s=Math.min(s,0);else if(n.startsWith(ql))s=Math.min(s,1);else if(n.split(/[\s._-]+/).some(w=>w.startsWith(ql)))s=Math.min(s,2);else if(n.includes(ql))s=Math.min(s,3)}
+    if(s<9)scored.push([u,s,onlineNow(u)||u.id===me?0:1,dmM.has(u.id)?0:1,recI.has(u.id)?recI.get(u.id):999,un.length])});
+  scored.sort((a,b)=>a[1]-b[1]||a[3]-b[3]||a[2]-b[2]||a[4]-b[4]||a[5]-b[5]);scored.slice(0,MAX).forEach(x=>out.push(x[0]));
+  /* not loaded yet? an exact username is looked up once (online), and the list refreshes when it arrives */
+  if(out.length<MAX&&ql.length>=2&&ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.idOf)try{ICH.Remote.idOf(ql)}catch(_){}
+  return out}
+function channels(c,q){const sid=c.ch&&c.ch.serverId;if(!sid)return [];const hid=S().hiddenChannels?S().hiddenChannels():[],all=S().channels(sid).filter(x=>(x.type==='text'||x.type==='announce'||!x.type)&&!hid.includes(x.id));
+  if(!q)return all.slice(0,MAX);const ql=q.toLowerCase(),sc=[];
+  all.forEach((x,i)=>{const n=String(x.name||'').toLowerCase();const s=n===ql?0:n.startsWith(ql)?1:n.split(/[-_]+/).some(w=>w.startsWith(ql))?2:n.includes(ql)?3:9;if(s<9)sc.push([x,s,i])});
+  return sc.sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,MAX).map(x=>x[0])}
+
+/* ---------- the popup ---------- */
+let ac=null,dismissed=null;/* Esc: stay closed for this @/# until you start another one */
+function close(){if(ac){ac.el.remove();ac=null}}
+function rowsHtml(){const c=ac.c,sid=c.ch&&c.ch.serverId;
+  if(ac.kind==='@')return '<div class="mac-h">Members</div>'+ac.list.map((x,i)=>{const on=i===ac.i?' on':'';
+      if(x.special)return '<div class="mac-r sp'+on+'" data-i="'+i+'" role="option" aria-selected="'+(i===ac.i)+'"><span class="mac-ic">'+AT+'</span><span class="mac-n">@'+x.special+'</span><span class="mac-u">'+esc(x.desc)+'</span></div>';
+      const u=x,col=roleColor(sid,u.id),nk=nickOf(sid,u.id);
+      return '<div class="mac-r'+on+'" data-i="'+i+'" role="option" aria-selected="'+(i===ac.i)+'"><span class="mac-av">'+ui().avatar(u,24,{status:true,deco:false})+'</span><span class="mac-n"'+(col?' style="color:'+esc(col)+'"':'')+'>'+esc(nk||u.display||u.username)+'</span><span class="mac-u">'+esc(u.username)+'</span></div>'}).join('');
+  return '<div class="mac-h">Text Channels</div>'+ac.list.map((x,i)=>{const cat=x.parent&&ICH.IDB.get('channels',x.parent);
+    return '<div class="mac-r'+(i===ac.i?' on':'')+'" data-i="'+i+'" role="option" aria-selected="'+(i===ac.i)+'"><span class="mac-ic">'+(x.type==='announce'?MEGA:HASH)+'</span><span class="mac-n">'+esc(x.name)+'</span><span class="mac-u mac-cat">'+esc(cat?cat.name:'')+'</span></div>'}).join('')}
+function draw(){ac.el.innerHTML='<div class="mac-in" role="listbox">'+rowsHtml()+'</div>';
+  const r=(ac.t.closest('.composer')||ac.t).getBoundingClientRect();ac.el.style.left=r.left+'px';ac.el.style.width=r.width+'px';ac.el.style.top=Math.max(8,r.top-ac.el.offsetHeight-8)+'px'}
+function update(t){if(!t||t.selectionStart!==t.selectionEnd)return close();const pos=t.selectionStart,before=t.value.slice(0,pos);
+  const m=/(^|[\s(])([@#])([^\s@#]{0,32})$/.exec(before);if(!m){dismissed=null;return close()}const kind=m[2],q=m[3],c=ctx();if(!c||!c.id)return close();
+  if(dismissed&&dismissed.t===t&&dismissed.start===pos-q.length-1)return close();dismissed=null;
+  if(kind==='#'&&!/^[a-z0-9_-]*$/i.test(q))return close();
+  let list=kind==='@'?users(c,q):channels(c,q);
+  if(kind==='@'){const sid=c.ch&&c.ch.serverId,ql=q.toLowerCase();
+    if(sid&&S().can(sid,S().meId(),'mentionEveryone'))[['everyone','Notify everyone who has permission to view this channel.'],['here','Notify everyone online who has permission to view this channel.']].forEach(([k,d])=>{if(k.startsWith(ql))list=list.concat({special:k,desc:d})})}
+  if(!list.length)return close();
+  if(!ac){const el=document.createElement('div');el.className='mac';document.body.appendChild(el);ac={el,i:0}}
+  const same=ac.kind===kind&&ac.q===q;ac.t=t;ac.c=c;ac.kind=kind;ac.q=q;ac.start=pos-q.length-1;ac.list=list;if(!same)ac.i=0;ac.i=Math.min(ac.i,list.length-1);draw()}
+function pick(i){if(!ac)return;const x=ac.list[i],t=ac.t;if(!x)return;const end=t.selectionStart;
+  const v=ac.kind==='#'?'#'+x.name:x.special?'@'+x.special:'@'+x.username;t.setRangeText(PL+v+PR+' ',ac.start,end,'end');close();t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}
+let raf=0;const isBox=t=>t&&(t.id==='composer'||t.id==='editBox');
+document.addEventListener('input',e=>{if(!isBox(e.target))return;const t=e.target;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>update(t))},true);
+document.addEventListener('keyup',e=>{if(isBox(e.target)&&/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key))update(e.target)},true);
+document.addEventListener('click',e=>{if(isBox(e.target))update(e.target)},true);
+document.addEventListener('keydown',e=>{if(!ac||e.target!==ac.t)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();ac.i=(ac.i+(e.key==='ArrowDown'?1:-1)+ac.list.length)%ac.list.length;draw()}
+  else if(e.key==='Enter'||e.key==='Tab'){if(e.shiftKey&&e.key==='Enter')return;e.preventDefault();e.stopImmediatePropagation();pick(ac.i)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelAnimationFrame(raf);dismissed={t:ac.t,start:ac.start};close()}},true);
+document.addEventListener('mousedown',e=>{if(!ac)return;const r=e.target.closest&&e.target.closest('.mac-r');if(r&&ac.el.contains(r)){e.preventDefault();pick(+r.dataset.i)}else if(!(e.target.closest&&e.target.closest('.mac'))&&e.target!==ac.t)close()},true);
+document.addEventListener('mousemove',e=>{if(!ac)return;const r=e.target.closest&&e.target.closest('.mac-r');if(r&&ac.el.contains(r)&&+r.dataset.i!==ac.i){ac.i=+r.dataset.i;draw()}});
+document.addEventListener('focusout',e=>{if(ac&&e.target===ac.t)setTimeout(()=>{if(ac&&document.activeElement!==ac.t)close()},120)});
+window.addEventListener('hashchange',close);window.addEventListener('resize',()=>{if(ac)draw()});
+/* someone looked up by name just arrived: refresh the open list */
+ICH.IDB.onChange(st=>{if(ac&&st==='users')requestAnimationFrame(()=>ac&&update(ac.t))});
+
+/* ---------- "#channel" in messages becomes a link ---------- */
+function chanByName(sid,name){const n=name.toLowerCase();return S().channels(sid).find(x=>x.type!=='category'&&x.type!=='voice'&&String(x.name||'').toLowerCase()===n)}
+const md0=ICH.md;
+ICH.md=function(text,opts){let h=md0.apply(this,arguments);const sid=opts&&opts.emoSid;
+  if(h.indexOf('&lt;#')>=0)h=h.replace(/(<pre[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)|&lt;#([A-Za-z0-9_-]{1,40})&gt;/g,(m0,skip,id)=>{if(skip)return skip;const c=ICH.IDB.get('channels',id);
+    return c?'<span class="at-mention ch-mention" data-act="goChannel" data-sid="'+esc(c.serverId)+'" data-id="'+esc(c.id)+'" role="link" tabindex="0">'+(c.type==='announce'?MEGA:HASH)+esc(c.name)+'</span>':'<span class="at-mention ch-mention dead">'+HASH+'deleted-channel</span>'});
+  if(!sid||h.indexOf('#')<0)return h;
+  return h.replace(/(<pre[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>|<a [\s\S]*?<\/a>)|(^|[\s(>])#([a-z0-9_-]{1,40})(?![\w-])/gi,(m0,skip,pre,name)=>{if(skip)return skip;const c=chanByName(sid,name);
+    return c?pre+'<span class="at-mention ch-mention" data-act="goChannel" data-sid="'+esc(sid)+'" data-id="'+esc(c.id)+'" role="link" tabindex="0">'+(c.type==='announce'?MEGA:HASH)+esc(c.name)+'</span>':m0})};
+A.goChannel=el=>{const sid=el.dataset.sid,id=el.dataset.id;if(sid&&id)ICH.go('server/'+sid+'/'+id)};
+/* ================= v1.15.3: pings by id, pills in the box ================= */
+const PL='⁨',PR='⁩',PILL=/⁨[@#][^⁨⁩\n]{1,40}⁩/g;
+const byUsername=n=>{n=String(n||'').toLowerCase();if(!n)return null;return ICH.IDB.all('users').find(u=>!u.deleted&&String(u.username||'').toLowerCase()===n)||null};
+const outsideCode=(text,fn)=>String(text).split(/(```[\s\S]*?```|`[^`\n]+`)/g).map((p,i)=>i%2?p:fn(p)).join('');
+const sidOf=chId=>{try{return S().channelServerId(chId)||null}catch(_){return null}};
+/* box text -> message text (ids). Safe to run twice. */
+function encode(text,sid){if(!text||(text.indexOf('@')<0&&text.indexOf('#')<0&&text.indexOf(PL)<0))return String(text||'').replace(/[⁨⁩]/g,'');
+  return outsideCode(text,part=>{
+    part=part.replace(PILL,tok=>{const k=tok[1],n=tok.slice(2,-1);
+      if(k==='@'){if(/^(everyone|here)$/i.test(n))return '@'+n.toLowerCase();const u=byUsername(n);return u?'<@'+u.id+'>':'@'+n}
+      const c=sid&&chanByName(sid,n);return c?'<#'+c.id+'>':'#'+n});
+    part=part.replace(/(^|[^\w\/@<;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return m;let u=byUsername(n),tail='';
+      if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=byUsername(t);if(u)tail=n.slice(t.length)}}return u?pre+'<@'+u.id+'>'+tail:m});
+    if(sid)part=part.replace(/(^|[\s(])#([a-z0-9_-]{1,40})(?![\w-])/gi,(m,pre,n)=>{const c=chanByName(sid,n);return c?pre+'<#'+c.id+'>':m});
+    return part.replace(/[⁨⁩]/g,'')})}
+/* message text -> box text (for editing): ids back into pills */
+function toEditable(text){return String(text||'').replace(/<@([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const u=S().user(id);return u&&u.username?PL+'@'+u.username+PR:m})
+  .replace(/<#([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const c=ICH.IDB.get('channels',id);return c?PL+'#'+c.name+PR:m})}
+/* message text -> readable text. names:'display' (previews) or 'username' (copying: pastes back as pings) */
+function plain(text,names){const un=names==='username';return String(text||'').replace(/<@([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const u=S().user(id);
+    if(!u&&ICH.Remote&&ICH.Remote.wantLegacyUser)try{ICH.Remote.wantLegacyUser(id)}catch(_){}return '@'+(u?(un?u.username:(u.display||u.username)):'unknown-user')})
+  .replace(/<#([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const c=ICH.IDB.get('channels',id);return '#'+(c?c.name:'deleted-channel')}).replace(/[⁨⁩]/g,'')}
+/* plain text pasted / typed -> pills where it names someone / a channel exactly */
+function pillify(text,sid){return outsideCode(text,part=>{part=part.replace(/(^|[^\w\/@<;⁨])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+PL+'@'+n.toLowerCase()+PR;const u=byUsername(n);return u?pre+PL+'@'+u.username+PR:m});
+  if(sid)part=part.replace(/(^|[\s(])#([a-z0-9_-]{1,40})(?![\w-])/gi,(m,pre,n)=>{const c=chanByName(sid,n);return c?pre+PL+'#'+c.name+PR:m});return part})}
+
+/* ---- the pill behaviour in the box ---- */
+const pills=v=>{const out=[];if(v.indexOf(PL)<0)return out;PILL.lastIndex=0;let m;while((m=PILL.exec(v)))out.push([m.index,m.index+m[0].length]);return out};
+const fire=t=>t.dispatchEvent(new Event('input',{bubbles:true}));
+const boxSid=()=>{const c=ctx();return c&&c.ch?c.ch.serverId:null};
+function edit(t,a,b,txt){t.setRangeText(txt,a,b,'end');fire(t)}
+document.addEventListener('beforeinput',e=>{const t=e.target;if(!isBox(t))return;const v=t.value;if(v.indexOf(PL)<0)return;
+  let a=t.selectionStart,b=t.selectionEnd;const ty=e.inputType||'',ps=pills(v);
+  if(a===b){
+    if(ty==='deleteContentBackward'){const k=ps.find(([x,y])=>a>x&&a<=y);if(k){e.preventDefault();edit(t,k[0],k[1],'')}return}
+    if(ty==='deleteContentForward'){const k=ps.find(([x,y])=>a>=x&&a<y);if(k){e.preventDefault();edit(t,k[0],k[1],'')}return}
+    if(ty.startsWith('insert')){const k=ps.find(([x,y])=>a>x&&a<y);if(k&&typeof e.data==='string'){e.preventDefault();edit(t,k[1],k[1],e.data)}}return}
+  /* a selection that cuts through a pill takes the whole pill */
+  let a2=a,b2=b;ps.forEach(([x,y])=>{if(a2>x&&a2<y)a2=x;if(b2>x&&b2<y)b2=y});if(a2===a&&b2===b)return;
+  if(ty.startsWith('delete')){e.preventDefault();edit(t,a2,b2,'')}
+  else if(ty==='insertText'||ty==='insertReplacementText'){e.preventDefault();edit(t,a2,b2,e.data||'')}
+  else if(ty==='insertLineBreak'){e.preventDefault();edit(t,a2,b2,'\n')}
+  else t.setSelectionRange(a2,b2)},true);
+/* a pill broken some other way (IME, undo...) turns back into plain text instead of leaving stray marks */
+document.addEventListener('input',e=>{const t=e.target;if(!isBox(t))return;const v=t.value;if(v.indexOf(PL)<0&&v.indexOf(PR)<0)return syncHL(t);
+  const fixed=v.replace(/⁨[@#][^⁨⁩\n]{1,40}⁩|[⁨⁩]/g,m=>m.length>1?m:'');
+  if(fixed!==v){const pos=t.selectionStart,fb=v.slice(0,pos).replace(/\u2068[@#][^\u2068\u2069\n]{1,40}\u2069|[\u2068\u2069]/g,m=>m.length>1?m:'');t.value=fixed;t.setSelectionRange(fb.length,fb.length)}
+  syncHL(t)},true);
+/* arrows jump over a pill; the caret never rests inside one */
+document.addEventListener('keydown',e=>{const t=e.target;if(!isBox(t)||e.altKey||e.metaKey||e.ctrlKey||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;const v=t.value;if(v.indexOf(PL)<0)return;
+  const a=t.selectionStart,b=t.selectionEnd,ps=pills(v),head=e.shiftKey?(t.selectionDirection==='backward'?a:b):(e.key==='ArrowLeft'?a:b);if(!e.shiftKey&&a!==b)return;
+  const k=e.key==='ArrowLeft'?ps.find(([x,y])=>head===y||(head>x&&head<y)):ps.find(([x,y])=>head===x||(head>x&&head<y));if(!k)return;e.preventDefault();
+  const to=e.key==='ArrowLeft'?k[0]:k[1];if(!e.shiftKey)t.setSelectionRange(to,to);else{const anchor=t.selectionDirection==='backward'?b:a;t.setSelectionRange(Math.min(anchor,to),Math.max(anchor,to),to<anchor?'backward':'forward')}},true);
+document.addEventListener('selectionchange',()=>{const t=document.activeElement;if(!isBox(t)||t.value.indexOf(PL)<0)return;const a=t.selectionStart,b=t.selectionEnd,ps=pills(t.value);
+  let a2=a,b2=b;ps.forEach(([x,y])=>{if(a2>x&&a2<y)a2=a===b?y:x;if(b2>x&&b2<y)b2=y});if(a===b)b2=a2;if(a2!==a||b2!==b)t.setSelectionRange(a2,b2)});
+/* copy / cut / paste keep pills; anywhere else they paste as "@username" */
+function clip(e,cut){const t=e.target;if(!isBox(t))return;const a=t.selectionStart,b=t.selectionEnd;if(a===b)return;const raw=t.value.slice(a,b);if(raw.indexOf(PL)<0)return;
+  e.preventDefault();e.clipboardData.setData('text/plain',raw.replace(/[⁨⁩]/g,''));e.clipboardData.setData('text/x-ich-pills',raw);if(cut)edit(t,a,b,'')}
+document.addEventListener('copy',e=>{if(isBox(e.target))return clip(e,false);
+  /* copying from a message: pings copy as "@username" so they paste back as pings */
+  const sel=getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const r=sel.getRangeAt(0),host=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentNode,mt=host&&host.closest&&host.closest('.mtext');
+  if(!mt)return;const frag=r.cloneContents();const ms=frag.querySelectorAll('.at-mention[data-un]');if(!ms.length)return;ms.forEach(x=>{x.textContent='@'+x.dataset.un});frag.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));
+  e.preventDefault();e.clipboardData.setData('text/plain',frag.textContent)},true);
+document.addEventListener('cut',e=>clip(e,true),true);
+document.addEventListener('paste',e=>{const t=e.target;if(!isBox(t)||!e.clipboardData)return;if(e.clipboardData.files&&e.clipboardData.files.length)return;
+  let txt=e.clipboardData.getData('text/x-ich-pills');if(!txt){const pt=e.clipboardData.getData('text/plain');if(!pt)return;txt=pillify(pt,boxSid());if(txt===pt)return}
+  e.preventDefault();let a=t.selectionStart,b=t.selectionEnd;pills(t.value).forEach(([x,y])=>{if(a>x&&a<y)a=x;if(b>x&&b<y)b=y});edit(t,a,b,txt)},true);
+
+/* ---- the highlight behind the box (the pills' blue background) ---- */
+const COPY=['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','wordSpacing','textIndent','textTransform','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing'];
+function syncHL(t){if(!t||!isBox(t))return;const has=t.value.indexOf(PL)>=0;let d=t.__hl;
+  if(!has){if(d)d.hidden=true;return}
+  if(!d||!d.isConnected||d.nextSibling!==t){d=document.createElement('div');d.className='mhl';d.setAttribute('aria-hidden','true');t.parentNode.insertBefore(d,t);t.__hl=d;t.classList.add('has-mhl');
+    if(getComputedStyle(t.parentNode).position==='static')t.parentNode.style.position='relative';t.addEventListener('scroll',()=>{if(t.__hl)t.__hl.scrollTop=t.scrollTop})}
+  d.hidden=false;const cs=getComputedStyle(t);COPY.forEach(k=>{d.style[k]=cs[k]});
+  d.style.left=t.offsetLeft+'px';d.style.top=t.offsetTop+'px';d.style.width=t.offsetWidth+'px';d.style.height=t.offsetHeight+'px';
+  {const sb=t.offsetWidth-t.clientWidth-(parseFloat(cs.borderLeftWidth)||0)-(parseFloat(cs.borderRightWidth)||0);if(sb>0)d.style.paddingRight=((parseFloat(cs.paddingRight)||0)+sb)+'px'}/* the box's scrollbar takes width: wrap at the same place */
+  const v=t.value;let h='',i=0;pills(v).forEach(([x,y])=>{h+=esc(v.slice(i,x))+'<mark>'+esc(v.slice(x,y))+'</mark>';i=y});h+=esc(v.slice(i))+'\n';d.innerHTML=h;d.scrollTop=t.scrollTop}
+let hlT=0;const hlAll=()=>{hlT=0;['composer','editBox'].forEach(id=>{const t=document.getElementById(id);if(t)syncHL(t)})};
+new MutationObserver(()=>{if(!hlT)hlT=requestAnimationFrame(hlAll)}).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('resize',()=>{if(!hlT)hlT=requestAnimationFrame(hlAll)});
+
+ICH.Mentions={close,update,encode,toEditable,plain,pillify,sidOf,PL,PR};
+})();
+
+</script>
+<script data-src="js/features/reactions.js">
+/* js/features/reactions.js - v1.15.2 who reacted, like Discord.
+ *   hover a reaction       "Alice, Bob and Carol reacted with :fire:" - the 3 most recent (and "and N others")
+ *   right-click it         the Reactions window: every emoji on the message down the left, everyone who reacted on the right
+ * Reactions remember when they were added (js/db/remote.js), so "most recent" is real; reactions from before v1.15.2
+ * have no time and count as the oldest. */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH,S=()=>ICH.Store,ui=()=>ICH.ui;
+const emo=e=>ICH.emojiHtml?ICH.emojiHtml(e):esc(e);
+function emoName(e){if(/^<:/.test(e)&&ICH.Emoji)return ICH.Emoji.toText(e);if(/^:[a-z0-9_]+:$/i.test(e))return e;const n=ICH.Emoji&&ICH.Emoji.nameOf(e);return n?':'+n+':':e}
+const nameOf=id=>id===S().meId()?'You':(S().displayName?S().displayName(id):id);
+const listOf=(m,e)=>(m&&m.reactions&&m.reactions[e])||[];
+
+/* ---------- hover: the 3 most recent ---------- */
+let tip=null,tipFor=null,tipT=0;
+function hideTip(){clearTimeout(tipT);if(tip){tip.remove();tip=null}tipFor=null}
+function showTip(btn){const m=ICH.IDB.get('messages',btn.dataset.id),e=btn.dataset.e,l=listOf(m,e);if(!l.length)return hideTip();
+  const recent=l.slice(-3).reverse(),more=l.length-recent.length,names=recent.map(id=>'<b>'+esc(nameOf(id))+'</b>');
+  /* "A" · "A and B" · "A, B and C" · "A, B, C and 4 others" */
+  const who=more?names.join(', ')+' and '+more+' other'+(more===1?'':'s'):names.length<3?names.join(' and '):names[0]+', '+names[1]+' and '+names[2];
+  const txt=who+' reacted with '+esc(emoName(e));
+  if(!tip){tip=document.createElement('div');tip.className='rx-tip';tip.setAttribute('role','tooltip');document.body.appendChild(tip)}
+  tip.innerHTML='<span class="rx-tip-e">'+emo(e)+'</span><span class="rx-tip-t">'+txt+'</span>';tipFor=btn;
+  const r=btn.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;let x=r.left+r.width/2-w/2,y=r.top-h-8;if(y<6)y=r.bottom+8;
+  tip.style.left=Math.max(6,Math.min(x,innerWidth-w-6))+'px';tip.style.top=y+'px'}
+const rxBtn=t=>t&&t.closest&&t.closest('.react[data-e][data-id]');
+document.addEventListener('mouseover',e=>{const b=rxBtn(e.target);if(b===tipFor)return;if(!b)return hideTip();hideTip();tipFor=b;tipT=setTimeout(()=>{if(tipFor===b&&b.isConnected)showTip(b)},250)});
+document.addEventListener('focusin',e=>{const b=rxBtn(e.target);if(b&&e.target.matches(':focus-visible'))showTip(b)});
+document.addEventListener('focusout',e=>{if(rxBtn(e.target))hideTip()});
+['mousedown','scroll','wheel'].forEach(ev=>document.addEventListener(ev,()=>{if(tip||tipFor)hideTip()},true));
+/* the counts change under the pointer (someone reacts): keep the tooltip true */
+ICH.IDB.onChange(st=>{if(st==='messages'&&tip&&tipFor){requestAnimationFrame(()=>{if(!tipFor)return;if(!tipFor.isConnected){const n=document.querySelector('.react[data-id="'+CSS.escape(tipFor.dataset.id)+'"][data-e="'+CSS.escape(tipFor.dataset.e)+'"]');if(n&&n.matches(':hover'))return showTip(n);return hideTip()}showTip(tipFor)})}});
+
+/* ---------- right-click: everyone ---------- */
+let rxm=null;
+function openList(mid,e0){const m=ICH.IDB.get('messages',mid);if(!m||!m.reactions||!Object.keys(m.reactions).length)return;hideTip();
+  let cur=m.reactions[e0]?e0:Object.keys(m.reactions)[0];
+  const sid=S().channelServerId?S().channelServerId(m.chId):null;
+  const side=mm=>Object.entries(mm.reactions||{}).filter(([,l])=>l.length).map(([e,l])=>'<button class="rxm-e'+(e===cur?' on':'')+'" data-e="'+esc(e)+'" aria-pressed="'+(e===cur)+'" data-tip="'+esc(emoName(e))+'" data-tip-side="right"><span class="rxm-ei">'+emo(e)+'</span><span class="rxm-n">'+l.length+'</span></button>').join('');
+  const people=mm=>{const l=listOf(mm,cur);return l.length?l.map(id=>{const u=S().user(id),nk=sid&&S().member&&S().member(sid,id)&&S().member(sid,id).nick;
+      return '<div class="rxm-u">'+(u?ui().avatar(u,24,{deco:false}):'<span class="av" style="--s:24px"></span>')+'<span class="rxm-un">'+esc(nk||(u&&(u.display||u.username))||'Unknown user')+'</span><span class="rxm-uu">'+esc(u?u.username:'')+'</span></div>'}).join(''):'<p class="muted pad">Nobody reacted with this.</p>'};
+  const draw=()=>{const mm=ICH.IDB.get('messages',mid);if(!mm||!rxm)return;if(!(mm.reactions||{})[cur]||!mm.reactions[cur].length){const k=Object.keys(mm.reactions||{}).find(k=>mm.reactions[k].length);if(!k)return rxm.close();cur=k}
+    rxm.el.querySelector('.rxm-side').innerHTML=side(mm);rxm.el.querySelector('.rxm-list').innerHTML=people(mm)};
+  const md=ICH.modal.open({title:'Reactions',cls:'rxm-modal',html:'<div class="rxm"><nav class="rxm-side" aria-label="Reactions">'+side(m)+'</nav><div class="rxm-list">'+people(m)+'</div></div>',
+    mount:(el,close)=>{rxm={el,close,mid};el.addEventListener('click',ev=>{const b=ev.target.closest('.rxm-e');if(!b)return;cur=b.dataset.e;draw()})}});
+  const off=()=>{rxm=null};if(md&&md.el){const mo=new MutationObserver(()=>{if(!md.el.isConnected){off();mo.disconnect()}});mo.observe(document.body,{childList:true,subtree:true})}
+  rxm=rxm||{el:md.el,close:()=>ICH.modal.closeAll(),mid};rxm.draw=draw}
+ICH.IDB.onChange(st=>{if(st==='messages'&&rxm&&rxm.draw)requestAnimationFrame(()=>rxm&&rxm.draw&&rxm.draw())});
+document.addEventListener('contextmenu',e=>{const b=rxBtn(e.target);if(!b)return;e.preventDefault();e.stopPropagation();openList(b.dataset.id,b.dataset.e)},true);
+ICH.Reactions={openList,showTip,hideTip};
 })();
 
 </script>

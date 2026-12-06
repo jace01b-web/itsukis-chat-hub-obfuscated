@@ -204,13 +204,19 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
   const sig=keys.join(',');if(accessDone[sid]===sig){text.forEach(watchPreview);return}accessDone[sid]=sig;const p={};keys.forEach(k=>p['roomMembers/'+k+'/'+ME]=true);
   FB.update(FB.ref(db),p).then(()=>text.forEach(watchPreview),()=>{delete accessDone[sid]})}
 /* ---------- messages ---------- */
+/* v1.15.2: adding a reaction stores when (so "reacted by" can list the newest). Until the new rules are published the
+   database only takes `true`: then it falls back to that, and stays on it for this visit. */
+let rxMode='ts';
+function rxAdd(path){const plain=()=>R.update({[path]:true}).catch(e=>{console.warn('[remote] reaction refused',e&&e.message);R.onDenied&&R.onDenied({[path]:true},e)});
+  if(rxMode==='true')return plain();R.update({[path]:{'.sv':'timestamp'}}).then(()=>{rxMode='ts'},e=>{if(denied(e)){rxMode='true';plain()}else plain()})}
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
     /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
     if(up){const pv={};String(f.preview||'').split(',').forEach(kv=>{const i=kv.indexOf(':');if(i>0)pv[kv.slice(0,i)]=kv.slice(i+1)});
       attach.push({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:String(f.name||'file'),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''});return}
     attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
-  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
+  /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
+  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
@@ -261,7 +267,7 @@ function reqFrom(key){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME)retu
    send refreshes your request with its text, so it shows up (with a preview) in their Message Requests */
 function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!FB)return;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;if(!o)return;
   if((raw.dmm[key]||{})[o]||cache.friends.has([ME,o].sort().join('|')))return;
-  const msg=(String(r.text||'').trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
+  const msg=(String(ICH.Mentions?ICH.Mentions.plain(r.text||''):(r.text||'')).trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
   const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
   FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
 function dmRows(){const rows=[];const me=ME;
@@ -328,7 +334,8 @@ const MAP={
         return null}
       const out={};
       if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
-      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had!==has)out['reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME]=has?true:null});
+      const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had===has)return;const path='reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME;
+        if(!has)out[path]=null;else rxAdd(path)});
       return out},
     del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});

@@ -38,7 +38,7 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
-  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?esc(r.text.replace(/\s+/g,' ').slice(0,120)):'<i>Click to see attachment</i> '+icon('image',12);
+  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?esc((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,120)):'<i>Click to see attachment</i> '+icon('image',12);
   return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(r.authorId))+'</b><span class="rtext">'+txt+'</span></div>';
 }
 function msgHtml(m,prev,i,list,ctx){
@@ -50,10 +50,11 @@ function msgHtml(m,prev,i,list,ctx){
   if(brk)out+='<div class="dsep"><span>'+ICH.dateLong(m.at)+'</span></div>';
   if(st.unreadFrom&&m.at>st.unreadFrom&&m.authorId!==me&&!m.visibleTo&&(!prev||prev.at<=st.unreadFrom)&&!st.unreadShown){st.unreadShown=true;out+='<div class="newsep"><span>NEW</span></div>'}
   const grouped=prev&&!brk&&!isSys&&!prev.sys&&prev.authorId===m.authorId&&m.at-prev.at<7*6e4&&!m.replyTo&&!(out.includes('newsep'))&&!prev.__hiddenEnd;
-  const re=new RegExp('@('+(S().me().username)+'|everyone)\\b','i'),mention=!isSys&&m.authorId!==me&&(re.test(m.text||'')||S().repliesToMe(m));
+  /* v1.15.2: like Discord, pinging yourself highlights too; @here counts */
+  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|everyone|here)(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
-  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc(ICH.Emoji?ICH.Emoji.toText(m.text):m.text)+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
+  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
     (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text,{emoAuthor:m.authorId,emoSid:S().channelServerId(m.chId)})+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
   const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
@@ -269,8 +270,8 @@ function addFiles(files){
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 function searchPop(anchor,c,q){
-  const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(m.text||'').toLowerCase().includes(ql)).reverse().slice(0,25);
-  ICH.popout.open('<div class="spop"><b>'+res.length+' result'+(res.length===1?'':'s')+'</b>'+(res.length?res.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(m.text).replace(new RegExp(ql.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),x=>'<mark>'+x+'</mark>')+'</p></div></div>').join(''):ui.empty('search','Nothing found','Try a different keyword.'))+'</div>',anchor,{place:'left',cls:'searchpop'});}
+  const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(ICH.Mentions?ICH.Mentions.plain((m.text||'')):(m.text||'')).toLowerCase().includes(ql)).reverse().slice(0,25);
+  ICH.popout.open('<div class="spop"><b>'+res.length+' result'+(res.length===1?'':'s')+'</b>'+(res.length?res.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc((ICH.Mentions?ICH.Mentions.plain(m.text):m.text)).replace(new RegExp(ql.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),x=>'<mark>'+x+'</mark>')+'</p></div></div>').join(''):ui.empty('search','Nothing found','Try a different keyword.'))+'</div>',anchor,{place:'left',cls:'searchpop'});}
 /* ---------- actions ---------- */
 A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
@@ -324,7 +325,7 @@ function msgMenu(id,x,y,anchor){
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
-    {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(m.text).then(()=>ICH.toast('Copied text','ok'))},
+    {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text).then(()=>ICH.toast('Copied text','ok'))},
     {label:m.pinned?'Unpin Message':'Pin Message',icon:'pin',disabled:!canPin,onClick:()=>A.pinMsg({dataset:{id}})},
     {label:S().isBookmarked(id)?'Remove Bookmark':'Bookmark Message',icon:'bookmark',onClick:()=>A.bookmarkMsg({dataset:{id}})},
     {label:'Mark Unread',icon:'markunread',onClick:()=>A.markUnread({dataset:{id}})},
@@ -358,7 +359,7 @@ document.addEventListener('keydown',e=>{const msgs=e.target.closest&&e.target.cl
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();confirmDelete(id,e.shiftKey)}else if(e.key==='Enter'||e.key==='ContextMenu'){e.preventDefault();const r=cur.getBoundingClientRect();msgMenu(id,r.right-40,r.top+8)}});
 A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.clientX,e.clientY);
 A.showPins=el=>{const c=ctxInfo(ICH.route),p=S().pinned(c.id).reverse();
-  ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(m.text||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
+  ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc((ICH.Mentions?ICH.Mentions.plain(m.text):m.text)||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
 A.toggleMembers=()=>{
   /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */
@@ -393,7 +394,7 @@ Chat.simReply=function(chId){
   setTimeout(()=>{st.typing=null;const pool=REPLIES[o]||REPLIES.default;const m=S().addIncoming(chId,o,pool[Math.floor(Math.random()*pool.length)]);
     const viewing=(ICH.route.page==='dm'||ICH.route.page==='favorites')&&ICH.route.a===chId;
     if(viewing)Chat.seen(chId);
-    else if(S().me().status!=='dnd'&&S().pref('notif',{messages:true}).messages!==false)ICH.toast(S().displayName(o)+': '+m.text)},1800+Math.random()*1500);
+    else if(S().me().status!=='dnd'&&S().pref('notif',{messages:true}).messages!==false)ICH.toast(S().displayName(o)+': '+(ICH.Mentions?ICH.Mentions.plain(m.text):m.text))},1800+Math.random()*1500);
 };
 ICH.Chat.listHtml=listHtml;ICH.Chat.ctxInfo=ctxInfo;
 /* typing anywhere goes into the message box (Discord): not while you're in another field, a menu, a picker or a modal */

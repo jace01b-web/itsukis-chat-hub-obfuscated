@@ -22,7 +22,7 @@ St.msgRequests=function(){
   const ids=new Set(rows.map(d=>d.id)),newest={};
   ICH.IDB.all('messages').forEach(m=>{if(m&&ids.has(m.chId)&&!m.visibleTo&&(!newest[m.chId]||m.at>newest[m.chId].at))newest[m.chId]=m});
   return rows.map(d=>{const n=newest[d.id],at=Math.max(+d.request.at||0,n?n.at:0);
-    const txt=d.request.msg||(n?(n.text||((n.attach||[]).length?'Sent an attachment':'')):'');
+    const txt=d.request.msg||(n?((ICH.Mentions&&n.text?ICH.Mentions.plain(n.text):n.text)||((n.attach||[]).length?'Sent an attachment':'')):'');
     return Object.assign({},d,{reqAt:at,reqText:txt})}).sort((a,b)=>b.reqAt-a.reqAt)};
 /* pending requests are not in the DM list (or the unread avatars on the rail) */
 const _dms=St.dms;St.dms=function(){return _dms.apply(St,arguments).filter(d=>!St.isMsgRequest(d))};

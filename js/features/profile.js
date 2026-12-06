@@ -21,7 +21,7 @@ function card(u,o){
   o=o||{};u=S().profileView(u);const me=S().meId(),isMe=u.id===me,sid=o.sid;if(!o.preview&&ICH.wantBanner)try{ICH.wantBanner(u.id)}catch(_){}
   const ms=isMe?[]:S().mutualServers(me,u.id),mf=isMe?[]:S().mutualFriends(me,u.id);
   const look=ICH.Art.profileLook(u,!!o.preview),avs=o.full?120:80;
-  const fr=ui.frameId(u),frame=fr?' framed':'',fx=ui.fxLayer(u.effect);/* v1.15: the frame is a layer inside the edge (o.frameOuter: the caller puts it on the popup / window) */
+  const fr=ui.frameId(u),frame=fr?' framed':'',fx=o.fxOuter?'':ui.fxLayer(u.effect);/* v1.15.2: o.fxOuter = the caller puts the profile effect on the whole popup. v1.15: the frame is a layer inside the edge (o.frameOuter: the caller puts it on the popup / window) */
   const roles=sid?S().memberRoles(sid,u.id).filter(r=>r.pos>0):[];
   let h='<div data-uid="'+esc(u.id)+'" class="pcard'+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed?' style="--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+'"':'')+'>'+fx+
    '<div class="pc-banner" style="'+look.banner+'">'+(o.noActions?'':'<div class="pc-acts" data-uid="'+u.id+'">'+(isMe?'<button class="pc-btn" data-act="userMore" data-id="'+u.id+'" data-tip="More" aria-label="More">'+icon('moreh',18)+'</button>':actsHtml(u))+'</div>')+'</div>'+
@@ -47,7 +47,7 @@ function fullInfo(u){
   /* v1.11: dates the database doesn't have (old accounts, friendships made on the old site) are left out instead of showing 1970 */
   let h=u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'';
   if(f&&u.id!==me&&f.since>0)h+='<div class="pc-sec"><div class="pc-lbl">Friends Since</div><div>'+ICH.dateLong(f.since)+'</div></div>';
-  h+='<div class="pc-sec"><div class="pc-lbl">Connections</div>'+((u.connections||[]).map(c=>'<div class="conn">'+icon('link',16)+'<span>'+esc(c.name)+'</span><small>'+esc(c.type)+'</small></div>').join('')||'<small class="muted">None</small>')+(u.id===me?'<button class="linkbtn" data-act="addConn">'+icon('plus',14)+' Add Connection</button>':'')+'</div>';
+  /* v1.15.2: Connections are hidden for now */
   h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
   return h;
 }
@@ -60,15 +60,16 @@ window.addEventListener('ich-avgif',e=>{const id=String(e.detail);document.query
   const old=el.querySelector('.av.big');if(old&&tmp.firstChild)old.replaceWith(tmp.firstChild)})});
 P.popout=function(uid_,anchor,sid){
   const u=S().user(uid_);if(!u)return;const me=S().meId();
-  const html='<div class="pp-in">'+card(u,{sid,frameOuter:true})+(u.id!==me?'<div class="pc-msg"><input class="input" id="pcMsg" placeholder="Message @'+esc(u.display)+'" autocomplete="off"></div>':'<div class="pc-msg"><button class="btn secondary w100" data-act="editProfile">Edit Profile</button></div>')+'<div class="pc-foot"><button class="linkbtn" data-act="viewFull" data-id="'+u.id+'">View Full Profile</button></div></div>';
-  const p=ICH.popout.open(html,anchor,{cls:'profilepop'});ui.frameOn(p,ui.frameId(S().profileView(u)));{const pc=$('.pcard',p);if(pc&&pc.classList.contains('themed'))p.style.setProperty('--th-b',pc.style.getPropertyValue('--th-b'))}const i=$('#pcMsg',p);
+  const html='<div class="pp-in">'+card(u,{sid,frameOuter:true,fxOuter:true})+(u.id!==me?'<div class="pc-msg"><input class="input" id="pcMsg" placeholder="Message @'+esc(u.display)+'" autocomplete="off"></div>':'<div class="pc-msg"><button class="btn secondary w100" data-act="editProfile">Edit Profile</button></div>')+'<div class="pc-foot"><button class="linkbtn" data-act="viewFull" data-id="'+u.id+'">View Full Profile</button></div></div>';
+  const p=ICH.popout.open(html,anchor,{cls:'profilepop'});{const pv=S().profileView(u);/* the effect covers the whole popup, down to "View Full Profile" */p.insertAdjacentHTML('beforeend',ui.fxLayer(pv.effect));ui.frameOn(p,ui.frameId(pv))}{const pc=$('.pcard',p);if(pc&&pc.classList.contains('themed'))p.style.setProperty('--th-b',pc.style.getPropertyValue('--th-b'))}const i=$('#pcMsg',p);
   if(i)i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){const r=S().openDm(u.id);if(!r.ok)return ICH.toast(r.error,'err');const m=S().sendMessage(r.dm.id,{text:i.value});ICH.popout.close();m.ok?(ICH.go('dm/'+r.dm.id),ICH.Chat&&ICH.Chat.simReply(r.dm.id)):ICH.toast(m.error,'err')}};
 };
 P.openFull=function(u){
   u=typeof u==='string'?S().user(u):u;if(!u)return;u=S().profileView(u);const me=S().meId(),isMe=u.id===me;ICH.popout.close();
   const ms=isMe?[]:S().mutualServers(me,u.id),mf=isMe?[]:S().mutualFriends(me,u.id);
-  const tabs=isMe?[['activity','Activity'],['wish','Wishlist']]:[['activity','Activity'],['friends',(mf.length||'No')+' Mutual Friends'],['servers',ms.length+' Mutual Servers']];
-  let tab=tabs[0][0];
+  /* v1.15.2: Activity and Wishlist are gone for now: your own full profile is just the card, others' show mutual friends / servers */
+  const tabs=isMe?[]:[['friends',(mf.length||'No')+' Mutual Friend'+(mf.length===1?'':'s')],['servers',ms.length+' Mutual Server'+(ms.length===1?'':'s')]];
+  let tab=tabs.length?tabs[0][0]:'';
   const body=()=>{
     if(tab==='board')return boardHtml(u,false);
     if(tab==='activity'){const a=u.activity&&S().presence(u)!=='offline';return a?'<div class="act-big"><span class="ac-art lg" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:u.activity.name,glyph:'star',w:120,h:120,n:5})+'"></span><div><small>'+(u.activity.type==='listening'?'Listening':'Playing')+'</small><h3>'+esc(u.activity.name)+'</h3><p>'+esc(u.activity.detail||'')+'</p></div></div>':'<div class="empty-act"><b>'+esc(u.display)+' doesn\u2019t have any activity to share here</b><p>Guess they\u2019re cosplaying as a ghost \uD83D\uDC7B leave some cookies to lure them out</p>'+(!isMe?'<button class="btn secondary" data-act="msgUser" data-id="'+u.id+'">'+icon('chat',14)+' Message</button>':'')+'</div>'}
@@ -76,7 +77,7 @@ P.openFull=function(u){
     if(tab==='friends')return mf.length?mf.map(i=>{const x=S().user(i);return '<div class="frow" data-act="profile" data-id="'+i+'">'+ui.avatar(x,32,{status:true})+'<div class="frow-t"><div class="frow-n">'+ui.name(x)+'</div></div></div>'}).join(''):ui.empty('friends','No mutual friends','');
     return ms.length?ms.map(s=>'<div class="frow" data-act="openServerFrom" data-id="'+s.id+'">'+ui.srvIcon(s,32)+'<div class="frow-t"><div class="frow-n">'+esc(s.name)+'</div></div></div>').join(''):ui.empty('compass','No mutual servers','');
   };
-  const m=ICH.modal.open({raw:true,cls:'fullprofile',html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+(isMe?'':'')+'</div><div class="fp-right"><nav class="tabs fp-tabs">'+tabs.map(([k,l],i)=>'<button class="tab'+(i?'':' active')+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>',
+  const m=ICH.modal.open({raw:true,cls:'fullprofile'+(tabs.length?'':' fp-solo'),html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+'</div>'+(tabs.length?'<div class="fp-right"><nav class="tabs fp-tabs">'+tabs.map(([k,l],i)=>'<button class="tab'+(i?'':' active')+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>':''),
     mount:(el,close)=>{ICH.on(el,'click','.fp-tabs .tab',t=>{tab=t.dataset.t;$$('.fp-tabs .tab',el).forEach(x=>x.classList.toggle('active',x===t));$('#fpBody',el).innerHTML=body()});
       ICH.on(el,'click','[data-act]',t=>{if(['profile','msgUser','openServerFrom'].includes(t.dataset.act))close()})}});
   {const box=m.el&&(m.el.classList.contains('fullprofile')?m.el:m.el.querySelector('.fullprofile'));ui.frameOn(box,ui.frameId(u))}
@@ -167,7 +168,7 @@ function editorLeft(){
 function baseDraft(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function isDirty(){return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
-function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true})+ui.frameLayer(fr)+'</div>'}
+function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
 function rerender(keepInputs){if(!eroot)return;$('#eLeft',eroot).innerHTML=editorLeft();$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);

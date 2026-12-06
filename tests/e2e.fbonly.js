@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
 const path=require('path'),fs=require('fs');
 const {makeSim}=require('./rulesim');
 const X=require('../api/_xmas_config.js'),E=X.EVENT;
-const RULES=JSON.parse(fs.readFileSync(path.join(__dirname,'..','firebase','rules.json'),'utf8'));
+const RULES=JSON.parse(fs.readFileSync(process.env.ICH_RULES||path.join(__dirname,'..','firebase','rules.json'),'utf8'));
 const URL0=(process.env.ICH_URL||'http://127.0.0.1:8123/')+(process.env.ICH_PAGE||'index.html');
 const OUT=path.join(__dirname,'screenshots');
 let pass=0,fail=0;const fails=[];const ok=(c,n)=>{if(c)pass++;else{fail++;fails.push(n);console.log('  ✗ '+n)}};
@@ -196,6 +196,23 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
     ok(await pb.evaluate(()=>{const im=document.querySelector('.profilepop .pcard .av.big>img');return !!im&&/^data:image\/gif/.test(im.src)}),'avatar GIF: plays on their profile for everyone');
     ok(await pb.evaluate(()=>[...document.querySelectorAll('.msg .avwrap img,.mlist img,.member img')].every(i=>!/^data:image\/gif/.test(i.src))),'avatar GIF: chats and lists show the still');
     await pb.evaluate(()=>ICH.popout.close()); }
+  /* v1.15.2: reactions remember when, "reacted by" tooltip, @ autocomplete */
+  { await go(p,'#/server/ich/global');await go(pb,'#/server/ich/global');
+    const mid=await p.evaluate(()=>ICH.Store.messages('global').filter(m=>!m.sys&&!m.ephemeral).pop().id);
+    await p.evaluate(id=>ICH.Store.toggleReaction(id,'🔥'),mid);await sleep(1500);await pb.evaluate(id=>ICH.Store.toggleReaction(id,'🔥'),mid);await sleep(2000);
+    const rx=sim.get('reactions/global/'+mid)||{},fire=Object.values(rx)[0]||{};
+    ok(typeof fire['101']==='number'&&typeof fire['102']==='number'&&fire['102']>=fire['101'],'reactions: stored with the time they were added');
+    const b=await pb.$('.msg[data-mid="'+mid+'"] .react[data-e]');if(b){await b.hover();await sleep(600)}
+    ok(await pb.evaluate(()=>{const t=document.querySelector('.rx-tip');return !!t&&/bob|You/.test(t.innerText)&&/alice/.test(t.innerText)&&/reacted with/.test(t.innerText)}),'reactions: hovering shows who reacted (newest first)');
+    await pb.mouse.move(5,5);await pb.click('#composer');await pb.keyboard.type('hi @ali');await sleep(400);
+    ok(await pb.evaluate(()=>[...document.querySelectorAll('.mac-r .mac-u')].some(x=>x.textContent==='alice')),'@ autocomplete finds people online');
+    await pb.keyboard.press('Enter');await sleep(150);ok(await pb.$eval('#composer',e=>e.value)==='hi \u2068@alice\u2069 ','picking inserts @username as one piece (a pill)');
+    await pb.keyboard.press('Backspace');await pb.keyboard.press('Backspace');ok(await pb.$eval('#composer',e=>e.value)==='hi ','Backspace removes the whole ping');
+    await pb.keyboard.type('@ali');await sleep(300);await pb.keyboard.press('Tab');await pb.keyboard.type('ping test');await pb.keyboard.press('Enter');await sleep(2500);
+    const sent=Object.values(sim.get('messages/global')||{}).filter(m=>m.senderId===102).pop()||{};
+    ok(sent.text==='hi <@101> ping test','a ping is stored by user id (<@101>)');
+    ok(await p.evaluate(()=>{const ms=[...document.querySelectorAll('.msg')];const m=ms[ms.length-1];return /@alice/.test(m.innerText)&&m.classList.contains('has-mention')}),'it shows as @alice and pings her');
+    await pb.fill('#composer','');await pb.keyboard.press('Escape'); }
   /* no backend traffic at all */
   ok([p,ps,pb,pc].every(x=>x.__backend()===0),'no page called a backend');
   for(const pg of [p,ps,pb,pc,p2])ok(!pg.__errs.length,'no page errors'+(pg.__errs.length?': '+pg.__errs.slice(0,2).join(' | '):''));
