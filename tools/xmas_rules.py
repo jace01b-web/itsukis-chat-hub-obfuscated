@@ -65,9 +65,15 @@ console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,sign
   gold:E.pass.goldOrbs,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
   smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs,
-  wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
+  wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs,
+  b0:E.boost.from,bx:E.boost.x,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
+# v1.18.6 the Christmas boost: every Snowflake / Orb amount is multiplied by M (x10 from Dec 20, x15 on Christmas Day)
+M = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], CFG['bdx'], CFG['b0'], CFG['bend'], CFG['bx']))
+XDAY = "(now>=%d&&now<%d)" % (CFG['bd0'], CFG['bd1'])
+def mx(a):
+    return "(" + str(a) + ")*" + M
 SIGNED_IN = "(auth != null && root.child('uidToId').child(auth.uid).exists())"
 OWNER = ("(auth != null && (root.child('owners').child(" + ME[1:-1] + ").val() === 1 || root.child('owners').child("
          + ME[1:-1] + ").val() === true || " + ME + " === '3000'))")
@@ -132,7 +138,7 @@ _C = "([^a-zA-Z']|[a-zA-Z'])*"
 _W, _ANY = "[a-zA-Z']{2,}", "(" + _C + "[^a-zA-Z'])?"
 WORDS_RE = "/^" + _ANY + _W + "[^a-zA-Z']" + _ANY + _W + "[^a-zA-Z']" + _ANY + _W + "([^a-zA-Z']" + _C + ")?$/"
 CHAT = " && ".join([
-    "newData.val() === " + OD + " + " + str(CFG['chatSf']),
+    "newData.val() === " + OD + " + " + mx(CFG['chatSf']),
     n('ca') + " === now", o('ca') + " + " + str(CFG['gap']) + " <= now",
     today(n('cd')), week(n('xw')),
     n('cn') + " === (" + o('cd') + " === " + n('cd') + " ? " + o('cn') + " + " + str(CFG['chatSf']) + " : " + str(CFG['chatSf']) + ")",
@@ -143,12 +149,12 @@ CHAT = " && ".join([
 LSF = "(" + n('st') + " >= 9 ? 50 : 5 + 5 * " + n('st') + ")"
 STREAK = ("((" + n('st') + " === 1 && " + n('fz') + " === " + o('fz') + ") || (" + n('st') + " === " + o('st') + " + 1 && "
           + n('fz') + " <= " + o('fz') + " && " + o('ld') + " === " + n('ld') + " - 1 - (" + o('fz') + " - " + n('fz') + ")))")
-LOGIN = " && ".join(["newData.val() === " + OD + " + " + LSF, today(n('ld')), n('ld') + " > " + o('ld'), STREAK, LIVE])
+LOGIN = " && ".join(["newData.val() === " + OD + " + " + mx(LSF), today(n('ld')), n('ld') + " > " + o('ld'), STREAK, LIVE])
 def counted(day, cnt, amount, per, when):
-    return " && ".join(["newData.val() === " + OD + " + " + str(amount), when(n(day)),
+    return " && ".join(["newData.val() === " + OD + " + " + mx(amount), when(n(day)),
                         n(cnt) + " === (" + o(day) + " === " + n(day) + " ? " + o(cnt) + " + 1 : 1)", n(cnt) + " <= " + str(per), LIVE])
 # v1.14: the hourly gift: +sf once an hour, perDay a day
-HOURLY = " && ".join(["newData.val() === " + OD + " + " + str(CFG['hsf']), n('ha') + " === now", o('ha') + " + " + str(int(CFG['hgap'])) + " <= now",
+HOURLY = " && ".join(["newData.val() === " + OD + " + " + mx(CFG['hsf']), n('ha') + " === now", o('ha') + " + " + str(int(CFG['hgap'])) + " <= now",
     today(n('hd')), n('hn') + " === (" + o('hd') + " === " + n('hd') + " ? " + o('hn') + " + 1 : 1)", n('hn') + " <= " + str(CFG['hn']), LIVE])
 QUEST = counted('qd', 'qn', CFG['qsf'], CFG['qn'], today)
 WEEKLY = counted('wk', 'wn', CFG['wsf'], CFG['wn'], week)
@@ -156,7 +162,7 @@ MK = P + ".child('mk').val()"
 METER_LIST = " && ".join([
     appended('mbs', MK), P + ".child('mk').isString()", MK + ".matches(/^[0-9]{3,6}_[1-4]$/)", week(n('mw')), MK + ".beginsWith(" + n('mw') + " + '_')",
     n('cd') + " >= " + n('mw') + " * 7 - 3", LIVE])
-METER_SF = changed('mbs') + " && newData.val() === " + OD + " + (" + MK + ".endsWith('_1') ? 50 : (" + MK + ".endsWith('_2') ? 75 : (" + MK + ".endsWith('_3') ? 100 : 200)))"
+METER_SF = changed('mbs') + " && newData.val() === " + OD + " + " + mx(MK + ".endsWith('_1') ? 50 : (" + MK + ".endsWith('_2') ? 75 : (" + MK + ".endsWith('_3') ? 100 : 200))")
 TGT = P + ".child('sbl').val()"
 SNOW = " && ".join([
     "newData.val() === " + OD + " + 1", today(n('sbd')),
@@ -179,14 +185,14 @@ DOOR_NOW = changed('drs')
 SO_NEW = "(" + n('so') + " === now && !" + Q + ".child('so').exists())" if False else "(" + P + ".child('so').val() === now && !" + Q + ".child('so').exists())"
 FROM = X + ".child('santa').child('from').child($id).val() + ''"
 TO = X + ".child('santa').child('to').child($id).val() + ''"
-SANTA = " && ".join(["newData.val() === " + OD + " + " + str(CFG['santaSf']), "now >= " + str(CFG['openAt']),
+SANTA = " && ".join(["newData.val() === " + OD + " + " + mx(CFG['santaSf']), "now >= " + str(CFG['openAt']),
     "((" + SO_NEW + " && " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').isNumber()) || "
     "(" + P + ".child('sv').val() === now && !" + Q + ".child('sv').exists() && " + X + ".child('u').child(" + TO + ").child('so').exists() && "
     + X + ".child('santa').child('g').child($id).exists()))"])
 CK = P + ".child('ck').val()"
 GOLD_OK = "(" + X + ".child('gold').child($id).exists() || root.child('mvp').child($id).exists() || $id === '3000')"
 RWK = X + ".child('rw').child(" + CK + ")"
-CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^[fg][0-9]{1,2}$/)", RWK + ".child('need').isNumber()",
+CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^([fg][0-9]{1,2}|x25)$/)", "(" + CK + " === 'x25' ? " + XDAY + " : true)", RWK + ".child('need').isNumber()",
                       RWK + ".child('need').val() <= " + n('sf'), "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
 CLAIM_NOW = changed('cls')
 # v1.18: sk (the wheel's Snowflakes) is new, so a state written before it existed may not have it yet
@@ -240,7 +246,7 @@ U_FIELDS = {
     "dl": {".validate": sfollows(DOOR_NOW)}, "dk": {".validate": sfollows(DOOR_NOW)},
     "dv": {".validate": "(newData.isNumber() || newData.isString()) && (newData.val() === data.val() || " + DOOR_NOW + ")"},
     "dt": {".validate": follows(DOOR_NOW)},
-    "sd": {".validate": keep_or(DOOR_NOW + " && " + DK + " === 's' && newData.val() === " + OD + " + " + DV)},
+    "sd": {".validate": keep_or(DOOR_NOW + " && " + DK + " === 's' && newData.val() === " + OD + " + " + mx(DV))},
     "ss": {".validate": keep_or(SANTA)},
     "so": {".validate": NUM + "((data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now && " + grew('ss') + "))"},
     "sv": {".validate": NUM + "((data.exists() && newData.val() === data.val()) || (!data.exists() && newData.val() === now && " + grew('ss') + "))"},
@@ -262,18 +268,18 @@ U_FIELDS = {
     "kt": {".validate": NUM + "(" + UNCH + " || (" + KSPIN + "))"},
     "kz": {".validate": NUM + "(" + UNCH + " || (" + n('kt') + " !== " + o('kt') + " && newData.val() === " + OD + " + 1))"},
     "kc": {".validate": NUM + "(" + UNCH + " || (" + KCLAIM + "))"},
-    "sk": {".validate": keep_or(KC_CH + " && newData.val() === " + OD + " + " + KSLOT + ".child('s').val()")},
+    "sk": {".validate": keep_or(KC_CH + " && newData.val() === " + OD + " + " + mx(KSLOT + ".child('s').val()"))},
     "$other": {".validate": False},
 }
 # ol = the Orbs this write may add to ich2/orbs (the Orbs rule checks the same write): a claim, a door or Secret Santa
 OLN = "newData.child('n').val()"
-OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + RWK + ".child('o').val())"
-OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + DV + ")"
+OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + mx(RWK + ".child('o').val()") + ")"
+OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + mx(DV) + ")"
 OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN + " === " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').val())"
 # v1.18: the wheel's Orbs (or, for a role / badge / emoji you already have, dupOrbs instead)
 DUP = ("((" + KSLOT + ".child('r').isString() && root.child('xmas').child('role').child($id).child(" + KSLOT + ".child('r').val()).exists()) || ("
        + KSLOT + ".child('i').isString() && root.child('ich2').child('inventory').child($id).child(" + KSLOT + ".child('i').val()).exists()))")
-OL_WHEEL = ("(newData.child('k').val() === 'w' && " + KC_CH + " && (" + OLN + " === " + KSLOT + ".child('o').val() || (" + OLN + " === " + str(CFG['wdup']) + " && " + DUP + ")))")
+OL_WHEEL = ("(newData.child('k').val() === 'w' && " + KC_CH + " && (" + OLN + " === " + mx(KSLOT + ".child('o').val()") + " || (" + OLN + " === " + mx(CFG['wdup']) + " && " + DUP + ")))")
 U_FIELDS['ol']['.validate'] = ("(data.exists() && newData.child('at').val() === data.child('at').val()) || (newData.child('at').val() === now && newData.child('n').isNumber() && "
                                + OLN + " > 0 && (" + OL_CLAIM + " || " + OL_DOOR + " || " + OL_SANTA + " || " + OL_WHEEL + "))")
 U_HAS = "newData.hasChildren(['" + "','".join(NUMS + STRS) + "'])"
@@ -539,7 +545,7 @@ def main():
     SPIN_MAX = "(newData.child('n').isNumber() ? newData.child('n').val() : 0) - (data.child('n').isNumber() ? data.child('n').val() : 0) <= 25"
     assert orb['.write'].count(SPIN_MAX) == 1
     # v1.14: the Daily Spin pays 5x while Winterfest runs (50-125)
-    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + str(25 * CFG['spinX']) + " : 25)")
+    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + mx(25 * CFG['spinX']) + " : 25)")
     orb['.write'] = "(" + orb['.write'] + ") || (" + ORBS_XMAS + ")"
     u = r['ich2']['users']['$id']
     u['themeColors']['.validate'] = u['themeColors']['.validate'] + " || " + CANDY

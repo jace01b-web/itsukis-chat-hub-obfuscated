@@ -38,7 +38,7 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
-  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?esc((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,120)):'<i>Click to see attachment</i> '+icon('image',12);
+  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,160)):'<i>Click to see attachment</i> '+icon('image',12);
   return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(r.authorId))+'</b><span class="rtext">'+txt+'</span></div>';
 }
 function msgHtml(m,prev,i,list,ctx){
@@ -346,7 +346,7 @@ function msgMenu(id,x,y,anchor){
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
-    {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text).then(()=>ICH.toast('Copied text','ok'))},
+    {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy((ICH.emojiPlain||String)(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text)).then(()=>ICH.toast('Copied text','ok'))},
     {label:m.pinned?'Unpin Message':'Pin Message',icon:'pin',disabled:!canPin,onClick:()=>A.pinMsg({dataset:{id}})},
     {label:S().isBookmarked(id)?'Remove Bookmark':'Bookmark Message',icon:'bookmark',onClick:()=>A.bookmarkMsg({dataset:{id}})},
     {label:'Mark Unread',icon:'markunread',onClick:()=>A.markUnread({dataset:{id}})},

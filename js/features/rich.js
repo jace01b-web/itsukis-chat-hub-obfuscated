@@ -66,6 +66,11 @@ const _md=ICH.md;
 /* opts.emoAuthor / opts.emoSid: who wrote it and which server it was written in. Anyone without Nitro / Nitro Basic only gets that server's own emoji drawn. */
 /* v1.11: custom emoji are a Nitro / Nitro Basic perk everywhere (their own server included): from anyone else they show as :name: text */
 ICH.md=function(text,opts){const h=_md(text,opts);try{const au=opts&&opts.emoAuthor;const gate=au!=null?(()=>{const t=ICH.Entitlements.tier(au);return t==='nitro'||t==='basic'}):null;return richify(h,text,curSid(),gate)}catch(e){console.warn('[rich] emoji render',e);return h}};
+/* v1.18.6: one line of plain text with its emoji drawn (reply previews). Same Nitro gate as messages. */
+ICH.emojiInline=function(text,author){const h=esc(text);try{const gate=author!=null?(()=>{const t=ICH.Entitlements.tier(author);return t==='nitro'||t==='basic'}):null;
+  return richify(h,text,curSid(),gate).replace(/^<span class="jumbo">([\s\S]*)<\/span>$/,'$1')}catch(e){return h}};
+/* v1.18.6: text to copy: custom emoji codes become :name: (pasting the code would use someone's Nitro emoji without Nitro) */
+ICH.emojiPlain=v=>String(v==null?'':v).replace(/<:([a-zA-Z0-9_]{2,32}):[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>/g,':$1:');
 /* a reaction or any single emoji value -> html */
 function byToken(v){const m=/^<:([a-zA-Z0-9_]{2,32}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)>$/.exec(v||'');if(!m)return null;
   let e=m[2]==='_'?null:emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online()){if(m[2]!=='_')R().watchEmoji(m[2]);e=R().emojiById&&R().emojiById(m[3])}return {m,e}}

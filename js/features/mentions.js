@@ -182,7 +182,9 @@ function clip(e,cut){const t=e.target;if(!isBox(t))return;const a=t.selectionSta
 document.addEventListener('copy',e=>{if(isBox(e.target))return clip(e,false);
   /* copying from a message: pings copy as "@username" so they paste back as pings */
   const sel=getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const r=sel.getRangeAt(0),host=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentNode,mt=host&&host.closest&&host.closest('.mtext');
-  if(!mt)return;const frag=r.cloneContents();const ms=frag.querySelectorAll('.at-mention[data-un]');if(!ms.length)return;ms.forEach(x=>{x.textContent='@'+x.dataset.un});frag.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));
+  if(!mt)return;const frag=r.cloneContents();const ms=frag.querySelectorAll('.at-mention[data-un]'),em=frag.querySelectorAll('img.cemoji,svg.wfemo');if(!ms.length&&!em.length)return;ms.forEach(x=>{x.textContent='@'+x.dataset.un});
+  /* v1.18.6: emoji pictures copy as :name: */
+  em.forEach(x=>x.replaceWith(document.createTextNode(x.getAttribute('alt')||x.getAttribute('aria-label')||'')));frag.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));
   e.preventDefault();e.clipboardData.setData('text/plain',frag.textContent)},true);
 document.addEventListener('cut',e=>clip(e,true),true);
 document.addEventListener('paste',e=>{const t=e.target;if(!isBox(t)||!e.clipboardData)return;if(e.clipboardData.files&&e.clipboardData.files.length)return;

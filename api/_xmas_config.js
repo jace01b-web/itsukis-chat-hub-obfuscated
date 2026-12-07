@@ -66,6 +66,12 @@ const EVENT = {
     wf26day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)],
     wf27ny: [ct(2026, 12, 31, 0, 0), ct(2027, 1, 2, 0, 0)],
   },
+  /* ---- v1.18.6 the Christmas boost: from Dec 20 until the event ends, every Snowflake and Orb you earn is x10 (on top of the
+     Daily Spin's x5); on Christmas Day (Central) it's x15 instead. Snowball hits stay 1 each (they're also the snowball
+     leaderboard) and Secret Santa gifts between players aren't multiplied. The rules check the same numbers. ---- */
+  boost: { from: ct(2026, 12, 20, 0, 0), x: 10, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15 },
+  /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs (x the boost, so 1,500) and item i ---- */
+  gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
   pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500 },
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
@@ -110,6 +116,7 @@ const ITEMS = {
   deco_wfsnowfall:   { type: 'deco', key: 'wfsnowfall', name: 'Snow Day', desc: 'A thick cap of snow and flakes drifting past.', anim: true },
   deco_wfpresents:   { type: 'deco', key: 'wfpresents', name: 'Gift Pile', desc: 'A stack of presents at your feet.' },
   deco_wfsantahat:   { type: 'deco', key: 'wfsantahat', name: 'Santa Hat', desc: 'A fluffy red hat with a pompom.' },
+  deco_wfxstar:      { type: 'deco', key: 'wfxstar', name: 'Star of Christmas', desc: 'The Christmas Day 2026 present: a shining star over your head.', anim: true },
   deco_wfmistletoe:  { type: 'deco', key: 'wfmistletoe', name: 'Mistletoe', desc: 'A sprig hanging over your head.', anim: true },
   fx_wffireworks:    { type: 'fx', key: 'wffireworks', name: 'New Year Fireworks', desc: 'Bursts of colour that fall and fade.' },
   fx_wfgifts:        { type: 'fx', key: 'wfgifts', name: 'Present Rain', desc: 'Little wrapped presents tumbling down.' },
@@ -285,6 +292,9 @@ const hourKey = t => Math.floor(t / HOUR);                                  // w
 const wheelSlot = t => ((Math.floor(t) % EVENT.wheel.slots) + EVENT.wheel.slots) % EVENT.wheel.slots;   // the spin's server time picks the slot
 const wheelPrize = t => WHEEL_PRIZES[WHEEL_SLOTS[wheelSlot(t)]];
 const wheelOdds = id => WHEEL_SLOTS.filter(x => x === id).length / EVENT.wheel.slots;
+/* v1.18.6: how many times Snowflakes and Orbs count at time t (1, the boost's x, or dayX on Christmas Day) */
+const boostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? b.dayX : (t >= b.from && t <= EVENT.end ? b.x : 1) };
+const giftNow = t => !!EVENT.gift && t >= EVENT.boost.day[0] && t < EVENT.boost.day[1];
 const dateBadgeNow = (k, t) => { const w = EVENT.dateBadges[k]; return !!w && t >= w[0] && t < w[1] };
 /* what the database rules read (3000's page writes it into xmas/rw with the Pass table): k<slot> = the slot's prize,
    bx/<badge> = a limited-time badge's window {a, b} or the spins it needs {k} */
@@ -292,7 +302,7 @@ const wheelTable = () => { const out = { bx: {} }; WHEEL_SLOTS.forEach((p, i) =>
   Object.entries(EVENT.dateBadges).forEach(([k, w]) => { out.bx[k] = { a: w[0], b: w[1] } });
   EVENT.wheel.spinBadges.forEach(([n, k]) => { out.bx[k] = { k: n } }); return out };
 
-const XMAS = { EVENT, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
+const XMAS = { EVENT, boostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
   dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
 if (typeof module !== 'undefined' && module.exports) module.exports = XMAS;
 else { root.ICH = root.ICH || {}; root.ICH.XMAS = XMAS }

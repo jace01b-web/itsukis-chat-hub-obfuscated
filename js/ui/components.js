@@ -30,7 +30,7 @@ const NFX=ICH.NameFX={
       else if(e==='pop')st+='color:'+c1+';text-shadow:0 2px 0 '+c2+',0 3px 6px rgba(0,0,0,.4);';
       else st+='color:'+c1+';'}
     return st}};
-ui.name=(u,o)=>{o=o||{};if(!u)return '';const fx=NFX.css(u),ns=!fx&&u.nameStyle&&u.nameStyle!=='default'?' ns-'+u.nameStyle:'';return '<span class="nm'+ns+(fx?' ns-styled':'')+'"'+(fx?' style="'+esc(fx)+'"':'')+'>'+esc(o.nick||ICH.Store.displayName(u.id))+'</span>'};
+ui.name=(u,o)=>{o=o||{};if(!u)return '';const fx=NFX.css(u),ns=!fx&&u.nameStyle&&u.nameStyle!=='default'?' ns-'+u.nameStyle:'';return '<span class="nm'+ns+(fx?' ns-styled':'')+'"'+(fx?' style="'+esc(fx)+'"':'')+'>'+esc(o.nick||(u.__preview?(u.display||u.username):ICH.Store.displayName(u.id)))+'</span>'};   /* v1.18.6: the profile editor's previews show the name you're typing */
 ui.badge=(k)=>{const b=ICH.Catalog.BADGES[k];return b?'<span class="bdg" data-tip="'+esc(b.name)+'" style="color:'+b.color+'">'+(b.svg||ICH.icon(b.icon,14))+'</span>':''};
 ui.planBadge=u=>{const E=ICH.Entitlements,p=u&&E&&E.plan(u.id);if(!p||!E.has(u.id,'badge'))return '';const r=E.row(u.id),since=r&&r.since?' since '+(ICH.dateLong?ICH.dateLong(r.since):ICH.dateShort(r.since)):'';
   return '<span class="bdg plan-bdg plan-'+p.tier+'" data-tip="'+esc((p.tier==='nitro'?'Subscriber':p.name+' subscriber')+since+(r&&r.source==='orbs'?' (3 days with Orbs)':''))+'" style="color:'+p.color+'">'+ICH.icon('nitro',14)+'</span>'};
@@ -59,6 +59,6 @@ ui.gameColor=n=>'linear-gradient(135deg,hsl('+(ICH.hash(n||'g')%360)+',70%,55%),
 ui.nameplateBg=id=>'<span class="npbg npbg-'+esc(id)+'" aria-hidden="true"><i></i></span>';
 ui.fxLayer=id=>id&&id!=='none'?'<span class="fx fx-'+esc(id)+'" aria-hidden="true"></span>':'';
 /* nameplate preview row: avatar + name over the patterned bar (editor, shop, settings) */
-ui.npSample=(u,id,wide)=>'<div class="np-sample'+(wide?' wide':'')+(id&&id!=='none'?' np np-'+esc(id):'')+'">'+(id&&id!=='none'?ui.nameplateBg(id):'')+ui.avatar(u,24,{deco:false})+'<b class="nps-n">'+esc(ICH.Store.displayName(u.id))+'</b></div>';
+ui.npSample=(u,id,wide)=>'<div class="np-sample'+(wide?' wide':'')+(id&&id!=='none'?' np np-'+esc(id):'')+'">'+(id&&id!=='none'?ui.nameplateBg(id):'')+ui.avatar(u,24,{deco:false})+'<b class="nps-n">'+esc(u.__preview?(u.display||u.username):ICH.Store.displayName(u.id))+'</b></div>';
 ui.coverStyle=(o)=>'background-image:url('+ICH.Art.promo(o)+')';
 })();

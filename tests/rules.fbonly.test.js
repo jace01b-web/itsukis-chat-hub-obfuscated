@@ -169,10 +169,11 @@ ok(!sim.update('u103', { 'xmas/cfgo/end': now }, now).ok, 'only 3000 changes the
   const g = (id, amt, n) => ({ ['xmas/santa/g/' + id]: { amt, at: E.santa.pairAt + 5 }, ['ich2/orbs/' + id]: { n, last: 'santa' } });
   ok(!s4.update('u101', g(101, 300, 2000 - 100), E.santa.pairAt + 5).ok, 'gift must take exactly its Orbs');
   ok(s4.update('u101', g(101, 300, 1700), E.santa.pairAt + 5).ok, 'gift of 300 Orbs held');
-  const open = Object.assign(ZERO(), { ss: 100, so: E.santa.openAt + 10, ol: { at: E.santa.openAt + 10, n: 300, k: 'santa' } }); open.sf = 100;
+  const SX = E.santa.sf * X.boostAt(E.santa.openAt);   /* v1.18.6: Christmas Day is x15 */
+  const open = Object.assign(ZERO(), { ss: SX, so: E.santa.openAt + 10, ol: { at: E.santa.openAt + 10, n: 300, k: 'santa' } }); open.sf = SX;
   ok(!s4.update('u102', { 'xmas/u/102': open, 'ich2/orbs/102': { n: 600, last: 'xmas' } }, E.santa.openAt - 10).ok, 'can’t open before Christmas');
-  const r = s4.update('u102', { 'xmas/u/102': open, 'ich2/orbs/102': { n: 600, last: 'xmas' } }, E.santa.openAt + 10); ok(r.ok, 'open on Dec 25: +300 Orbs, +100', r.why);
-  const giver = Object.assign(ZERO(), { ss: 100, sv: E.santa.openAt + 20 }); giver.sf = 100; ok(s4.update('u101', { 'xmas/u/101': giver }, E.santa.openAt + 20).ok, 'the giver gets +100 once opened'); }
+  const r = s4.update('u102', { 'xmas/u/102': open, 'ich2/orbs/102': { n: 600, last: 'xmas' } }, E.santa.openAt + 10); ok(r.ok, 'open on Dec 25: +300 Orbs (a gift isn’t boosted), +100 x15 Snowflakes', r.why);
+  const giver = Object.assign(ZERO(), { ss: SX, sv: E.santa.openAt + 20 }); giver.sf = SX; ok(s4.update('u101', { 'xmas/u/101': giver }, E.santa.openAt + 20).ok, 'the giver gets +100 x15 once opened'); }
 
 /* ---------- the Daily Spin pays 5x during Winterfest ---------- */
 { const s6 = makeSim(RULES, seed()); const sp = (n, at) => s6.update('u102', { 'ich2/orbs/102': { n: 300 + n, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, at);

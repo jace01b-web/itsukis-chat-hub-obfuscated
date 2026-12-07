@@ -11,7 +11,7 @@ const PRICES={deco:1200,fx:900,np:700,fr:600,ns:450};
 const BUNDLES={bundle_midnight:3200,bundle_reverie:2500};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
 /* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
-const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1):1}catch(_){return 1}};
+const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1)*(X.boostAt?X.boostAt(t):1):1}catch(_){return 1}};   /* v1.18.6: x the Christmas boost (x10 from Dec 20, x15 on Christmas Day) */
 /* v1.16: spending reads the balance from the database right before writing. Working from the number on screen meant a stale
    (or not yet loaded) wallet could write a LOWER balance than the real one, and the rules allow any decrease when spending. */
 async function liveWallet(me){let v;try{v=R().getT?await R().getT('ich2/orbs/'+me,10000):await R().get('ich2/orbs/'+me)}catch(_){throw new Error('Couldn’t check your Orbs balance. Try again.')}
@@ -74,7 +74,7 @@ function wheelSvg(){const N=WHEEL.length,r=150,c=160,seg=360/N,m=MULT();let p=''
   return '<svg viewBox="0 0 320 320" class="wheel-svg" aria-hidden="true"><circle cx="160" cy="160" r="158" fill="#111214"/>'+p+'</svg>'}
 let rot=0;
 function spinCard(){const can=O.canSpin(),left=O.nextSpin()-O.now();
-  return '<div class="spin-card"><div class="spin-l"><span class="chip q-chip">'+icon('starf',12)+' DAILY</span><h2>Daily Spin'+(MULT()>1?' <span class="spin-x" data-tip="Winterfest bonus">×'+MULT()+' Winterfest</span>':'')+'</h2><p>Spin once a day for <b>'+(10*MULT())+' to '+(25*MULT())+' Orbs</b>'+(MULT()>1?' (5 times the usual, while Winterfest runs)':'')+'. Orbs buy avatar decorations, nameplates, profile effects and even Nitro.</p>'+
+  return '<div class="spin-card"><div class="spin-l"><span class="chip q-chip">'+icon('starf',12)+' DAILY</span><h2>Daily Spin'+(MULT()>1?' <span class="spin-x" data-tip="Winterfest bonus'+(MULT()>((ICH.XMAS&&ICH.XMAS.EVENT.spinX)||1)?' with the Christmas boost':'')+'">×'+MULT()+' Winterfest</span>':'')+'</h2><p>Spin once a day for <b>'+(10*MULT())+' to '+(25*MULT())+' Orbs</b>'+(MULT()>1?' (5 times the usual, while Winterfest runs)':'')+'. Orbs buy avatar decorations, nameplates, profile effects and even Nitro.</p>'+
     '<div class="spin-state">'+(can?'<button class="btn primary big" id="spinBtn" data-act="orbSpin">'+icon('sparkle',18)+' Spin the wheel</button>':'<button class="btn secondary big" disabled>'+icon('clock',16)+' Next spin in <span id="spinLeft" data-at="'+O.nextSpin()+'">'+fmtLeft(left)+'</span></button>')+'</div>'+
     '<div class="spin-odds">'+icon('info',14)+' Every number from '+(10*MULT())+' to '+(25*MULT())+' has the same chance. Resets 24 hours after your last spin.</div></div>'+
     '<div class="spin-r"><div class="wheel-wrap"><div class="wheel-ptr"></div><div class="wheel" id="wheel" style="transform:rotate('+rot+'deg)">'+wheelSvg()+'</div><div class="wheel-hub">'+ui.orb(null,34)+'</div></div></div></div>'}

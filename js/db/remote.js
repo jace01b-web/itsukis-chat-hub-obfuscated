@@ -536,8 +536,10 @@ function emojiById(id){for(const sid in raw.emoji){const e=(raw.emoji[sid]||{})[
 const emoAll={};let emoAllAsked=false;
 function askAllEmoji(){if(emoAllAsked||!FB||!ME)return;emoAllAsked=true;FB.get(FB.ref(db,'serverEmoji')).then(sn=>{const v=sn.val()||{};Object.entries(v).forEach(([sid,list])=>{if(isObj(list))Object.entries(list).forEach(([id,e])=>{if(isObj(e)&&/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img))emoAll[id]=Object.assign({sid},e)})});
   Object.keys(raw.msgs).forEach(seg=>{const key=seg.replace(/^[mp]:/,'');pushMsgs(key,seg)});emit('emoji','all')}).catch(()=>{emoAllAsked=false})}
-function rxIn(k){if(!EID.test(k))return k;const e=emojiById(k);if(e)return '<:'+e.name+':'+e.sid+':'+k+'>';askAllEmoji();return '<:emoji:_:'+k+'>'}
-function rxOut(v){const m=/^<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:([A-Za-z0-9_-]+)>$/.exec(v);return m&&EID.test(m[1])?m[1]:v}
+/* v1.18.6: Winterfest emoji react as their bare key (wfcane): the rules don't allow ':' in a reaction key */
+const WFK=/^wf[a-z]{2,14}$/;
+function rxIn(k){if(WFK.test(k)&&ICH.XMAS&&ICH.XMAS.EMOJI[k])return ':'+k+':';if(!EID.test(k))return k;const e=emojiById(k);if(e)return '<:'+e.name+':'+e.sid+':'+k+'>';askAllEmoji();return '<:emoji:_:'+k+'>'}
+function rxOut(v){const w=/^:(wf[a-z]{2,14}):$/.exec(v);if(w)return w[1];const m=/^<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:([A-Za-z0-9_-]+)>$/.exec(v);return m&&EID.test(m[1])?m[1]:v}
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={

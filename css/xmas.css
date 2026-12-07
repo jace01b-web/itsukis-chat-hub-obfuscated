@@ -110,6 +110,10 @@
 
 /* emoji */
 .wfemo{display:inline-block;vertical-align:-5px;margin:0 1px}
+.jumbo .wfemo{width:48px;height:48px;vertical-align:-8px;margin:0 2px}   /* v1.18.5: emoji-only messages */
+/* v1.18.6: Winterfest emoji in reactions, the quick-react bar, the reply line */
+.react .wfemo,.mtool .qre .wfemo{width:18px;height:18px;margin:0;vertical-align:0}.mtool .qre .wfemo{width:20px;height:20px}.rxm-ei .wfemo,.rx-tip-e .wfemo{width:22px;height:22px;vertical-align:-5px}
+.reply .rtext .wfemo,.reply .rtext .cemoji{width:16px;height:16px;vertical-align:-3px;margin:0 1px}
 .wfemo .xsteam{animation:xmSteam 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes xmSteam{0%,100%{opacity:.3;transform:translateY(1px)}50%{opacity:.9;transform:translateY(-1px)}}
 .xm-emo{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
@@ -360,3 +364,23 @@
 .xw-big-role{display:inline-block;margin:8px auto 4px;padding:8px 18px;border-radius:999px;font:800 20px var(--font);color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:inset 0 0 0 2px var(--c)}
 .xw-win .fp-body{text-align:center}
 @media (max-width:900px){.xw{grid-template-columns:1fr;padding:16px}.xw-wrap{width:280px;height:280px}}
+/* ---------------- v1.18.6 the Christmas boost and the Christmas present ---------------- */
+.xm-boost{display:flex;align-items:center;gap:14px;margin:12px 0 0;padding:12px 16px;border-radius:14px;background:linear-gradient(100deg,rgba(31,138,72,.22),rgba(200,16,46,.18));border:1px solid rgba(230,180,34,.3);color:#fff}
+.xm-boost>span:nth-child(2){flex:1;min-width:0}.xm-boost b{display:block;font-size:15px}.xm-boost small{display:block;color:#dfe6ee;font-size:12.5px;margin-top:2px}
+.xm-boost-x{flex:none;display:grid;place-items:center;min-width:58px;height:46px;padding:0 8px;border-radius:12px;font:900 22px/1 var(--font-display,inherit);color:#3a2504;background:linear-gradient(180deg,#fff1a8,#e6b422 60%,#b9860f);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 4px 14px rgba(230,180,34,.35)}
+.xm-boost-cd{flex:none;text-align:right;font-weight:800;font-size:16px;color:#ffe58a}.xm-boost-cd small{display:block;font-weight:600;font-size:11px;color:#dfe6ee}
+.xm-boost.on .xm-boost-x{animation:xmBoost 2.6s ease-in-out infinite}
+.xm-boost.xday{background:linear-gradient(100deg,rgba(200,16,46,.45),rgba(31,138,72,.4));border-color:rgba(255,229,138,.6);box-shadow:0 0 24px rgba(245,200,66,.18)}
+@keyframes xmBoost{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.xm-gift{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;margin:0 0 14px;padding:18px 20px;border-radius:16px;color:#fff;
+  background:radial-gradient(120% 140% at 0% 0%,rgba(245,200,66,.28),transparent 55%),linear-gradient(110deg,#7c0617,#14301f);border:1px solid rgba(255,229,138,.55);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.xm-gift-b>small{display:block;font-weight:800;letter-spacing:.1em;font-size:11px;color:#ffe58a}.xm-gift-b>b{display:block;font-size:22px;margin:2px 0 4px}.xm-gift-b span{color:#f1f3f5}
+.xm-gift-box{display:grid;place-items:center;width:88px;height:88px;border-radius:18px;background:rgba(255,255,255,.08)}
+.xm-gift:not(.open) .xm-gift-box{animation:xmGiftWiggle 2.2s ease-in-out infinite}
+.xm-gift.open{opacity:.85;background:linear-gradient(110deg,#2b0b10,#10241a)}
+@keyframes xmGiftWiggle{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-7deg)}80%{transform:rotate(6deg)}85%{transform:rotate(-4deg)}90%{transform:rotate(3deg)}}
+.xm-gift-win .fp-body{text-align:center}.xm-gift-pv{display:grid;place-items:center;min-height:140px;margin-bottom:6px}
+@media (max-width:640px){.xm-gift{grid-template-columns:auto 1fr}.xm-gift>.btn{grid-column:1/-1}.xm-boost{flex-wrap:wrap}}
+/* Christmas Day: golden flakes mixed into the chat snowfall */
+html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-shadow:0 0 6px rgba(255,229,138,.8)}
+.lite .xm-boost.on .xm-boost-x,.reduce-motion .xm-boost.on .xm-boost-x,.lite .xm-gift .xm-gift-box,.reduce-motion .xm-gift .xm-gift-box{animation:none!important}

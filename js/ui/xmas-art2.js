@@ -134,6 +134,16 @@ const DECO={
       '<path d="'+band+'" fill="none" stroke="'+K+'" stroke-width="15" stroke-linecap="round"/><path d="'+band+'" fill="none" stroke="url(#wfFur)" stroke-width="11.5" stroke-linecap="round"/>'+
       '<path d="M22 35Q44 26 60 25" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>'+
       [[26,35],[40,30],[55,28],[70,28],[85,31],[97,35]].map(([x,y])=>'<circle cx="'+x+'" cy="'+(y+1.5)+'" r="1.3" fill="#cfd9e4"/>').join('')},
+  /* v1.18.6 Star of Christmas (the Christmas Day present): a big gold star over your head with light rays, and a ring of tiny stars */
+  wfxstar(){const star=(cx,cy,R,r)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;d+=(i?'L':'M')+f(cx+q*Math.cos(a))+' '+f(cy+q*Math.sin(a))}return d+'Z'};
+    let rays='';for(let i=0;i<12;i++){const a=i*30;rays+='<path d="M60 14L'+f(60+30*Math.cos((a-4)*Math.PI/180))+' '+f(14+30*Math.sin((a-4)*Math.PI/180))+'L'+f(60+30*Math.cos((a+4)*Math.PI/180))+' '+f(14+30*Math.sin((a+4)*Math.PI/180))+'Z" fill="#fff3b0" opacity="'+(i%2?.18:.32)+'"/>'}
+    let ring='';for(let a=-200,i=0;a<=20;a+=20,i++){const [x,y]=pt(54,a);ring+=sparkle(x,y,i%2?2.4:3.4,i%3?'#fff6c8':'#ffffff')}
+    return PAINT+defs(rg('wfXGlow',[[0,'#fff6c8',.9],[.5,'#f5c842',.35],[1,'#f5c842',0]],.5,.5,.5))+
+      '<g class="xb">'+rays+'<circle cx="60" cy="14" r="22" fill="url(#wfXGlow)"/></g>'+ring+
+      '<path d="'+star(60,14,15,6.4)+'" fill="url(#wfGoldL)" '+OL+' stroke-width="1.8"/>'+
+      '<path d="'+star(60,14,9,3.8)+'" fill="#fff6c8" opacity=".55"/>'+shine('M54 8L58 6',1.6,.9)+
+      '<path d="M48 30Q60 36 72 30" fill="none" stroke="url(#wfRed)" stroke-width="3" stroke-linecap="round"/>'+
+      sparkle(36,8,3,'#fff')+sparkle(86,6,2.6)+sparkle(92,22,2,'#fff')+sparkle(28,22,2.2)},
   /* NEW: Mistletoe: a sprig hanging over your head */
   wfmistletoe(){return PAINT+'<g transform="translate(60 0) scale(1.35) translate(-60 0)"><path d="M60 0V18" stroke="#c9a46a" stroke-width="1.6"/>'+bow(60,18,.9)+
       leaf(60,24,30,.8,'wfLeaf2')+leaf(60,24,150,.8)+leaf(60,24,75,.72)+leaf(60,24,105,.72,'wfLeaf2')+

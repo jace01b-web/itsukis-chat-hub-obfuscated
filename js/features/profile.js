@@ -118,9 +118,16 @@ function widgetHtml(w,edit,idx,len){
 function boardHtml(u,edit){const ws=u.widgets||[];return (edit?'<div class="board-h"><b>Your Widgets</b><button class="btn secondary sm" data-act="wAdd">'+icon('plus',14)+' Add Widget</button></div>':'')+(ws.length?ws.map((w,i)=>widgetHtml(w,edit,i,ws.length)).join(''):ui.empty('layout','No widgets yet',edit?'Add a widget to show off your games.':u.display+' hasn\u2019t added any widgets.'))}
 /* ---------- editor ---------- */
 let draft=null,sec=null,eroot=null,lockedPicked={};
+/* v1.18.6: did you change the banner image / avatar in this editor? If not, saving keeps whatever is on your profile NOW.
+   (Banners and animated avatars load on demand: one that arrived after the editor opened used to be wiped on save.) */
+let touched={banner:false,avatar:false};
 const SECTIONS=[['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar','image','Your picture and the decoration around it.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
   ['theme','Banner & Theme','palette','The top of your profile and the colours of the card.'],['fxfr','Effect & Frame','sparkle','A moving effect over your profile and a frame around it.'],['np','Nameplate','layout','The background behind your name in member lists.']];
-function previewUser(){return Object.assign({},S().me(),draft)}
+function syncLazy(){if(!draft)return;const me=S().me()||{};if(!touched.banner){const b=Object.assign({},draft.banner),mi=(me.banner||{}).img;if(mi)b.img=mi;else delete b.img;draft.banner=b}
+  if(!touched.avatar){draft.avatarImg=me.avatarImg||null;draft.avatarGif=me.avatarGif||null}}
+function previewUser(){syncLazy();return Object.assign({},S().me(),draft,{__preview:true})}
+/* your banner / animated avatar arriving while the editor is open */
+['ich-banner','ich-avgif'].forEach(ev=>window.addEventListener(ev,e=>{if(eroot&&String(e.detail)===String(S().meId()))requestAnimationFrame(()=>{prevAll();updSave()})}));
 const CLASSIC=[['','None',''],['ring','Simple Ring',''],['dots','Dotted',''],['dash','Dashed',''],['glow','Soft Glow',''],['leaf','Leaves',''],['spark','Sparkle','vip'],['frost','Frost','vip'],['flame','Ember','vip'],['bloom','Bloom','vip'],['crown','Crowned','mvp'],['prism','Prism','mvp'],['aurora','Aurora','mvp'],['gold','Gold Trim','mvp']];
 const tierNow=()=>ICH.Entitlements.tier(S().meId());
 const classicOk=t=>!t||S().isOwner(S().meId())||tierNow()==='nitro'||(t==='vip'&&tierNow()==='basic');
@@ -155,39 +162,55 @@ function editorLeft(){
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
     '<div class="sub-h">Profile Theme '+(nT?'':nch)+'</div><p class="ed-hint">Two colours that wash over your whole profile card.</p><div class="pick-grid">'+[{id:'',name:'None',grad:null}].concat(C.THEMES.filter(t=>!t.event||S().owns('th_'+t.id))).map(t=>{const sel=JSON.stringify(draft.themeColors||null)===JSON.stringify(t.grad||null);return '<button class="pick'+(sel?' sel':'')+'" data-act="pickTheme" data-t="'+t.id+'" aria-label="'+t.name+'"><div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+t.name+'</span></button>'}).join('')+'</div>'}
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
-  if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique.</small></div>'+
-    '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. You can also click your name in the preview.</small></div>'+
+  if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique. You can also click your name in the preview.</small></div>'+
+    '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. Change it here.</small></div>'+
     '<label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
 function baseDraft0(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function baseDraft(){return baseDraft0()}
-function isDirty(){return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
+function isDirty(){syncLazy();return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
 function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
 function npPrev(){const u=previewUser(),now=new Date();return '<div class="ed2-np"><div class="ed2-ml"><div class="ed2-mh">Online — 1</div>'+ui.npSample(u,u.nameplate,true)+'</div>'+
-  '<div class="ed2-msg">'+ui.avatar(u,40)+'<div class="ed2-mb"><div class="ed2-mn"><span class="ed2-name" data-tip="Click to change your username">'+ui.name(u)+'</span><time>Today at '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time></div><div>This is how you look in chat.</div></div></div></div>'}
-function prevAll(){if(!eroot)return;$('#ePrev',eroot).innerHTML=card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true});$('#eBoard',eroot).innerHTML=boardPrev();const n=$('#eNp',eroot);if(n)n.innerHTML=npPrev()}
+  '<div class="ed2-msg">'+ui.avatar(u,40)+'<div class="ed2-mb"><div class="ed2-mn"><span class="ed2-name" data-tip="Click to change your display name">'+ui.name(u)+'</span><time>Today at '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time></div><div>This is how you look in chat.</div></div></div></div>'}
+function prevHtml(){return {ePrev:card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true}),eBoard:boardPrev(),eNp:npPrev()}}
+function prevAll(){if(!eroot)return;const h=prevHtml();Object.keys(h).forEach(id=>{const el=$('#'+id,eroot);if(el)el.innerHTML=h[id]})}
+/* v1.18.6: typing (name, pronouns, about me, status) only patches the text that changed in the previews. Redrawing them
+   on every key restarted the avatar decoration, the frame and the profile effect (a new random snowfall each time) and lagged. */
+const KEEP='.av,.fx,.pfr,canvas';
+const sameKeep=(a,b)=>(a.getAttribute('style')||'')===(b.getAttribute('style')||'')&&(b.getAttribute('class')||'').split(/\s+/).filter(Boolean).every(c=>a.classList.contains(c));
+function morph(a,b){
+  if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){a.replaceWith(b);return}
+  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+  if(a.classList.contains('ed2-editing'))return;          /* the name you're typing into, right there in the preview */
+  if(a.matches(KEEP)&&sameKeep(a,b))return;
+  [...a.attributes].forEach(x=>{if(!b.hasAttribute(x.name))a.removeAttribute(x.name)});[...b.attributes].forEach(x=>{if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)});
+  const ac=[...a.childNodes],bc=[...b.childNodes];bc.forEach((n,i)=>{if(i<ac.length)morph(ac[i],n);else a.appendChild(n)});for(let i=bc.length;i<ac.length;i++)ac[i].remove()}
+function patchPrev(){if(!eroot)return;const h=prevHtml();Object.keys(h).forEach(id=>{const el=$('#'+id,eroot);if(!el)return;const t=document.createElement('div');t.innerHTML=h[id];
+  if(!el.firstChild){el.innerHTML=h[id];return}const ac=[...el.childNodes],bc=[...t.childNodes];bc.forEach((n,i)=>{if(i<ac.length)morph(ac[i],n);else el.appendChild(n)});for(let i=bc.length;i<ac.length;i++)ac[i].remove()})}
+let typeT=0;const typed=()=>{clearTimeout(typeT);typeT=setTimeout(()=>{patchPrev();updSave()},60)};
 function rerender(keepInputs){if(!eroot)return;const t=$('#eTabs',eroot);if(t)t.innerHTML=editorTabs();$('#eLeft',eroot).innerHTML=editorLeft();prevAll();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
-  [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;prevAll();updSave()}});
+  [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;typed()}});
   const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6)return ICH.toast('Image too large (6MB max)','err');
     const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);cb(out);rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
-  read('avUp',d=>{draft.avatarImg=d;draft.avatarGif=null},256,256);
+  read('avUp',d=>{draft.avatarImg=d;draft.avatarGif=null;touched.avatar=true},256,256);
   /* v1.15: a GIF keeps its animation for Nitro (profile cards only); the still above is still made from its first frame */
   {const i=g('avUp');if(i){const still=i.onchange;i.onchange=()=>{const f=i.files[0];if(!f||!(f.type==='image/gif'||/\.gif$/i.test(f.name)))return still();
     if(f.size>GIF_MAX)return ICH.toast('That GIF is too big. Animated avatars can be '+(GIF_MAX/1048576)+' MB at most.','err');
     const fr=new FileReader();fr.onload=()=>{const gif=String(fr.result).replace(/^data:[^;,]*/,'data:image/gif');const im=new Image();
       im.onload=()=>{const c=document.createElement('canvas'),w=256,h=256,r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
-        let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;
+        let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;touched.avatar=true;
         if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');rerender()};
-      im.onerror=()=>ICH.toast('Not a valid image','err');im.src=gif};fr.readAsDataURL(f)}}}read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
+      im.onerror=()=>ICH.toast('Not a valid image','err');im.src=gif};fr.readAsDataURL(f)}}}read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
   ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;prevAll();updSave()}});
   const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;prevAll();updSave()};
 }
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='about';
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='about';touched={banner:false,avatar:false};
+  try{if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantBanner)ICH.Remote.wantBanner(me.id)}catch(_){}
   ICH.popout.close();
   /* v1.15.2: tabs instead of click-into sections, previews side by side, and the nameplate + chat look under them */
   const m=ICH.modal.open({raw:true,cls:'editor ed2',dismissable:false,html:'<div class="ed2-head"><h2>Edit Profile</h2><button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
@@ -196,9 +219,20 @@ P.openEditor=function(){
     '<div class="ed2-lbl">Nameplate &amp; chat</div><div id="eNp"></div></div></div>'+
     '<div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
     mount:el=>{eroot=el;rerender();
-      /* click your name in a preview: change your username (like Discord) */
-      el.addEventListener('click',e=>{const n=e.target.closest('.ed2-prev .pc-name,.ed2-prev .ed2-name');if(n&&A.editUsername)A.editUsername()})},onClose:()=>{eroot=null}});
+      /* v1.18.6: click your name in a preview to change your DISPLAY name right there (no window) */
+      el.addEventListener('click',e=>{if(e.target.closest('.ed2-inline'))return;const n=e.target.closest('.ed2-prev .pc-name,.ed2-prev .ed2-name');if(n)inlineName(n)})},onClose:()=>{eroot=null;clearTimeout(typeT)}});
 };
+function inlineName(n){if(!eroot||n.classList.contains('ed2-editing'))return;n.classList.add('ed2-editing');
+  const i=document.createElement('input');i.className='ed2-inline';i.maxLength=32;i.value=draft.display||'';i.setAttribute('aria-label','Display name');i.spellcheck=false;
+  n.replaceChildren(i);i.focus();i.select();
+  const field=()=>$('#eDisp',eroot);
+  i.oninput=()=>{draft.display=i.value;const f=field();if(f&&f!==document.activeElement)f.value=i.value;typed()};
+  let done=false;const finish=(cancel)=>{if(done)return;done=true;if(cancel){draft.display=i.dataset.old;const f=field();if(f)f.value=draft.display}
+    if(!String(draft.display||'').trim()){draft.display=S().me().display;const f=field();if(f)f.value=draft.display}
+    n.classList.remove('ed2-editing');prevAll();updSave()};
+  i.dataset.old=draft.display||'';
+  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true)}};
+  i.onblur=()=>finish(false)}
 A.editProfile=()=>P.openEditor();
 A.nfFont=el=>{draft.nameFont=el.dataset.v||null;rerender()};
 A.nfEffect=el=>{draft.nameEffect=el.dataset.v==='solid'?null:el.dataset.v;if(!draft.nameColors||!draft.nameColors.length)draft.nameColors=['#ffffff','#5865f2'];rerender()};
@@ -210,11 +244,11 @@ A.csClear=()=>{draft.customStatus='';draft.statusEmoji='';rerender()};
 A.toastSoon=()=>ICH.toast('Nothing to configure here in the preview');
 A.eSec=el=>{sec=el.dataset.id||'about';rerender();const sc=eroot&&$('#eLeft',eroot);if(sc)sc.scrollTop=0};
 A.pick=el=>{const t=el.dataset.type,v=el.dataset.v;draft[el.dataset.key]=v;if(!owned(t,v))ICH.toast('Preview only \u2014 get it in the Shop to keep it','');rerender()};
-A.pickAv=el=>{const i=+el.dataset.i;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
+A.pickAv=el=>{const i=+el.dataset.i;touched.avatar=true;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
 A.pickBanner=el=>{draft.banner=Object.assign({},draft.banner,{color:el.dataset.c});delete draft.banner.grad;rerender()};
 const eventTheme=g=>C.THEMES.some(t=>t.event&&S().owns('th_'+t.id)&&JSON.stringify(t.grad.slice(0,2))===JSON.stringify(g||null));
-A.pickTheme=el=>{const t=C.THEMES.find(x=>x.id===el.dataset.t);draft.themeColors=t?t.grad.slice(0,2):null;if(draft.banner&&draft.banner.grad){draft.banner={color:draft.banner.grad[0]}}if(t&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors))ICH.toast('Profile themes are a Nitro perk. Preview only.');rerender()};
-A.rmBanner=()=>{draft.banner={color:(draft.banner||{}).color||'#000000'};rerender()};
+A.pickTheme=el=>{const t=C.THEMES.find(x=>x.id===el.dataset.t);draft.themeColors=t?t.grad.slice(0,2):null;if(draft.banner&&draft.banner.grad){draft.banner=Object.assign({},draft.banner,{color:draft.banner.grad[0]});delete draft.banner.grad}if(t&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors))ICH.toast('Profile themes are a Nitro perk. Preview only.');rerender()};
+A.rmBanner=()=>{draft.banner={color:(draft.banner||{}).color||'#000000'};touched.banner=true;rerender()};
 A.wAdd=()=>{const m=ICH.modal.open({title:'Add Widget',cls:'sm',html:'<div class="wchoices">'+Object.entries(WIDGETS).map(([k,v])=>'<button class="wch" data-k="'+k+'"><b>'+v.label+'</b><small>'+v.desc+'</small></button>').join('')+'</div>',mount:(el,close)=>ICH.on(el,'click','.wch',b=>{const k=b.dataset.k;
   draft.widgets=(draft.widgets||[]).concat({id:ICH.uid('w'),type:k,title:WIDGETS[k].label,games:k==='games'?[]:undefined,game:k==='favorite'?'Riftrunner':undefined,blurb:k==='favorite'?'Tell everyone why':undefined,tags:k==='favorite'?['Love it']:undefined,text:k==='note'?'Edit me':undefined});close();rerender()})})};
 A.wDel=el=>{draft.widgets=draft.widgets.filter(w=>w.id!==el.dataset.id);rerender()};
@@ -222,7 +256,7 @@ function wMove(id,d){const l=draft.widgets,i=l.findIndex(w=>w.id===id),j=i+d;if(
 A.wUp=el=>wMove(el.dataset.id,-1);A.wDown=el=>wMove(el.dataset.id,1);
 A.wAddGame=async el=>{const g=await ICH.modal.prompt({title:'Add a game',label:'Game name',max:30,ok:'Add'});if(!g)return;const w=draft.widgets.find(x=>x.id===el.dataset.id);if((w.games||[]).length>=20)return ICH.toast('Up to 20 games','err');w.games=(w.games||[]).concat(g);rerender()};
 A.wRemGame=el=>{const w=draft.widgets.find(x=>x.id===el.dataset.id);w.games=w.games.filter(g=>g!==el.dataset.g);rerender()};
-A.editorReset=()=>{const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));rerender()};
+A.editorReset=()=>{const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));touched={banner:false,avatar:false};rerender()};
 A.editorSave=()=>{const rejected=[];
   [['deco','deco'],['fr','frame'],['fx','effect'],['np','nameplate'],['ns','nameStyle']].forEach(([t,k])=>{if(!owned(t,draft[k])){rejected.push(k);draft[k]=S().me()[k]}});
   if(!draft.display.trim())draft.display=S().me().display;
@@ -230,6 +264,8 @@ A.editorSave=()=>{const rejected=[];
 }
   /* premium perks are gated through Entitlements (never a tier check here) */
   const meNow=S().me(),oldB=meNow.banner||{};
+  if(!touched.banner){draft.banner=Object.assign({},draft.banner);if(oldB.img)draft.banner.img=oldB.img;else delete draft.banner.img}
+  if(!touched.avatar){draft.avatarImg=meNow.avatarImg||null;draft.avatarGif=meNow.avatarGif||null}
   if(draft.banner&&draft.banner.img&&draft.banner.img!==oldB.img&&!S().hasPerk('profileBanner')){rejected.push('banner image (Nitro)');draft.banner=Object.assign({},draft.banner);if(oldB.img)draft.banner.img=oldB.img;else delete draft.banner.img}
   const oldT=meNow.themeColors||(oldB.grad?oldB.grad.slice(0,2):null);
   if(JSON.stringify(draft.themeColors||null)!==JSON.stringify(oldT)&&draft.themeColors&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors)){rejected.push('profile theme (Nitro)');draft.themeColors=oldT}
