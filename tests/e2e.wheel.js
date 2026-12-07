@@ -15,7 +15,7 @@ let pass=0,fail=0;const fails=[];const ok=(c,n)=>{if(c)pass++;else{fail++;fails.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const T0=Date.now(),DAY=864e5;
 function seed(){const users={3000:'suki',101:'alice',102:'bob',103:'carol',67:'outsider'};
-  const s={users:{},idToUid:{},uidToId:{},usernames:{},usernameLogin:{},owners:{103:1},ich2:{orbs:{101:{n:100},102:{n:100}},private:{}},messages:{global:{}},sec:{cfg:{}},counters:{userId:200}};
+  const s={users:{},idToUid:{},uidToId:{},usernames:{},usernameLogin:{},owners:{103:1},customroles:{'Elite':{name:'Elite',color:'#ff0000',rank:5,members:{101:1}},'Old Timer':{name:'Old Timer',color:'#00ff00',rank:2,members:{},expires:{3000:1}}},roles:{3000:{gold:true}},ich2:{orbs:{101:{n:100},102:{n:100}},private:{}},messages:{global:{}},sec:{cfg:{}},counters:{userId:200}};
   for(const [id,n] of Object.entries(users)){s.users[id]={username:n,createdAt:T0-90*DAY};s.idToUid[id]='u'+id;s.uidToId['u'+id]=Number(id);s.usernames[n]=Number(id);s.usernameLogin[n]={alias:n};s.ich2.private[id]={dob:'2008-05-05'}}
   return s}
 const sim=makeSim(RULES,seed());const denials=[];
@@ -51,6 +51,14 @@ const toasts=p=>p.evaluate(()=>(window.__toasts||[]).join(' | '));
     ok(['wf26','wf26lucky','wf26bell','wf26elf','wf26spin10','wf26spin40','wf26eve','wf26day','wf27ny'].every(k=>bd[k]===k),'…and every Winterfest badge is on 3000’s profile ('+Object.keys(bd).join(',')+')');
     ok(!bd.wf26gold&&!bd.wf26silver&&!bd.wf26bronze,'…except the top-3 medals');
     ok(await ps.evaluate(()=>(ICH.Store.me().badges||[]).includes('wf26lucky')),'…and the page shows them') }
+  { const xr=sim.get('xmas/role/3000')||{},lr=sim.get('roles/3000')||{},cr=sim.get('customroles')||{};
+    ok(Object.keys(X.ROLES).every(k=>xr[k]===true),'3000 has every winter role');
+    ok(['confetti','gold','rainbow','crown','neon','lucky','ice','fire'].every(k=>lr[k]===true),'3000 has every Daily Spin flair');
+    ok(cr.Elite.members[3000]===1&&cr['Old Timer'].members[3000]===1&&!(cr['Old Timer'].expires||{})[3000]&&cr.Elite.members[101]===1,'3000 is in every custom role (with no expiry), other members untouched');
+    await sleep(1500);
+    const names=await ps.evaluate(()=>ICH.Store.memberRoles('ich',ICH.Store.meId()).map(r=>r.name));
+    ok(['North Star','Snow Angel','Confetti Blast','Fire Flair','Elite','Old Timer','Owner'].every(n=>names.includes(n)),'they all show as 3000’s ICH roles ('+names.length+')');
+    ok(!sim.update('u101',{'xmas/role/101/frost':true},Date.now()).ok,'nobody else can give themselves a winter role') }
   const p=await openPage(b,'alice');
   await go(p,'#/christmas');await sleep(4000);
   ok((sim.get('xmas/u/101')||{}).sl===10,'(the event started for alice)');

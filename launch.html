@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.18.1+20261207.001858">
+<meta name="ich-build" content="1.18.4+20261207.011854">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -663,6 +663,19 @@ body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-r
 .ex-grid.gifs[data-giphy]{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:330px;overflow-y:auto}.gphy{border-radius:6px;overflow:hidden;background:var(--bg-card);aspect-ratio:4/3}.gphy img{width:100%;height:100%;object-fit:cover;display:block}
 .own-grant{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.own-grant select{width:auto;min-width:200px;flex:1}.mig-out{margin:8px 0;color:var(--text-muted);font-size:13px}
 .susp-ic{display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:rgba(242,63,67,.15);color:var(--red);margin:0 auto 12px}.susp{text-align:center}
+/* v1.18.4 Discord markdown: headers, subtext, quotes, lists, timestamps, masked links */
+.mtext .md-h,.pc-bio .md-h,.poll-q .md-h{display:block;font-weight:700;color:var(--text-1,#f2f3f5);line-height:1.375;margin:8px 0 2px}
+.mtext .md-h:first-child,.pc-bio .md-h:first-child,.poll-q .md-h:first-child{margin-top:2px}
+.md-h1{font-size:1.5em}.md-h2{font-size:1.25em}.md-h3{font-size:1em}
+.md-sub{display:block;font-size:.8125em;line-height:1.3;color:var(--text-muted,#949ba4)}
+.md-sub .at-mention{font-size:inherit}
+.md-quote{position:relative;margin:2px 0;padding:0 8px 0 14px;border:0}
+.md-quote::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px;background:var(--border-strong,#4e5058)}
+.md-list{margin:2px 0 2px 18px;padding:0;list-style-position:outside}
+ul.md-list{list-style-type:disc}ul.md-list ul.md-list{list-style-type:circle}ol.md-list{list-style-type:decimal}
+.md-list li{margin:2px 0;padding-left:2px}.md-list .md-list{margin-top:2px;margin-bottom:0}
+.md-ts{background:var(--bg-hover,rgba(255,255,255,.06));border-radius:3px;padding:0 3px;white-space:nowrap}
+pre.code[data-lang]{position:relative}
 
 </style>
 <style data-src="css/profile.css">
@@ -2705,12 +2718,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.18.1';
+window.ICH.VERSION='1.18.4';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-06';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.18.1+20261207.001858';
-window.ICH.BUILD_N=20261207001858;
+window.ICH.BUILD_ID='1.18.4+20261207.011854';
+window.ICH.BUILD_N=20261207011854;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3059,32 +3072,75 @@ function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 function money(n){return '$'+n.toFixed(2)}
 async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(_){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return true}catch(e){return false}}}
 function download(name,text,type){const b=new Blob([text],{type:type||'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-/* chat text -> safe html (bold, italic, code, links, spoilers, mentions, custom emoji shortcodes) */
+/* chat text -> safe html, Discord's markdown (v1.18.4):
+ *   blocks (at the start of a line):  # / ## / ### headers   -# subtext   > quote line   >>> quote everything after
+ *                                     - or * lists (indent 2 spaces to nest)   1. numbered lists   ```lang code blocks```
+ *   inline:  **bold**  *italic*  _italic_  ***bold italic***  __underline__  ~~strike~~  ||spoiler||  `code`
+ *            [label](https://link)  <t:unix:R> timestamps (t T d D f F R)  \* escapes   links, @mentions, <@id>
+ * Everything is escaped first; code and escapes are set aside so nothing inside them is formatted. */
+const MD_ESC_RE=/\\(&gt;|&lt;|&amp;|[*_~`|\\#\-\[\]()>.:])/g;
+function mdTime(t,f){const d=new Date(t*1000);if(isNaN(d))return null;const L=undefined;
+  const o={t:{hour:'numeric',minute:'2-digit'},T:{hour:'numeric',minute:'2-digit',second:'2-digit'},d:{year:'numeric',month:'2-digit',day:'2-digit'},D:{year:'numeric',month:'long',day:'numeric'},
+    f:{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'},F:{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}};
+  if(f==='R'){const s=Math.round((d.getTime()-Date.now())/1000),a=Math.abs(s),U=[[31536000,'year'],[2592000,'month'],[86400,'day'],[3600,'hour'],[60,'minute'],[1,'second']];
+    for(const [n,u] of U)if(a>=n||n===1){const v=Math.max(1,Math.floor(a/n));try{return new Intl.RelativeTimeFormat(L,{numeric:'always'}).format(s<0?-v:v,u)}catch(_){return (s<0?v+' '+u+(v>1?'s':'')+' ago':'in '+v+' '+u+(v>1?'s':''))}}}
+  try{return d.toLocaleString(L,o[f]||o.f)}catch(_){return d.toString()}}
 function md(text,opts){
+  const keep=[],put=h=>''+(keep.push(h)-1)+'',back=x=>x.replace(/(\d+)/g,(_,n)=>back(keep[+n]));
   let s=esc(text);
-  s=s.replace(/```([\s\S]+?)```/g,(_,c)=>'<pre class="code">'+c.replace(/^\n/,'')+'</pre>');
-  s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
-  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
-  s=s.replace(/\|\|([^|\n]+)\|\|/g,'<span class="spoiler" data-act="spoiler">$1</span>');
-  /* v1.17: like Discord, <https://...> is a link with no embed (the brackets aren't shown), trailing punctuation such as
-     "see https://x.com." isn't part of the link, and links inside `code` stay plain text */
+  /* code blocks (a language name on the first line is hidden, like Discord), then inline code */
+  s=s.replace(/```(?:([a-z0-9_+#.-]{1,20})\n)?([\s\S]+?)```/gi,(_,lang,c)=>put('<pre class="code"'+(lang?' data-lang="'+lang.toLowerCase()+'"':'')+'>'+c.replace(/^\n/,'').replace(/\n$/,'')+'</pre>'));
+  s=s.replace(/`([^`\n]+)`/g,(_,c)=>put('<code>'+c+'</code>'));
+  s=s.replace(MD_ESC_RE,(_,c)=>put(c));
+  /* links, @mentions and <@ids> (never inside code) */
   const links=x=>x.replace(/&lt;(https?:\/\/[^\s<]+?)&gt;|https?:\/\/[^\s<]+/g,(m,sup)=>{let u=sup||m,tail='';
     if(!sup)for(;;){const t=/(?:[.,:;!?]|&quot;|&#39;|&gt;)$/.exec(u);if(t){tail=t[0]+tail;u=u.slice(0,-t[0].length);continue}
       if(/[)\]]$/.test(u)){const c=u.slice(-1),o=c===')'?'(':'[';if(u.split(o).length<u.split(c).length){tail=c+tail;u=u.slice(0,-1);continue}}break}
-    return '<a class="lnk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+tail});
-  /* v1.15.2: @everyone / @here, usernames with dashes or 1 letter, and "@bob." (trailing punctuation) */
-  /* mentions never inside code (v1.15.3) */
+    return put('<a class="lnk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>')+tail});
   const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+'<span class="at-mention">@'+n+'</span>';
     const St=ICH.Store;if(!St)return m;let u=St.userByName(n),tail='';if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=St.userByName(t);if(u)tail=n.slice(t.length)}}
     return u?pre+'<span class="at-mention" data-act="profile" data-id="'+u.id+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'+tail:m});
-  /* v1.15.3: pings by id (<@123>) always show the person's current name */
   const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
     if(!u){try{ICH.Remote&&ICH.Remote.wantLegacyUser&&ICH.Remote.wantLegacyUser(id)}catch(_){}return '<span class="at-mention dead">@unknown-user</span>'}
     return '<span class="at-mention" data-act="profile" data-id="'+esc(u.id)+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'});
-  s=s.split(/(<pre class="code">[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:ids(ment(links(x)))).join('');
-  if(/^(\p{Extended_Pictographic}|\s)+$/u.test(text)&&text.trim())s='<span class="jumbo">'+s+'</span>';
-  return s.replace(/\n/g,'<br>');
+  /* <t:1700000000:R> timestamps */
+  s=s.replace(/&lt;t:(-?\d{1,13})(?::([tTdDfFR]))?&gt;/g,(m,t,f)=>{const v=mdTime(+t,f||'f');if(v==null)return m;return put('<span class="md-ts" data-tip="'+esc(mdTime(+t,'F'))+'">'+esc(v)+'</span>')});
+  /* [label](https://link): the label can be formatted, the address is shown on hover */
+  s=s.replace(/\[([^\[\]\n]{1,200})\]\((?:&lt;)?(https?:\/\/[^\s()<]+?)(?:&gt;)?\)/g,(m,label,u)=>put('<a class="lnk" href="'+u+'" target="_blank" rel="noopener noreferrer" data-tip="'+u+'">'+inline(label,true)+'</a>'));
+  function inline(x,noLinks){
+    x=x.replace(/\*\*\*([^*\n]+?)\*\*\*/g,'<b><i>$1</i></b>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/__([^_\n]+?)__/g,'<u>$1</u>')
+      .replace(/(^|[^\w*])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1<i>$2</i>').replace(/(^|[^\w])_(?!\s)([^_\n]+?)_(?![\w])/g,'$1<i>$2</i>')
+      .replace(/~~([^~\n]+?)~~/g,'<s>$1</s>').replace(/\|\|([^|\n]+?)\|\|/g,'<span class="spoiler" data-act="spoiler">$1</span>');
+    return noLinks?x:ids(ment(links(x)))}
+  /* blocks, line by line */
+  const out=[];let list=null;
+  const closeList=()=>{if(!list)return;while(list.stack.length){const t=list.stack.pop();list.html+='</li></'+t.tag+'>'}out.push({b:1,h:list.html});list=null};
+  function line(l){
+    let m=/^(#{1,3}) +(\S.*)$/.exec(l);if(m){closeList();out.push({b:1,h:'<h'+(m[1].length)+' class="md-h md-h'+m[1].length+'">'+inline(m[2])+'</h'+m[1].length+'>'});return}
+    m=/^-# +(\S.*)$/.exec(l);if(m){closeList();out.push({b:1,h:'<small class="md-sub">'+inline(m[1])+'</small>'});return}
+    m=/^( *)([-*]|(\d{1,9})\.) +(\S.*)$/.exec(l);
+    if(m){const lvl=Math.min(4,Math.floor(m[1].length/2)),tag=m[3]?'ol':'ul';
+      if(!list)list={stack:[],html:''};
+      while(list.stack.length>lvl+1){const t=list.stack.pop();list.html+='</li></'+t.tag+'>'}
+      if(list.stack.length===lvl+1&&list.stack[lvl].tag!==tag){const t=list.stack.pop();list.html+='</li></'+t.tag+'>'}
+      if(list.stack.length===lvl+1)list.html+='</li><li>';
+      else{while(list.stack.length<lvl+1){const first=list.stack.length===lvl;list.html+='<'+tag+' class="md-list"'+(first&&m[3]&&+m[3]!==1?' start="'+(+m[3])+'"':'')+'><li>';list.stack.push({tag})}}
+      list.html+=inline(m[4]);return}
+    closeList();out.push({b:0,h:inline(l)})}
+  const L=s.split('\n');let q=null;const flushQ=()=>{if(!q)return;const inner=md.blocks(q,line,out,closeList);out.push({b:1,h:'<blockquote class="md-quote">'+inner+'</blockquote>'});q=null};
+  for(let i=0;i<L.length;i++){const l=L[i];
+    if(/^&gt;&gt;&gt; ?/.test(l)){closeList();flushQ();q=[l.replace(/^&gt;&gt;&gt; ?/,'')].concat(L.slice(i+1));i=L.length;break}
+    const mq=/^&gt; ?(.*)$/.exec(l);if(mq&&(/^&gt; /.test(l)||l==='&gt;')){closeList();(q=q||[]).push(mq[1]);continue}
+    flushQ();line(l)}
+  closeList();flushQ();
+  /* join: plain lines with <br>, blocks stand on their own */
+  let h='';out.forEach((x,i)=>{if(i&&!x.b&&!out[i-1].b)h+='<br>';h+=x.h});
+  h=back(h);
+  if(/^(\p{Extended_Pictographic}|\s)+$/u.test(text)&&text.trim())h='<span class="jumbo">'+h+'</span>';
+  return h;
 }
+/* the lines of a quote, formatted like the rest (headers and lists work inside quotes, like Discord) */
+md.blocks=function(lines,line,out,closeList){const start=out.length;lines.forEach(line);closeList();const part=out.splice(start);let h='';part.forEach((x,i)=>{if(i&&!x.b&&!part[i-1].b)h+='<br>';h+=x.h});return h};
 Object.assign(ICH,{esc,$,$$,uid,time,dateLong,dateShort,stamp,ago,dur,hash,debounce,clamp,money,copy,download,md,sameDay,MONTHS});
 })();
 
@@ -11035,7 +11091,15 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
     /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
     {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
       Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
-    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}}
+    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}
+  /* v1.18.2: the site owner has every ICH role: the winter roles, the Daily Spin flairs and every custom role (staff roles
+     come from owners/admin/mods and 3000 is already the owner) */
+  try{const me=meId(),up={},g=async q=>{try{return await R().getT(q,10000)}catch(_){return null}};
+    const xr=(await g('xmas/role/'+me))||{};Object.keys(X.ROLES||{}).forEach(k=>{if(xr[k]!==true)up['xmas/role/'+me+'/'+k]=true});
+    const lr=(await g('roles/'+me))||{};['confetti','gold','rainbow','crown','neon','lucky','ice','fire'].forEach(k=>{if(lr[k]!==true)up['roles/'+me+'/'+k]=true});
+    const cr=(await g('customroles'))||{};Object.entries(cr).forEach(([k,v])=>{if(!v||typeof v!=='object'||/[.#$\[\]\/]/.test(k))return;const m=v.members||{};
+      if(m[me]!==1&&m[me]!==true)up['customroles/'+k+'/members/'+me]=1;if(v.expires&&v.expires[me]!=null)up['customroles/'+k+'/expires/'+me]=null});
+    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner roles',e)}}
 
 /* ---------------- state ---------------- */
 function base(){const u=JSON.parse(JSON.stringify(FB.raw||{}));NUMS.forEach(k=>{u[k]=num(u[k])});['cls','drs','mbs'].forEach(k=>{if(typeof u[k]!=='string')u[k]=','});
@@ -12062,6 +12126,31 @@ if(ICH.Chat){const _gate=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_gate
   return _send.apply(this,arguments)}}
 setInterval(()=>{if(G.started&&(active(G.lk)||typeof G.reg==='number'))repaint()},30e3);
 
+/* ---------------- v1.18.3: a message to ICH was refused: find out why, fix what this page can, say the rest ---------------- */
+const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
+async function diagnose(){const me=String(S().meId()||'');if(!me||isStaff(me))return {};const g=async p=>{try{return await R.get(p)}catch(_){return undefined}};
+  const [mu,ban,dv,c,reg]=await Promise.all([g('muted/'+me),g('ich2/bans/ich/'+me),g(EV+'dv/'+me),g(EV+'c'),g('sec/reg/'+R.uid)]);
+  if(typeof mu==='number'&&mu>now())return {why:'You’re timed out in Itsuki’s Chat Hub for '+fmtLeft(mu-now())+'. DMs and other servers still work.'};
+  if(ban!=null)return {why:'You’re banned from chatting in Itsuki’s Chat Hub. DMs and other servers still work.'};
+  const cc=c&&typeof c==='object'?c:{};
+  if(cc.dev!==false){const d=await deviceKey();
+    if(!dv||!KEYRE.test(dv.d||'')||dv.d!==d){await record(me);const dv2=await g(EV+'dv/'+me);
+      if(dv2&&dv2.d===d)return {fixed:true,why:'This browser wasn’t registered for ICH chat yet. Fixed, sending again.'};
+      if(dv2&&dv2.d){const l=await g(EV+'dk/'+dv2.d);if(active(l))return {why:'Your account was last used on a browser that’s locked from ICH chat (a timeout, ban or suspension of an account on it), and it can’t move to this one until that ends'+(+l.t?' in '+fmtLeft(+l.t-now()):'')+'. Ask ICH staff to lift it. (Code BK)'}}
+      return {why:'This browser couldn’t be registered for ICH chat. Reload the page and try again. (Code BK2)'}}
+    const l=await g(EV+'dk/'+dv.d);if(active(l))return {why:(String(l.u)===me?'Your account':'An account used on this browser')+' was timed out, banned or suspended in Itsuki’s Chat Hub, so this browser can’t chat in ICH '+(+l.t?'for '+fmtLeft(+l.t-now()):'until staff lift it')+'. DMs and other servers still work.'}}
+  if(+cc.from>0&&Number(me)>=+cc.from){const at=reg&&typeof reg.at==='number'?reg.at:null;
+    if(at==null){try{await R.update({['sec/reg/'+R.uid+'/at']:SV})}catch(_){}const v=await g('sec/reg/'+R.uid+'/at');
+      if(typeof v==='number'){G.reg=v;repaint();return {fixed:true,why:'Your account’s start time wasn’t recorded. Fixed.'}}
+      return {why:'Your account’s start time is missing, so ICH chat refuses new accounts’ messages. Ask Suki to check your account in Owner Tools. (Code REG)'}}
+    const need=lockOn()?AGE_RAID:(typeof cc.age==='number'?cc.age:AGE_DEF),left=at+need-now();if(left>0)return {why:'New accounts can chat in ICH once they’re '+fmtLeft(need)+' old. You can chat here in '+fmtLeft(left)+'.'}}
+  return {}}
+ICH.Guardian=Object.assign(ICH.Guardian||{},{diagnose});
+{const _den=R.onDenied;let busy=0;R.onDenied=function(patch,err){const keys=Object.keys(patch||{}).join(' '),m=ICH_KEYS.exec(keys);
+  if(!m||busy)return _den&&_den.apply(this,arguments);const self=this,args=arguments,id=m[3];busy=1;
+  diagnose().then(r=>{busy=0;if(r&&r.fixed){ICH.toast(r.why,'ok');setTimeout(()=>{try{const x=S().retryMessage(id);if(x&&x.ok===false)throw 0}catch(_){ICH.toast('Press Retry on your message.','err')}},600);return}
+    if(r&&r.why)return ICH.toast(r.why,'err');return _den&&_den.apply(self,args)},()=>{busy=0;return _den&&_den.apply(self,args)})}}
+
 /* ---------------- staff: lock / unlock every browser an account used ---------------- */
 async function devicesOf(uid){const v=await R.get(EV+'ud/'+uid).catch(()=>null);return Object.keys(v||{}).filter(k=>KEYRE.test(k))}
 async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;const ds=await devicesOf(uid);if(!ds.length)return 0;
@@ -12165,7 +12254,7 @@ if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){return panelH
 setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-serif;-webkit-text-stroke:1px #000');
   console.log('%cThis is a browser feature for developers. If someone told you to copy and paste something here, it’s a scam: it can give them your Itsuki’s Chat Hub account.','font:16px sans-serif')}catch(_){}},2500);
 
-ICH.Guardian={cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn};
+ICH.Guardian=Object.assign(ICH.Guardian||{},{cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();
 
 </script>

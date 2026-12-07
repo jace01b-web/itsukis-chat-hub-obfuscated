@@ -40,6 +40,8 @@ What it changes (nothing else is touched):
      sec/ev/c: from (accounts numbered from here must have reg/at), age (minimum age to chat in ICH, default 10 min,
               6 h while locked down), dev (false = no browser check). sec/cfg/lockUntil: raid lockdown, staff may set <= 6 h.
      A new ICH message (not staff) needs: a device key on file that isn't locked, and the account old enough.
+ 13. v1.18.3: old network blocks (sec/ipBlocks via the backend-era sec/sess/<uid>/h) only apply when sec/cfg/needSession
+     is true, like the other backend protections. They used to silently stop some people posting in ICH.
  12. v1.18 the Christmas Wheel (xmas/u/<id> fields k*, xmas/role, badges): every message you send in an ICH event channel
      can be counted (ka = its time, newer than the last counted one and gapMs after it; km = its path; kh/kn = the clock
      hour and the count in it). With `need` counted this hour you may spin once that hour: kt = now (the database's time);
@@ -516,6 +518,10 @@ def main():
         t = t.replace("root.child('sec').child('cfg').child('needSession').val() === false", "root.child('sec').child('cfg').child('needSession').val() !== true")
         t = t.replace("root.child('sec').child('cfg').child('needTicket').val() === false", "root.child('sec').child('cfg').child('needTicket').val() !== true")
         t = t.replace(OLD_PIN, PIN2_OK)
+        # v1.18.3: old network blocks (sec/ipBlocks, matched through the backend-era session's network hash sec/sess/<uid>/h)
+        # only apply while sessions are switched on. With no backend, those session records never change, so anyone whose
+        # last backend session was on a blocked network (a whole school, say) was silently unable to post in ICH, forever.
+        t = t.replace("|| !(root.child('sec').child('ipBlocks')", "|| root.child('sec').child('cfg').child('needSession').val() !== true || !(root.child('sec').child('ipBlocks')")
         if t != s:
             changes.append(p)
         return t
@@ -587,6 +593,7 @@ def main():
         print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
         sys.exit(1)
     assert out.count("|| $id === '3000')") >= 2, 'the 3000 snowball exception is missing'
+    assert out.count("needSession').val() !== true || !(root.child('sec').child('ipBlocks')") == 1, 'the old network-block fix is missing'
     for need in ["child('dk')", "child('from')", "needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW, "ich2f:", "data:image/gif;base64,"]:
         if need not in out:
             print('expected change missing: ' + need)

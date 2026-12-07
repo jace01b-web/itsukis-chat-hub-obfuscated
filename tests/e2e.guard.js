@@ -117,6 +117,27 @@ async function say(p,text){await p.fill('#composer',text);await p.press('#compos
   ok(await ps.evaluate(()=>/End Raid Lockdown/.test((document.querySelector('.menu')||{}).innerText||'')),'staff can end it from the ICH server menu');
   await ps.keyboard.press('Escape');
   await ps.evaluate(()=>ICH.Guardian.lockdown(0));await sleep(1000);ok(!((sim.get('sec/cfg/lockUntil')||0)>Date.now()),'…ended');
+  /* v1.18.3: some people couldn't post in ICH with no explanation */
+  { await go(p,'#/server/ich/global');const me=await p.evaluate(()=>String(ICH.Store.meId())),U='u'+me;
+    ok(!['3000','103'].includes(me),'(checking as a regular account: '+me+')');
+    /* nothing else in the way: no lock on this browser, no ban, no timeout */
+    { const dv=(sim.get('sec/ev/dv/'+me)||{}).d,up={['ich2/bans/ich/'+me]:null,['muted/'+me]:null,'sec/cfg/lockUntil':null};if(dv)up['sec/ev/dk/'+dv]=null;sim.update('u3000',up,Date.now());changed(Object.keys(up));await sleep(1500) }
+    /* a backend-era session on a network that was blocked then (the backend is gone, so it never changed) */
+    sim.update('u3000',{['sec/sess/'+U]:{h:'school1',exp:Date.now()-30*DAY,b:1},'sec/ipBlocks/school1':{until:Date.now()+365*DAY}},Date.now());
+    const n0=Object.keys(sim.get('messages/global')||{}).length;
+    await p.evaluate(()=>ICH.Store.sendMessage('global',{text:'can i talk now from school'}));await sleep(2500);
+    ok(Object.keys(sim.get('messages/global')||{}).length===n0+1,'an old network block from the backend days no longer stops someone posting in ICH');
+    /* the browser key went missing from the database: the page notices, registers it again and resends */
+    await p.evaluate(()=>{window.__toasts=[];new MutationObserver(()=>{document.querySelectorAll('.toast').forEach(t=>{const x=t.innerText;if(x&&!window.__toasts.includes(x))window.__toasts.push(x)})}).observe(document.body,{childList:true,subtree:true})});
+    sim.update('u3000',{['sec/ev/dv/'+me]:null},Date.now());await sleep(300);
+    await p.evaluate(()=>ICH.Store.sendMessage('global',{text:'and now after my key vanished'}));await sleep(14000);/* the page retries a refused send for ~6 s first */
+    ok(Object.values(sim.get('messages/global')||{}).some(m=>m.text==='and now after my key vanished'),'a missing browser key is fixed by the page and the message goes through');
+    ok(!!(sim.get('sec/ev/dv/'+me)||{}).d,'…the key is on file again');
+    ok(await p.evaluate(()=>window.__toasts.some(t=>/registered for ICH chat yet/.test(t))),'…and it says what happened');
+    /* timed out: says so, instead of "may be muted, sending too fast…" */
+    sim.update('u3000',{['muted/'+me]:Date.now()+3600e3},Date.now());await sleep(300);
+    const r=await p.evaluate(()=>ICH.Guardian.diagnose());ok(/timed out/.test(r.why||''),'a timeout is named as the reason ('+(r.why||'').slice(0,40)+')');
+    sim.update('u3000',{['muted/'+me]:null,['sec/sess/'+U]:null,'sec/ipBlocks/school1':null},Date.now()) }
   ok(!denials.some(d=>/sec\/ev\/(dv|ud|dl)\/(101|102)|sec\/reg/.test(d)),'no honest write was refused'+(denials.length?' ('+denials.filter(d=>/sec\//.test(d)).slice(-3).join(' | ')+')':''));
   for(const pg of [p,ps])ok(!pg.__errs.length,'no page errors'+(pg.__errs.length?': '+pg.__errs.slice(0,2).join(' | '):''));
   await b.close();

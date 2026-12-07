@@ -47,7 +47,15 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
     /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
     {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
       Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
-    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}}
+    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}
+  /* v1.18.2: the site owner has every ICH role: the winter roles, the Daily Spin flairs and every custom role (staff roles
+     come from owners/admin/mods and 3000 is already the owner) */
+  try{const me=meId(),up={},g=async q=>{try{return await R().getT(q,10000)}catch(_){return null}};
+    const xr=(await g('xmas/role/'+me))||{};Object.keys(X.ROLES||{}).forEach(k=>{if(xr[k]!==true)up['xmas/role/'+me+'/'+k]=true});
+    const lr=(await g('roles/'+me))||{};['confetti','gold','rainbow','crown','neon','lucky','ice','fire'].forEach(k=>{if(lr[k]!==true)up['roles/'+me+'/'+k]=true});
+    const cr=(await g('customroles'))||{};Object.entries(cr).forEach(([k,v])=>{if(!v||typeof v!=='object'||/[.#$\[\]\/]/.test(k))return;const m=v.members||{};
+      if(m[me]!==1&&m[me]!==true)up['customroles/'+k+'/members/'+me]=1;if(v.expires&&v.expires[me]!=null)up['customroles/'+k+'/expires/'+me]=null});
+    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner roles',e)}}
 
 /* ---------------- state ---------------- */
 function base(){const u=JSON.parse(JSON.stringify(FB.raw||{}));NUMS.forEach(k=>{u[k]=num(u[k])});['cls','drs','mbs'].forEach(k=>{if(typeof u[k]!=='string')u[k]=','});

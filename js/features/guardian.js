@@ -104,6 +104,31 @@ if(ICH.Chat){const _gate=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_gate
   return _send.apply(this,arguments)}}
 setInterval(()=>{if(G.started&&(active(G.lk)||typeof G.reg==='number'))repaint()},30e3);
 
+/* ---------------- v1.18.3: a message to ICH was refused: find out why, fix what this page can, say the rest ---------------- */
+const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
+async function diagnose(){const me=String(S().meId()||'');if(!me||isStaff(me))return {};const g=async p=>{try{return await R.get(p)}catch(_){return undefined}};
+  const [mu,ban,dv,c,reg]=await Promise.all([g('muted/'+me),g('ich2/bans/ich/'+me),g(EV+'dv/'+me),g(EV+'c'),g('sec/reg/'+R.uid)]);
+  if(typeof mu==='number'&&mu>now())return {why:'You’re timed out in Itsuki’s Chat Hub for '+fmtLeft(mu-now())+'. DMs and other servers still work.'};
+  if(ban!=null)return {why:'You’re banned from chatting in Itsuki’s Chat Hub. DMs and other servers still work.'};
+  const cc=c&&typeof c==='object'?c:{};
+  if(cc.dev!==false){const d=await deviceKey();
+    if(!dv||!KEYRE.test(dv.d||'')||dv.d!==d){await record(me);const dv2=await g(EV+'dv/'+me);
+      if(dv2&&dv2.d===d)return {fixed:true,why:'This browser wasn’t registered for ICH chat yet. Fixed, sending again.'};
+      if(dv2&&dv2.d){const l=await g(EV+'dk/'+dv2.d);if(active(l))return {why:'Your account was last used on a browser that’s locked from ICH chat (a timeout, ban or suspension of an account on it), and it can’t move to this one until that ends'+(+l.t?' in '+fmtLeft(+l.t-now()):'')+'. Ask ICH staff to lift it. (Code BK)'}}
+      return {why:'This browser couldn’t be registered for ICH chat. Reload the page and try again. (Code BK2)'}}
+    const l=await g(EV+'dk/'+dv.d);if(active(l))return {why:(String(l.u)===me?'Your account':'An account used on this browser')+' was timed out, banned or suspended in Itsuki’s Chat Hub, so this browser can’t chat in ICH '+(+l.t?'for '+fmtLeft(+l.t-now()):'until staff lift it')+'. DMs and other servers still work.'}}
+  if(+cc.from>0&&Number(me)>=+cc.from){const at=reg&&typeof reg.at==='number'?reg.at:null;
+    if(at==null){try{await R.update({['sec/reg/'+R.uid+'/at']:SV})}catch(_){}const v=await g('sec/reg/'+R.uid+'/at');
+      if(typeof v==='number'){G.reg=v;repaint();return {fixed:true,why:'Your account’s start time wasn’t recorded. Fixed.'}}
+      return {why:'Your account’s start time is missing, so ICH chat refuses new accounts’ messages. Ask Suki to check your account in Owner Tools. (Code REG)'}}
+    const need=lockOn()?AGE_RAID:(typeof cc.age==='number'?cc.age:AGE_DEF),left=at+need-now();if(left>0)return {why:'New accounts can chat in ICH once they’re '+fmtLeft(need)+' old. You can chat here in '+fmtLeft(left)+'.'}}
+  return {}}
+ICH.Guardian=Object.assign(ICH.Guardian||{},{diagnose});
+{const _den=R.onDenied;let busy=0;R.onDenied=function(patch,err){const keys=Object.keys(patch||{}).join(' '),m=ICH_KEYS.exec(keys);
+  if(!m||busy)return _den&&_den.apply(this,arguments);const self=this,args=arguments,id=m[3];busy=1;
+  diagnose().then(r=>{busy=0;if(r&&r.fixed){ICH.toast(r.why,'ok');setTimeout(()=>{try{const x=S().retryMessage(id);if(x&&x.ok===false)throw 0}catch(_){ICH.toast('Press Retry on your message.','err')}},600);return}
+    if(r&&r.why)return ICH.toast(r.why,'err');return _den&&_den.apply(self,args)},()=>{busy=0;return _den&&_den.apply(self,args)})}}
+
 /* ---------------- staff: lock / unlock every browser an account used ---------------- */
 async function devicesOf(uid){const v=await R.get(EV+'ud/'+uid).catch(()=>null);return Object.keys(v||{}).filter(k=>KEYRE.test(k))}
 async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;const ds=await devicesOf(uid);if(!ds.length)return 0;
@@ -207,5 +232,5 @@ if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){return panelH
 setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-serif;-webkit-text-stroke:1px #000');
   console.log('%cThis is a browser feature for developers. If someone told you to copy and paste something here, it’s a scam: it can give them your Itsuki’s Chat Hub account.','font:16px sans-serif')}catch(_){}},2500);
 
-ICH.Guardian={cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn};
+ICH.Guardian=Object.assign(ICH.Guardian||{},{cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();
