@@ -292,9 +292,7 @@ css+='.frame-wfholly{box-shadow:0 0 0 3px #1f8a48,0 0 0 5px #0e0e11,0 0 0 2px #0
   '.frame-wfgold{box-shadow:0 0 0 2px #0e0e11,0 0 0 5px #e6b422,0 0 0 6px #8d5f06,0 0 14px 2px rgba(240,178,50,.55)!important}'+
   '.frame-wfice{box-shadow:0 0 0 2px #0e0e11,0 0 0 5px #bfe6ff,0 0 0 6px #4a9be0,0 0 14px 2px rgba(127,199,255,.6)!important}';
 /* chat bubbles */
-css+='.msg.bb-wfsnow{background:linear-gradient(90deg,rgba(127,199,255,.14),rgba(127,199,255,.04) 60%,transparent 90%);box-shadow:inset 3px 0 0 #7fc7ff}'+
-  '.msg.bb-wfgold{background:linear-gradient(90deg,rgba(240,178,50,.16),rgba(240,178,50,.04) 60%,transparent 90%);box-shadow:inset 3px 0 0 #f0b232}'+
-  '.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora{animation:none!important}';
+css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora{animation:none!important}';
 const st=document.createElement('style');st.id='xmas-art2';st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
 /* ---------------- catalog (new items) and previews ---------------- */

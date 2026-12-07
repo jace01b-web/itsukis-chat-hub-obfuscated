@@ -88,7 +88,7 @@ const _edit=S().editMessage;if(_edit)S().editMessage=function(id,text){return _e
 ICH.Emoji={ALL,BY,nameOf,emojiOf,findCustom,convertOut,tokenOf,hasNitro,toText,aliasOf,byAlias};
 /* ================= the picker ================= */
 const arrOf=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
-const recentList=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string');return (r.length?r:['💀','😭','☠️','😂','❤️','🔥','👍','😩','🙏']).slice(0,27)};
+const recentList=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string'&&(!ICH.wfUsable||ICH.wfUsable(x)));   /* v1.18.6: no Winterfest emoji you don't own */return (r.length?r:['💀','😭','☠️','😂','❤️','🔥','👍','😩','🙏']).slice(0,27)};
 function pushRecent(v){const l=[v].concat(arrOf(S().pref('recentEmoji',[])).filter(x=>x!==v)).slice(0,27);S().setPref('recentEmoji',l)}
 ICH.Emoji.pushRecent=pushRecent;
 function customGroups(){watchMine();const sid=curSid(),list=myServers().map(s=>({s,e:emojiOf(s.id)})).filter(g=>g.e.length);
@@ -110,7 +110,7 @@ function pickerHtml(){const groups=customGroups();
   let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v),wf=/^:wf[a-z]{2,14}:$/.test(v);const n=c||wf?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,c||wf?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
   groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'});
   CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4><div class="ep-grid">'+ALL.filter(o=>o.cat===k).map(o=>btn(o.e,o.names[0],esc(o.e))).join('')+'</div></section>'});
-  return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div></div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot"><span class="ep-big">'+esc(recentList()[0])+'</span><b>:'+esc(nameOf(recentList()[0])||'')+':</b></div></div>'}
+  return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div></div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot">'+(f0=>{const pic=/^<:|^:wf[a-z]+:$/.test(f0);return '<span class="ep-big">'+(pic?ICH.emojiHtml(f0):esc(f0))+'</span><b>:'+esc(pic?toText(f0).replace(/:/g,''):(nameOf(f0)||''))+':</b>'})(recentList()[0])+'</div></div>'}
 function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#epFoot',root);
   root.addEventListener('mouseover',e=>{const b=e.target.closest('.ep-e'),f=foot();if(!b||!f)return;f.innerHTML='<span class="ep-big">'+b.innerHTML+'</span><b>:'+esc(b.dataset.n)+':</b>'+(b.dataset.lock?'<small>'+icon('nitro',12)+' Get Nitro to use this here</small>':'')});
   root.addEventListener('click',e=>{const j=e.target.closest('[data-jump]'),bd=body();if(j&&bd){const s=bd.querySelector('[data-sec="'+j.dataset.jump+'"]');if(s)bd.scrollTop=s.offsetTop-bd.offsetTop;return}
@@ -121,7 +121,7 @@ function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#e
   setTimeout(()=>{const q=$('#emq',root);q&&q.focus()},30)}
 ICH.EmojiPicker={html:pickerHtml,bind:bindPicker};
 /* reactions: open the full picker */
-A.reactPick=el=>{const id=el.dataset.id;const p=ICH.popout.open('<div class="expick rpick">'+pickerHtml()+'</div>',el,{place:'top',cls:'expop rpop'});
+A.reactPick=el=>{const id=el.dataset.id;const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'top',cls:'expop rpop'});
   bindPicker(p,v=>{ICH.popout.close();const r=S().toggleReaction(id,v);if(r&&!r.ok)ICH.toast(r.error,'err')})};
 /* ================= :autocomplete in the composer ================= */
 let ac=null;
@@ -151,9 +151,9 @@ function myVote(p){const raw=String((p.votes||{})[S().meId()]||'');if(!/^[0-9](,
 const left=ms=>{const h=Math.floor(ms/3600e3);return h>=48?Math.round(h/24)+'d left':h>=1?h+'h left':Math.max(1,Math.ceil(ms/6e4))+'m left'};
 function pollHtml(m,p){const t=tally(p),mine=myVote(p),over=closed(p),reveal=mine.length>0||over,max=Math.max(...t.c);
   const sk=online()?(+R().skew||0):0,when=over?'Poll closed':p.ends?left(p.ends-Date.now()-sk):'No end time';
-  return '<div class="poll'+(over?' over':'')+(reveal?' reveal':'')+'" data-poll="'+esc(m.id)+'"><div class="poll-q">'+ICH.md(p.text)+'</div><div class="poll-sub">'+(p.multi?'Select one or more answers':'Select one answer')+'</div><div class="poll-opts">'+
+  return '<div class="poll'+(over?' over':'')+(reveal?' reveal':'')+'" data-poll="'+esc(m.id)+'"><div class="poll-q">'+ICH.md(p.text,{emoAuthor:m.authorId})+'</div><div class="poll-sub">'+(p.multi?'Select one or more answers':'Select one answer')+'</div><div class="poll-opts">'+
     p.opts.map((o,i)=>{const n=t.c[i],pct=t.total?Math.round(100*n/t.total):0,on=mine.includes(i),win=over&&n===max&&n>0;
-      return '<button class="poll-opt'+(on?' on':'')+(win?' win':'')+'" data-act="pollVote" data-id="'+esc(m.id)+'" data-i="'+i+'"'+(over?' disabled':'')+' aria-pressed="'+on+'">'+(reveal?'<span class="po-fill" style="width:'+pct+'%"></span>':'')+'<span class="po-txt">'+ICH.md(o)+'</span>'+(reveal?'<span class="po-n">'+n+' vote'+(n===1?'':'s')+'</span><span class="po-pct">'+pct+'%</span>':'')+'<span class="po-mark'+(p.multi?' sq':'')+'">'+(on?icon('check',12):'')+'</span></button>'}).join('')+
+      return '<button class="poll-opt'+(on?' on':'')+(win?' win':'')+'" data-act="pollVote" data-id="'+esc(m.id)+'" data-i="'+i+'"'+(over?' disabled':'')+' aria-pressed="'+on+'">'+(reveal?'<span class="po-fill" style="width:'+pct+'%"></span>':'')+'<span class="po-txt">'+ICH.md(o,{emoAuthor:m.authorId})+'</span>'+(reveal?'<span class="po-n">'+n+' vote'+(n===1?'':'s')+'</span><span class="po-pct">'+pct+'%</span>':'')+'<span class="po-mark'+(p.multi?' sq':'')+'">'+(on?icon('check',12):'')+'</span></button>'}).join('')+
     '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+'</div></div>'}
 async function writeVote(m,list){const me=S().meId();
   if(online())return R().update({['polls/'+m.chId+'/'+m.id+'/v/'+me]:list.length?list.join(','):null});

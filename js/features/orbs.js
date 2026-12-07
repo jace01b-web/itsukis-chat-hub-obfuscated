@@ -11,7 +11,7 @@ const PRICES={deco:1200,fx:900,np:700,fr:600,ns:450};
 const BUNDLES={bundle_midnight:3200,bundle_reverie:2500};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
 /* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
-const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1)*(X.boostAt?X.boostAt(t):1):1}catch(_){return 1}};   /* v1.18.6: x the Christmas boost (x10 from Dec 20, x15 on Christmas Day) */
+const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1)*(X.orbBoostAt?X.orbBoostAt(t):1):1}catch(_){return 1}};   /* v1.18.6: x the Christmas boost for Orbs (x3 from Dec 20, x15 on Christmas Day) */
 /* v1.16: spending reads the balance from the database right before writing. Working from the number on screen meant a stale
    (or not yet loaded) wallet could write a LOWER balance than the real one, and the rules allow any decrease when spending. */
 async function liveWallet(me){let v;try{v=R().getT?await R().getT('ich2/orbs/'+me,10000):await R().get('ich2/orbs/'+me)}catch(_){throw new Error('Couldn’t check your Orbs balance. Try again.')}

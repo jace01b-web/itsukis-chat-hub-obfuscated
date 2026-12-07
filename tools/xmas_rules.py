@@ -66,7 +66,7 @@ console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,sign
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
   smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs,
   wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs,
-  b0:E.boost.from,bx:E.boost.x,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
+  b0:E.boost.from,bx:E.boost.x,box:E.boost.ox,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
 # v1.18.6 the Christmas boost: every Snowflake / Orb amount is multiplied by M (x10 from Dec 20, x15 on Christmas Day)
@@ -74,6 +74,10 @@ M = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], C
 XDAY = "(now>=%d&&now<%d)" % (CFG['bd0'], CFG['bd1'])
 def mx(a):
     return "(" + str(a) + ")*" + M
+# ...Orbs: x3 from Dec 20 (the same x15 on Christmas Day)
+MO = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], CFG['bdx'], CFG['b0'], CFG['bend'], CFG['box']))
+def mo(a):
+    return "(" + str(a) + ")*" + MO
 SIGNED_IN = "(auth != null && root.child('uidToId').child(auth.uid).exists())"
 OWNER = ("(auth != null && (root.child('owners').child(" + ME[1:-1] + ").val() === 1 || root.child('owners').child("
          + ME[1:-1] + ").val() === true || " + ME + " === '3000'))")
@@ -273,13 +277,13 @@ U_FIELDS = {
 }
 # ol = the Orbs this write may add to ich2/orbs (the Orbs rule checks the same write): a claim, a door or Secret Santa
 OLN = "newData.child('n').val()"
-OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + mx(RWK + ".child('o').val()") + ")"
-OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + mx(DV) + ")"
+OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + mo(RWK + ".child('o').val()") + ")"
+OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + mo(DV) + ")"
 OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN + " === " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').val())"
 # v1.18: the wheel's Orbs (or, for a role / badge / emoji you already have, dupOrbs instead)
 DUP = ("((" + KSLOT + ".child('r').isString() && root.child('xmas').child('role').child($id).child(" + KSLOT + ".child('r').val()).exists()) || ("
        + KSLOT + ".child('i').isString() && root.child('ich2').child('inventory').child($id).child(" + KSLOT + ".child('i').val()).exists()))")
-OL_WHEEL = ("(newData.child('k').val() === 'w' && " + KC_CH + " && (" + OLN + " === " + mx(KSLOT + ".child('o').val()") + " || (" + OLN + " === " + mx(CFG['wdup']) + " && " + DUP + ")))")
+OL_WHEEL = ("(newData.child('k').val() === 'w' && " + KC_CH + " && (" + OLN + " === " + mo(KSLOT + ".child('o').val()") + " || (" + OLN + " === " + mo(CFG['wdup']) + " && " + DUP + ")))")
 U_FIELDS['ol']['.validate'] = ("(data.exists() && newData.child('at').val() === data.child('at').val()) || (newData.child('at').val() === now && newData.child('n').isNumber() && "
                                + OLN + " > 0 && (" + OL_CLAIM + " || " + OL_DOOR + " || " + OL_SANTA + " || " + OL_WHEEL + "))")
 U_HAS = "newData.hasChildren(['" + "','".join(NUMS + STRS) + "'])"
@@ -545,7 +549,7 @@ def main():
     SPIN_MAX = "(newData.child('n').isNumber() ? newData.child('n').val() : 0) - (data.child('n').isNumber() ? data.child('n').val() : 0) <= 25"
     assert orb['.write'].count(SPIN_MAX) == 1
     # v1.14: the Daily Spin pays 5x while Winterfest runs (50-125)
-    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + mx(25 * CFG['spinX']) + " : 25)")
+    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + mo(25 * CFG['spinX']) + " : 25)")
     orb['.write'] = "(" + orb['.write'] + ") || (" + ORBS_XMAS + ")"
     u = r['ich2']['users']['$id']
     u['themeColors']['.validate'] = u['themeColors']['.validate'] + " || " + CANDY
@@ -568,6 +572,12 @@ def main():
     rx = r['reactions']['$key']['$msg']['$emoji']['$id']
     assert rx['.validate'] == "newData.val() === true", rx['.validate']
     rx['.validate'] = "newData.val() === true || newData.val() === now"
+    # v1.18.6: a Winterfest emoji reaction (key wfcane) only from someone who owns it (ich2/wfe below)
+    rx['.validate'] = "(" + rx['.validate'] + ") && (!$emoji.matches(/^wf[a-z]{2,14}$/) || root.child('ich2').child('wfe').child($id).child($emoji).val() === true)"
+    # v1.18.6: ich2/wfe/<id>/<key> = true: the Winterfest emoji someone owns, readable by everyone (inventories aren't), so pages
+    # only draw :wfcane: for people who have it. Each one needs the item in the person's inventory.
+    r['ich2']['wfe'] = {".read": SIGNED_IN, "$id": {"$k": {".write": SIGNED_IN + " && $id === " + ME,
+        ".validate": "newData.val() === true && $k.matches(/^wf[a-z]{2,14}$/) && root.child('ich2').child('inventory').child($id).child('em_' + $k).exists()"}}}
     # v1.16: anti ban evasion + anti raid (11. above)
     r['sec']['ev'] = SEC_EV
     reg = r['sec']['reg']['$uid']

@@ -92,7 +92,7 @@ function listHtml(ctx){
 /* ---------- hover toolbar (normal + Shift-held quick actions), built lazily for the hovered message ---------- */
 const DEF_RECENT=['💀','☠️','😭'];
 const arrOf=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
-const recent=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string');return r.concat(DEF_RECENT.filter(e=>!r.includes(e))).slice(0,3)};
+const recent=()=>{const r=arrOf(S().pref('recentEmoji',[])).filter(x=>typeof x==='string'&&(!ICH.wfUsable||ICH.wfUsable(x)));return r.concat(DEF_RECENT.filter(e=>!r.includes(e))).slice(0,3)};
 const emoName=e=>/^<:/.test(e)&&ICH.Emoji?ICH.Emoji.toText(e):e;
 function pushRecent(e){const l=[e].concat(arrOf(S().pref('recentEmoji',[])).filter(x=>x!==e)).slice(0,27);S().setPref('recentEmoji',l)}
 Chat.recent=recent;
