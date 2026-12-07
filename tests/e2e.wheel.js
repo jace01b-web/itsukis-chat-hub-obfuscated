@@ -47,6 +47,10 @@ const toasts=p=>p.evaluate(()=>(window.__toasts||[]).join(' | '));
   const ps=await openPage(b,'suki');await sleep(3000);
   ok(sim.get('xmas/rw/k0')&&sim.get('xmas/rw/k49')&&sim.get('xmas/rw/bx/wf26day'),'3000’s page adds the wheel’s 50 slots and the badge windows to the reward table');
   ok(sim.get('ich2/inventory/3000/bd_wf26lucky')&&sim.get('ich2/inventory/3000/em_wfwheel'),'3000 gets the new items too');
+  { const bd=sim.get('ich2/users/3000/badges')||{};
+    ok(['wf26','wf26lucky','wf26bell','wf26elf','wf26spin10','wf26spin40','wf26eve','wf26day','wf27ny'].every(k=>bd[k]===k),'…and every Winterfest badge is on 3000’s profile ('+Object.keys(bd).join(',')+')');
+    ok(!bd.wf26gold&&!bd.wf26silver&&!bd.wf26bronze,'…except the top-3 medals');
+    ok(await ps.evaluate(()=>(ICH.Store.me().badges||[]).includes('wf26lucky')),'…and the page shows them') }
   const p=await openPage(b,'alice');
   await go(p,'#/christmas');await sleep(4000);
   ok((sim.get('xmas/u/101')||{}).sl===10,'(the event started for alice)');

@@ -44,7 +44,9 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
   /* v1.14: the site owner has every Winterfest item in their inventory (their Pass level is left as it is) */
   try{const me=meId(),inv=(await R().getT('ich2/inventory/'+me,10000))||{},up={};
     Object.entries(X.ITEMS).forEach(([id,it])=>{if(!inv[id])up['ich2/inventory/'+me+'/'+id]={at:Date.now(),type:it.type,ev:E.id,src:'owner'}});
-    if((await R().getT('ich2/users/'+me+'/badges/wf26',8000))!=='wf26')up['ich2/users/'+me+'/badges/wf26']='wf26';
+    /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
+    {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
+      Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
     if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}}
 
 /* ---------------- state ---------------- */

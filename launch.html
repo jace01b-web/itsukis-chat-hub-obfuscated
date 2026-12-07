@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.18.0+20261206.235839">
+<meta name="ich-build" content="1.18.1+20261207.001858">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2705,12 +2705,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.18.0';
+window.ICH.VERSION='1.18.1';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-06';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.18.0+20261206.235839';
-window.ICH.BUILD_N=20261206235839;
+window.ICH.BUILD_ID='1.18.1+20261207.001858';
+window.ICH.BUILD_N=20261207001858;
 
 </script>
 <script data-src="js/core/config.js">
@@ -11032,7 +11032,9 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
   /* v1.14: the site owner has every Winterfest item in their inventory (their Pass level is left as it is) */
   try{const me=meId(),inv=(await R().getT('ich2/inventory/'+me,10000))||{},up={};
     Object.entries(X.ITEMS).forEach(([id,it])=>{if(!inv[id])up['ich2/inventory/'+me+'/'+id]={at:Date.now(),type:it.type,ev:E.id,src:'owner'}});
-    if((await R().getT('ich2/users/'+me+'/badges/wf26',8000))!=='wf26')up['ich2/users/'+me+'/badges/wf26']='wf26';
+    /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
+    {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
+      Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
     if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}}
 
 /* ---------------- state ---------------- */
