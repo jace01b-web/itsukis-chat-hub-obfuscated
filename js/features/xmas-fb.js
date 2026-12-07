@@ -52,7 +52,9 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
     /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
     {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
       Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
-    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}
+    if(Object.keys(up).length)await R().update(up);
+    /* v1.18.8: 3000's emoji list (ich2/wfe/3000) waits for this: the rules only take emoji that are really in the inventory */
+    FB.ownerReady=true;setTimeout(()=>{try{ICH.wfeSync&&ICH.wfeSync()}catch(_){}},300)}catch(e){console.warn('[xmas] owner items',e)}
   /* v1.18.2: the site owner has every ICH role: the winter roles, the Daily Spin flairs and every custom role (staff roles
      come from owners/admin/mods and 3000 is already the owner) */
   try{const me=meId(),up={},g=async q=>{try{return await R().getT(q,10000)}catch(_){return null}};
@@ -91,6 +93,9 @@ function wheelState(u,t){if(!E.wheel)return null;const h=X.hourKey(t),n=u.kh===h
 FB.rich=rich;
 /* one write at a time, in order; each builds on the last confirmed state */
 function enqueue(fn){const p=FB.queue.then(fn,fn);FB.queue=p.catch(()=>{});return p}
+/* v1.18.8: work started from inside a queued call goes to the back of the queue. Running it on the side let it write while
+   the next call (the next tier of Claim all) was built from the state before that write, and the rules refused it. */
+const later=fn=>{enqueue(()=>fn()).catch(()=>{})};
 async function commit(u,extra,lbToo){const me=meId(),w=weekN(now());u.sf=sum(u);
   const up=Object.assign({['xmas/u/'+me]:u},extra||{});
   if(lbToo!==false){up['xmas/lb/'+me]=u.sf;up['xmas/lbw/'+w+'/'+me]=u.sf-u.wb;up['xmas/lbs/'+me]=num(u.sb)}
@@ -100,6 +105,15 @@ async function commit(u,extra,lbToo){const me=meId(),w=weekN(now());u.sf=sum(u);
   FB.push();return true}
 const ev=(u,n,src)=>{u.x.ev=(u.x.ev||[]).concat([[Date.now(),n,src]]).slice(-12)};
 async function orbsNode(){const me=meId();let o=null;try{o=await R().getT('ich2/orbs/'+me,8000)}catch(_){}return o&&typeof o==='object'?o:{n:0}}
+/* v1.18.8: add Orbs to a reward's write. The database caps a wallet at ORB_MAX, so a write past it is refused - which left a
+   full wallet (3000's) unable to claim anything, and the wheel stuck on "Claim your prize". Whatever doesn't fit is dropped:
+   3000 (whose writes the rules allow) is filled to the cap, anyone else at the cap just gets the reward without the Orbs.
+   Returns the Orbs actually added. */
+const ORB_MAX=10000000;
+async function payOrbs(u,extra,amt,k,o){const me=meId();o=o||await orbsNode();const have=num(o.n),keep=o.spinAt!=null?{spinAt:o.spinAt}:{};amt=num(amt);if(amt<=0)return 0;
+  if(have+amt<=ORB_MAX){u.ol={at:SV,n:amt,k};extra['ich2/orbs/'+me]=Object.assign({n:have+amt,last:'xmas'},keep);return amt}
+  if(meId()===String(ICH.SUPER_ID||'3000')&&have<ORB_MAX){extra['ich2/orbs/'+me]=Object.assign({n:ORB_MAX,last:'xmas'},keep);return ORB_MAX-have}
+  return 0}
 
 /* ---------------- earning ---------------- */
 async function login(){if(!isLive())return null;const t=now(),d=dayN(t);const u=roll(base(),t);if(u.ld===d)return null;
@@ -173,10 +187,10 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(u.cls.includes(','+k+','))return {ok:false,reason:'claimed'};if(u.sf<rw.need)return {ok:false,reason:'locked'};if(k[0]==='g'&&!goldHere())return {ok:false,reason:'gold'};
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
-  if(rw.o){const o=await orbsNode(),ro=rw.o*OBX();u.ol={at:SV,n:ro,k};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+ro,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{})}
+  if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);
   if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);settle().catch(()=>{});const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
 /* the hourly gift */
 async function hourly(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),d=dayN(t),n=u.hd===d?u.hn:0;
   if(n>=E.hourly.perDay)return {ok:false,reason:'hcap',msg:'That’s all '+E.hourly.perDay+' hourly gifts for today. More tomorrow!'};
@@ -189,9 +203,8 @@ function syncWallet(o){if(!o)return;const me=meId(),w=ICH.Orbs?ICH.Orbs.wallet()
 /* v1.18.6 the Christmas present: once, on Christmas Day. Claimed like a tier (cls gets x25) so the rules reuse the claim checks. */
 async function giftOpen(){const t=now(),k=E.gift&&E.gift.key;if(!k)return {ok:false,reason:'action'};if(!X.giftNow(t))return {ok:false,reason:'giftearly'};
   const u=roll(base(),t),me=meId();if(u.cls.includes(','+k+','))return {ok:false,reason:'giftopen'};
-  const orbs=E.gift.o*OBX(),o=await orbsNode(),it=X.ITEMS[E.gift.i]||{},extra={};
-  u.cls+=k+',';u.ck=k;u.ct=SV;u.ol={at:SV,n:orbs,k};
-  extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+orbs,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{});
+  const it=X.ITEMS[E.gift.i]||{},extra={};
+  u.cls+=k+',';u.ck=k;u.ct=SV;const orbs=await payOrbs(u,extra,E.gift.o*OBX(),k);
   extra['ich2/inventory/'+me+'/'+E.gift.i]={at:Date.now(),type:it.type||'deco',ev:E.id,src:'gift'};
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);return {ok:true,gift:{o:orbs,i:E.gift.i}}}
@@ -207,7 +220,7 @@ async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'p
   else if(r<.9){k='f';v=1}else{k='i';v='em_'+X.ADVENT_EMOJI[n%X.ADVENT_EMOJI.length]}
   u.drs+=n+',';u.dl=String(n);u.dk=k;u.dv=v;u.dt=SV;u.x.wq.doors++;const extra={},prize={};
   const dm=BX();if(k==='s'){u.sd+=v*dm;prize.sf=v*dm;ev(u,v*dm,'door')}if(k==='f'){u.fz++;prize.fz=1}
-  if(k==='o'){const o=await orbsNode(),om=OBX();u.ol={at:SV,n:v*om,k:'d'+n};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+v*om,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{});prize.o=v*om}
+  if(k==='o')prize.o=await payOrbs(u,extra,v*OBX(),'d'+n);
   if(k==='i'){const it=X.ITEMS[v]||{};extra['ich2/inventory/'+me+'/'+v]={at:Date.now(),type:it.type||'event',ev:E.id,src:'advent'};prize.i=v}
   adv[n]=Object.assign({at:Date.now()},prize);
   try{await commit(u,extra)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline'}}
@@ -234,9 +247,9 @@ async function santaInfo(){const me=meId(),t=now(),r=R();const g=async p=>{try{r
     out.matchOpened=to?!!(await g('xmas/santa/op/'+to)):false;out.giverPaid=!!u.sv}
   FB.santa=out;return out}
 async function santaOpen(){const t=now();if(t<E.santa.openAt)return {ok:false,reason:'early'};const info=await santaInfo();if(!info.gift||info.gift.none)return {ok:false,reason:'nogift'};
-  if(info.gift.st==='open')return {ok:false,reason:'opened'};const me=meId(),u=roll(base(),t),o=await orbsNode(),amt=info.gift.amt;
-  const sx=E.santa.sf*BX();u.ss+=sx;u.so=SV;u.ol={at:SV,n:amt,k:'santa'};ev(u,sx,'santa');
-  const extra={['ich2/orbs/'+me]:Object.assign({n:num(o.n)+amt,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{}),['xmas/santa/op/'+me]:SV};
+  if(info.gift.st==='open')return {ok:false,reason:'opened'};const me=meId(),u=roll(base(),t),amt=info.gift.amt;
+  const sx=E.santa.sf*BX();u.ss+=sx;u.so=SV;ev(u,sx,'santa');
+  const extra={['xmas/santa/op/'+me]:SV};await payOrbs(u,extra,amt,'santa');
   try{await commit(u,extra)}catch(e){return {ok:false,reason:'refused'}}syncWallet(extra['ich2/orbs/'+me]);await santaGiverBonus();return {ok:true,opened:{amt}}}
 async function santaGiverBonus(){const info=FB.santa&&FB.santa.match?FB.santa:await santaInfo();const u=base();if(u.sv||!info.match||!info.gave||!info.matchOpened)return;
   const v=roll(base(),now()),sx=E.santa.sf*BX();v.ss+=sx;v.sv=SV;ev(v,sx,'santa');try{await commit(v)}catch(_){}}
@@ -271,15 +284,14 @@ async function owned(p){const me=meId(),g=async q=>{try{return await R().getT(q,
 async function wheelClaim(){const me=meId(),t=now(),u=roll(base(),t);if(!u.kt||u.kc===u.kt)return {ok:false,reason:'wnone'};
   const id=X.WHEEL_SLOTS[X.wheelSlot(u.kt)],p=X.wheelPrize(u.kt),extra={};let dup=false;
   try{dup=await owned(p)}catch(_){return {ok:false,reason:'offline'}}
-  u.kc=u.kt;const wm=BX(),orbs=(dup?E.wheel.dupOrbs:num(p.o))*OBX();
-  if(orbs){const o=await orbsNode();u.ol={at:SV,n:orbs,k:'w'};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+orbs,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{})}
+  u.kc=u.kt;const wm=BX(),want=(dup?E.wheel.dupOrbs:num(p.o))*OBX(),orbs=await payOrbs(u,extra,want,'w');
   if(p.s){u.sk=num(u.sk)+p.s*wm;ev(u,p.s*wm,'wheel')}
   if(!dup&&p.r)extra['xmas/role/'+me+'/'+p.r]=true;
   if(!dup&&p.i){const it=X.ITEMS[p.i]||{};extra['ich2/inventory/'+me+'/'+p.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'wheel'};if(p.b)extra['ich2/users/'+me+'/badges/'+p.b]=p.b}
   u.x.wh=(u.x.wh||[]).concat([[u.kt,id,dup?1:0]]).slice(-20);
   try{await commit(u,extra,!!p.s)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);const badges=await claimBadges().catch(()=>[]);settle().catch(()=>{});
-  return {ok:true,prize:Object.assign({id,dup},p,{o:orbs||undefined,s:p.s?p.s*wm:undefined,boost:wm}),badges}}
+  syncWallet(extra['ich2/orbs/'+me]);const badges=await claimBadges().catch(()=>[]);later(settle);
+  return {ok:true,prize:Object.assign({id,dup},p,{o:orbs||undefined,full:orbs<want||undefined,s:p.s?p.s*wm:undefined,boost:wm}),badges}}
 FB.wheelSpin=wheelSpin;FB.wheelClaim=wheelClaim;
 /* limited-time badges: Christmas Eve / Day / New Year (on the day) and spin counts. Claimed automatically. */
 function badgesDue(u,t){const out=[];if(!E.dateBadges)return out;Object.keys(E.dateBadges).forEach(k=>{if(X.dateBadgeNow(k,t))out.push([k,'date'])});
@@ -348,12 +360,16 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
   if(FB.removed&&FB.removed.event&&!/^santa(Open)?$|^status$/.test(a))return {ok:false,reason:'removed',msg:'You were removed from Winterfest by ICH staff.'};
   return enqueue(async()=>{
     try{
-      if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});santaGiverBonus().catch(()=>{});
+      if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});later(santaGiverBonus);
         {const u=base();if(u.kt&&u.kc!==u.kt)await wheelClaim().catch(()=>{})}await claimBadges().catch(()=>{});return view()}
       if(a==='wheelSpin')return Object.assign(view(),await wheelSpin());
       if(a==='wheelClaim')return Object.assign(view(),await wheelClaim());
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
-      if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[];for(const k of claimable().filter(k=>a==='claimAll'||k[0]==='g')){const j=await claimOne(k);if(!j.ok)break;got.push(...j.got)}return view({got})}
+      if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[],want=()=>claimable().filter(k=>a==='claimAll'||k[0]==='g');
+        /* v1.18.8: claiming pays quests / weekly challenges too, and their Snowflakes can unlock more tiers: keep going until none are left */
+        let stop=false;for(let round=0;round<8&&!stop;round++){const list=want();if(!list.length){await settle().catch(()=>{});if(!want().length)break;continue}
+          for(const k of list){const j=await claimOne(k);if(!j.ok){stop=true;break}got.push(...j.got)}}
+        return view({got})}
       if(a==='gift')return Object.assign(view(),await giftOpen());
       if(a==='hourly')return Object.assign(view(),await hourly());
       if(a==='openDoor')return Object.assign(view(),await openDoor(b.door));

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.18.7+20261207.040734">
+<meta name="ich-build" content="1.18.8+20261207.223316">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2649,8 +2649,9 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .lite .npbg i{display:none}
 .lite [class*="deco-"],.lite [class*="fx-"],.lite [class*="nameeff"],.lite [class*="ne-"]{animation:none!important}
 .lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.lite .msgs>.msg{content-visibility:auto;contain-intrinsic-size:auto 56px}
-.lite .members .mrow{content-visibility:auto;contain-intrinsic-size:auto 44px}
+/* v1.18.8: no more content-visibility on messages and member rows. It made the browser clip everything that sticks out
+   of a message (the hover bar with React / Reply / Edit was cut in half) and guessed every off-screen message at 56px, so
+   the chat jumped while scrolling and "jump to the replied message" landed in the wrong place. */
 .lite .msg .mtool,.lite .mrow,.lite .chrow{transition:none}
 
 </style>
@@ -2708,7 +2709,10 @@ function devtoolsOpen(){
   hit=false;dbg(probe);if(hit)open=true;                                     // formatted only when the console is visible
   try{clr()}catch(_){}
   const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-  if(!touch&&(outerWidth-innerWidth>480||outerHeight-innerHeight>520))open=true;
+  /* v1.18.8: a docked devtools panel takes room on ONE side only. Zooming the page (Ctrl + plus, common on Chromebooks)
+     shrinks innerWidth AND innerHeight together, which used to look like devtools and signed people out. */
+  const gw=outerWidth-innerWidth,gh=outerHeight-innerHeight;
+  if(!touch&&((gw>480&&gh<200)||(gh>520&&gw<120)))open=true;
   return open}
 function cover(on,msg){
   let el=document.getElementById('ichShieldCover');
@@ -2757,12 +2761,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.18.7';
+window.ICH.VERSION='1.18.8';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-06';
+window.ICH.BUILT='2026-12-07';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.18.7+20261207.040734';
-window.ICH.BUILD_N=20261207040734;
+window.ICH.BUILD_ID='1.18.8+20261207.223316';
+window.ICH.BUILD_N=20261207223316;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3993,7 +3997,7 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
-  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?x.replyTo.preview:''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -7268,8 +7272,13 @@ function attachHtml(a,m,idx){
 }
 const RX_ADD='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 0 1 9.8 8h-2.05A8 8 0 1 0 14 19.75v2.05A10 10 0 1 1 12 2ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-8.1 3.1a1 1 0 0 1 1.3.4A4 4 0 0 0 12 16.3V18.3a6 6 0 0 1-5-2.7 1 1 0 0 1 .4-1.5ZM19 13a1 1 0 0 1 1 1v2h2a1 1 0 1 1 0 2h-2v2a1 1 0 1 1-2 0v-2h-2a1 1 0 1 1 0-2h2v-2a1 1 0 0 1 1-1Z"/></svg>';
 const SYS_USER={id:'system',display:'Itsuki’s Chat Hub',username:'system',avatar:{c1:'#5865f2',c2:'#5865f2',glyph:null}};
+const olderLeft=chId=>{const RM=ICH.MODE==='online'&&ICH.Remote;return !!(RM&&chId&&(RM.hasOlder(chId)||!RM.isLoaded(chId)))};
 function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
+  /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
+     author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
+  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=(ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' ').slice(0,160);
+    return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
   const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,160)):'<i>Click to see attachment</i> '+icon('image',12);
@@ -7552,7 +7561,12 @@ A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
 A.loadOlder=()=>{const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;if(RM&&RM.hasOlder&&RM.hasOlder(c.id)){RM.loadOlder(c.id);return}st.limit+=150;relist()};
-A.jumpTo=el=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
+A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');
+  /* v1.18.8: an original older than what's loaded: load older messages (100 at a time) until it turns up, then jump to it */
+  if(!t&&!ICH.IDB.get('messages',id)){const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;tries=tries||0;
+    if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
+      clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
+  if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
 A.react=el=>{const m=ICH.IDB.get('messages',el.dataset.id),had=m&&(m.reactions[el.dataset.e]||[]).includes(S().meId());const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');if(!had)pushRecent(el.dataset.e)};
 A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');pushRecent(el.dataset.e)};
 A.reactPick=el=>{const id=el.dataset.id;const menu=ICH.popout.open('<div class="qreact">'+QUICK.concat(EMOJI.slice(0,10)).map(e=>'<button data-e="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>',el,{place:'top',cls:'qpop'});
@@ -8927,10 +8941,14 @@ Auth.login=async function(username,password){
   username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
   try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
   const FB=R.FB;let email=username;
-  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.getT('usernameLogin/'+key,12000)}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:await dbTrouble()}}}
-    if(!rec)return {ok:false,errors:{form:'Login or password is invalid.'}};
-    if(typeof rec.email==='string'&&rec.email)email=rec.email;else if(typeof rec.alias==='string'&&rec.alias)email=rec.alias.toLowerCase()+C().ALIAS_DOMAIN;
-    else if(rec.server===true)return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}};else email=key+C().ALIAS_DOMAIN}
+  /* v1.18.8: only the public parts of the login record can be read now (alias / server). Older accounts that sign in with
+     a real email keep it private, so for those the person types the email. */
+  if(!username.includes('@')){const key=username.toLowerCase();let alias=null,server=null,taken=null;
+    try{[alias,server]=await Promise.all([R.getT('usernameLogin/'+key+'/alias',12000),R.getT('usernameLogin/'+key+'/server',12000)])}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:await dbTrouble()}}}
+    if(typeof alias==='string'&&alias)email=alias.toLowerCase()+C().ALIAS_DOMAIN;
+    else{try{taken=await R.getT('usernames/'+key,12000)}catch(_){}
+      if(taken==null)return {ok:false,errors:{form:'Login or password is invalid.'}};
+      return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}}}}
   try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
 };
 Auth.register=async function({username,display,password,dob}){
@@ -8940,7 +8958,7 @@ Auth.register=async function({username,display,password,dob}){
   if(Object.keys(e).length)return {ok:false,errors:e};
   try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{username:authMsg(err)}}}
   const FB=R.FB,key=username.toLowerCase();
-  try{if(await R.getT('usernameLogin/'+key,12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:await dbTrouble()}}}
+  try{if(await R.getT('usernames/'+key,12000)!=null||await R.getT('usernameLogin/'+key+'/alias',12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:await dbTrouble()}}}
   let cred;R.registering={display:(display||'').trim(),dob,username};
   try{cred=await R.within(FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password),25000,'auth-timeout')}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
   /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
@@ -9316,7 +9334,7 @@ A.editUsername=async()=>{
   const bad=Auth.validateUsername(nu);if(bad)return ICH.toast(bad,'err');
   const oldKey=String(me.username).toLowerCase(),key=nu.toLowerCase();
   try{
-    if(key!==oldKey&&(await R.get('usernameLogin/'+key)||await R.get('usernames/'+key)))return ICH.toast('That username is taken.','err');
+    if(key!==oldKey&&(await R.get('usernames/'+key)!=null||await R.get('usernameLogin/'+key+'/alias')))return ICH.toast('That username is taken.','err');
     let rec=null;try{rec=await R.get('usernameLogin/'+oldKey)}catch(_){}
     const login=rec&&(rec.email||rec.alias||rec.server)?rec:{alias:oldKey};
     const patch={['users/'+id+'/username']:nu,['users/'+id+'/lastNameChange']:Math.round(now),['usernames/'+key]:Number(id)||id,['usernameLogin/'+key]:login};
@@ -11200,7 +11218,9 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
     /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
     {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
       Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
-    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] owner items',e)}
+    if(Object.keys(up).length)await R().update(up);
+    /* v1.18.8: 3000's emoji list (ich2/wfe/3000) waits for this: the rules only take emoji that are really in the inventory */
+    FB.ownerReady=true;setTimeout(()=>{try{ICH.wfeSync&&ICH.wfeSync()}catch(_){}},300)}catch(e){console.warn('[xmas] owner items',e)}
   /* v1.18.2: the site owner has every ICH role: the winter roles, the Daily Spin flairs and every custom role (staff roles
      come from owners/admin/mods and 3000 is already the owner) */
   try{const me=meId(),up={},g=async q=>{try{return await R().getT(q,10000)}catch(_){return null}};
@@ -11239,6 +11259,9 @@ function wheelState(u,t){if(!E.wheel)return null;const h=X.hourKey(t),n=u.kh===h
 FB.rich=rich;
 /* one write at a time, in order; each builds on the last confirmed state */
 function enqueue(fn){const p=FB.queue.then(fn,fn);FB.queue=p.catch(()=>{});return p}
+/* v1.18.8: work started from inside a queued call goes to the back of the queue. Running it on the side let it write while
+   the next call (the next tier of Claim all) was built from the state before that write, and the rules refused it. */
+const later=fn=>{enqueue(()=>fn()).catch(()=>{})};
 async function commit(u,extra,lbToo){const me=meId(),w=weekN(now());u.sf=sum(u);
   const up=Object.assign({['xmas/u/'+me]:u},extra||{});
   if(lbToo!==false){up['xmas/lb/'+me]=u.sf;up['xmas/lbw/'+w+'/'+me]=u.sf-u.wb;up['xmas/lbs/'+me]=num(u.sb)}
@@ -11248,6 +11271,15 @@ async function commit(u,extra,lbToo){const me=meId(),w=weekN(now());u.sf=sum(u);
   FB.push();return true}
 const ev=(u,n,src)=>{u.x.ev=(u.x.ev||[]).concat([[Date.now(),n,src]]).slice(-12)};
 async function orbsNode(){const me=meId();let o=null;try{o=await R().getT('ich2/orbs/'+me,8000)}catch(_){}return o&&typeof o==='object'?o:{n:0}}
+/* v1.18.8: add Orbs to a reward's write. The database caps a wallet at ORB_MAX, so a write past it is refused - which left a
+   full wallet (3000's) unable to claim anything, and the wheel stuck on "Claim your prize". Whatever doesn't fit is dropped:
+   3000 (whose writes the rules allow) is filled to the cap, anyone else at the cap just gets the reward without the Orbs.
+   Returns the Orbs actually added. */
+const ORB_MAX=10000000;
+async function payOrbs(u,extra,amt,k,o){const me=meId();o=o||await orbsNode();const have=num(o.n),keep=o.spinAt!=null?{spinAt:o.spinAt}:{};amt=num(amt);if(amt<=0)return 0;
+  if(have+amt<=ORB_MAX){u.ol={at:SV,n:amt,k};extra['ich2/orbs/'+me]=Object.assign({n:have+amt,last:'xmas'},keep);return amt}
+  if(meId()===String(ICH.SUPER_ID||'3000')&&have<ORB_MAX){extra['ich2/orbs/'+me]=Object.assign({n:ORB_MAX,last:'xmas'},keep);return ORB_MAX-have}
+  return 0}
 
 /* ---------------- earning ---------------- */
 async function login(){if(!isLive())return null;const t=now(),d=dayN(t);const u=roll(base(),t);if(u.ld===d)return null;
@@ -11321,10 +11353,10 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(u.cls.includes(','+k+','))return {ok:false,reason:'claimed'};if(u.sf<rw.need)return {ok:false,reason:'locked'};if(k[0]==='g'&&!goldHere())return {ok:false,reason:'gold'};
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
-  if(rw.o){const o=await orbsNode(),ro=rw.o*OBX();u.ol={at:SV,n:ro,k};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+ro,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{})}
+  if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);
   if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);settle().catch(()=>{});const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
 /* the hourly gift */
 async function hourly(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),d=dayN(t),n=u.hd===d?u.hn:0;
   if(n>=E.hourly.perDay)return {ok:false,reason:'hcap',msg:'That’s all '+E.hourly.perDay+' hourly gifts for today. More tomorrow!'};
@@ -11337,9 +11369,8 @@ function syncWallet(o){if(!o)return;const me=meId(),w=ICH.Orbs?ICH.Orbs.wallet()
 /* v1.18.6 the Christmas present: once, on Christmas Day. Claimed like a tier (cls gets x25) so the rules reuse the claim checks. */
 async function giftOpen(){const t=now(),k=E.gift&&E.gift.key;if(!k)return {ok:false,reason:'action'};if(!X.giftNow(t))return {ok:false,reason:'giftearly'};
   const u=roll(base(),t),me=meId();if(u.cls.includes(','+k+','))return {ok:false,reason:'giftopen'};
-  const orbs=E.gift.o*OBX(),o=await orbsNode(),it=X.ITEMS[E.gift.i]||{},extra={};
-  u.cls+=k+',';u.ck=k;u.ct=SV;u.ol={at:SV,n:orbs,k};
-  extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+orbs,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{});
+  const it=X.ITEMS[E.gift.i]||{},extra={};
+  u.cls+=k+',';u.ck=k;u.ct=SV;const orbs=await payOrbs(u,extra,E.gift.o*OBX(),k);
   extra['ich2/inventory/'+me+'/'+E.gift.i]={at:Date.now(),type:it.type||'deco',ev:E.id,src:'gift'};
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);return {ok:true,gift:{o:orbs,i:E.gift.i}}}
@@ -11355,7 +11386,7 @@ async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'p
   else if(r<.9){k='f';v=1}else{k='i';v='em_'+X.ADVENT_EMOJI[n%X.ADVENT_EMOJI.length]}
   u.drs+=n+',';u.dl=String(n);u.dk=k;u.dv=v;u.dt=SV;u.x.wq.doors++;const extra={},prize={};
   const dm=BX();if(k==='s'){u.sd+=v*dm;prize.sf=v*dm;ev(u,v*dm,'door')}if(k==='f'){u.fz++;prize.fz=1}
-  if(k==='o'){const o=await orbsNode(),om=OBX();u.ol={at:SV,n:v*om,k:'d'+n};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+v*om,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{});prize.o=v*om}
+  if(k==='o')prize.o=await payOrbs(u,extra,v*OBX(),'d'+n);
   if(k==='i'){const it=X.ITEMS[v]||{};extra['ich2/inventory/'+me+'/'+v]={at:Date.now(),type:it.type||'event',ev:E.id,src:'advent'};prize.i=v}
   adv[n]=Object.assign({at:Date.now()},prize);
   try{await commit(u,extra)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline'}}
@@ -11382,9 +11413,9 @@ async function santaInfo(){const me=meId(),t=now(),r=R();const g=async p=>{try{r
     out.matchOpened=to?!!(await g('xmas/santa/op/'+to)):false;out.giverPaid=!!u.sv}
   FB.santa=out;return out}
 async function santaOpen(){const t=now();if(t<E.santa.openAt)return {ok:false,reason:'early'};const info=await santaInfo();if(!info.gift||info.gift.none)return {ok:false,reason:'nogift'};
-  if(info.gift.st==='open')return {ok:false,reason:'opened'};const me=meId(),u=roll(base(),t),o=await orbsNode(),amt=info.gift.amt;
-  const sx=E.santa.sf*BX();u.ss+=sx;u.so=SV;u.ol={at:SV,n:amt,k:'santa'};ev(u,sx,'santa');
-  const extra={['ich2/orbs/'+me]:Object.assign({n:num(o.n)+amt,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{}),['xmas/santa/op/'+me]:SV};
+  if(info.gift.st==='open')return {ok:false,reason:'opened'};const me=meId(),u=roll(base(),t),amt=info.gift.amt;
+  const sx=E.santa.sf*BX();u.ss+=sx;u.so=SV;ev(u,sx,'santa');
+  const extra={['xmas/santa/op/'+me]:SV};await payOrbs(u,extra,amt,'santa');
   try{await commit(u,extra)}catch(e){return {ok:false,reason:'refused'}}syncWallet(extra['ich2/orbs/'+me]);await santaGiverBonus();return {ok:true,opened:{amt}}}
 async function santaGiverBonus(){const info=FB.santa&&FB.santa.match?FB.santa:await santaInfo();const u=base();if(u.sv||!info.match||!info.gave||!info.matchOpened)return;
   const v=roll(base(),now()),sx=E.santa.sf*BX();v.ss+=sx;v.sv=SV;ev(v,sx,'santa');try{await commit(v)}catch(_){}}
@@ -11419,15 +11450,14 @@ async function owned(p){const me=meId(),g=async q=>{try{return await R().getT(q,
 async function wheelClaim(){const me=meId(),t=now(),u=roll(base(),t);if(!u.kt||u.kc===u.kt)return {ok:false,reason:'wnone'};
   const id=X.WHEEL_SLOTS[X.wheelSlot(u.kt)],p=X.wheelPrize(u.kt),extra={};let dup=false;
   try{dup=await owned(p)}catch(_){return {ok:false,reason:'offline'}}
-  u.kc=u.kt;const wm=BX(),orbs=(dup?E.wheel.dupOrbs:num(p.o))*OBX();
-  if(orbs){const o=await orbsNode();u.ol={at:SV,n:orbs,k:'w'};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+orbs,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{})}
+  u.kc=u.kt;const wm=BX(),want=(dup?E.wheel.dupOrbs:num(p.o))*OBX(),orbs=await payOrbs(u,extra,want,'w');
   if(p.s){u.sk=num(u.sk)+p.s*wm;ev(u,p.s*wm,'wheel')}
   if(!dup&&p.r)extra['xmas/role/'+me+'/'+p.r]=true;
   if(!dup&&p.i){const it=X.ITEMS[p.i]||{};extra['ich2/inventory/'+me+'/'+p.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'wheel'};if(p.b)extra['ich2/users/'+me+'/badges/'+p.b]=p.b}
   u.x.wh=(u.x.wh||[]).concat([[u.kt,id,dup?1:0]]).slice(-20);
   try{await commit(u,extra,!!p.s)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);const badges=await claimBadges().catch(()=>[]);settle().catch(()=>{});
-  return {ok:true,prize:Object.assign({id,dup},p,{o:orbs||undefined,s:p.s?p.s*wm:undefined,boost:wm}),badges}}
+  syncWallet(extra['ich2/orbs/'+me]);const badges=await claimBadges().catch(()=>[]);later(settle);
+  return {ok:true,prize:Object.assign({id,dup},p,{o:orbs||undefined,full:orbs<want||undefined,s:p.s?p.s*wm:undefined,boost:wm}),badges}}
 FB.wheelSpin=wheelSpin;FB.wheelClaim=wheelClaim;
 /* limited-time badges: Christmas Eve / Day / New Year (on the day) and spin counts. Claimed automatically. */
 function badgesDue(u,t){const out=[];if(!E.dateBadges)return out;Object.keys(E.dateBadges).forEach(k=>{if(X.dateBadgeNow(k,t))out.push([k,'date'])});
@@ -11496,12 +11526,16 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
   if(FB.removed&&FB.removed.event&&!/^santa(Open)?$|^status$/.test(a))return {ok:false,reason:'removed',msg:'You were removed from Winterfest by ICH staff.'};
   return enqueue(async()=>{
     try{
-      if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});santaGiverBonus().catch(()=>{});
+      if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});later(santaGiverBonus);
         {const u=base();if(u.kt&&u.kc!==u.kt)await wheelClaim().catch(()=>{})}await claimBadges().catch(()=>{});return view()}
       if(a==='wheelSpin')return Object.assign(view(),await wheelSpin());
       if(a==='wheelClaim')return Object.assign(view(),await wheelClaim());
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
-      if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[];for(const k of claimable().filter(k=>a==='claimAll'||k[0]==='g')){const j=await claimOne(k);if(!j.ok)break;got.push(...j.got)}return view({got})}
+      if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[],want=()=>claimable().filter(k=>a==='claimAll'||k[0]==='g');
+        /* v1.18.8: claiming pays quests / weekly challenges too, and their Snowflakes can unlock more tiers: keep going until none are left */
+        let stop=false;for(let round=0;round<8&&!stop;round++){const list=want();if(!list.length){await settle().catch(()=>{});if(!want().length)break;continue}
+          for(const k of list){const j=await claimOne(k);if(!j.ok){stop=true;break}got.push(...j.got)}}
+        return view({got})}
       if(a==='gift')return Object.assign(view(),await giftOpen());
       if(a==='hourly')return Object.assign(view(),await hourly());
       if(a==='openDoor')return Object.assign(view(),await openDoor(b.door));
@@ -11842,8 +11876,9 @@ function wheelTab(v){const wv=v.wheel,W=E.wheel,live=phase()==='live',roles=v.ro
   return head+prizes+rl+badges+hl}
 function wheelWin(j){const p=j.prize||{},dup=!!p.dup,me=S().me(),base=X.WHEEL_PRIZES[p.id]||p;
   const big=dup||base.o?'<div class="spin-win-orb">'+prizeIcon({o:1},72)+'</div>':base.s?'<div class="spin-win-orb xw-big-sf">'+SF+'</div>':base.r?'<div class="xw-big-role" style="--c:'+X.ROLES[base.r].color+'">'+esc(X.ROLES[base.r].name)+'</div>':base.i?'<div class="xm-pv-big">'+prizeIcon(base,64)+'</div>':'';
-  const title=dup?'+'+W0().dupOrbs+' Orbs':base.o?'+'+fmtN(base.o)+' Orbs':base.s?'+'+base.s+' Snowflakes':base.r?'New role!':base.b?'New badge!':'New emoji!';
-  const txt=dup?'You landed on <b>'+esc(prizeName(base))+'</b>, which you already have, so here are '+W0().dupOrbs+' Orbs instead.':
+  const full=!!p.full,got=num(p.o);
+  const title=full?(got?'+'+fmtN(got)+' Orbs':'Your Orbs are full'):dup?'+'+W0().dupOrbs+' Orbs':base.o?'+'+fmtN(base.o)+' Orbs':base.s?'+'+base.s+' Snowflakes':base.r?'New role!':base.b?'New badge!':'New emoji!';
+  const txt=full?'You landed on <b>'+esc(prizeName(base))+'</b>'+(dup?', which you already have':'')+'. Your wallet is at the '+fmtN(10000000)+' Orb limit, so '+(got?'only '+fmtN(got)+' fit.':'no Orbs were added.'):dup?'You landed on <b>'+esc(prizeName(base))+'</b>, which you already have, so here are '+W0().dupOrbs+' Orbs instead.':
     base.r?'You’re now a <b style="color:'+X.ROLES[base.r].color+'">'+esc(X.ROLES[base.r].name)+'</b> in Itsuki’s Chat Hub. Everyone sees it in the member list.':
     base.i?'<b>'+esc(prizeName(base))+'</b> is yours to keep.'+(base.i.startsWith('em_')?' Find it in your emoji picker.':' It shows on your profile.'):
     base.s?'They count towards the Christmas Pass.':'Spend them in the shop or on Gold.';
@@ -12053,11 +12088,14 @@ ICH.wfOwns=wfOwns;
 ICH.wfUsable=v=>{const m=/^:(wf[a-z]{2,14}):$/.exec(String(v||''));return !m||mine(m[1])};
 /* list the ones I own (and keep the list in step with my inventory) */
 let wfeSyncing=false,wfeMineSeen=null;
-async function wfeSync(){const me=meId();if(!ONLINE||!me||wfeSyncing||!R()||!R().update)return;const own=Object.keys(X.EMOJI).filter(mine);const sig=own.join(',');if(sig===wfeMineSeen)return;
+let wfeAgain=false;
+async function wfeSync(){const me=meId();if(!ONLINE||!me||!R()||!R().update)return;if(wfeSyncing){wfeAgain=true;return}
+  if(me===String(ICH.SUPER_ID||'3000')&&!(ICH.XmasFB&&ICH.XmasFB.ownerReady))return;   /* v1.18.8: not before 3000's owner items are in */const own=Object.keys(X.EMOJI).filter(mine);const sig=own.join(',');if(sig===wfeMineSeen)return;
   wfeSyncing=true;try{let cur=null;try{cur=R().getT?await R().getT('ich2/wfe/'+me,8000):await R().get('ich2/wfe/'+me)}catch(_){}cur=cur||{};
     const up={};own.forEach(k=>{if(cur[k]!==true)up['ich2/wfe/'+me+'/'+k]=true});
     let bad=0;for(const [path,v] of Object.entries(up)){try{await R().update({[path]:v})}catch(e){bad++}}   /* one at a time: one refusal (an item still on its way) doesn't stop the rest; tried again in a minute */
-    if(!bad)wfeMineSeen=sig;WFE[me]=Object.assign({},cur,...own.map(k=>({[k]:true})))}finally{wfeSyncing=false}}
+    if(!bad)wfeMineSeen=sig;WFE[me]=Object.assign({},cur,...own.map(k=>({[k]:true})))}finally{wfeSyncing=false;if(wfeAgain){wfeAgain=false;setTimeout(wfeSync,500)}}}
+ICH.wfeSync=()=>{wfeMineSeen=null;return wfeSync()};
 ICH.IDB.onChange&&ICH.IDB.onChange(st=>{if(st==='inventory')setTimeout(wfeSync,800)});
 setInterval(()=>{if(ICH.ready)wfeSync()},60e3);setTimeout(()=>wfeSync(),6000);
 /* reacting with one you don't own: refused here (and by the rules); taking your own reaction off always works */

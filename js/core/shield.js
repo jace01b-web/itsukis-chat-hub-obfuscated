@@ -44,7 +44,10 @@ function devtoolsOpen(){
   hit=false;dbg(probe);if(hit)open=true;                                     // formatted only when the console is visible
   try{clr()}catch(_){}
   const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-  if(!touch&&(outerWidth-innerWidth>480||outerHeight-innerHeight>520))open=true;
+  /* v1.18.8: a docked devtools panel takes room on ONE side only. Zooming the page (Ctrl + plus, common on Chromebooks)
+     shrinks innerWidth AND innerHeight together, which used to look like devtools and signed people out. */
+  const gw=outerWidth-innerWidth,gh=outerHeight-innerHeight;
+  if(!touch&&((gw>480&&gh<200)||(gh>520&&gw<120)))open=true;
   return open}
 function cover(on,msg){
   let el=document.getElementById('ichShieldCover');

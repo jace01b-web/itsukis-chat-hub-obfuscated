@@ -29,10 +29,14 @@ Auth.login=async function(username,password){
   username=String(username||'').trim();const e={};if(!username)e.username='This field is required';if(!password)e.password='This field is required';if(Object.keys(e).length)return {ok:false,errors:e};
   try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
   const FB=R.FB;let email=username;
-  if(!username.includes('@')){const key=username.toLowerCase();let rec=null;try{rec=await R.getT('usernameLogin/'+key,12000)}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:await dbTrouble()}}}
-    if(!rec)return {ok:false,errors:{form:'Login or password is invalid.'}};
-    if(typeof rec.email==='string'&&rec.email)email=rec.email;else if(typeof rec.alias==='string'&&rec.alias)email=rec.alias.toLowerCase()+C().ALIAS_DOMAIN;
-    else if(rec.server===true)return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}};else email=key+C().ALIAS_DOMAIN}
+  /* v1.18.8: only the public parts of the login record can be read now (alias / server). Older accounts that sign in with
+     a real email keep it private, so for those the person types the email. */
+  if(!username.includes('@')){const key=username.toLowerCase();let alias=null,server=null,taken=null;
+    try{[alias,server]=await Promise.all([R.getT('usernameLogin/'+key+'/alias',12000),R.getT('usernameLogin/'+key+'/server',12000)])}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:await dbTrouble()}}}
+    if(typeof alias==='string'&&alias)email=alias.toLowerCase()+C().ALIAS_DOMAIN;
+    else{try{taken=await R.getT('usernames/'+key,12000)}catch(_){}
+      if(taken==null)return {ok:false,errors:{form:'Login or password is invalid.'}};
+      return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}}}}
   try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
 };
 Auth.register=async function({username,display,password,dob}){
@@ -42,7 +46,7 @@ Auth.register=async function({username,display,password,dob}){
   if(Object.keys(e).length)return {ok:false,errors:e};
   try{await R.within(R.loadSdk(),20000,'sdk-timeout')}catch(err){return {ok:false,errors:{username:authMsg(err)}}}
   const FB=R.FB,key=username.toLowerCase();
-  try{if(await R.getT('usernameLogin/'+key,12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:await dbTrouble()}}}
+  try{if(await R.getT('usernames/'+key,12000)!=null||await R.getT('usernameLogin/'+key+'/alias',12000))return {ok:false,errors:{username:'Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}}}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{username:await dbTrouble()}}}
   let cred;R.registering={display:(display||'').trim(),dob,username};
   try{cred=await R.within(FB.createUserWithEmailAndPassword(R.auth,key+C().ALIAS_DOMAIN,password),25000,'auth-timeout')}catch(err){R.registering=null;return {ok:false,errors:{username:authMsg(err)}}}
   /* v1.10: the backend checks the network, the name and any lockdown, and hands out the signup ticket the database rules ask for.
@@ -418,7 +422,7 @@ A.editUsername=async()=>{
   const bad=Auth.validateUsername(nu);if(bad)return ICH.toast(bad,'err');
   const oldKey=String(me.username).toLowerCase(),key=nu.toLowerCase();
   try{
-    if(key!==oldKey&&(await R.get('usernameLogin/'+key)||await R.get('usernames/'+key)))return ICH.toast('That username is taken.','err');
+    if(key!==oldKey&&(await R.get('usernames/'+key)!=null||await R.get('usernameLogin/'+key+'/alias')))return ICH.toast('That username is taken.','err');
     let rec=null;try{rec=await R.get('usernameLogin/'+oldKey)}catch(_){}
     const login=rec&&(rec.email||rec.alias||rec.server)?rec:{alias:oldKey};
     const patch={['users/'+id+'/username']:nu,['users/'+id+'/lastNameChange']:Math.round(now),['usernames/'+key]:Number(id)||id,['usernameLogin/'+key]:login};

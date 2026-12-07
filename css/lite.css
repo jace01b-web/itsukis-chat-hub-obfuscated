@@ -5,6 +5,7 @@
 .lite .npbg i{display:none}
 .lite [class*="deco-"],.lite [class*="fx-"],.lite [class*="nameeff"],.lite [class*="ne-"]{animation:none!important}
 .lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.lite .msgs>.msg{content-visibility:auto;contain-intrinsic-size:auto 56px}
-.lite .members .mrow{content-visibility:auto;contain-intrinsic-size:auto 44px}
+/* v1.18.8: no more content-visibility on messages and member rows. It made the browser clip everything that sticks out
+   of a message (the hover bar with React / Reply / Edit was cut in half) and guessed every off-screen message at 56px, so
+   the chat jumped while scrolling and "jump to the replied message" landed in the wrong place. */
 .lite .msg .mtool,.lite .mrow,.lite .chrow{transition:none}

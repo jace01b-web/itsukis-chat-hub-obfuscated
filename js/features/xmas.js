@@ -296,8 +296,9 @@ function wheelTab(v){const wv=v.wheel,W=E.wheel,live=phase()==='live',roles=v.ro
   return head+prizes+rl+badges+hl}
 function wheelWin(j){const p=j.prize||{},dup=!!p.dup,me=S().me(),base=X.WHEEL_PRIZES[p.id]||p;
   const big=dup||base.o?'<div class="spin-win-orb">'+prizeIcon({o:1},72)+'</div>':base.s?'<div class="spin-win-orb xw-big-sf">'+SF+'</div>':base.r?'<div class="xw-big-role" style="--c:'+X.ROLES[base.r].color+'">'+esc(X.ROLES[base.r].name)+'</div>':base.i?'<div class="xm-pv-big">'+prizeIcon(base,64)+'</div>':'';
-  const title=dup?'+'+W0().dupOrbs+' Orbs':base.o?'+'+fmtN(base.o)+' Orbs':base.s?'+'+base.s+' Snowflakes':base.r?'New role!':base.b?'New badge!':'New emoji!';
-  const txt=dup?'You landed on <b>'+esc(prizeName(base))+'</b>, which you already have, so here are '+W0().dupOrbs+' Orbs instead.':
+  const full=!!p.full,got=num(p.o);
+  const title=full?(got?'+'+fmtN(got)+' Orbs':'Your Orbs are full'):dup?'+'+W0().dupOrbs+' Orbs':base.o?'+'+fmtN(base.o)+' Orbs':base.s?'+'+base.s+' Snowflakes':base.r?'New role!':base.b?'New badge!':'New emoji!';
+  const txt=full?'You landed on <b>'+esc(prizeName(base))+'</b>'+(dup?', which you already have':'')+'. Your wallet is at the '+fmtN(10000000)+' Orb limit, so '+(got?'only '+fmtN(got)+' fit.':'no Orbs were added.'):dup?'You landed on <b>'+esc(prizeName(base))+'</b>, which you already have, so here are '+W0().dupOrbs+' Orbs instead.':
     base.r?'You’re now a <b style="color:'+X.ROLES[base.r].color+'">'+esc(X.ROLES[base.r].name)+'</b> in Itsuki’s Chat Hub. Everyone sees it in the member list.':
     base.i?'<b>'+esc(prizeName(base))+'</b> is yours to keep.'+(base.i.startsWith('em_')?' Find it in your emoji picker.':' It shows on your profile.'):
     base.s?'They count towards the Christmas Pass.':'Spend them in the shop or on Gold.';
@@ -507,11 +508,14 @@ ICH.wfOwns=wfOwns;
 ICH.wfUsable=v=>{const m=/^:(wf[a-z]{2,14}):$/.exec(String(v||''));return !m||mine(m[1])};
 /* list the ones I own (and keep the list in step with my inventory) */
 let wfeSyncing=false,wfeMineSeen=null;
-async function wfeSync(){const me=meId();if(!ONLINE||!me||wfeSyncing||!R()||!R().update)return;const own=Object.keys(X.EMOJI).filter(mine);const sig=own.join(',');if(sig===wfeMineSeen)return;
+let wfeAgain=false;
+async function wfeSync(){const me=meId();if(!ONLINE||!me||!R()||!R().update)return;if(wfeSyncing){wfeAgain=true;return}
+  if(me===String(ICH.SUPER_ID||'3000')&&!(ICH.XmasFB&&ICH.XmasFB.ownerReady))return;   /* v1.18.8: not before 3000's owner items are in */const own=Object.keys(X.EMOJI).filter(mine);const sig=own.join(',');if(sig===wfeMineSeen)return;
   wfeSyncing=true;try{let cur=null;try{cur=R().getT?await R().getT('ich2/wfe/'+me,8000):await R().get('ich2/wfe/'+me)}catch(_){}cur=cur||{};
     const up={};own.forEach(k=>{if(cur[k]!==true)up['ich2/wfe/'+me+'/'+k]=true});
     let bad=0;for(const [path,v] of Object.entries(up)){try{await R().update({[path]:v})}catch(e){bad++}}   /* one at a time: one refusal (an item still on its way) doesn't stop the rest; tried again in a minute */
-    if(!bad)wfeMineSeen=sig;WFE[me]=Object.assign({},cur,...own.map(k=>({[k]:true})))}finally{wfeSyncing=false}}
+    if(!bad)wfeMineSeen=sig;WFE[me]=Object.assign({},cur,...own.map(k=>({[k]:true})))}finally{wfeSyncing=false;if(wfeAgain){wfeAgain=false;setTimeout(wfeSync,500)}}}
+ICH.wfeSync=()=>{wfeMineSeen=null;return wfeSync()};
 ICH.IDB.onChange&&ICH.IDB.onChange(st=>{if(st==='inventory')setTimeout(wfeSync,800)});
 setInterval(()=>{if(ICH.ready)wfeSync()},60e3);setTimeout(()=>wfeSync(),6000);
 /* reacting with one you don't own: refused here (and by the rules); taking your own reaction off always works */

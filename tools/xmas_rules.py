@@ -592,6 +592,15 @@ def main():
     for k in ('halloween', 'tot'):
         r.pop(k, None)
 
+    # v1.18.8: older (v54) accounts keep their REAL email in usernameLogin/<name>/email, and the whole record was readable by
+    # anyone, signed in or not. Now only the account itself (and 3000, who reads everything) can read the record; the
+    # login page reads just the public parts: alias / server (how to sign in) and usernames/<name> (is the name taken).
+    ul = r['usernameLogin']['$name']
+    ul['.read'] = "auth != null && root.child('usernames').child($name).val() + '' === root.child('uidToId').child(auth.uid).val() + ''"
+    ul['alias']['.read'] = True
+    ul['server']['.read'] = True
+    r['usernames']['$name']['.read'] = True
+
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
     bad = []

@@ -34,8 +34,13 @@ function attachHtml(a,m,idx){
 }
 const RX_ADD='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 0 1 9.8 8h-2.05A8 8 0 1 0 14 19.75v2.05A10 10 0 1 1 12 2ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-8.1 3.1a1 1 0 0 1 1.3.4A4 4 0 0 0 12 16.3V18.3a6 6 0 0 1-5-2.7 1 1 0 0 1 .4-1.5ZM19 13a1 1 0 0 1 1 1v2h2a1 1 0 1 1 0 2h-2v2a1 1 0 1 1-2 0v-2h-2a1 1 0 1 1 0-2h2v-2a1 1 0 0 1 1-1Z"/></svg>';
 const SYS_USER={id:'system',display:'Itsuki’s Chat Hub',username:'system',avatar:{c1:'#5865f2',c2:'#5865f2',glyph:null}};
+const olderLeft=chId=>{const RM=ICH.MODE==='online'&&ICH.Remote;return !!(RM&&chId&&(RM.hasOlder(chId)||!RM.isLoaded(chId)))};
 function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
+  /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
+     author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
+  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=(ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' ').slice(0,160);
+    return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
   const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,160)):'<i>Click to see attachment</i> '+icon('image',12);
@@ -318,7 +323,12 @@ A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
 A.loadOlder=()=>{const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;if(RM&&RM.hasOlder&&RM.hasOlder(c.id)){RM.loadOlder(c.id);return}st.limit+=150;relist()};
-A.jumpTo=el=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
+A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');
+  /* v1.18.8: an original older than what's loaded: load older messages (100 at a time) until it turns up, then jump to it */
+  if(!t&&!ICH.IDB.get('messages',id)){const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;tries=tries||0;
+    if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
+      clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
+  if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
 A.react=el=>{const m=ICH.IDB.get('messages',el.dataset.id),had=m&&(m.reactions[el.dataset.e]||[]).includes(S().meId());const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');if(!had)pushRecent(el.dataset.e)};
 A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');pushRecent(el.dataset.e)};
 A.reactPick=el=>{const id=el.dataset.id;const menu=ICH.popout.open('<div class="qreact">'+QUICK.concat(EMOJI.slice(0,10)).map(e=>'<button data-e="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>',el,{place:'top',cls:'qpop'});
