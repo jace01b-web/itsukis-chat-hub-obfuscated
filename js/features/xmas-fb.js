@@ -289,8 +289,18 @@ async function wheelClaim(){const me=meId(),t=now(),u=roll(base(),t);if(!u.kt||u
   if(!dup&&p.r)extra['xmas/role/'+me+'/'+p.r]=true;
   if(!dup&&p.i){const it=X.ITEMS[p.i]||{};extra['ich2/inventory/'+me+'/'+p.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'wheel'};if(p.b)extra['ich2/users/'+me+'/badges/'+p.b]=p.b}
   u.x.wh=(u.x.wh||[]).concat([[u.kt,id,dup?1:0]]).slice(-20);
-  try{await commit(u,extra,!!p.s)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
+  let lost=null;
+  try{await commit(u,extra,!!p.s)}catch(e){if(!denied(e))return {ok:false,reason:'offline',offline:true};console.warn('[xmas] wheel claim refused',e&&(e.code||e.message));
+    /* v1.18.8: never leave the wheel stuck on one claim the database won't take (it blocks every later spin). Try again
+       without the Orbs, then as a bare "this spin is claimed" (the prize is lost, but the wheel works again). */
+    const ok=async(v,x,lb)=>{try{await commit(v,x,lb);return true}catch(e2){console.warn('[xmas] wheel claim retry refused',e2&&(e2.code||e2.message));return false}};
+    const v=roll(base(),now()),ex=Object.assign({},extra);delete ex['ich2/orbs/'+me];delete v.ol;
+    if(p.s){v.sk=num(v.sk)+p.s*wm;ev(v,p.s*wm,'wheel')}v.kc=v.kt;v.x.wh=u.x.wh;
+    if(orbs&&await ok(v,ex,!!p.s))lost='orbs';
+    else{const w=roll(base(),now());w.kc=w.kt;w.x.wh=u.x.wh;if(await ok(w,null,false))lost='all';else return {ok:false,reason:'wrefused',msg:'The database refused this claim. Reload the page and try again.'}}
+    delete extra['ich2/orbs/'+me]}
   syncWallet(extra['ich2/orbs/'+me]);const badges=await claimBadges().catch(()=>[]);later(settle);
+  if(lost)return {ok:true,prize:Object.assign({id,dup},p,{o:undefined,lost,s:lost==='all'?undefined:(p.s?p.s*wm:undefined),boost:wm}),badges};
   return {ok:true,prize:Object.assign({id,dup},p,{o:orbs||undefined,full:orbs<want||undefined,s:p.s?p.s*wm:undefined,boost:wm}),badges}}
 FB.wheelSpin=wheelSpin;FB.wheelClaim=wheelClaim;
 /* limited-time badges: Christmas Eve / Day / New Year (on the day) and spin counts. Claimed automatically. */
