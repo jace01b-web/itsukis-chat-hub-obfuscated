@@ -40,6 +40,14 @@ What it changes (nothing else is touched):
      sec/ev/c: from (accounts numbered from here must have reg/at), age (minimum age to chat in ICH, default 10 min,
               6 h while locked down), dev (false = no browser check). sec/cfg/lockUntil: raid lockdown, staff may set <= 6 h.
      A new ICH message (not staff) needs: a device key on file that isn't locked, and the account old enough.
+ 12. v1.18 the Christmas Wheel (xmas/u/<id> fields k*, xmas/role, badges): every message you send in an ICH event channel
+     can be counted (ka = its time, newer than the last counted one and gapMs after it; km = its path; kh/kn = the clock
+     hour and the count in it). With `need` counted this hour you may spin once that hour: kt = now (the database's time);
+     the prize is the reward-table slot rw/k<kt % slots>, so the page can't choose it. Claiming (kc = kt, in a later write)
+     is the only write that may add its Orbs (ol k='w'), Snowflakes (sk), item / badge, or role (xmas/role/<id>/<role>);
+     a role / item you already have pays dupOrbs Orbs instead. ka, kt and kc can't be deleted once set.
+     Limited-time badges (rw/bx/<badge> = {a, b} date window or {k} spins needed) can be claimed by people taking part.
+     The v54 Halloween rules (halloween/, tot/) are removed to make room.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -54,7 +62,8 @@ const X=require(%r),E=X.EVENT;
 console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,signupEnd:E.santa.signupEnd,openAt:E.santa.openAt,
   gold:E.pass.goldOrbs,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
-  smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
+  smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs,
+  wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
 SIGNED_IN = "(auth != null && root.child('uidToId').child(auth.uid).exists())"
@@ -103,7 +112,7 @@ P, Q, n, o, grew = fld(1)
 OD = "(data.exists() ? data.val() : 0)"
 UNCH = "newData.val() === " + OD
 NUM = "newData.isNumber() && "
-SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg', 'sh']
+SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg', 'sh', 'sk']
 def olds(k):
     return "(" + Q + ".child('" + k + "').isString() ? " + Q + ".child('" + k + "').val() : ',')"
 def changed(k):
@@ -178,7 +187,31 @@ RWK = X + ".child('rw').child(" + CK + ")"
 CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^[fg][0-9]{1,2}$/)", RWK + ".child('need').isNumber()",
                       RWK + ".child('need').val() <= " + n('sf'), "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
 CLAIM_NOW = changed('cls')
-SUM = " + ".join(n(k) for k in SOURCES)
+# v1.18: sk (the wheel's Snowflakes) is new, so a state written before it existed may not have it yet
+SUM = " + ".join(n(k) for k in SOURCES if k != 'sk') + " + (" + P + ".child('sk').isNumber() ? " + n('sk') + " : 0)"
+
+# ---------------- v1.18 the Christmas Wheel (see 12. above) ----------------
+def hour_in(x):
+    return "(" + x + " * 3600000 <= now && now < " + x + " * 3600000 + 3600000)"
+KM = P + ".child('km').val()"
+KMSG = "root.child('messages').child(" + KM + ")"
+KA_CH = "(" + n('ka') + " !== " + o('ka') + ")"          # a message was counted for the wheel in this write
+KC_CH = "(" + n('kc') + " !== " + o('kc') + ")"          # a spin's prize is claimed in this write
+KCOUNT = " && ".join(["newData.val() >= " + OD + " + " + str(int(CFG['wgap'])), P + ".child('km').isString()", KM + ".matches(" + CHAN_RE + ")",
+    KMSG + ".child('senderId').val() + '' === $id", KMSG + ".child('at').val() === newData.val()", "newData.val() >= now - 120000", LIVE])
+KSPIN = " && ".join(["newData.val() === now", n('kn') + " >= " + str(CFG['wneed']), hour_in(n('kh')), OD + " < " + n('kh') + " * 3600000", LIVE])
+KSLOT = X + ".child('rw').child('k' + (" + n('kt') + " % " + str(CFG['wslots']) + "))"
+KCLAIM = "newData.val() === " + n('kt') + " && " + Q + ".child('kt').val() === " + n('kt')
+def kw_now(xu):     # another node, written together with a wheel claim
+    return "(" + xu + ".child('kc').isNumber() && " + xu + ".child('kc').val() !== root.child('xmas').child('u').child($id).child('kc').val())"
+def kw_slot(xu):
+    return X + ".child('rw').child('k' + (" + xu + ".child('kt').val() % " + str(CFG['wslots']) + "))"
+OLDU_X = "root.child('xmas').child('u').child($id)"
+def bx(k):          # a limited-time badge: in its date window (a..b), or after k spins; for people taking part
+    b = X + ".child('rw').child('bx').child(" + k + ")"
+    return ("(((" + b + ".child('a').isNumber() && " + b + ".child('a').val() <= now && now < " + b + ".child('b').val()) || (" + b + ".child('k').isNumber() && "
+            + OLDU_X + ".child('kz').isNumber() && " + b + ".child('k').val() <= " + OLDU_X + ".child('kz').val())) && " + OLDU_X + ".exists() && "
+            + X + ".child('removed').child($id).child('event').val() !== true)")
 
 LSAME = "(data.isString() ? data.val() : ',')"
 def keep_or(cond):
@@ -217,6 +250,17 @@ U_FIELDS = {
     "ww": {".validate": NUM + "(" + UNCH + " || (" + week("newData.val()") + " && " + n('wb') + " === " + o('sf') + "))"},
     "wb": {".validate": NUM + "(" + UNCH + " || " + n('ww') + " !== " + o('ww') + ")"},
     "x": {".validate": "newData.hasChildren() || newData.isString()"},
+    # v1.18 the Christmas Wheel: kh/kn = the clock hour and how many messages were counted in it, ka/km = the last counted
+    # message's time / path (each one newer, gap apart), kt = the last spin (the database's time), kz = spins, kc = the spin
+    # whose prize was taken, sk = the wheel's Snowflakes
+    "ka": {".validate": NUM + "(" + UNCH + " || (" + KCOUNT + "))"},
+    "km": {".validate": sfollows(KA_CH)},
+    "kh": {".validate": NUM + "(" + UNCH + " || (" + KA_CH + " && " + hour_in("newData.val()") + "))"},
+    "kn": {".validate": NUM + "(" + UNCH + " || (" + KA_CH + " && newData.val() === (" + o('kh') + " === " + n('kh') + " ? " + o('kn') + " + 1 : 1)))"},
+    "kt": {".validate": NUM + "(" + UNCH + " || (" + KSPIN + "))"},
+    "kz": {".validate": NUM + "(" + UNCH + " || (" + n('kt') + " !== " + o('kt') + " && newData.val() === " + OD + " + 1))"},
+    "kc": {".validate": NUM + "(" + UNCH + " || (" + KCLAIM + "))"},
+    "sk": {".validate": keep_or(KC_CH + " && newData.val() === " + OD + " + " + KSLOT + ".child('s').val()")},
     "$other": {".validate": False},
 }
 # ol = the Orbs this write may add to ich2/orbs (the Orbs rule checks the same write): a claim, a door or Secret Santa
@@ -224,9 +268,15 @@ OLN = "newData.child('n').val()"
 OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + RWK + ".child('o').val())"
 OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + DV + ")"
 OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN + " === " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').val())"
+# v1.18: the wheel's Orbs (or, for a role / badge / emoji you already have, dupOrbs instead)
+DUP = ("((" + KSLOT + ".child('r').isString() && root.child('xmas').child('role').child($id).child(" + KSLOT + ".child('r').val()).exists()) || ("
+       + KSLOT + ".child('i').isString() && root.child('ich2').child('inventory').child($id).child(" + KSLOT + ".child('i').val()).exists()))")
+OL_WHEEL = ("(newData.child('k').val() === 'w' && " + KC_CH + " && (" + OLN + " === " + KSLOT + ".child('o').val() || (" + OLN + " === " + str(CFG['wdup']) + " && " + DUP + ")))")
 U_FIELDS['ol']['.validate'] = ("(data.exists() && newData.child('at').val() === data.child('at').val()) || (newData.child('at').val() === now && newData.child('n').isNumber() && "
-                               + OLN + " > 0 && (" + OL_CLAIM + " || " + OL_DOOR + " || " + OL_SANTA + "))")
+                               + OLN + " > 0 && (" + OL_CLAIM + " || " + OL_DOOR + " || " + OL_SANTA + " || " + OL_WHEEL + "))")
 U_HAS = "newData.hasChildren(['" + "','".join(NUMS + STRS) + "'])"
+# v1.18: the wheel's counters can't be deleted once there (that would allow a second spin or claim)
+U_HAS += "".join(" && (!data.child('" + k + "').exists() || newData.child('" + k + "').exists())" for k in ['ka', 'kt', 'kc'])
 
 NEWROOT4 = "newData.parent().parent().parent().parent()"
 SANTA_GIFT = " && ".join([
@@ -269,6 +319,10 @@ XMAS = {
     "lbw": {".read": SIGNED_IN, "$w": {".indexOn": [".value"], "$id": {".write": SIGNED_IN + " && $id === " + ME,
             ".validate": "newData.isNumber() && " + XU3 + ".child('ww').val() + '' === $w && newData.val() === " + XU3 + ".child('sf').val() - " + XU3 + ".child('wb').val()"}}},
     "lbh": {".read": SIGNED_IN, "$id": {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.isBoolean()"}},
+    # v1.18: winter roles won on the wheel (xmas/role/<id>/<role> = true), shown in the ICH member list
+    "role": {".read": SIGNED_IN, "$id": {"$r": {".write": SIGNED_IN + " && $id === " + ME + " && !data.exists() && " + kw_now("newData.parent().parent().parent().child('u').child($id)")
+                                                  + " && " + kw_slot("newData.parent().parent().parent().child('u').child($id)") + ".child('r').val() === $r",
+                                                  ".validate": "newData.val() === true"}}},
     "santa": {".write": OWNER,
               "in": {".read": OWNER, "$id": {".read": SELF, ".write": SIGNED_IN + " && $id === " + ME + " && now <= " + str(CFG['signupEnd']),
                                               ".validate": "newData.val() === true && " + LIVE + " && " + ELIG}},
@@ -295,10 +349,13 @@ def door_now(xu):
     return "(" + xu + ".child('dt').val() === now && " + OLDU + ".child('dt').val() !== now)"
 WF_ITEM = " && ".join(["$item.contains('_wf')", SIGNED_IN, "$id === " + ME, "!data.exists()", "newData.exists()",
     "((" + claim_now(XU_INV) + " && root.child('xmas').child('rw').child(" + XU_INV + ".child('ck').val() + '').child('i').val() === $item) || ("
-    + door_now(XU_INV) + " && " + XU_INV + ".child('dk').val() === 'i' && " + XU_INV + ".child('dv').val() === $item))"])
+    + door_now(XU_INV) + " && " + XU_INV + ".child('dk').val() === 'i' && " + XU_INV + ".child('dv').val() === $item) || ("
+    + kw_now(XU_INV) + " && " + kw_slot(XU_INV) + ".child('i').val() === $item) || ($item.beginsWith('bd_') && " + bx("$item.replace('bd_', '')") + "))"])
 XU_B = "newData.parent().parent().parent().parent().parent().child('xmas').child('u').child($id)"
 BADGE_WF = ("($i === 'wf26' && newData.val() === 'wf26' && " + claim_now(XU_B) + " && "
-            "root.child('xmas').child('rw').child(" + XU_B + ".child('ck').val() + '').child('b').val() === 'wf26')")
+            "root.child('xmas').child('rw').child(" + XU_B + ".child('ck').val() + '').child('b').val() === 'wf26') || "
+            # v1.18: a badge won on the wheel, or a limited-time badge (date window / spin count)
+            "(newData.val() === $i && ((" + kw_now(XU_B) + " && " + kw_slot(XU_B) + ".child('b').val() === $i) || " + bx("$i") + "))")
 # v1.14: any Winterfest theme its owner has, without Nitro: the reward table maps "rrggbb_rrggbb" -> the theme's item id
 CANDY = ("(newData.isString() && root.child('ich2').child('inventory').child($id).child(root.child('xmas').child('rw').child('thc')"
          ".child(newData.val().replace('#', '').replace(',', '_')).val() + '').exists())")
@@ -507,6 +564,11 @@ def main():
     mw = r['messages']['$key']['$msg']
     assert mw['.write'].count(ICHBAN_MSG) == 1, 'ICH ban clause not found in the message rule'
     mw['.write'] = mw['.write'].replace(ICHBAN_MSG, ICHBAN_MSG + EVADE_MSG)
+
+    # v1.18: the old v54 site's Halloween 2025 event (halloween/, tot/) isn't used by this site; its rules made room for the
+    # Christmas Wheel (without them only 3000 can read or write those nodes; nothing is deleted)
+    for k in ('halloween', 'tot'):
+        r.pop(k, None)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))

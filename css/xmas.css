@@ -322,3 +322,41 @@
 .xm-mini-bb>span{display:flex;flex-direction:column;gap:3px;min-width:0}.xm-mini-bb i{display:block;height:4px;width:46px;border-radius:2px;background:rgba(255,255,255,.45)}.xm-mini-bb i.s{width:30px}
 .xm-mini-ns{padding:6px 8px;border-radius:8px;background:#232428;max-width:96px}.xm-mini-ns .nm{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:80px}
 .xm-pv-deco{display:grid;place-items:center}
+/* ---------- v1.18 the Christmas Wheel ---------- */
+.xw{display:grid;grid-template-columns:340px 1fr;gap:28px;align-items:center;padding:22px 24px;border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,rgba(200,16,46,.18),transparent 55%),var(--bg-card,#2b2d31);border:1px solid rgba(255,255,255,.06)}
+.xw-wrap .wheel{filter:drop-shadow(0 10px 30px rgba(200,16,46,.35))}
+.xw-ptr{background:#f0b232;top:-10px}
+.xw-hub{background:#1e1f22;box-shadow:0 0 0 4px #f0b232,0 4px 14px rgba(0,0,0,.45)}
+.xw-r h2{margin:2px 0 6px;font-size:26px}
+.xw-r p{margin:0 0 14px;color:var(--text-2,#dbdee1);line-height:1.45}
+.xw-prog{padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.2);margin-bottom:14px}
+.xw-prog-h{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.xw-prog-h b{font-size:20px;color:var(--text)}
+.xw-prog-h .muted{margin-left:auto;font-size:13px}
+.xw-btn .btn{width:100%;justify-content:center}
+.xw-note{display:block;margin-top:10px;line-height:1.4}
+.xw-last{margin-top:10px;font-size:13px;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+.xw-prizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.xw-pz{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border)}
+.xw-pz[data-act]{cursor:pointer}.xw-pz[data-act]:hover{background:var(--bg-card-hover,var(--bg-hover))}
+.xw-pz.own{opacity:.75}
+.xw-pz .xm-st{position:absolute;right:8px;top:8px}
+.xw-pz-ic{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);overflow:hidden}
+.xw-pz-ic.sm{width:28px;height:28px;border-radius:8px}
+.xw-pz-ic .xm-pv{transform:scale(.8)}
+.xw-pz-n{min-width:0}.xw-pz-n b{display:block;font-size:14px}.xw-pz-n small{color:var(--text-muted);font-size:12px}
+.xw-sf{color:#bfe6ff;line-height:1}
+.xw-rdot{display:block;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.xw-roles{display:flex;flex-wrap:wrap;gap:8px}
+.xw-badges{display:flex;flex-direction:column;gap:6px}
+.xw-bd{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border)}
+.xw-bd-ic{flex:none;width:36px;height:36px;display:grid;place-items:center;filter:grayscale(.85) opacity(.6)}
+.xw-bd.own .xw-bd-ic{filter:none}
+.xw-bd-n{flex:1;min-width:0}.xw-bd-n b{display:block;font-size:14px}.xw-bd-n small{color:var(--text-muted);font-size:12px}
+.xw-bd-st{flex:none;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--bg-hover,rgba(255,255,255,.06));color:var(--text-muted)}
+.xw-bd-st.ok{background:rgba(35,165,90,.18);color:#4fd18b}
+.xw-bd-st.now{background:rgba(240,178,50,.2);color:#f0b232}
+.xw-win .xw-big-sf{font-size:64px;color:#bfe6ff;line-height:1}
+.xw-big-role{display:inline-block;margin:8px auto 4px;padding:8px 18px;border-radius:999px;font:800 20px var(--font);color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:inset 0 0 0 2px var(--c)}
+.xw-win .fp-body{text-align:center}
+@media (max-width:900px){.xw{grid-template-columns:1fr;padding:16px}.xw-wrap{width:280px;height:280px}}

@@ -55,6 +55,17 @@ const EVENT = {
   santa: { signupEnd: ct(2026, 12, 18, 23, 59) + 59e3, pairAt: ct(2026, 12, 19, 0, 0), openAt: ct(2026, 12, 25, 0, 0), min: 100, max: 500, sf: 100 },
   /* ---- the Daily Spin pays this many times more while Winterfest runs (the rules allow up to 25 x spinX) ---- */
   spinX: 5,
+  /* ---- v1.18 the Christmas Wheel: one spin every clock hour, unlocked by sending `need` messages in ICH that hour.
+     Each counted message must be at least gapMs after the last counted one. The prize is picked by the database's own
+     clock (the spin's server time % slots), so nobody can choose it. Already have a role / badge / emoji you land on?
+     You get dupOrbs Orbs instead. Spin-count badges: spin the wheel N times. ---- */
+  wheel: { need: 15, gapMs: 3000, slots: 50, dupOrbs: 40, spinBadges: [[10, 'wf26spin10'], [40, 'wf26spin40']] },
+  /* ---- v1.18 limited-time badges: open the site (and take part) during the window, US Central ---- */
+  dateBadges: {
+    wf26eve: [ct(2026, 12, 24, 0, 0), ct(2026, 12, 25, 0, 0)],
+    wf26day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)],
+    wf27ny: [ct(2026, 12, 31, 0, 0), ct(2027, 1, 2, 0, 0)],
+  },
   /* ---- the Christmas Pass ---- */
   pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500 },
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
@@ -124,6 +135,15 @@ const ITEMS = {
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
   bd_wf26bronze:  { type: 'bd', key: 'wf26bronze', name: 'Bronze Snowflake', desc: '#3 of Winterfest 2026.' },
+  /* v1.18 limited-time badges: the Christmas Wheel, spinning it, and being here on the holidays */
+  bd_wf26lucky:   { type: 'bd', key: 'wf26lucky', name: 'Lucky Spinner', desc: 'Hit the rarest badge on the Christmas Wheel (Winterfest 2026).' },
+  bd_wf26bell:    { type: 'bd', key: 'wf26bell', name: 'Jingle Bell', desc: 'Won on the Christmas Wheel (Winterfest 2026).' },
+  bd_wf26elf:     { type: 'bd', key: 'wf26elf', name: 'Santa’s Helper', desc: 'Won on the Christmas Wheel (Winterfest 2026).' },
+  bd_wf26spin10:  { type: 'bd', key: 'wf26spin10', name: 'Wheel Regular', desc: 'Spun the Christmas Wheel 10 times (Winterfest 2026).' },
+  bd_wf26spin40:  { type: 'bd', key: 'wf26spin40', name: 'Wheel Master', desc: 'Spun the Christmas Wheel 40 times (Winterfest 2026).' },
+  bd_wf26eve:     { type: 'bd', key: 'wf26eve', name: 'Christmas Eve 2026', desc: 'Here on Christmas Eve 2026.' },
+  bd_wf26day:     { type: 'bd', key: 'wf26day', name: 'Christmas Day 2026', desc: 'Here on Christmas Day 2026.' },
+  bd_wf27ny:      { type: 'bd', key: 'wf27ny', name: 'New Year 2027', desc: 'Here for New Year’s Eve or Day, 2027.' },
 };
 /* the event emoji pack: 6 come from the Pass, 6 from the Advent calendar. Typed as :wftree: and so on. */
 const EMOJI = { wftree: 'Tree', wfsnowman: 'Snowman', wfcocoa: 'Cocoa', wfstar: 'Star', wfgift: 'Gift', wfcookie: 'Cookie',
@@ -132,7 +152,9 @@ const EMOJI = { wftree: 'Tree', wfsnowman: 'Snowman', wfcocoa: 'Cocoa', wfstar: 
   wfpenguin: 'Penguin', wfreindeer: 'Reindeer', wfsantahat: 'Santa Hat', wfwreath: 'Wreath', wfornament: 'Ornament', wfcandle: 'Candle',
   wfflake: 'Snowflake', wfpresents: 'Presents', wfhouse: 'Gingerbread House', wfpolar: 'Polar Bear', wfskate: 'Ice Skate', wfmistletoe: 'Mistletoe',
   wfpinecone: 'Pine Cone', wflights: 'Fairy Lights', wfglobe: 'Snow Globe', wffirework: 'Firework', wfscarf: 'Scarf', wfmilk: 'Milk & Cookie',
-  wfsnowball: 'Snowball', wfpopper: 'Party Popper' };
+  wfsnowball: 'Snowball', wfpopper: 'Party Popper',
+  /* v1.18: only on the Christmas Wheel */
+  wfwheel: 'Prize Wheel', wfelf: 'Elf Hat' };
 Object.keys(EMOJI).forEach(k => { ITEMS['em_' + k] = { type: 'em', key: k, name: EMOJI[k] + ' emoji', desc: 'Winterfest emoji :' + k + ':' } });
 const ADVENT_EMOJI = ['wfbell', 'wfmitten', 'wfcane', 'wfsock', 'wfsled', 'wfmoon'];
 
@@ -235,7 +257,42 @@ const normText = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').
 const phase = (t, live) => { const s = (live && live.start) || EVENT.start, e = (live && live.end) || EVENT.end;
   return t < s ? 'soon' : t <= e ? 'live' : t <= e + EVENT.recapDays * DAY ? 'recap' : 'over' };
 
-const XMAS = { EVENT, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
+/* ================= v1.18 the Christmas Wheel ================= */
+/* winter roles for the ICH server (won on the wheel, kept for good; shown in the member list like the Daily Spin flairs) */
+const ROLES = {
+  snowangel: { name: 'Snow Angel', color: '#bfe6ff' },
+  jollyelf:  { name: 'Jolly Elf', color: '#43c46b' },
+  reindeer:  { name: 'Reindeer Rider', color: '#d08a4c' },
+  sugarplum: { name: 'Sugarplum Fairy', color: '#ff7eb6' },
+  frost:     { name: 'Jack Frost', color: '#5fb3ff' },
+  northstar: { name: 'North Star', color: '#ffd54a' },
+};
+/* prizes: o = Orbs, s = Snowflakes, r = a winter role, i = an item (b = the badge key when the item is a badge) */
+const WHEEL_PRIZES = {
+  o25: { o: 25 }, o50: { o: 50 }, o100: { o: 100 }, o250: { o: 250 },
+  s30: { s: 30 }, s60: { s: 60 }, s120: { s: 120 },
+  rsnowangel: { r: 'snowangel' }, rjollyelf: { r: 'jollyelf' }, rreindeer: { r: 'reindeer' }, rsugarplum: { r: 'sugarplum' }, rfrost: { r: 'frost' }, rnorthstar: { r: 'northstar' },
+  blucky: { i: 'bd_wf26lucky', b: 'wf26lucky' }, bbell: { i: 'bd_wf26bell', b: 'wf26bell' }, belf: { i: 'bd_wf26elf', b: 'wf26elf' },
+  ewheel: { i: 'em_wfwheel' }, eelf: { i: 'em_wfelf' },
+};
+/* the wheel, clockwise from the top: [prize, slots]. 50 slots of 2% each; a prize's chance = its slots x 2%. */
+const WHEEL = [['o25', 4], ['rsnowangel', 2], ['s30', 4], ['o50', 3], ['bbell', 2], ['s60', 3], ['o100', 2],
+  ['rjollyelf', 2], ['o25', 4], ['ewheel', 1], ['s30', 4], ['rnorthstar', 1], ['o50', 3], ['blucky', 1],
+  ['s60', 2], ['rreindeer', 2], ['o250', 1], ['s120', 2], ['belf', 2], ['o100', 1], ['rsugarplum', 2], ['eelf', 1], ['rfrost', 1]];
+const WHEEL_SLOTS = []; WHEEL.forEach(([p, n]) => { for (let i = 0; i < n; i++) WHEEL_SLOTS.push(p) });
+if (WHEEL_SLOTS.length !== EVENT.wheel.slots) throw new Error('the Christmas Wheel needs exactly ' + EVENT.wheel.slots + ' slots');
+const hourKey = t => Math.floor(t / HOUR);                                  // whole clock hours (Central is a whole-hour offset)
+const wheelSlot = t => ((Math.floor(t) % EVENT.wheel.slots) + EVENT.wheel.slots) % EVENT.wheel.slots;   // the spin's server time picks the slot
+const wheelPrize = t => WHEEL_PRIZES[WHEEL_SLOTS[wheelSlot(t)]];
+const wheelOdds = id => WHEEL_SLOTS.filter(x => x === id).length / EVENT.wheel.slots;
+const dateBadgeNow = (k, t) => { const w = EVENT.dateBadges[k]; return !!w && t >= w[0] && t < w[1] };
+/* what the database rules read (3000's page writes it into xmas/rw with the Pass table): k<slot> = the slot's prize,
+   bx/<badge> = a limited-time badge's window {a, b} or the spins it needs {k} */
+const wheelTable = () => { const out = { bx: {} }; WHEEL_SLOTS.forEach((p, i) => { out['k' + i] = Object.assign({}, WHEEL_PRIZES[p]) });
+  Object.entries(EVENT.dateBadges).forEach(([k, w]) => { out.bx[k] = { a: w[0], b: w[1] } });
+  EVENT.wheel.spinBadges.forEach(([n, k]) => { out.bx[k] = { k: n } }); return out };
+
+const XMAS = { EVENT, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
   dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
 if (typeof module !== 'undefined' && module.exports) module.exports = XMAS;
 else { root.ICH = root.ICH || {}; root.ICH.XMAS = XMAS }

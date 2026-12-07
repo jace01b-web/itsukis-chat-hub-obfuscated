@@ -75,7 +75,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -130,7 +130,10 @@ const crList=()=>Object.entries(raw.croles||{}).filter(([k,v])=>isObj(v)&&/^(?=.
 function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else if(isAdminId(id))out.push('ich_admin');else if(isModId(id))out.push('ich_mod');
   const now=Date.now()+SKEW;crList().forEach(r=>{const m=r.members[id];if((m===1||m===true)&&!(typeof r.expires[id]==='number'&&r.expires[id]<=now))out.push('ich_cr_'+r.id.replace(/\s+/g,'_'))});
   const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
+  /* v1.18: winter roles won on the Christmas Wheel (xmas/role/<id>/<role> = true) */
+  const xr=raw.xroles[id];if(isObj(xr))WINTER().forEach(([k])=>{if(xr[k]===true)out.push('ich_wr_'+k)});
   return out}
+const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
 function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
@@ -145,6 +148,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
+    WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:600-i,hoist:true,perms:{},winter:true})),
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
   Object.keys(raw.users).forEach(refreshUser)}
 /* ---------- v1.11 server boosts: Nitro includes 2. ich2/boostSlots/<me>/<0|1> = server, ich2/boosts/<server>/<me>_<slot> = true.
@@ -566,6 +570,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
+  /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
     /* only the users whose cosmetics really changed are rebuilt (this used to rebuild every account on every change) */

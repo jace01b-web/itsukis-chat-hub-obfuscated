@@ -4,6 +4,8 @@
  *   @name      the 5 closest matches: exact, then starts with, then a word starting with, then containing (online and
  *              recently active people first). @everyone / @here are offered to people allowed to use them.
  *   #          this server's text channels (5, in sidebar order);  #name  the closest channel names
+ *   v1.18 in a DM, @ only offers the people in it (the other person first, then you); anyone else only by their exact
+ *   username or account number: @<67> (which is also sent as a ping to account 67).
  * Up / Down to move, Enter or Tab to pick, Esc to close. Only users already loaded on this page are searched (nothing is
  * downloaded to fill the list), at most 5 shown at a time.
  *
@@ -31,7 +33,21 @@ function okUser(u,c){if(!u||u.deleted)return false;const sid=c.ch&&c.ch.serverId
 function roleColor(sid,id){if(!sid)return '';try{const r=S().memberRoles(sid,id).filter(r=>r.color)[0];return r?r.color:''}catch(_){return ''}}
 function nickOf(sid,id){if(!sid||!S().member)return '';const m=S().member(sid,id);return m&&m.nick||''}
 
-function users(c,q){const me=S().meId(),sid=c.ch&&c.ch.serverId,rec=recentAuthors(c),recI=new Map(rec.map((id,i)=>[id,i])),dmM=new Set(c.dm?c.dm.members:[]);
+/* v1.18 DMs: only the people in the DM, the other person first (then you). Someone else only when you name them exactly:
+   their exact username (@name) or their account number (@<67>). */
+function dmUsers(c,q){const me=S().meId(),mem=(c.dm.members||[]).map(String),get=id=>S().user(id),out=[],seen=new Set();
+  const push=u=>{if(out.length<MAX&&u&&!u.deleted&&!seen.has(String(u.id))){seen.add(String(u.id));out.push(u)}};
+  const order=mem.filter(id=>id!==String(me)).concat([String(me)]);
+  if(!q){order.forEach(id=>push(get(id)));return out}
+  const idm=/^<(\d{1,12})>?$/.exec(q);
+  if(idm){const u=get(idm[1]);if(u)push(u);else if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantLegacyUser)try{ICH.Remote.wantLegacyUser(idm[1])}catch(_){}return out}
+  const ql=q.toLowerCase(),sc=[];
+  order.forEach((id,i)=>{const u=get(id);if(!u)return;let s=9;for(const n of [(u.username||'').toLowerCase(),(u.display||'').toLowerCase()]){if(!n)continue;if(n===ql)s=Math.min(s,0);else if(n.startsWith(ql))s=Math.min(s,1);else if(n.split(/[\s._-]+/).some(w=>w.startsWith(ql)))s=Math.min(s,2);else if(n.includes(ql))s=Math.min(s,3)}if(s<9)sc.push([u,s,i])});
+  sc.sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach(x=>push(x[0]));
+  const ex=byUsername(q);if(ex)push(ex);
+  else if(ql.length>=2&&ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.idOf)try{ICH.Remote.idOf(ql)}catch(_){}
+  return out}
+function users(c,q){if(c.dm&&!(c.ch&&c.ch.serverId))return dmUsers(c,q);const me=S().meId(),sid=c.ch&&c.ch.serverId,rec=recentAuthors(c),recI=new Map(rec.map((id,i)=>[id,i])),dmM=new Set(c.dm?c.dm.members:[]);
   const get=id=>S().user(id),out=[],seen=new Set(),push=u=>{if(out.length<MAX&&u&&!seen.has(u.id)&&okUser(u,c)){seen.add(u.id);out.push(u)}};
   if(!q){/* recently active and online (you count), then online, then recently active */
     const on=new Set(onlineIds());on.add(me);
@@ -90,7 +106,8 @@ document.addEventListener('mousemove',e=>{if(!ac)return;const r=e.target.closest
 document.addEventListener('focusout',e=>{if(ac&&e.target===ac.t)setTimeout(()=>{if(ac&&document.activeElement!==ac.t)close()},120)});
 window.addEventListener('hashchange',close);window.addEventListener('resize',()=>{if(ac)draw()});
 /* someone looked up by name just arrived: refresh the open list */
-ICH.IDB.onChange(st=>{if(ac&&st==='users')requestAnimationFrame(()=>ac&&update(ac.t))});
+/* v1.18: also when nothing matched yet (an exact name typed in a DM shows up once that person is loaded) */
+ICH.IDB.onChange(st=>{if(st!=='users')return;const t=ac?ac.t:document.activeElement;if(isBox(t))requestAnimationFrame(()=>update(t))});
 
 /* ---------- "#channel" in messages becomes a link ---------- */
 function chanByName(sid,name){const n=name.toLowerCase();return S().channels(sid).find(x=>x.type!=='category'&&x.type!=='voice'&&String(x.name||'').toLowerCase()===n)}
@@ -113,6 +130,8 @@ function encode(text,sid){if(!text||(text.indexOf('@')<0&&text.indexOf('#')<0&&t
     part=part.replace(PILL,tok=>{const k=tok[1],n=tok.slice(2,-1);
       if(k==='@'){if(/^(everyone|here)$/i.test(n))return '@'+n.toLowerCase();const u=byUsername(n);return u?'<@'+u.id+'>':'@'+n}
       const c=sid&&chanByName(sid,n);return c?'<#'+c.id+'>':'#'+n});
+    /* v1.18: @<67> pings account 67 (like <@67>) */
+    part=part.replace(/@<(\d{1,12})>/g,'<@$1>');
     part=part.replace(/(^|[^\w\/@<;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return m;let u=byUsername(n),tail='';
       if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=byUsername(t);if(u)tail=n.slice(t.length)}}return u?pre+'<@'+u.id+'>'+tail:m});
     if(sid)part=part.replace(/(^|[\s(])#([a-z0-9_-]{1,40})(?![\w-])/gi,(m,pre,n)=>{const c=chanByName(sid,n);return c?pre+'<#'+c.id+'>':m});

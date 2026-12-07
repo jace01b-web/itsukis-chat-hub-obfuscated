@@ -20,7 +20,7 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   await go(p,'#/christmas');
   ok(await p.$('.xm-hero')!=null,'event page: hero');
   ok(await p.$('.xm-meter')!=null,'event page: Snowball Meter');
-  ok((await p.$$('.xm-tab')).length===7,'seven tabs (Today first)');
+  ok((await p.$$('.xm-tab')).length===8,'eight tabs (Today first, then the new Wheel tab)');
   ok(await p.evaluate(()=>/How Winterfest works/.test(document.body.innerText)),'Today tab opens first');
   await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await p.waitForTimeout(500);
   ok((await p.$$('.xm-col')).length===60,'60 tiers on the track (50 + 10 bonus)');
@@ -118,6 +118,21 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   await p.evaluate(()=>{ICH.Xmas.live={start:Date.now()-60*864e5,end:Date.now()-20*864e5};ICH.render()});await p.waitForTimeout(400);
   ok(await p.$('.xmas-nav')==null,'two weeks after: the button hides itself');
   await p.evaluate(()=>{ICH.Xmas.live=null;ICH.render()});
+  /* v1.18 the Christmas Wheel (local stand-in: same need / gap, the spin time picks the slot) */
+  { const W=await p.evaluate(()=>ICH.XMAS.EVENT.wheel);
+    await p.evaluate(n=>{const L=ICH.Xmas.Local,s=L.state();s.u.wh2={h:ICH.XMAS.hourKey(Date.now()),n,last:0};L.save(s)},W.need-1);
+    await go(p,'#/christmas');await p.evaluate(()=>{ICH.Xmas.tab='wheel';ICH.render()});await p.waitForTimeout(400);
+    ok(await p.$('#xmWheelBtn')==null&&/1 more message to unlock/.test(await p.evaluate(()=>document.body.innerText)),'wheel: locked one message short');
+    await p.evaluate(c=>ICH.Store.sendMessage(c,{text:'the fifteenth message this hour'}),ch);await p.waitForTimeout(300);
+    await p.evaluate(()=>{ICH.Xmas.tab='wheel';ICH.render()});await p.waitForTimeout(300);
+    ok(await p.$('#xmWheelBtn:not([disabled])')!=null,'wheel: unlocked after the 15th message');
+    await p.click('#xmWheelBtn');await p.waitForTimeout(5400);
+    const v=await p.evaluate(()=>ICH.Xmas.view().wheel);
+    ok(v.spun&&v.kz===1&&v.last&&v.hist.length===1,'wheel: spun once ('+(v.last&&v.last.prize)+')');
+    ok(await p.$('.xw-win')!=null,'wheel: the prize window');
+    await p.keyboard.press('Escape');
+    const r=await p.evaluate(()=>ICH.Xmas.Local.call('wheelSpin'));ok(!r.ok&&r.reason==='wspun','wheel: once per hour');
+    await p.screenshot({path:path.join(OUT,'xmas-local-wheel.png')}) }
   ok(!errs.length,'no page errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
   await b.close();
   console.log('\n'+pass+' passed, '+fail+' failed');if(fail){console.log(fails.join('\n'));process.exit(1)}

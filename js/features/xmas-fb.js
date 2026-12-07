@@ -10,10 +10,12 @@
 const ICH=window.ICH,X=ICH.XMAS,E=X&&X.EVENT;if(!X)return;
 const S=()=>ICH.Store,R=()=>ICH.Remote,G=()=>ICH.Guard;
 const num=v=>Number.isFinite(+v)?+v:0;
-const NUMS=['sf','sc','ca','cd','cn','xw','sl','ld','st','fz','sq','qd','qn','sw','wk','wn','sm','mw','sb','sbd','sbn','sd','dt','ss','sg','ct','ww','wb','sh','ha','hd','hn'];
-const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh'];
+const NUMS=['sf','sc','ca','cd','cn','xw','sl','ld','st','fz','sq','qd','qn','sw','wk','wn','sm','mw','sb','sbd','sbn','sd','dt','ss','sg','ct','ww','wb','sh','ha','hd','hn',
+  /* v1.18 the Christmas Wheel: kh/kn this hour's message count, ka/km the last counted message, kt the last spin, kz spins, kc the claimed spin */
+  'kh','kn','ka','kt','kz','kc','sk'];
+const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh','sk'];
 const SV={'.sv':'timestamp'};
-const FB={u:null,raw:null,gold:false,cfgo:{},hits:{},mt:{},santa:{},queue:Promise.resolve(),started:false,me:null,lbh:false,removed:null};
+const FB={u:null,raw:null,gold:false,roles:{},cfgo:{},hits:{},mt:{},santa:{},queue:Promise.resolve(),started:false,me:null,lbh:false,removed:null};
 ICH.XmasFB=FB;
 const meId=()=>S()&&S().meId&&S().meId();
 FB.on=()=>ICH.MODE==='online'&&!!(G()&&G().off&&G().off());
@@ -33,6 +35,8 @@ function table(){const rw={};const conv=(r,need)=>{if(!r)return null;const o={ne
   for(let d=1;d<=E.advent.doors;d++)rw['d'+d]=Object.assign({at:X.ct(2026,12,d,0,0)},d>=E.advent.specialFrom?{orn:true}:{});
   /* the event themes, so the rules let their owners wear them without Nitro */
   rw.thc={};Object.entries(X.ITEMS).forEach(([id,it])=>{if(it.type==='th'&&it.grad)rw.thc[it.grad.slice(0,2).join(',').replace(/#/g,'').replace(',','_')]=id});
+  /* v1.18: the Christmas Wheel's 50 slots (k0..k49) and the limited-time badges (bx) */
+  if(X.wheelTable)Object.assign(rw,X.wheelTable());
   rw.v=E.id+'-'+Math.round(h32(JSON.stringify(rw))*1e9);return rw}
 FB.table=table;
 async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const t=table();let v=null;try{v=await R().getT('xmas/rw/v',8000)}catch(_){}
@@ -64,7 +68,11 @@ function rich(){const u=base(),t=now(),d=dayN(t),x=u.x,cl={f:{},g:{}};
     c:Object.assign({sf:u.cd===d?u.cn:0},x.c&&x.c.d===d?x.c:{d}),q:x.q&&x.q.d===d?Object.assign({p:{}},x.q):null,
     wq:x.wq&&x.wq.w===weekN(t)?Object.assign({p:{rx20:num(x.wq.rx)}},x.wq):null,
     sb:{t:u.sb,h:hits.length,d:u.sbd,n:u.sbd===d?u.sbn:0,last:u.sbt||{}},sbr:hits.slice(-8),ev:x.ev||[],
-    hourly:{last:u.ha,today:u.hd===d?u.hn:0,next:u.ha?u.ha+E.hourly.gapMs:0},drs:u.drs}}
+    hourly:{last:u.ha,today:u.hd===d?u.hn:0,next:u.ha?u.ha+E.hourly.gapMs:0},drs:u.drs,wheel:wheelState(u,t)}}
+/* v1.18 the Christmas Wheel, as the page shows it */
+function wheelState(u,t){if(!E.wheel)return null;const h=X.hourKey(t),n=u.kh===h?u.kn:0,spun=u.kt>=h*X.HOUR;
+  return {need:E.wheel.need,n:Math.min(n,E.wheel.need),count:n,spun,ready:n>=E.wheel.need&&!spun,kt:u.kt,kc:u.kc,kz:u.kz,unclaimed:!!u.kt&&u.kc!==u.kt,
+    next:(h+1)*X.HOUR,last:u.kt?{at:u.kt,slot:X.wheelSlot(u.kt),prize:X.WHEEL_SLOTS[X.wheelSlot(u.kt)]}:null,hist:(u.x.wh||[]).slice(-10)}}
 FB.rich=rich;
 /* one write at a time, in order; each builds on the last confirmed state */
 function enqueue(fn){const p=FB.queue.then(fn,fn);FB.queue=p.catch(()=>{});return p}
@@ -86,7 +94,7 @@ const ICH_CHAN=c=>c&&c.serverId===OFFS();
 /* after a message is sent: count it (if it qualifies) once it's really in the database */
 async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().channel&&S().channel(m.chId);if(!c)return;
   const key=String(m.chId),ref=key+'/'+m.id;let tries=0;
-  while(tries++<12){let s=null;try{s=await R().getT('messages/'+ref+'/senderId',6000)}catch(_){}if(s!=null)break;await new Promise(r=>setTimeout(r,500))}
+  let mAt=0;while(tries++<12){let s=null;try{s=await R().getT('messages/'+ref+'/at',6000)}catch(_){}if(s!=null){mAt=num(s);break}await new Promise(r=>setTimeout(r,500))}
   return enqueue(async()=>{const t=now(),u=roll(base(),t),x=u.x,cc=x.c;
     if(!ICH_CHAN(c)){if(c.serverId){cc.other++;await commit(u,null,false)}return}
     cc.all++;if(!cc.ch.includes(key))cc.ch.push(key);if(/:wf[a-z]{2,14}:/.test(m.text||''))cc.emo=1;if(c.name==='general'||key==='global')cc.gen++;if(key==='winter')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;if(key==='promote')cc.promote=1;
@@ -95,7 +103,17 @@ async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().c
     if(isLive()&&E.chat.channels.includes(key)&&!rep&&X.realWords(m.text)>=E.chat.minWords&&t-u.ca>=E.chat.gapMs+1500&&cn<E.chat.dailyCap){
       u.sc+=E.chat.perMsg;u.ca=SV;u.cn=cn+E.chat.perMsg;u.cd=d;u.xw=weekN(t);u.cm=ref;x.wq.msgs++;ev(u,E.chat.perMsg,'chat');
       extra={['xmas/mt/'+weekN(t)+'/'+meId()]:num(FB.mt[meId()])+E.chat.perMsg}}
-    try{await commit(u,extra)}catch(e){if(extra&&denied(e)){/* not counted after all (timing / the rules said no): keep the counters */const v=roll(base(),t);v.x=x;await commit(v,null,false).catch(()=>{})}}
+    /* v1.18 the Christmas Wheel: every message in an ICH event channel counts (not repeats, gapMs apart, at most `need` an hour matter) */
+    const W=E.wheel,wh=X.hourKey(t),before=u.kh===wh?u.kn:0;let wheel=false;
+    if(W&&isLive()&&E.chat.channels.includes(key)&&!rep&&mAt&&mAt>=u.ka+W.gapMs&&mAt>=t-110e3){u.ka=mAt;u.km=ref;u.kn=before+1;u.kh=wh;wheel=true}
+    const CH={sc:u.sc,ca:u.ca,cn:u.cn,cd:u.cd,xw:u.xw,cm:u.cm},WH={ka:u.ka,km:u.km,kn:u.kn,kh:u.kh};
+    /* not counted after all (timing / the rules said no)? try again with less: chat only, wheel only, then just the quest counters */
+    const tries=[[!!extra,wheel]];if(extra&&wheel)tries.push([true,false]);if(wheel)tries.push([false,true]);if(extra||wheel)tries.push([false,false]);
+    let counted=false;
+    for(const [c,w] of tries){const v=roll(base(),t);v.x=x;if(c)Object.assign(v,CH);if(w)Object.assign(v,WH);
+      try{await commit(v,c?extra:null,c);counted=w;break}catch(e){if(!denied(e))break}}
+    wheel=counted;
+    if(wheel&&before<W.need&&before+1>=W.need)try{window.dispatchEvent(new CustomEvent('ich-wheel',{detail:{ready:true}}))}catch(_){}
     await settle()})}
 FB.onSend=onSend;
 function qProgress(u,id,t){const x=u.x,c=x.c||{},d=dayN(t);
@@ -209,6 +227,46 @@ async function santaGift(amt){amt=Math.round(+amt);if(!(amt>=E.santa.min&&amt<=E
   catch(e){return {ok:false,reason:denied(e)?'refused':'offline',msg:denied(e)?'The gift was refused. You can only send one, between '+E.santa.min+' and '+E.santa.max+' Orbs, once you have a match.':null}}
   syncWallet({n:num(o.n)-amt});await santaInfo();return {ok:true}}
 
+/* ---------------- v1.18 the Christmas Wheel ---------------- */
+/* spin: one write that stamps the database's time (kt). The rules only allow it with `need` messages counted this clock
+   hour and no spin yet this hour. The prize is the reward-table slot kt % 50, so it's known only after the write. */
+async function wheelSpin(){const W=E.wheel;if(!W)return {ok:false,reason:'action'};if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};
+  let u=roll(base(),now());if(u.kt&&u.kc!==u.kt){const c=await wheelClaim();if(!c.ok)return c;u=roll(base(),now())}
+  const t=now(),h=X.hourKey(t),n=u.kh===h?u.kn:0;
+  if(u.kt>=h*X.HOUR)return {ok:false,reason:'wspun',msg:'You already spun the wheel this hour. Next spin at '+new Date((h+1)*X.HOUR).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.'};
+  if(n<W.need)return {ok:false,reason:'wneed',msg:'Send '+(W.need-n)+' more message'+(W.need-n===1?'':'s')+' in Itsuki’s Chat Hub this hour to unlock the wheel.'};
+  u.kt=SV;u.kz=num(u.kz)+1;
+  try{await commit(u,null,false)}catch(e){return {ok:false,reason:denied(e)?'wrefused':'offline',msg:denied(e)?'The wheel didn’t spin. Your messages may not have been counted yet; try again in a few seconds.':null}}
+  const v=base();if(!v.kt||v.kt<h*X.HOUR)return {ok:false,reason:'offline'};
+  const c=await wheelClaim();return Object.assign({spun:true,kt:v.kt,slot:X.wheelSlot(v.kt),prizeId:X.WHEEL_SLOTS[X.wheelSlot(v.kt)]},c)}
+async function owned(p){const me=meId(),g=async q=>{try{return await R().getT(q,8000)}catch(_){return undefined}};
+  if(p.r){const v=await g('xmas/role/'+me+'/'+p.r);if(v===undefined)throw new Error('offline');return v===true}
+  if(p.i){const v=await g('ich2/inventory/'+me+'/'+p.i);if(v===undefined)throw new Error('offline');return v!=null}return false}
+/* claim the last spin's prize: Orbs / Snowflakes / a role / an item or badge, all in one write with kc = kt */
+async function wheelClaim(){const me=meId(),t=now(),u=roll(base(),t);if(!u.kt||u.kc===u.kt)return {ok:false,reason:'wnone'};
+  const id=X.WHEEL_SLOTS[X.wheelSlot(u.kt)],p=X.wheelPrize(u.kt),extra={};let dup=false;
+  try{dup=await owned(p)}catch(_){return {ok:false,reason:'offline'}}
+  u.kc=u.kt;const orbs=dup?E.wheel.dupOrbs:num(p.o);
+  if(orbs){const o=await orbsNode();u.ol={at:SV,n:orbs,k:'w'};extra['ich2/orbs/'+me]=Object.assign({n:num(o.n)+orbs,last:'xmas'},o.spinAt!=null?{spinAt:o.spinAt}:{})}
+  if(p.s){u.sk=num(u.sk)+p.s;ev(u,p.s,'wheel')}
+  if(!dup&&p.r)extra['xmas/role/'+me+'/'+p.r]=true;
+  if(!dup&&p.i){const it=X.ITEMS[p.i]||{};extra['ich2/inventory/'+me+'/'+p.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'wheel'};if(p.b)extra['ich2/users/'+me+'/badges/'+p.b]=p.b}
+  u.x.wh=(u.x.wh||[]).concat([[u.kt,id,dup?1:0]]).slice(-20);
+  try{await commit(u,extra,!!p.s)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
+  syncWallet(extra['ich2/orbs/'+me]);const badges=await claimBadges().catch(()=>[]);settle().catch(()=>{});
+  return {ok:true,prize:Object.assign({id,dup},p,dup?{o:orbs}:{}),badges}}
+FB.wheelSpin=wheelSpin;FB.wheelClaim=wheelClaim;
+/* limited-time badges: Christmas Eve / Day / New Year (on the day) and spin counts. Claimed automatically. */
+function badgesDue(u,t){const out=[];if(!E.dateBadges)return out;Object.keys(E.dateBadges).forEach(k=>{if(X.dateBadgeNow(k,t))out.push([k,'date'])});
+  (E.wheel.spinBadges||[]).forEach(([n,k])=>{if(num(u.kz)>=n)out.push([k,'spin'])});return out}
+async function claimBadges(){if(!FB.raw)return [];const me=meId(),t=now(),u=base(),got=[];if(FB.removed&&FB.removed.event)return got;
+  for(const [k,src] of badgesDue(u,t)){if(FB.badges[k])continue;let have=null;try{have=await R().getT('ich2/inventory/'+me+'/bd_'+k,8000)}catch(_){continue}
+    if(have){FB.badges[k]=1;continue}
+    try{await R().update({['ich2/users/'+me+'/badges/'+k]:k,['ich2/inventory/'+me+'/bd_'+k]:{at:Date.now(),type:'bd',ev:E.id,src}});FB.badges[k]=1;got.push(k)}catch(e){console.warn('[xmas] badge',k,e&&e.message)}}
+  if(got.length)try{window.dispatchEvent(new CustomEvent('ich-wheel',{detail:{badges:got}}))}catch(_){}
+  return got}
+FB.badges={};FB.claimBadges=claimBadges;
+
 /* ---------------- leaderboards (read straight from the database) ---------------- */
 function staffish(id){const St=S();if(String(id)===String(ICH.SUPER_ID||'3000'))return true;try{return !!(St.isOwner&&St.isOwner(id))||!!(St.isIchStaff&&St.isIchStaff(id))}catch(_){return false}}
 async function top(){const r=R(),w=weekN(now());const q=async p=>{try{return (await r.getT(p,10000))||{}}catch(_){return {}}};
@@ -264,7 +322,10 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
   if(FB.removed&&FB.removed.event&&!/^santa(Open)?$|^status$/.test(a))return {ok:false,reason:'removed',msg:'You were removed from Winterfest by ICH staff.'};
   return enqueue(async()=>{
     try{
-      if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});santaGiverBonus().catch(()=>{});return view()}
+      if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});santaGiverBonus().catch(()=>{});
+        {const u=base();if(u.kt&&u.kc!==u.kt)await wheelClaim().catch(()=>{})}await claimBadges().catch(()=>{});return view()}
+      if(a==='wheelSpin')return Object.assign(view(),await wheelSpin());
+      if(a==='wheelClaim')return Object.assign(view(),await wheelClaim());
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
       if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[];for(const k of claimable().filter(k=>a==='claimAll'||k[0]==='g')){const j=await claimOne(k);if(!j.ok)break;got.push(...j.got)}return view({got})}
       if(a==='hourly')return Object.assign(view(),await hourly());
@@ -287,6 +348,7 @@ FB.start=function(onChange){if(FB.started||!FB.on()||!meId()||!R()||!R().listenR
   r.listenRaw('xmas/hits/'+me,v=>{FB.hits=v&&typeof v==='object'?v:{};FB.push()});
   r.listenRaw('xmas/lbh/'+me,v=>{FB.lbh=v===true});
   r.listenRaw('xmas/removed/'+me,v=>{FB.removed=v||null;FB.push()});
+  r.listenRaw('xmas/role/'+me,v=>{FB.roles=v&&typeof v==='object'?v:{};FB.push()});
   let mw=null;const watchMt=()=>{const w=weekN(now());if(w===mw)return;if(mw!=null)r.unlisten('xmas/mt/'+mw);mw=w;r.listenRaw('xmas/mt/'+w,v=>{FB.mt=v&&typeof v==='object'?v:{};FB.push()})};watchMt();setInterval(watchMt,60e3);
   r.listenRaw('xmas/rw/v',v=>{FB.rwLive=v||null});
   seedTable().catch(()=>{});setTimeout(()=>{santaPair().catch(()=>{});finalize().catch(()=>{})},4000);
