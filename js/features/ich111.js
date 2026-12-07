@@ -197,7 +197,8 @@ async function pinCall(op,extra){extra=extra||{};const w=await who();if(!w)retur
   }catch(e){return denied(e)?{ok:false,reason:'denied'}:{ok:false,offline:true}}
   return {ok:false,reason:'op'}}
 ICH.Pin={state:PIN,call:pinCall};
-const pinBoxes=(id)=>'<div class="pin-boxes" id="'+id+'">'+Array.from({length:6},(_,i)=>'<input inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Digit '+(i+1)+'" data-i="'+i+'">').join('')+'</div>';
+/* v1.18.8: the digits show as dots (type=password), so nobody can read the code over your shoulder */
+const pinBoxes=(id)=>'<div class="pin-boxes" id="'+id+'">'+Array.from({length:6},(_,i)=>'<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit '+(i+1)+'" data-i="'+i+'">').join('')+'</div>';
 function bindBoxes(root,onFull){const ins=[...root.querySelectorAll('input')];const val=()=>ins.map(i=>i.value).join('');
   ins.forEach((inp,i)=>{inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(-1);if(inp.value&&ins[i+1])ins[i+1].focus();if(val().length===6&&onFull)onFull(val())};
     inp.onkeydown=e=>{if(e.key==='Backspace'&&!inp.value&&ins[i-1]){ins[i-1].focus();ins[i-1].value=''}};

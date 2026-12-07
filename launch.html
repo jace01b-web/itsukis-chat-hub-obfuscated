@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.18.8+20261207.223316">
+<meta name="ich-build" content="1.18.8+20261207.223855">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2765,8 +2765,8 @@ window.ICH.VERSION='1.18.8';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-07';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.18.8+20261207.223316';
-window.ICH.BUILD_N=20261207223316;
+window.ICH.BUILD_ID='1.18.8+20261207.223855';
+window.ICH.BUILD_N=20261207223855;
 
 </script>
 <script data-src="js/core/config.js">
@@ -11083,7 +11083,8 @@ async function pinCall(op,extra){extra=extra||{};const w=await who();if(!w)retur
   }catch(e){return denied(e)?{ok:false,reason:'denied'}:{ok:false,offline:true}}
   return {ok:false,reason:'op'}}
 ICH.Pin={state:PIN,call:pinCall};
-const pinBoxes=(id)=>'<div class="pin-boxes" id="'+id+'">'+Array.from({length:6},(_,i)=>'<input inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Digit '+(i+1)+'" data-i="'+i+'">').join('')+'</div>';
+/* v1.18.8: the digits show as dots (type=password), so nobody can read the code over your shoulder */
+const pinBoxes=(id)=>'<div class="pin-boxes" id="'+id+'">'+Array.from({length:6},(_,i)=>'<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit '+(i+1)+'" data-i="'+i+'">').join('')+'</div>';
 function bindBoxes(root,onFull){const ins=[...root.querySelectorAll('input')];const val=()=>ins.map(i=>i.value).join('');
   ins.forEach((inp,i)=>{inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(-1);if(inp.value&&ins[i+1])ins[i+1].focus();if(val().length===6&&onFull)onFull(val())};
     inp.onkeydown=e=>{if(e.key==='Backspace'&&!inp.value&&ins[i-1]){ins[i-1].focus();ins[i-1].value=''}};
