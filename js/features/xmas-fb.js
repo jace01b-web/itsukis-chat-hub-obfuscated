@@ -134,7 +134,7 @@ async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().c
       extra={['xmas/mt/'+weekN(t)+'/'+meId()]:num(FB.mt[meId()])+E.chat.perMsg}}
     /* v1.18 the Christmas Wheel: every message in an ICH event channel counts (not repeats, gapMs apart, at most `need` an hour matter) */
     const W=E.wheel,wh=X.hourKey(t),before=u.kh===wh?u.kn:0;let wheel=false;
-    if(W&&isLive()&&E.chat.channels.includes(key)&&!rep&&mAt&&mAt>=u.ka+W.gapMs&&mAt>=t-110e3){u.ka=mAt;u.km=ref;u.kn=before+1;u.kh=wh;wheel=true}
+    if(W&&isLive()&&(W.channels||E.chat.channels).includes(key)&&!rep&&mAt&&mAt>=u.ka+W.gapMs&&mAt>=t-110e3){u.ka=mAt;u.km=ref;u.kn=before+1;u.kh=wh;wheel=true}
     const CH={sc:u.sc,ca:u.ca,cn:u.cn,cd:u.cd,xw:u.xw,cm:u.cm},WH={ka:u.ka,km:u.km,kn:u.kn,kh:u.kh};
     /* not counted after all (timing / the rules said no)? try again with less: chat only, wheel only, then just the quest counters */
     const tries=[[!!extra,wheel]];if(extra&&wheel)tries.push([true,false]);if(wheel)tries.push([false,true]);if(extra||wheel)tries.push([false,false]);

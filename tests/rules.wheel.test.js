@@ -139,6 +139,16 @@ let hourN = 1;
   ok(!take(101, 'wf26spin40', xmasDay + 30).ok, 'Wheel Master needs 40');
   ok(!sim.update('u101', { 'ich2/inventory/101/bd_wf26gold': { at: xmasDay, type: 'bd' } }, xmasDay + 40).ok, 'other event badges still can’t be taken') }
 
+/* ---------- v1.18.9 #spam: anyone can post, it counts for the wheel, but not for chat Snowflakes ---------- */
+{ const keep = sim; sim = makeSim(RULES, seed()); const at = T0 + 50 * HOUR + 1000;
+  const r = send(101, 'spam', 'spam spam spam', at); ok(!!r, '#spam: anyone can post');
+  ok(!!r && count(101, r, at).ok && U(101).kn === 1, '#spam: a message there counts for the wheel');
+  const s = chatN(101, W.need - 1, at, 'spam'); ok(s.okN === W.need - 1 && spin(101, s.t + 1000).ok, '#spam: ' + W.need + ' messages there unlock a spin');
+  const chatSf = (chan, t2) => { const ref3 = send(102, chan, 'three real words here', t2), u = U(102), d = Math.floor((t2 - 21600000) / DAY);
+    u.sc = (u.sc || 0) + E.chat.perMsg * X.boostAt(t2); u.ca = t2; u.cn = E.chat.perMsg; u.cd = d; u.xw = Math.floor((t2 + 237600000) / 604800000); u.cm = ref3; return put(102, u, null, t2) };
+  ok(!chatSf('spam', at + 40e3).ok, '#spam: no chat Snowflakes for it');
+  sim = keep }
+
 /* ---------- paused / ended ---------- */
 { hourN = 30; const r = chatN(101, W.need, T0 + 30 * HOUR + 1000); t = r.t;
   ok(sim.update('u103', { 'xmas/cfgo/paused': true }, t).ok, '(an owner pauses earning)');

@@ -276,11 +276,11 @@ function wheelTab(v){const wv=v.wheel,W=E.wheel,live=phase()==='live',roles=v.ro
     wv.spun?'<button class="btn secondary big" disabled>'+icon('clock',16)+' Spun this hour · next at '+hhmm(wv.next)+'</button>':
     '<button class="btn secondary big" disabled>'+icon('lock',16)+' '+(W.need-wv.n)+' more message'+(W.need-wv.n===1?'':'s')+' to unlock</button>';
   const last=wv.last?X.WHEEL_PRIZES[wv.last.prize]:null;
-  const chans=E.chat.channels.map(k=>{const c=S().channel&&S().channel(k);return c?'#'+c.name:null}).filter(Boolean);
+  const chans=(W.channels||E.chat.channels).map(k=>{const c=S().channel&&S().channel(k);return c?'#'+c.name:null}).filter(Boolean);
   const head='<div class="xw"><div class="xw-l"><div class="wheel-wrap xw-wrap"><div class="wheel-ptr xw-ptr"></div><div class="wheel" id="xmWheel" style="transform:rotate('+XS.wheelRot+'deg)">'+(ART().wheelSvg?ART().wheelSvg():'')+'</div>'+
       '<div class="wheel-hub xw-hub">'+(ART().emoji?ART().emoji('wftree',36):'')+'</div></div></div>'+
     '<div class="xw-r"><small class="xmas-kicker">EVERY HOUR · WINTERFEST</small><h2>Christmas Wheel</h2>'+
-      '<p>Send <b>'+W.need+' messages</b> in Itsuki’s Chat Hub during a clock hour to unlock <b>one spin</b> that hour. Win Orbs, Snowflakes, winter roles for the ICH server, limited-time badges and wheel-only emoji.</p>'+
+      '<p>Send <b>'+W.need+' messages</b> in Itsuki’s Chat Hub during a clock hour to unlock <b>one spin</b> that hour. Win Orbs, Snowflakes, winter roles for the ICH server, limited-time badges and wheel-only emoji.</p>'+(S().channel&&S().channel('spam')?'<p class="muted">Going for spins? Send them in <b>#spam</b> so #general stays readable.</p>':'')+
       '<div class="xw-prog"><div class="xw-prog-h"><b>'+(wv.spun?W.need:wv.n)+' / '+W.need+'</b><span>messages this hour</span><span class="muted">'+(left>0?'resets in '+cd(left):'')+'</span></div>'+bar(wv.spun?W.need:wv.n,W.need)+'</div>'+
       '<div class="xw-btn">'+btn+'</div>'+
       '<small class="muted xw-note">Counts in '+esc(chans.length?chans.join(', '):'the ICH chat channels')+'. Repeats and messages less than '+Math.round(W.gapMs/1000)+' seconds apart don’t count. The database’s own clock picks the prize, so every spin is fair. Already have a role, badge or emoji you land on? You get '+W.dupOrbs+' Orbs instead.</small>'+

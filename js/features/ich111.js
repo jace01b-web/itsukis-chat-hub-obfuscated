@@ -128,6 +128,7 @@ function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
+  if(c.spam)return '<div class="cnote">'+icon('sparkle',14)+' Spam channel: post as much as you like, e.g. to unlock the Christmas Wheel. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   return ''}
 if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route&&ICH.route.page==='server'){const c=S().channel(ICH.route.b);if(c&&c.slow)softRefresh()}},30e3)}

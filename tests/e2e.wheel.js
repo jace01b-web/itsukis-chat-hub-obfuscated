@@ -80,6 +80,14 @@ const toasts=p=>p.evaluate(()=>(window.__toasts||[]).join(' | '));
   ok((sim.get('xmas/u/101')||{}).kn===W.need,'repeating your last message doesn’t count');
   await p.evaluate(()=>ICH.Store.sendMessage('global',{text:'one more new message'}));await sleep(3000);
   ok((sim.get('xmas/u/101')||{}).kn===W.need+1,'a new one does (the count keeps going past 15)');
+  /* v1.18.9 #spam: in the sidebar, anyone posts there, and it counts for the wheel */
+  ok(await p.evaluate(()=>!!ICH.Store.channel('spam')&&ICH.Store.channels('ich').some(c=>c.id==='spam')),'#spam is in the ICH server');
+  await go(p,'#/server/ich/spam');await sleep(800);
+  await p.evaluate(()=>ICH.Store.sendMessage('spam',{text:'spam for the wheel'}));await sleep(3500);
+  ok(Object.values(sim.get('messages/spam')||{}).some(m=>m.text==='spam for the wheel'),'a message in #spam is saved');
+  ok((sim.get('xmas/u/101')||{}).kn===W.need+2,'…and counts for the wheel');
+  ok(/Spam channel/.test(await p.evaluate(()=>document.body.innerText)),'#spam shows its note');
+  await p.screenshot({path:path.join(OUT,'spam-channel.png')});
   /* spin */
   await go(p,'#/christmas');await p.evaluate(()=>{ICH.Xmas.tab='wheel';ICH.render()});await sleep(700);
   ok(await p.evaluate(()=>!!document.querySelector('#xmWheelBtn:not([disabled])')),'the Spin button is enabled');

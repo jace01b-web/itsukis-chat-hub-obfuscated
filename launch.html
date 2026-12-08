@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.18.8+20261207.224806">
+<meta name="ich-build" content="1.18.9+20261208.122028">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2761,12 +2761,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.18.8';
+window.ICH.VERSION='1.18.9';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-07';
+window.ICH.BUILT='2026-12-08';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.18.8+20261207.224806';
-window.ICH.BUILD_N=20261207224806;
+window.ICH.BUILD_ID='1.18.9+20261208.122028';
+window.ICH.BUILD_N=20261208122028;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3519,7 +3519,8 @@ const EVENT = {
      Each counted message must be at least gapMs after the last counted one. The prize is picked by the database's own
      clock (the spin's server time % slots), so nobody can choose it. Already have a role / badge / emoji you land on?
      You get dupOrbs Orbs instead. Spin-count badges: spin the wheel N times. ---- */
-  wheel: { need: 15, gapMs: 3000, slots: 50, dupOrbs: 40, spinBadges: [[10, 'wf26spin10'], [40, 'wf26spin40']] },
+  /* v1.18.9: wheel.channels = where messages count for the wheel: the chat channels plus #spam (spam earns no chat Snowflakes) */
+  wheel: { channels: ['global', 'chill', 'polls', 'promote', 'winter', 'announcements', 'shitpost', 'spam'], need: 15, gapMs: 3000, slots: 50, dupOrbs: 40, spinBadges: [[10, 'wf26spin10'], [40, 'wf26spin40']] },
   /* ---- v1.18 limited-time badges: open the site (and take part) during the window, US Central ---- */
   dateBadges: {
     wf26eve: [ct(2026, 12, 24, 0, 0), ct(2026, 12, 25, 0, 0)],
@@ -3818,6 +3819,8 @@ const ICH_CHANNELS=[
   {id:'shitpost',cid:'shitpost',name:'shitpost',cat:'text',type:'text',pos:2,topic:'Staff post, everyone reads.',locked:true,gate:'staff'},
   /* v1.11: the VIP / MVP lounges are gone; three community channels instead (the database rules know these keys too) */
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
+  /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
+  {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
   {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
   /* v1.14.7: #suggestions, 1 message every 6 hours like #promote-your-server (the rules keep the timer in ich2/slow/suggestions) */
@@ -3826,7 +3829,7 @@ const ICH_CHANNELS=[
   {id:'winter',cid:'winter-chat',name:'winter-chat',cat:'community',type:'text',pos:2,topic:'❄ Winterfest chat. Same rules as #general. Messages here earn Snowflakes too.',event:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','polls','promote','suggestions','winter'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','promote','suggestions','winter'];
 const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
@@ -3912,7 +3915,7 @@ function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -11014,6 +11017,7 @@ function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
+  if(c.spam)return '<div class="cnote">'+icon('sparkle',14)+' Spam channel: post as much as you like, e.g. to unlock the Christmas Wheel. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   return ''}
 if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route&&ICH.route.page==='server'){const c=S().channel(ICH.route.b);if(c&&c.slow)softRefresh()}},30e3)}
@@ -11301,7 +11305,7 @@ async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().c
       extra={['xmas/mt/'+weekN(t)+'/'+meId()]:num(FB.mt[meId()])+E.chat.perMsg}}
     /* v1.18 the Christmas Wheel: every message in an ICH event channel counts (not repeats, gapMs apart, at most `need` an hour matter) */
     const W=E.wheel,wh=X.hourKey(t),before=u.kh===wh?u.kn:0;let wheel=false;
-    if(W&&isLive()&&E.chat.channels.includes(key)&&!rep&&mAt&&mAt>=u.ka+W.gapMs&&mAt>=t-110e3){u.ka=mAt;u.km=ref;u.kn=before+1;u.kh=wh;wheel=true}
+    if(W&&isLive()&&(W.channels||E.chat.channels).includes(key)&&!rep&&mAt&&mAt>=u.ka+W.gapMs&&mAt>=t-110e3){u.ka=mAt;u.km=ref;u.kn=before+1;u.kh=wh;wheel=true}
     const CH={sc:u.sc,ca:u.ca,cn:u.cn,cd:u.cd,xw:u.xw,cm:u.cm},WH={ka:u.ka,km:u.km,kn:u.kn,kh:u.kh};
     /* not counted after all (timing / the rules said no)? try again with less: chat only, wheel only, then just the quest counters */
     const tries=[[!!extra,wheel]];if(extra&&wheel)tries.push([true,false]);if(wheel)tries.push([false,true]);if(extra||wheel)tries.push([false,false]);
@@ -11867,11 +11871,11 @@ function wheelTab(v){const wv=v.wheel,W=E.wheel,live=phase()==='live',roles=v.ro
     wv.spun?'<button class="btn secondary big" disabled>'+icon('clock',16)+' Spun this hour · next at '+hhmm(wv.next)+'</button>':
     '<button class="btn secondary big" disabled>'+icon('lock',16)+' '+(W.need-wv.n)+' more message'+(W.need-wv.n===1?'':'s')+' to unlock</button>';
   const last=wv.last?X.WHEEL_PRIZES[wv.last.prize]:null;
-  const chans=E.chat.channels.map(k=>{const c=S().channel&&S().channel(k);return c?'#'+c.name:null}).filter(Boolean);
+  const chans=(W.channels||E.chat.channels).map(k=>{const c=S().channel&&S().channel(k);return c?'#'+c.name:null}).filter(Boolean);
   const head='<div class="xw"><div class="xw-l"><div class="wheel-wrap xw-wrap"><div class="wheel-ptr xw-ptr"></div><div class="wheel" id="xmWheel" style="transform:rotate('+XS.wheelRot+'deg)">'+(ART().wheelSvg?ART().wheelSvg():'')+'</div>'+
       '<div class="wheel-hub xw-hub">'+(ART().emoji?ART().emoji('wftree',36):'')+'</div></div></div>'+
     '<div class="xw-r"><small class="xmas-kicker">EVERY HOUR · WINTERFEST</small><h2>Christmas Wheel</h2>'+
-      '<p>Send <b>'+W.need+' messages</b> in Itsuki’s Chat Hub during a clock hour to unlock <b>one spin</b> that hour. Win Orbs, Snowflakes, winter roles for the ICH server, limited-time badges and wheel-only emoji.</p>'+
+      '<p>Send <b>'+W.need+' messages</b> in Itsuki’s Chat Hub during a clock hour to unlock <b>one spin</b> that hour. Win Orbs, Snowflakes, winter roles for the ICH server, limited-time badges and wheel-only emoji.</p>'+(S().channel&&S().channel('spam')?'<p class="muted">Going for spins? Send them in <b>#spam</b> so #general stays readable.</p>':'')+
       '<div class="xw-prog"><div class="xw-prog-h"><b>'+(wv.spun?W.need:wv.n)+' / '+W.need+'</b><span>messages this hour</span><span class="muted">'+(left>0?'resets in '+cd(left):'')+'</span></div>'+bar(wv.spun?W.need:wv.n,W.need)+'</div>'+
       '<div class="xw-btn">'+btn+'</div>'+
       '<small class="muted xw-note">Counts in '+esc(chans.length?chans.join(', '):'the ICH chat channels')+'. Repeats and messages less than '+Math.round(W.gapMs/1000)+' seconds apart don’t count. The database’s own clock picks the prize, so every spin is fair. Already have a role, badge or emoji you land on? You get '+W.dupOrbs+' Orbs instead.</small>'+

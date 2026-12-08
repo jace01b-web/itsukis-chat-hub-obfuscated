@@ -50,6 +50,8 @@ What it changes (nothing else is touched):
      a role / item you already have pays dupOrbs Orbs instead. ka, kt and kc can't be deleted once set.
      Limited-time badges (rw/bx/<badge> = {a, b} date window or {k} spins needed) can be claimed by people taking part.
      The v54 Halloween rules (halloween/, tot/) are removed to make room.
+14. v1.18.9: #spam is an ICH channel like #general; messages there count for the Christmas Wheel (KCHAN_RE) but not
+     for chat Snowflakes or the meter.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, os, re, subprocess, sys
@@ -65,7 +67,7 @@ console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,sign
   gold:E.pass.goldOrbs,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
   smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs,
-  wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs,
+  wchans:E.wheel.channels||E.chat.channels,wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs,
   b0:E.boost.from,bx:E.boost.x,box:E.boost.ox,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
@@ -136,6 +138,8 @@ LIVE = "(" + X + ".child('cfgo').child('paused').val() !== true && now <= " + EN
 CM = P + ".child('cm').val()"
 MSG = "root.child('messages').child(" + CM + ")"
 CHAN_RE = "/^(" + "|".join(CFG['chans']) + ")\\/[-_A-Za-z0-9]{1,40}$/"
+# v1.18.9: the wheel counts in its own list (the chat channels + #spam)
+KCHAN_RE = "/^(" + "|".join(CFG['wchans']) + ")\\/[-_A-Za-z0-9]{1,40}$/"
 # three words of 2+ letters anywhere in the message (anchored at both ends so it means the same however matches() works)
 # (any character is written ([^a-zA-Z']|[a-zA-Z']) so only regex features the v1.11 rules already use are needed)
 _C = "([^a-zA-Z']|[a-zA-Z'])*"
@@ -209,7 +213,7 @@ KM = P + ".child('km').val()"
 KMSG = "root.child('messages').child(" + KM + ")"
 KA_CH = "(" + n('ka') + " !== " + o('ka') + ")"          # a message was counted for the wheel in this write
 KC_CH = "(" + n('kc') + " !== " + o('kc') + ")"          # a spin's prize is claimed in this write
-KCOUNT = " && ".join(["newData.val() >= " + OD + " + " + str(int(CFG['wgap'])), P + ".child('km').isString()", KM + ".matches(" + CHAN_RE + ")",
+KCOUNT = " && ".join(["newData.val() >= " + OD + " + " + str(int(CFG['wgap'])), P + ".child('km').isString()", KM + ".matches(" + KCHAN_RE + ")",
     KMSG + ".child('senderId').val() + '' === $id", KMSG + ".child('at').val() === newData.val()", "newData.val() >= now - 120000", LIVE])
 KSPIN = " && ".join(["newData.val() === now", n('kn') + " >= " + str(CFG['wneed']), hour_in(n('kh')), OD + " < " + n('kh') + " * 3600000", LIVE])
 KSLOT = X + ".child('rw').child('k' + (" + n('kt') + " % " + str(CFG['wslots']) + "))"
@@ -519,7 +523,8 @@ def main():
     def edit(s, p):
         t = s
         if "$key === 'chill'" in t:
-            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter'")
+            # v1.18.9: + #spam, an ICH channel like #general (anyone posts; the wheel counts it)
+            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam'")
         # v1.14.7: #suggestions is an ICH channel (read / presence / typing / reactions / protections like #promote-your-server)
         t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' ||")
         t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions')")

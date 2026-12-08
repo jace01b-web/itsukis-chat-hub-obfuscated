@@ -60,7 +60,8 @@ const EVENT = {
      Each counted message must be at least gapMs after the last counted one. The prize is picked by the database's own
      clock (the spin's server time % slots), so nobody can choose it. Already have a role / badge / emoji you land on?
      You get dupOrbs Orbs instead. Spin-count badges: spin the wheel N times. ---- */
-  wheel: { need: 15, gapMs: 3000, slots: 50, dupOrbs: 40, spinBadges: [[10, 'wf26spin10'], [40, 'wf26spin40']] },
+  /* v1.18.9: wheel.channels = where messages count for the wheel: the chat channels plus #spam (spam earns no chat Snowflakes) */
+  wheel: { channels: ['global', 'chill', 'polls', 'promote', 'winter', 'announcements', 'shitpost', 'spam'], need: 15, gapMs: 3000, slots: 50, dupOrbs: 40, spinBadges: [[10, 'wf26spin10'], [40, 'wf26spin40']] },
   /* ---- v1.18 limited-time badges: open the site (and take part) during the window, US Central ---- */
   dateBadges: {
     wf26eve: [ct(2026, 12, 24, 0, 0), ct(2026, 12, 25, 0, 0)],
