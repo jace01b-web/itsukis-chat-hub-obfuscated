@@ -133,6 +133,14 @@ function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   return ''}
 if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route&&ICH.route.page==='server'){const c=S().channel(ICH.route.b);if(c&&c.slow)softRefresh()}},30e3)}
 /* the same checks when sending (the database refuses these too) */
+/* v1.18.12: in ICH only Nitro, Nitro Basic and mods and up can ping @everyone / @here. Everyone's page checks the AUTHOR
+   before it highlights or notifies, so a modified page can't get around it; the author is told when theirs won't ping. */
+{const St=S(),_can=St.can;const live=()=>ONLINE&&ICH.Remote&&ICH.Remote.canEveryone?ICH.Remote:null;
+  St.everyoneOk=(sid,u)=>{const R=live();return sid!==OFF()||!R||R.canEveryone(u)};
+  St.can=function(sid,u,p){const R=live();if(p==='mentionEveryone'&&sid===OFF()&&R)return R.canEveryone(u);return _can.apply(this,arguments)}}
+{const _send=S().sendMessage;S().sendMessage=function(chId,o){const r=_send.apply(this,arguments);try{const c=S().channel?S().channel(chId):null;
+  if(r&&r.ok&&c&&c.serverId===OFF()&&o&&/(^|[^\w@])@(everyone|here)(?![\w-])/i.test(String(o.text||''))&&!S().everyoneOk(OFF(),S().meId()))
+    ICH.toast('Sent, but @everyone / @here didn’t notify anyone: in Itsuki’s Chat Hub only Nitro, Nitro Basic and staff can ping everyone.','err')}catch(_){}return r}}
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const c=S().channel?S().channel(chId):null;
   if(c&&c.serverId===OFF()){if(c.pollsOnly&&!isPollBody(o))return fail('Only polls can be posted in #'+c.name+'. Use Create Poll.');
     const g=gate({ch:c});if(g&&!(c.pollsOnly&&typeof g==='object'))return fail(typeof g==='string'?g:'You can’t post here right now.');

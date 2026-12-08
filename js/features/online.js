@@ -32,11 +32,21 @@ Auth.login=async function(username,password){
   /* v1.18.8: only the public parts of the login record can be read now (alias / server). Older accounts that sign in with
      a real email keep it private, so for those the person types the email. */
   if(!username.includes('@')){const key=username.toLowerCase();let alias=null,server=null,taken=null;
-    try{[alias,server]=await Promise.all([R.getT('usernameLogin/'+key+'/alias',12000),R.getT('usernameLogin/'+key+'/server',12000)])}catch(err){if(err&&err.code==='db-timeout')return {ok:false,errors:{form:await dbTrouble()}}}
+    /* v1.18.10: each part is read on its own (one refused read used to blank the others), and most username accounts keep
+       their login as email = <name>@itsuki.local rather than alias, so that is read too (the rules let anyone read an
+       @itsuki.local one; real emails stay private and come back refused) */
+    let em=null,timedOut=false;const rd=p=>R.getT(p,12000).catch(err=>{if(err&&err.code==='db-timeout')timedOut=true;return null});
+    [alias,server,em]=await Promise.all([rd('usernameLogin/'+key+'/alias'),rd('usernameLogin/'+key+'/server'),rd('usernameLogin/'+key+'/email')]);
     if(typeof alias==='string'&&alias)email=alias.toLowerCase()+C().ALIAS_DOMAIN;
-    else{try{taken=await R.getT('usernames/'+key,12000)}catch(_){}
+    else if(typeof em==='string'&&/@itsuki\.local$/i.test(em))email=em.toLowerCase();
+    else{if(timedOut)return {ok:false,errors:{form:await dbTrouble()}};
+      try{taken=await R.getT('usernames/'+key,12000)}catch(_){}
       if(taken==null)return {ok:false,errors:{form:'Login or password is invalid.'}};
-      return {ok:false,errors:{form:'This account signs in with its email address. Type the email instead of the username.'}}}}
+      /* nothing public to go on (an older account, or rules not published yet): try the usual username login first */
+      email=key+C().ALIAS_DOMAIN;
+      try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}
+      catch(err){const c=String(err&&(err.code||err.message)||'');if(/timeout|network/i.test(c))return {ok:false,errors:{form:authMsg(err)}};
+        return {ok:false,errors:{form:'Login or password is invalid. (If this is an old account that signs in with a real email address, type that email instead.)'}}}}}
   try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
 };
 Auth.register=async function({username,display,password,dob}){

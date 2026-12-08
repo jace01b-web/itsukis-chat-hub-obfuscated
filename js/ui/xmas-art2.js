@@ -220,7 +220,12 @@ if(ICH.FX&&ICH.FX.add){const {TAU,R,glow,dens}=ICH.FX.h;
 
 /* ---------------- emoji (32x32): the first 12 redrawn, 20 new ---------------- */
 const o=(d,fill,sw)=>'<path d="'+d+'" fill="'+fill+'" '+OL+' stroke-width="'+(sw||1.4)+'"/>';
-const EP=defs(lg('eRed',[[0,'#ff5a6c'],[1,'#a50d22']])+lg('eGreen',[[0,'#46c276'],[1,'#13633a']])+rg('eGold',[[0,'#fff6c8'],[.5,'#f5c842'],[1,'#a8730a']],.35,.3,.8)+lg('eBrown',[[0,'#c0844e'],[1,'#6e3c18']])+
+/* v1.18.12: the emoji's colours (eRed, eGreen...) used to sit inside EVERY emoji. Same ids many times over: the browser takes
+   the first copy, and when that copy was inside something hidden (lite mode on Chromebooks hides a few things) every
+   Winterfest emoji lost its colours and only the outlines / dots were drawn. Now one copy lives in a zero-size (never
+   display:none) box at the top of the page, and the emoji just point at it. */
+const EP='';
+const EPDEFS=defs(lg('eRed',[[0,'#ff5a6c'],[1,'#a50d22']])+lg('eGreen',[[0,'#46c276'],[1,'#13633a']])+rg('eGold',[[0,'#fff6c8'],[.5,'#f5c842'],[1,'#a8730a']],.35,.3,.8)+lg('eBrown',[[0,'#c0844e'],[1,'#6e3c18']])+
   rg('eSnow',[[0,'#ffffff'],[.7,'#eef6ff'],[1,'#b9d3ec']],.35,.3,.8)+lg('eBlue',[[0,'#6fc8ff'],[1,'#1d5fb3']])+lg('eWhite',[[0,'#ffffff'],[1,'#d6e1ec']])+lg('eBlack',[[0,'#3a3d4a'],[1,'#101116']])+
   rg('eGlass',[[0,'#ffffff',.5],[.6,'#bfe3ff',.15],[1,'#7fc4ff',.35]],.4,.35,.7)+lg('ePurple',[[0,'#c99bff'],[1,'#6a3fc4']])+rg('eFire',[[0,'#fff3b0'],[.45,'#ffb020'],[1,'#e04a10']],.5,.7,.7));
 const hl=(d,w)=>'<path d="'+d+'" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="'+(w||1.3)+'" stroke-linecap="round"/>';
@@ -264,7 +269,11 @@ const EMO2={
 /* the art module's emoji() and preview() use these */
 const ART=ICH.XmasArt;Object.assign(ART.EMO,EMO2);
 const emoCache={};
-const emoji=(k,size)=>{if(!ART.EMO[k])return '';const s=size||22;return '<svg class="wfemo" viewBox="0 0 32 32" width="'+s+'" height="'+s+'" role="img" aria-label=":'+k+':">'+(emoCache[k]||(emoCache[k]=ART.EMO[k]()))+'</svg>'};
+function epDefs(){try{if(document.getElementById('wfEmoDefs'))return;const host=document.body||document.documentElement;if(!host)return;
+  const d=document.createElement('div');d.id='wfEmoDefs';d.setAttribute('aria-hidden','true');d.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none';
+  d.innerHTML='<svg width="0" height="0" focusable="false">'+EPDEFS+'</svg>';host.insertBefore(d,host.firstChild)}catch(_){}}
+epDefs();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',epDefs);
+const emoji=(k,size)=>{if(!ART.EMO[k])return '';epDefs();const s=size||22;return '<svg class="wfemo" viewBox="0 0 32 32" width="'+s+'" height="'+s+'" role="img" aria-label=":'+k+':">'+(emoCache[k]||(emoCache[k]=ART.EMO[k]()))+'</svg>'};
 ART.emoji=emoji;
 /* reactions and anything else that draws an emoji code: :wfxxx: becomes the picture */
 if(ICH.emojiHtml){const _eh=ICH.emojiHtml;ICH.emojiHtml=function(v){const m=/^:(wf[a-z]{2,14}):$/.exec(String(v||''));if(m&&ART.EMO[m[1]])return emoji(m[1],20);return _eh.apply(this,arguments)}}

@@ -150,7 +150,9 @@ const Store={
   serverUnread(sid){let un=0,men=0;const lvl=Store.notifLevel(sid);Store.channels(sid).forEach(c=>{if(c.type==='category'||c.type==='voice'||Store.notifMuted(c.id))return;un+=Store.unreadCount(c.id);if(lvl!=='nothing'&&Store.notifLevel(c.id,sid)!=='nothing')men+=Store.mentionCount(c.id)});
     if(Store.notifMuted(sid))un=0;return {un,men}},
   unreadCount(chId){const t=Store.readOf(chId),me=Store.meId();return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
-  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(ne?'':'|everyone|here')+')\\b','i');return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||Store.repliesToMe(m))).length},
+  /* v1.18.12: may this author's @everyone / @here notify people in this server? (ICH narrows it in ich111.js) */
+  everyoneOk:(sid,authorId)=>true,
+  mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),ne=c0&&Store.notifOf(c0.serverId).noEveryone,sid=c0&&c0.serverId;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b','i'),ev=/@(everyone|here)\b/i;return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&(re.test(m.text||'')||(!ne&&ev.test(m.text||'')&&Store.everyoneOk(sid,m.authorId))||Store.repliesToMe(m))).length},
   repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return !!r&&r.authorId===Store.meId()},
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
   sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){

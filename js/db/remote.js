@@ -87,15 +87,19 @@ const firstOwner=()=>Object.keys(raw.owners).filter(isOwnerId).sort((a,b)=>a-b)[
 /* ---------- users ---------- */
 /* v54 profile themes (users/<id>/style/theme) so old-site themes show here too */
 const LEGACY_THEMES={midnight:['#1e2a4a','#0d1326'],dusk:['#4a2a52','#1b1030'],ember:['#6b2a1e','#2a0f0c'],forest:['#1f4435','#0c1c16'],ocean:['#15486b','#07202f'],rose:['#6d2742','#2a0d1a'],sand:['#6b5a33','#2a2314'],mono:['#3a3d44','#17181b'],candy:['#b14fa0','#4a1d6b'],lagoon:['#1c6b63','#08282a'],violet:['#4b3fa8','#191544']};
-function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.style)?u.style:{},x=raw.extras[id]||{},av=raw.avatars[id]||{},set=isObj(u.settings)?u.settings:{};
-  const uname=u.deleted?'Deleted User':(u.username||('user'+id));
+/* v1.18.10: one profile with an odd value (a display name saved as a number, name colours saved as text...) used to crash
+   the member list for everyone who could see that person. Every text field is now a string and every list a list. */
+const txt=(v,d)=>typeof v==='string'?v:(typeof v==='number'&&isFinite(v)?String(v):(d||''));
+const strs=v=>(Array.isArray(v)?v:(isObj(v)?Object.values(v):[])).filter(c=>typeof c==='string');
+function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.style)?u.style:{},x=isObj(raw.extras[id])?raw.extras[id]:{},av=raw.avatars[id]||{},set=isObj(u.settings)?u.settings:{};
+  const uname=u.deleted?'Deleted User':(txt(u.username)||('user'+id));
   const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'#000000'))},x.themeColors?{grad:x.themeColors}:{});
   const bimg=av.b||(typeof st.banner==='string'&&st.banner?st.banner:'');if(bimg)banner.img=bimg;
   const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:''),agif=typeof av.g==='string'&&av.g?av.g:null;
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
-  return {id,username:uname,display:u.deleted?'Deleted User':(st.displayName||uname),pronouns:st.pronouns||'',bio:st.description||'',avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
-    nameFont:x.nameFont||null,nameEffect:x.nameEffect||null,nameColors:Array.isArray(x.nameColors)?x.nameColors:(isObj(x.nameColors)?Object.values(x.nameColors):null),statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
-    deco:x.deco||'none',frame:x.frame||'none',effect:x.effect||'none',nameplate:x.nameplate||'none',nameStyle:x.nameStyle||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:st.customStatus||'',activity:null,
+  return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
+    nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
+    deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
     badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:x.themeColors||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
@@ -650,6 +654,8 @@ function entRows(){const rows=[];new Set(Object.keys(raw.vip).concat(Object.keys
 R.online=new Set();
 R.myBoosts=()=>Object.assign({},raw.slots[ME]||{});
 R.boostCount=boostCount;R.nitroOn=nitroOn;
+/* v1.18.12: @everyone / @here in ICH: Nitro (incl. a trial), Nitro Basic, and mods and up */
+R.canEveryone=id=>{id=String(id);return nitroOn(id)||vipOn(id)||isOwnerId(id)||isAdminId(id)||isModId(id)};
 R.boost=function(sid,slot){slot=String(slot);const cur=(raw.slots[ME]||{})[slot],p={['ich2/boostSlots/'+ME+'/'+slot]:sid,['ich2/boosts/'+sid+'/'+ME+'_'+slot]:true};if(cur&&cur!==sid)p['ich2/boosts/'+cur+'/'+ME+'_'+slot]=null;return R.update(p)};
 R.unboost=function(slot){slot=String(slot);const cur=(raw.slots[ME]||{})[slot],p={['ich2/boostSlots/'+ME+'/'+slot]:null};if(cur)p['ich2/boosts/'+cur+'/'+ME+'_'+slot]=null;return R.update(p)};
 R.trialOf=id=>{const u=raw.trial[id];return typeof u==='number'&&u>Date.now()+SKEW?u-SKEW:0};

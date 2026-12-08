@@ -56,7 +56,7 @@ function msgHtml(m,prev,i,list,ctx){
   if(st.unreadFrom&&m.at>st.unreadFrom&&m.authorId!==me&&!m.visibleTo&&(!prev||prev.at<=st.unreadFrom)&&!st.unreadShown){st.unreadShown=true;out+='<div class="newsep"><span>NEW</span></div>'}
   const grouped=prev&&!brk&&!isSys&&!prev.sys&&prev.authorId===m.authorId&&m.at-prev.at<7*6e4&&!m.replyTo&&!(out.includes('newsep'))&&!prev.__hiddenEnd;
   /* v1.15.2: like Discord, pinging yourself highlights too; @here counts */
-  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|everyone|here)(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
+  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(S().everyoneOk(S().channelServerId(m.chId),m.authorId)?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
   const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
@@ -186,14 +186,14 @@ const chatPage={
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
-    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){const h=this.aside(R);if(a.__h!==h){a.innerHTML=h;a.__h=h}}}
+    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){a.innerHTML=h;a.__h=h;a.hidden=!h}}}
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
     if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){const ah=this.aside(R);if(a.__h!==ah){a.innerHTML=ah;a.__h=ah}}}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}
     return true;
   }
 };

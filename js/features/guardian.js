@@ -105,7 +105,7 @@ if(ICH.Chat){const _gate=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_gate
 setInterval(()=>{if(G.started&&(active(G.lk)||typeof G.reg==='number'))repaint()},30e3);
 
 /* ---------------- v1.18.3: a message to ICH was refused: find out why, fix what this page can, say the rest ---------------- */
-const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
+const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
 async function diagnose(){const me=String(S().meId()||'');if(!me||isStaff(me))return {};const g=async p=>{try{return await R.get(p)}catch(_){return undefined}};
   const [mu,ban,dv,c,reg]=await Promise.all([g('muted/'+me),g('ich2/bans/ich/'+me),g(EV+'dv/'+me),g(EV+'c'),g('sec/reg/'+R.uid)]);
   if(typeof mu==='number'&&mu>now())return {why:'You’re timed out in Itsuki’s Chat Hub for '+fmtLeft(mu-now())+'. DMs and other servers still work.'};

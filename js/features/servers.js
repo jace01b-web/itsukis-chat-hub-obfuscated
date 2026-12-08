@@ -30,16 +30,19 @@ ICH.pages.server={
   aside(R){const s=S().server(R.a);if(!s||(S().bannedScreen?S().bannedScreen(s.id,S().meId()):S().isBanned(s.id,S().meId()))||!S().isMember(s.id,S().meId()))return '';if(R.b&&R.b[0]==='@')return '';const c=S().channel(R.b);if(c&&c.type==='category')return '';return S().pref('memberAside',true)===false?'':V.memberList(s.id)},
   mount(R,page){const c=S().channel(R.b);if(c&&c.type!=='voice'&&S().isMember(R.a,S().meId())&&!(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))ICH.Chat.channelPage.mount(R,page)},
   update(R,ch){const c=S().channel(R.b);if(!c||c.type==='voice'||(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))return false;const need=['bans','servers'].some(x=>ch.has(x));if(need)return false;
-    const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a)a.innerHTML=this.aside(R)}return r}
+    const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{a.innerHTML=this.aside(R)}catch(e){console.error('[ich] side panel',e)}}}return r}
 };
 V.memberList=function(sid){
   const me=S().meId(),ms=S().membersOf(sid).map(m=>({m,u:S().user(m.userId)})).filter(x=>x.u);
   const hoist=S().roles(sid).filter(r=>r.pos>0&&r.hoist),groups=[],used=new Set();
-  hoist.forEach(r=>{const l=ms.filter(x=>!used.has(x.u.id)&&x.m.roles.includes(r.id)&&S().presence(x.u)!=='offline');l.forEach(x=>used.add(x.u.id));if(l.length)groups.push([r.name+' \u2014 '+l.length,l,r.color])});
+  hoist.forEach(r=>{const l=ms.filter(x=>!used.has(x.u.id)&&(x.m.roles||[]).includes(r.id)&&S().presence(x.u)!=='offline');l.forEach(x=>used.add(x.u.id));if(l.length)groups.push([r.name+' \u2014 '+l.length,l,r.color])});
   const on=ms.filter(x=>!used.has(x.u.id)&&S().presence(x.u)!=='offline'),off=ms.filter(x=>S().presence(x.u)==='offline');
   if(on.length)groups.push(['Online \u2014 '+on.length,on]);if(off.length)groups.push(['Offline \u2014 '+off.length,off]);
-  const row=x=>{const col=(S().memberRoles(sid,x.u.id).filter(r=>r.color)[0]||{}).color,muted=S().isMuted(sid,x.u.id);
+  const row0=x=>{const col=(S().memberRoles(sid,x.u.id).filter(r=>r.color)[0]||{}).color,muted=S().isMuted(sid,x.u.id);
     const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.name(x.u,{nick:x.m.nick})+(x.u.bot?'<span class="botTag">BOT</span>':'')+(S().server(sid).ownerId===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+esc(x.u.activity.name)+'</small>':'')+'</div></div>'};
+  /* v1.18.10: one member that can't be drawn gets a plain row instead of taking the whole list down */
+  const row=x=>{try{return row0(x)}catch(e){console.error('[ich] member row',x&&x.u&&x.u.id,e);const id=esc(String(x.u.id));
+    return '<div class="mrow" data-act="profile" data-id="'+id+'" data-sid="'+esc(sid)+'"><span class="av" style="--s:32px"></span><div class="mr-t"><span class="mr-n">'+esc(String(x.u.username||('user'+x.u.id)))+'</span></div></div>'}};
   /* v1.10: a big server has thousands of members; drawing them all froze weak laptops. Show the first rows of each group. */
   const cap=g=>/^Offline/.test(g[0])?40:150;
   return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+esc(g[0])+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
