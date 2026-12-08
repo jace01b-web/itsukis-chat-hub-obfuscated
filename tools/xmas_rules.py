@@ -604,6 +604,9 @@ def main():
     ul['.read'] = "auth != null && root.child('usernames').child($name).val() + '' === root.child('uidToId').child(auth.uid).val() + ''"
     ul['alias']['.read'] = True
     ul['server']['.read'] = True
+    # v1.18.10: most username accounts keep their login as email = <name>@itsuki.local (not alias). That isn't a real
+    # address, so it stays readable for the login page; real emails stay private.
+    ul['email']['.read'] = "data.isString() && data.val().endsWith('@itsuki.local')"
     r['usernames']['$name']['.read'] = True
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
