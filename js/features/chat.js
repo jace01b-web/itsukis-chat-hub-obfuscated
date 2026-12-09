@@ -39,14 +39,21 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
      author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
-  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=(ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' ').slice(0,160);
+  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
     return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
-  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,160)):'<i>Click to see attachment</i> '+icon('image',12);
+  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))(ICH.cut((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' '),160)):'<i>Click to see attachment</i> '+icon('image',12);
   return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(r.authorId))+'</b><span class="rtext">'+txt+'</span></div>';
 }
-function msgHtml(m,prev,i,list,ctx){
+/* v1.19.1: one message that can't be drawn (bad characters, odd data) used to stop the whole channel from drawing for
+   everyone ("Couldn't draw the page"). Now that message gets a plain row and the rest of the channel is fine. */
+function msgHtml(m,prev,i,list,ctx){try{return msgHtml0(m,prev,i,list,ctx)}catch(e){
+  try{console.warn('[ich] message '+(m&&m.id)+' could not be drawn',e)}catch(_){}
+  let who='Unknown';try{who=S().displayName(m.authorId)}catch(_){}
+  let txt='';try{txt=esc(ICH.wf(m.text||''))}catch(_){}
+  return '<div class="msg msg-safe" data-mid="'+esc(m&&m.id||'')+'" tabindex="-1"><div class="mgut"></div><div class="mbody"><div class="mhead"><span class="mname">'+esc(ICH.wf(who))+'</span><time>'+(m&&m.at?ICH.stamp(m.at):'')+'</time></div>'+(txt?'<div class="mtext">'+txt+'</div>':'')+'</div></div>'}}
+function msgHtml0(m,prev,i,list,ctx){
   const me=S().meId(),isSys=m.sys==='notice',u=isSys?SYS_USER:S().user(m.authorId),sid=ctx.ch&&ctx.ch.serverId;
   const nick=!isSys&&sid&&S().member(sid,m.authorId)&&S().member(sid,m.authorId).nick;
   const topRole=!isSys&&sid?S().memberRoles(sid,m.authorId).filter(r=>r.color)[0]:null;

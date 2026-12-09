@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.19.0+20261209.035937">
+<meta name="ich-build" content="1.19.1+20261209.201141">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -771,6 +771,12 @@ pre.code[data-lang]{position:relative}
 .ed-hint{font-size:12px;color:var(--text-muted);margin:-4px 0 8px}.ed-row{display:flex;gap:8px;align-items:center}
 .colordot.custom{position:relative;overflow:hidden;background:conic-gradient(#f23f43,#f0b232,#23a55a,#00b0f4,#5865f2,#eb459e,#f23f43);cursor:pointer}
 .colordot.custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+/* v1.19.1 profile theme picker: Unlocked (Winterfest, free to wear) vs Nitro themes */
+.th-group{margin:6px 0 12px}.th-gh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-normal,#dbdee1);margin:4px 0 8px}
+.th-gh small{font-weight:500;color:var(--text-muted,#949ba4)}.th-gh svg{flex:none}
+.th-pick{padding-top:18px}.th-tag{position:absolute;top:4px;left:4px;display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.02em;line-height:1;padding:2px 4px;border-radius:3px;color:#fff;pointer-events:none}
+.th-tag svg{width:9px;height:9px}.th-tag.th-ev{background:#23a55a}.th-tag.th-nitro{background:linear-gradient(90deg,#b473f5,#e292aa)}
+.msg-safe .mtext{white-space:pre-wrap;word-break:break-word}
 
 </style>
 <style data-src="css/store.css">
@@ -2777,12 +2783,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.19.0';
+window.ICH.VERSION='1.19.1';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-09';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.19.0+20261209.035937';
-window.ICH.BUILD_N=20261209035937;
+window.ICH.BUILD_ID='1.19.1+20261209.201141';
+window.ICH.BUILD_N=20261209201141;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3114,6 +3120,15 @@ const readyPing=setInterval(()=>{if(!ICH.ready)return;clearInterval(readyPing);t
 'use strict';
 const ICH=window.ICH=window.ICH||{};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* v1.19.1: half an emoji (a "lone surrogate") made encodeURIComponent throw "URI malformed", which crashed drawing the whole
+   channel for everyone who opened it. It gets in when text is cut in the middle of an emoji (.slice / charAt(0) on a name
+   that starts with one) or from a modified client. wf() swaps any half-emoji for the replacement character; cut() trims to
+   n characters without splitting an emoji. encodeURIComponent itself no longer throws on such text. */
+const LONE=/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
+const wf=s=>{s=String(s==null?'':s);return typeof s.isWellFormed==='function'&&s.isWellFormed()?s:s.replace(LONE,c=>c.length===2?c:'�')};
+const cut=(s,n)=>{s=wf(s);if(s.length<=n)return s;let e=n;const c=s.charCodeAt(e-1);if(c>=0xD800&&c<=0xDBFF)e--;return s.slice(0,e)};
+const first=s=>{s=wf(s).trim();if(!s)return '';try{if(typeof Intl!=='undefined'&&Intl.Segmenter){const it=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s)[Symbol.iterator]().next();if(!it.done)return it.value.segment}}catch(_){}return Array.from(s)[0]};
+['encodeURIComponent','encodeURI'].forEach(k=>{try{const E=window[k];if(typeof E!=='function'||E.__ichSafe)return;const F=function(s){try{return E(s)}catch(e){if(e instanceof URIError)return E(wf(s));throw e}};F.__ichSafe=true;window[k]=F}catch(_){}});
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const uid=(p)=>(p||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
@@ -3200,7 +3215,7 @@ function md(text,opts){
 }
 /* the lines of a quote, formatted like the rest (headers and lists work inside quotes, like Discord) */
 md.blocks=function(lines,line,out,closeList){const start=out.length;lines.forEach(line);closeList();const part=out.splice(start);let h='';part.forEach((x,i)=>{if(i&&!x.b&&!part[i-1].b)h+='<br>';h+=x.h});return h};
-Object.assign(ICH,{esc,$,$$,uid,time,dateLong,dateShort,stamp,ago,dur,hash,debounce,clamp,money,copy,download,md,sameDay,MONTHS});
+Object.assign(ICH,{esc,wf,cut,first,$,$$,uid,time,dateLong,dateShort,stamp,ago,dur,hash,debounce,clamp,money,copy,download,md,sameDay,MONTHS});
 })();
 
 /* replace the address without a page load. Uses this document's own address, because inside the launcher's frame
@@ -3883,18 +3898,24 @@ const firstOwner=()=>Object.keys(raw.owners).filter(isOwnerId).sort((a,b)=>a-b)[
 const LEGACY_THEMES={midnight:['#1e2a4a','#0d1326'],dusk:['#4a2a52','#1b1030'],ember:['#6b2a1e','#2a0f0c'],forest:['#1f4435','#0c1c16'],ocean:['#15486b','#07202f'],rose:['#6d2742','#2a0d1a'],sand:['#6b5a33','#2a2314'],mono:['#3a3d44','#17181b'],candy:['#b14fa0','#4a1d6b'],lagoon:['#1c6b63','#08282a'],violet:['#4b3fa8','#191544']};
 /* v1.18.10: one profile with an odd value (a display name saved as a number, name colours saved as text...) used to crash
    the member list for everyone who could see that person. Every text field is now a string and every list a list. */
-const txt=(v,d)=>typeof v==='string'?v:(typeof v==='number'&&isFinite(v)?String(v):(d||''));
+const txt=(v,d)=>typeof v==='string'?ICH.wf(v):(typeof v==='number'&&isFinite(v)?String(v):(d||''));
+/* v1.19.1: a theme is saved as "#aaaaaa,#bbbbbb" (Winterfest themes: what the rules check) or as a list (Nitro): always read as a list */
+const HEX=/^#[0-9a-f]{3,8}$/i;
+const themeIn=v=>{const l=typeof v==='string'?v.split(','):strs(v);const c=l.map(x=>String(x).trim()).filter(x=>HEX.test(x)).slice(0,2);return c.length?c:null};
+/* ...and a Winterfest theme is written as that string, so its owner can wear it without Nitro */
+const themeOut=v=>{const t=themeIn(v);if(!t)return null;return ICH.Art&&ICH.Art.isEventTheme&&ICH.Art.isEventTheme(t)?t[0].toLowerCase()+','+(t[1]||t[0]).toLowerCase():t};
 const strs=v=>(Array.isArray(v)?v:(isObj(v)?Object.values(v):[])).filter(c=>typeof c==='string');
 function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.style)?u.style:{},x=isObj(raw.extras[id])?raw.extras[id]:{},av=raw.avatars[id]||{},set=isObj(u.settings)?u.settings:{};
   const uname=u.deleted?'Deleted User':(txt(u.username)||('user'+id));
-  const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'#000000'))},x.themeColors?{grad:x.themeColors}:{});
+  const thc=themeIn(x.themeColors);
+  const banner=Object.assign({color:x.bannerColor||(/^#[0-9a-f]{3,8}$/i.test(st.accent||'')?st.accent:(/^#[0-9a-f]{3,8}$/i.test(set.bannerColor||'')?set.bannerColor:'#000000'))},thc?{grad:thc}:{});
   const bimg=av.b||(typeof st.banner==='string'&&st.banner?st.banner:'');if(bimg)banner.img=bimg;
   const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:''),agif=typeof av.g==='string'&&av.g?av.g:null;
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
-    nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?x.statusEmoji:'',
+    nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',
     deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
-    badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:x.themeColors||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+    badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
   const roles=ichRolesOf(id);
@@ -3961,7 +3982,7 @@ const boostSubs=new Set();
 function watchBoosts(sid){if(!FB||boostSubs.has(sid))return;boostSubs.add(sid);listenRaw('ich2/boosts/'+sid,v=>{raw.boosts[sid]=isObj(v)?v:{};boostsChanged(sid)})}
 function boostsChanged(sid){if(sid===OFFICIAL){buildOfficial();return}if(raw.srv[sid]&&srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])]);else emit('servers','boosts',sid)}
 /* ---------- servers ---------- */
-function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.assign({text:typeof s.icon==='string'&&s.icon&&!/^data:/.test(s.icon)?s.icon:nm.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},colors(nm));
+function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.assign({text:typeof s.icon==='string'&&s.icon&&!/^data:/.test(s.icon)?s.icon:nm.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},colors(nm));
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
   return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:(d&&d.desc)||s.desc||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome}}
 /* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
@@ -4020,12 +4041,12 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
     /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
     if(up){const pv={};String(f.preview||'').split(',').forEach(kv=>{const i=kv.indexOf(':');if(i>0)pv[kv.slice(0,i)]=kv.slice(i+1)});
       /* v1.15.3: r:1 = the file belongs to an earlier message (a favorite GIF sent again, or a forward): deleting this one keeps the file */
-      attach.push(Object.assign({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:String(f.name||'file'),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''},pv.r==='1'?{re:1}:{}));return}
-    attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:f.name||'GIF',w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:f.name||'file',size:f.size?String(f.size):''})});
+      attach.push(Object.assign({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:ICH.wf(String(f.name||'file')),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''},pv.r==='1'?{re:1}:{}));return}
+    attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:ICH.wf(f.name||'GIF'),w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:ICH.wf(f.name||'file'),size:f.size?String(f.size):''})});
   /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
-  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?x.text:'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?x.replyTo.preview:''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -4041,7 +4062,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
   const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
-      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key]});
+      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
@@ -4075,7 +4096,7 @@ function reqFrom(key){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME)retu
    send refreshes your request with its text, so it shows up (with a preview) in their Message Requests */
 function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!FB)return;const o=mm[1]===ME?mm[2]:mm[2]===ME?mm[1]:null;if(!o)return;
   if((raw.dmm[key]||{})[o]||cache.friends.has([ME,o].sort().join('|')))return;
-  const msg=(String(ICH.Mentions?ICH.Mentions.plain(r.text||''):(r.text||'')).trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
+  const msg=ICH.cut(String(ICH.Mentions?ICH.Mentions.plain(r.text||''):(r.text||'')).trim()||((r.attach||[]).length?'Sent an attachment':''),200);
   const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
   FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
 function watchRoom(k){if(roomSubs.has(k))return;roomSubs.add(k);
@@ -4099,7 +4120,7 @@ function dmRows(){const rows=[];const me=ME;
 const MAP={
   users:{write(r,p){const out={},id=r.id;if(id!==ME&&!isOwnerId(ME))return null;
       if(r.deleted&&!(p&&p.deleted)){return {['users/'+id]:{username:'Deleted User',deleted:true,createdAt:N((raw.users[id]||{}).createdAt)||Date.now()}}}
-      const st={displayName:String(r.display||'').slice(0,32),pronouns:String(r.pronouns||'').slice(0,30),description:String(r.bio||'').slice(0,(mvpOn(id)||isOwnerId(id))?300:150),customStatus:String(r.customStatus||'').slice(0,128),status:r.status==='offline'?'invisible':(['online','idle','dnd','invisible'].includes(r.status)?r.status:'online')};
+      const st={displayName:ICH.cut(r.display||'',32),pronouns:ICH.cut(r.pronouns||'',30),description:ICH.cut(r.bio||'',(mvpOn(id)||isOwnerId(id))?300:150),customStatus:ICH.cut(r.customStatus||'',128),status:r.status==='offline'?'invisible':(['online','idle','dnd','invisible'].includes(r.status)?r.status:'online')};
       const pst=p&&{displayName:p.display,pronouns:p.pronouns,description:p.bio,customStatus:p.customStatus,status:p.status==='offline'?'invisible':p.status};
       Object.keys(st).forEach(k=>{if(!pst||pst[k]!==st[k])out['users/'+id+'/style/'+k]=st[k]});
       if((r.avatarImg||null)!==((p&&p.avatarImg)||null)){if(!r.avatarImg)out['avatars/'+id+'/a']='';else if(/^data:image\/jpeg;base64,/.test(r.avatarImg))out['avatars/'+id+'/a']=r.avatarImg;else toJpeg(r.avatarImg,400,0.85).then(j=>R.update({['avatars/'+id+'/a']:j})).catch(()=>ICH.toast&&ICH.toast('Couldn’t save that picture.','err'))}
@@ -4112,8 +4133,8 @@ const MAP={
         if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
         else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
           .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
-      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:r.themeColors||null,bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null};
-      const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:p.themeColors||null,bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null};
+      const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
       return out}},
   friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
@@ -4143,21 +4164,21 @@ const MAP={
         .catch(e=>{console.error('[ich] group',e);ICH.toast&&ICH.toast('Couldn’t set up the group. Try again.','err')}),0)},
     del(){return null}},
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
-      if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
+      if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=ICH.wf(r.text);if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
         const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
         /* v1.15: uploads (a.up = picked in the composer, a.fid = already stored, e.g. forwarded) keep their place in the list */
         const ups=[];
         (r.attach||[]).forEach(a=>{if(a.up||a.fid){ups.push(files.length);files.push(a);return}
-          if(a.type==='gif'&&a.url)files.push({url:a.url,name:String(a.title||'GIF').slice(0,120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:String(a.name||'file').slice(0,120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
+          if(a.type==='gif'&&a.url)files.push({url:a.url,name:ICH.cut(a.title||'GIF',120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:ICH.cut(a.name||'file',120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
         if(files.length)m.files=files.slice(0,5);
-        if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:String(t.text||'').slice(0,200)}}
+        if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:ICH.cut(t.text||'',200)}}
         if(!m.text&&!imgs.length&&!m.files)return null;
         /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
         const imgReady=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
         const ready=!ups.length?imgReady:imgReady.then(()=>Promise.all(ups.filter(i=>i<5).map(async i=>{const a=m.files[i];
           const fid=a.fid||await ICH.Files.putStaged(a.up,{poster:a.poster});
           const pv=[a.w?'w:'+Math.round(a.w):'',a.h?'h:'+Math.round(a.h):'',a.dur?'d:'+(+a.dur).toFixed(1):'',a.mime&&/^[\w.+-]+\/[\w.+-]+$/.test(a.mime)?'t:'+a.mime.slice(0,60):'',/^[cnd]$/.test(a.sv||'')?'s:'+a.sv:'',a.fid&&!a.up?'r:1':''].filter(Boolean).join(',');
-          m.files[i]=Object.assign({url:'ich2f:'+fid,name:String(a.name||'file').replace(/[\u0000-\u001f]/g,'').slice(0,120)||'file',size:Math.min(52428800,N(a.size)||0),kind:['gif','video','audio'].includes(a.type)?a.type:'file'},pv?{preview:pv.slice(0,500)}:{})}))).then(()=>m,e=>{throw Object.assign(e||new Error('upload failed'),{file:true})});
+          m.files[i]=Object.assign({url:'ich2f:'+fid,name:ICH.cut(String(a.name||'file').replace(/[\u0000-\u001f]/g,''),120)||'file',size:Math.min(52428800,N(a.size)||0),kind:['gif','video','audio'].includes(a.type)?a.type:'file'},pv?{preview:pv.slice(0,500)}:{})}))).then(()=>m,e=>{throw Object.assign(e||new Error('upload failed'),{file:true})});
         /* files go up as {0:..,1:..}: what Firebase stores for a list anyway (and what the rules simulator expects) */
         sendNew(r,key,ready.then(x=>{if(Array.isArray(x.files))x.files=Object.assign({},x.files);return x}),SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
         return null}
@@ -4320,7 +4341,10 @@ function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:ne
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
   seg.ids.forEach(id=>{if(!next.has(id)){if(store==='messages'&&pendingMsgs.has(id))return;let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
-function onv(path,cb,opts,tries){let q=FB.ref(db,path);if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));
+function onv(path,cb,opts,tries){let q=FB.ref(db,path);
+  /* v1.19.1: byAt = the newest by message time (the database's clock), so a sender's wrong computer clock can't hide a message */
+  if(opts&&opts.last&&opts.byAt&&FB.query&&FB.orderByChild)q=FB.query(q,FB.orderByChild('at'),FB.limitToLast(opts.last));
+  else if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));
   else if(opts&&opts.from&&FB.query&&FB.orderByKey&&FB.startAt)q=FB.query(q,FB.orderByKey(),FB.startAt(opts.from));tries=tries||0;
   let inner=null,dead=false,got=!!(opts&&opts.__got);
   /* v1.9.5: a listener that errors (a token refresh, a dropped connection, a rules hiccup) used to hand back null,
@@ -4341,7 +4365,7 @@ function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length
   if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
   rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key]});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -4549,6 +4573,9 @@ R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;l
 /* v1.12: a database read that gives up. FB.get() waits forever when the database can't be reached (a school filter, a
    captive Wi-Fi page), which left the login button spinning. err.code === 'db-timeout' then. */
 R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),Math.max(ms||12000,R.longPoll()?25000:0))})]).finally(()=>clearTimeout(t))};
+/* v1.19.1: a value straight from the database. The live connection can answer a read from what a channel listener already
+   holds (only the newest messages), so a message outside that showed as missing; the REST API always asks the database. */
+R.getFresh=async(p,ms)=>{let v=null;try{v=await R.getT(p,ms)}catch(_){}if(v!=null)return v;if(restOk()){try{return await restCall(p,{ms:ms||8000})}catch(_){}}return null};
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();
 
@@ -4755,7 +4782,7 @@ window.ICH.QUESTS=[
 (function(){
 'use strict';
 const ICH=window.ICH;
-const svgUri=s=>'data:image/svg+xml;utf8,'+encodeURIComponent(s).replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/'/g,'%27');
+const svgUri=s=>'data:image/svg+xml;utf8,'+encodeURIComponent(ICH.wf?ICH.wf(s):s).replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/'/g,'%27');
 function rng(seed){let s=ICH.hash(seed)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 const GLYPH={
   bolt:'<path d="M55 15 30 55h16l-4 30 28-44H54z" fill="#fff" fill-opacity=".9"/>',
@@ -4770,7 +4797,8 @@ const GLYPH={
 function avatarSvg(a,name){
   a=a||{};const c1=a.c1||'#5865f2',c2=a.c2||'#eb459e';
   const g=a.glyph&&GLYPH[a.glyph];
-  const t=(name||'?').trim().charAt(0).toUpperCase();
+  /* v1.19.1: the first whole character (charAt(0) cut an emoji in half and crashed the chat) */
+  const t=((ICH.first?ICH.first(name||''):String(name||'').trim().charAt(0))||'?').toUpperCase();
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/>'+
     (g||'<text x="50" y="66" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="48" fill="#fff" fill-opacity=".92">'+ICH.esc(t)+'</text>')+'</svg>';
 }
@@ -4788,8 +4816,12 @@ function bannerCss(b){
 }
 /* v1.3 profile look (Discord rules): banner IMAGE = Nitro (profileBanner), banner COLOR = free,
    two-colour profile THEME = Nitro (profileThemes). Old data with banner.grad is read as a theme. */
+/* the event (Winterfest) themes are free to wear for whoever owns one: [a,b] matches one of them? */
+function isEventTheme(t){const C=ICH.Catalog;if(!Array.isArray(t)||!C||!C.THEMES)return false;const k=(String(t[0])+','+String(t[1]||t[0])).toLowerCase();
+  return C.THEMES.some(x=>x.event&&Array.isArray(x.grad)&&(x.grad[0]+','+(x.grad[1]||x.grad[0])).toLowerCase()===k)}
 function profileLook(u,preview){u=u||{};const b=u.banner||{},E=ICH.Entitlements,has=p=>preview||!!(E&&u.id&&E.has(u.id,p));
-  const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&has('profileThemes');
+  /* v1.19.1: a Winterfest theme you won is shown without Nitro (the database only lets its owner save it) */
+  const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&(has('profileThemes')||isEventTheme(theme));
   const img=!!b.img&&has('profileBanner');
   const color=b.color||(theme?theme[0]:null)||'#000000';
   return {img,themed,a:themed?theme[0]:null,b:themed?(theme[1]||theme[0]):null,banner:img?'background:center/cover no-repeat url('+b.img+')':'background:'+color,color}}
@@ -4810,7 +4842,7 @@ function promo(o){
 /* orb gem icon used in quests/wallet */
 const ORB=svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="o" cx=".35" cy=".3"><stop offset="0" stop-color="#9ef"/><stop offset="1" stop-color="#1f6fd6"/></radialGradient></defs><circle cx="50" cy="50" r="44" fill="#1b2a4a" stroke="#6fb6ff" stroke-width="4"/><path d="M50 18l10 22 22 10-22 10-10 22-10-22-22-10 22-10z" fill="url(#o)"/></svg>');
 function emojiImg(){return ''}
-ICH.Art={svgUri,avatarUri,bannerCss,profileLook,promo,ORB,GLYPH,rng,avatarSvg};
+ICH.Art={isEventTheme,svgUri,avatarUri,bannerCss,profileLook,promo,ORB,GLYPH,rng,avatarSvg};
 })();
 
 </script>
@@ -4877,6 +4909,12 @@ const E=ICH.Entitlements={
 'use strict';
 const ICH=window.ICH, D=()=>ICH.IDB, uid=ICH.uid;
 const now=()=>Date.now();
+/* v1.19.1: a message's id is also its database key, and channels load the newest keys. Ids used to come from this
+   computer's clock: on a computer whose clock was slow, a new message got an "old" key, fell outside the newest 50 and
+   vanished for its sender (and never counted for the Christmas Wheel). Online, ids now use the database's time. */
+const msgId=()=>{let sk=0;try{const R=ICH.MODE==='online'&&ICH.Remote;sk=R?(+R.skew||0):0}catch(_){}return 'm_'+Math.round(Date.now()+sk).toString(36)+Math.random().toString(36).slice(2,7)};
+/* ...and the time on your own new message (until the database's copy arrives) */
+const msgNow=()=>{let sk=0;try{const R=ICH.MODE==='online'&&ICH.Remote;sk=R?(+R.skew||0):0}catch(_){}return Math.round(Date.now()+sk)};
 const ok=(x)=>Object.assign({ok:true},x||{}), fail=(error)=>({ok:false,error});
 const dmKey=(a,b)=>'dm_'+[a,b].sort((x,y)=>/^[0-9]+$/.test(x)&&/^[0-9]+$/.test(y)?x-y:(x<y?-1:x>y?1:0)).join('_');
 const everyoneId=sid=>'r_everyone_'+sid;
@@ -5059,11 +5097,11 @@ const Store={
         if(!r.ok&&(Store.blockedMe(o)||!Store.messages(chId).filter(x=>!x.visibleTo).length)){
           if(!r.undeliverable)return r;
           /* undeliverable: keep a FAILED copy only the sender can see + an ephemeral local notice. Never reveals why. */
-          const fm={id:uid('m'),chId,authorId:me,at:now(),text,replyTo:replyTo||null,attach:attach||[],reactions:{},failed:true,visibleTo:me};
+          const fm={id:msgId(),chId,authorId:me,at:msgNow(),text,replyTo:replyTo||null,attach:attach||[],reactions:{},failed:true,visibleTo:me};
           D().put('messages',fm);Store.systemNotice(chId,Store.UNDELIVERABLE);
           return Object.assign(fail(Store.UNDELIVERABLE),{undeliverable:true,message:fm})}}
     }else return fail('Unknown channel');
-    const m={id:uid('m'),chId,authorId:me,at:now(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
+    const m={id:msgId(),chId,authorId:me,at:msgNow(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
     D().put('messages',m);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));
     Store.markRead(chId);Store.track('message');
     return ok({message:m});
@@ -5122,7 +5160,7 @@ const Store={
     name=String(name||'').trim();if(name.length<2||name.length>100)return fail('Server name must be 2-100 characters.');
     const me=Store.meId(),sid=uid('s'),t=Store.TEMPLATES[template]||Store.TEMPLATES.scratch,h=ICH.hash(name);
     const hue=h%360;
-    D().put('servers',{id:sid,name,ownerId:me,createdAt:now(),desc:'',template:t.label,icon:icon||{c1:'hsl('+hue+',70%,45%)',c2:'hsl('+((hue+50)%360)+',75%,35%)',text:name.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},community:false});
+    D().put('servers',{id:sid,name,ownerId:me,createdAt:now(),desc:'',template:t.label,icon:icon||{c1:'hsl('+hue+',70%,45%)',c2:'hsl('+((hue+50)%360)+',75%,35%)',text:name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},community:false});
     D().put('roles',{id:everyoneId(sid),serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,desc:'Default permissions for every member.',perms:Store.defaultPerms()});
     D().put('members',{id:sid+':'+me,serverId:sid,userId:me,roles:[],nick:'',joinedAt:now()});
     let pos=0;t.cats.forEach(([cat,chs])=>{const cid=uid('c');D().put('channels',{id:cid,serverId:sid,name:cat,type:'category',pos:pos++,parent:null});
@@ -7158,6 +7196,18 @@ const CLASSIC=[['','None',''],['ring','Simple Ring',''],['dots','Dotted',''],['d
 const tierNow=()=>ICH.Entitlements.tier(S().meId());
 const classicOk=t=>!t||S().isOwner(S().meId())||tierNow()==='nitro'||(t==='vip'&&tierNow()==='basic');
 const canStyle=()=>S().isOwner(S().meId())||tierNow()==='nitro';
+/* v1.19.1: themes are split in two: Winterfest themes you unlocked (free to wear, no Nitro needed) and Nitro themes.
+   Each tile says which it is, so nobody thinks an unlocked theme needs Nitro (or that a Nitro one is free). */
+function themePicker(nT){const C=ICH.Catalog,cur=JSON.stringify(draft.themeColors||null);
+  const tile=(t,tag)=>{const sel=cur===JSON.stringify(t.grad?t.grad.slice(0,2):null),lock=tag==='nitro'&&!nT;
+    return '<button class="pick th-pick'+(sel?' sel':'')+(lock?' locked':'')+'" data-act="pickTheme" data-t="'+esc(t.id)+'" aria-label="'+esc(t.name)+(tag==='ev'?' (unlocked)':tag==='nitro'?' (Nitro)':'')+'" aria-pressed="'+sel+'">'+
+      '<div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+esc(t.name)+'</span>'+
+      (tag==='ev'?'<i class="th-tag th-ev">'+icon('check',9)+' UNLOCKED</i>':tag==='nitro'?'<i class="th-tag th-nitro">'+icon('nitro',9)+' NITRO</i>':'')+(lock?'<i class="lk">'+icon('lock',12)+'</i>':'')+'</button>'};
+  const ev=C.THEMES.filter(t=>t.event&&S().owns('th_'+t.id)),nitro=C.THEMES.filter(t=>!t.event);
+  let h='<div class="sub-h">Profile Theme</div><p class="ed-hint">Two colours that wash over your whole profile card.</p>';
+  if(ev.length)h+='<div class="th-group"><div class="th-gh">'+icon('check',12)+' Unlocked <small>yours to wear, no Nitro needed</small></div><div class="pick-grid">'+tile({id:'',name:'None',grad:null},'')+ev.map(t=>tile(t,'ev')).join('')+'</div></div>';
+  h+='<div class="th-group"><div class="th-gh">'+icon('nitro',12)+' Nitro themes <small>'+(nT?'included with your Nitro':'preview only without Nitro')+'</small></div><div class="pick-grid">'+(ev.length?'':tile({id:'',name:'None',grad:null},''))+nitro.map(t=>tile(t,'nitro')).join('')+'</div></div>';
+  return h}
 function pickItem(type,list,key,label){
   /* v1.12: event items (Winterfest) only show once you own them */
   list=list.filter(it=>!it.event||owned(type,it.id)||draft[key]===it.id);
@@ -7186,7 +7236,7 @@ function editorLeft(){
   if(sec==='theme'){const nT=S().hasPerk('profileThemes'),nB=S().hasPerk('profileBanner'),bn=draft.banner||{},nch='<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<div class="sub-h">Banner Color</div><p class="ed-hint">Shown when you don’t have a banner image. Free for everyone.</p><div class="colors">'+C.BANNER_COLORS.map(c=>'<button class="colordot'+(bn.color===c?' sel':'')+'" style="background:'+c+'" data-act="pickBanner" data-c="'+c+'" aria-label="Color '+c+'"></button>').join('')+'<label class="colordot custom" data-tip="Custom color"><input type="color" id="bnColor" value="'+esc(/^#[0-9a-f]{6}$/i.test(bn.color||'')?bn.color:'#000000')+'" aria-label="Custom banner color"></label></div>'+
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
-    '<div class="sub-h">Profile Theme '+(nT?'':nch)+'</div><p class="ed-hint">Two colours that wash over your whole profile card.</p><div class="pick-grid">'+[{id:'',name:'None',grad:null}].concat(C.THEMES.filter(t=>!t.event||S().owns('th_'+t.id))).map(t=>{const sel=JSON.stringify(draft.themeColors||null)===JSON.stringify(t.grad||null);return '<button class="pick'+(sel?' sel':'')+'" data-act="pickTheme" data-t="'+t.id+'" aria-label="'+t.name+'"><div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+t.name+'</span></button>'}).join('')+'</div>'}
+    themePicker(nT)}
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
   if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique. You can also click your name in the preview.</small></div>'+
     '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. Change it here.</small></div>'+
@@ -7382,14 +7432,21 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
      author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
-  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=(ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' ').slice(0,160);
+  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
     return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
-  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' ').slice(0,160)):'<i>Click to see attachment</i> '+icon('image',12);
+  const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))(ICH.cut((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' '),160)):'<i>Click to see attachment</i> '+icon('image',12);
   return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(r.authorId))+'</b><span class="rtext">'+txt+'</span></div>';
 }
-function msgHtml(m,prev,i,list,ctx){
+/* v1.19.1: one message that can't be drawn (bad characters, odd data) used to stop the whole channel from drawing for
+   everyone ("Couldn't draw the page"). Now that message gets a plain row and the rest of the channel is fine. */
+function msgHtml(m,prev,i,list,ctx){try{return msgHtml0(m,prev,i,list,ctx)}catch(e){
+  try{console.warn('[ich] message '+(m&&m.id)+' could not be drawn',e)}catch(_){}
+  let who='Unknown';try{who=S().displayName(m.authorId)}catch(_){}
+  let txt='';try{txt=esc(ICH.wf(m.text||''))}catch(_){}
+  return '<div class="msg msg-safe" data-mid="'+esc(m&&m.id||'')+'" tabindex="-1"><div class="mgut"></div><div class="mbody"><div class="mhead"><span class="mname">'+esc(ICH.wf(who))+'</span><time>'+(m&&m.at?ICH.stamp(m.at):'')+'</time></div>'+(txt?'<div class="mtext">'+txt+'</div>':'')+'</div></div>'}}
+function msgHtml0(m,prev,i,list,ctx){
   const me=S().meId(),isSys=m.sys==='notice',u=isSys?SYS_USER:S().user(m.authorId),sid=ctx.ch&&ctx.ch.serverId;
   const nick=!isSys&&sid&&S().member(sid,m.authorId)&&S().member(sid,m.authorId).nick;
   const topRole=!isSys&&sid?S().memberRoles(sid,m.authorId).filter(r=>r.color)[0]:null;
@@ -8945,7 +9002,7 @@ function analyze(json,opts){
   const srvIds=new Set(),chanIds=new Set();
   Object.entries(isObj(R.servers)?R.servers:{}).forEach(([sid,s])=>{if(!isObj(s))return;srvIds.add(sid);const nm=str(s.name,'Server '+sid);
     plan.servers.push({id:sid,name:nm,ownerId:str(s.ownerId,''),createdAt:num(s.createdAt,Date.now()),desc:str(s.desc,''),template:'Imported',
-      icon:Object.assign({text:nm.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},colors(nm),isData(s.img)||isData(s.icon)?{img:isData(s.img)?s.img:s.icon}:{}),
+      icon:Object.assign({text:nm.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},colors(nm),isData(s.img)||isData(s.icon)?{img:isData(s.img)?s.img:s.icon}:{}),
       community:!!(isObj(R.serverDiscovery)&&R.serverDiscovery[sid]),legacy:{name:s.name,icon:typeof s.icon==='string'&&!isData(s.icon)?s.icon:undefined,img:typeof s.img==='string'&&!isData(s.img)?s.img:undefined,welcome:s.welcome,srules:s.srules}});
     plan.roles.push({id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,desc:'Default permissions for every member.',perms:ICH.Store.defaultPerms()});
   });
@@ -9267,7 +9324,7 @@ const chanKey=(sid,cid)=>'c'+String(sid).replace(/[^A-Za-z0-9]/g,'').slice(-12)+
 const bad=(e,msg)=>{console.warn(e);ICH.toast(msg||((e&&/permission/i.test(e.message))?'The database refused that.':'Something went wrong. Try again.'),'err')};
 St.createServer=function({name,icon}){name=String(name||'').trim().slice(0,40);if(name.length<2)return fail('Server names need at least 2 characters.');
   const me=St.meId(),sid=R.pushId(),now=Math.round(Date.now()+R.skew),gen=chanKey(sid,'general'),genv=chanKey(sid,'voice');
-  const ic=icon&&icon.text?String(icon.text).slice(0,8):name.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+  const ic=icon&&icon.text?String(icon.text).slice(0,8):name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase();
   (async()=>{try{
     await R.update({['servers/'+sid]:{name,icon:ic,ownerId:+me,createdAt:now}});
     await R.update({['serverMembers/'+sid+'/'+me]:{at:now,roles:{}},['userServers/'+me+'/'+sid]:true});
@@ -11553,7 +11610,7 @@ const ICH_CHAN=c=>c&&c.serverId===OFFS();
 /* after a message is sent: count it (if it qualifies) once it's really in the database */
 async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().channel&&S().channel(m.chId);if(!c)return;
   const key=String(m.chId),ref=key+'/'+m.id;let tries=0;
-  let mAt=0;while(tries++<12){let s=null;try{s=await R().getT('messages/'+ref+'/at',6000)}catch(_){}if(s!=null){mAt=num(s);break}await new Promise(r=>setTimeout(r,500))}
+  let mAt=0;while(tries++<12){let s=null;try{s=await (R().getFresh||R().getT)('messages/'+ref+'/at',6000)}catch(_){}if(s!=null){mAt=num(s);break}await new Promise(r=>setTimeout(r,500))}
   return enqueue(async()=>{const t=now(),u=roll(base(),t),x=u.x,cc=x.c;
     if(!ICH_CHAN(c)){if(c.serverId){cc.other++;await commit(u,null,false)}return}
     cc.all++;if(!cc.ch.includes(key))cc.ch.push(key);if(/:wf[a-z]{2,14}:/.test(m.text||''))cc.emo=1;if(c.name==='general'||key==='global')cc.gen++;if(key==='winter')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;if(key==='promote')cc.promote=1;

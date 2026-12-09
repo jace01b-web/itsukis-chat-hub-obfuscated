@@ -75,7 +75,7 @@ function analyze(json,opts){
   const srvIds=new Set(),chanIds=new Set();
   Object.entries(isObj(R.servers)?R.servers:{}).forEach(([sid,s])=>{if(!isObj(s))return;srvIds.add(sid);const nm=str(s.name,'Server '+sid);
     plan.servers.push({id:sid,name:nm,ownerId:str(s.ownerId,''),createdAt:num(s.createdAt,Date.now()),desc:str(s.desc,''),template:'Imported',
-      icon:Object.assign({text:nm.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},colors(nm),isData(s.img)||isData(s.icon)?{img:isData(s.img)?s.img:s.icon}:{}),
+      icon:Object.assign({text:nm.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},colors(nm),isData(s.img)||isData(s.icon)?{img:isData(s.img)?s.img:s.icon}:{}),
       community:!!(isObj(R.serverDiscovery)&&R.serverDiscovery[sid]),legacy:{name:s.name,icon:typeof s.icon==='string'&&!isData(s.icon)?s.icon:undefined,img:typeof s.img==='string'&&!isData(s.img)?s.img:undefined,welcome:s.welcome,srules:s.srules}});
     plan.roles.push({id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,desc:'Default permissions for every member.',perms:ICH.Store.defaultPerms()});
   });

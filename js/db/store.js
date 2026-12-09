@@ -5,6 +5,12 @@
 'use strict';
 const ICH=window.ICH, D=()=>ICH.IDB, uid=ICH.uid;
 const now=()=>Date.now();
+/* v1.19.1: a message's id is also its database key, and channels load the newest keys. Ids used to come from this
+   computer's clock: on a computer whose clock was slow, a new message got an "old" key, fell outside the newest 50 and
+   vanished for its sender (and never counted for the Christmas Wheel). Online, ids now use the database's time. */
+const msgId=()=>{let sk=0;try{const R=ICH.MODE==='online'&&ICH.Remote;sk=R?(+R.skew||0):0}catch(_){}return 'm_'+Math.round(Date.now()+sk).toString(36)+Math.random().toString(36).slice(2,7)};
+/* ...and the time on your own new message (until the database's copy arrives) */
+const msgNow=()=>{let sk=0;try{const R=ICH.MODE==='online'&&ICH.Remote;sk=R?(+R.skew||0):0}catch(_){}return Math.round(Date.now()+sk)};
 const ok=(x)=>Object.assign({ok:true},x||{}), fail=(error)=>({ok:false,error});
 const dmKey=(a,b)=>'dm_'+[a,b].sort((x,y)=>/^[0-9]+$/.test(x)&&/^[0-9]+$/.test(y)?x-y:(x<y?-1:x>y?1:0)).join('_');
 const everyoneId=sid=>'r_everyone_'+sid;
@@ -187,11 +193,11 @@ const Store={
         if(!r.ok&&(Store.blockedMe(o)||!Store.messages(chId).filter(x=>!x.visibleTo).length)){
           if(!r.undeliverable)return r;
           /* undeliverable: keep a FAILED copy only the sender can see + an ephemeral local notice. Never reveals why. */
-          const fm={id:uid('m'),chId,authorId:me,at:now(),text,replyTo:replyTo||null,attach:attach||[],reactions:{},failed:true,visibleTo:me};
+          const fm={id:msgId(),chId,authorId:me,at:msgNow(),text,replyTo:replyTo||null,attach:attach||[],reactions:{},failed:true,visibleTo:me};
           D().put('messages',fm);Store.systemNotice(chId,Store.UNDELIVERABLE);
           return Object.assign(fail(Store.UNDELIVERABLE),{undeliverable:true,message:fm})}}
     }else return fail('Unknown channel');
-    const m={id:uid('m'),chId,authorId:me,at:now(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
+    const m={id:msgId(),chId,authorId:me,at:msgNow(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
     D().put('messages',m);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));
     Store.markRead(chId);Store.track('message');
     return ok({message:m});
@@ -250,7 +256,7 @@ const Store={
     name=String(name||'').trim();if(name.length<2||name.length>100)return fail('Server name must be 2-100 characters.');
     const me=Store.meId(),sid=uid('s'),t=Store.TEMPLATES[template]||Store.TEMPLATES.scratch,h=ICH.hash(name);
     const hue=h%360;
-    D().put('servers',{id:sid,name,ownerId:me,createdAt:now(),desc:'',template:t.label,icon:icon||{c1:'hsl('+hue+',70%,45%)',c2:'hsl('+((hue+50)%360)+',75%,35%)',text:name.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()},community:false});
+    D().put('servers',{id:sid,name,ownerId:me,createdAt:now(),desc:'',template:t.label,icon:icon||{c1:'hsl('+hue+',70%,45%)',c2:'hsl('+((hue+50)%360)+',75%,35%)',text:name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},community:false});
     D().put('roles',{id:everyoneId(sid),serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,desc:'Default permissions for every member.',perms:Store.defaultPerms()});
     D().put('members',{id:sid+':'+me,serverId:sid,userId:me,roles:[],nick:'',joinedAt:now()});
     let pos=0;t.cats.forEach(([cat,chs])=>{const cid=uid('c');D().put('channels',{id:cid,serverId:sid,name:cat,type:'category',pos:pos++,parent:null});

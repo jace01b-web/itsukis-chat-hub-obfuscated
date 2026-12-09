@@ -208,7 +208,7 @@ const chanKey=(sid,cid)=>'c'+String(sid).replace(/[^A-Za-z0-9]/g,'').slice(-12)+
 const bad=(e,msg)=>{console.warn(e);ICH.toast(msg||((e&&/permission/i.test(e.message))?'The database refused that.':'Something went wrong. Try again.'),'err')};
 St.createServer=function({name,icon}){name=String(name||'').trim().slice(0,40);if(name.length<2)return fail('Server names need at least 2 characters.');
   const me=St.meId(),sid=R.pushId(),now=Math.round(Date.now()+R.skew),gen=chanKey(sid,'general'),genv=chanKey(sid,'voice');
-  const ic=icon&&icon.text?String(icon.text).slice(0,8):name.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+  const ic=icon&&icon.text?String(icon.text).slice(0,8):name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase();
   (async()=>{try{
     await R.update({['servers/'+sid]:{name,icon:ic,ownerId:+me,createdAt:now}});
     await R.update({['serverMembers/'+sid+'/'+me]:{at:now,roles:{}},['userServers/'+me+'/'+sid]:true});

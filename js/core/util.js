@@ -3,6 +3,15 @@
 'use strict';
 const ICH=window.ICH=window.ICH||{};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* v1.19.1: half an emoji (a "lone surrogate") made encodeURIComponent throw "URI malformed", which crashed drawing the whole
+   channel for everyone who opened it. It gets in when text is cut in the middle of an emoji (.slice / charAt(0) on a name
+   that starts with one) or from a modified client. wf() swaps any half-emoji for the replacement character; cut() trims to
+   n characters without splitting an emoji. encodeURIComponent itself no longer throws on such text. */
+const LONE=/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
+const wf=s=>{s=String(s==null?'':s);return typeof s.isWellFormed==='function'&&s.isWellFormed()?s:s.replace(LONE,c=>c.length===2?c:'�')};
+const cut=(s,n)=>{s=wf(s);if(s.length<=n)return s;let e=n;const c=s.charCodeAt(e-1);if(c>=0xD800&&c<=0xDBFF)e--;return s.slice(0,e)};
+const first=s=>{s=wf(s).trim();if(!s)return '';try{if(typeof Intl!=='undefined'&&Intl.Segmenter){const it=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s)[Symbol.iterator]().next();if(!it.done)return it.value.segment}}catch(_){}return Array.from(s)[0]};
+['encodeURIComponent','encodeURI'].forEach(k=>{try{const E=window[k];if(typeof E!=='function'||E.__ichSafe)return;const F=function(s){try{return E(s)}catch(e){if(e instanceof URIError)return E(wf(s));throw e}};F.__ichSafe=true;window[k]=F}catch(_){}});
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const uid=(p)=>(p||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
@@ -89,7 +98,7 @@ function md(text,opts){
 }
 /* the lines of a quote, formatted like the rest (headers and lists work inside quotes, like Discord) */
 md.blocks=function(lines,line,out,closeList){const start=out.length;lines.forEach(line);closeList();const part=out.splice(start);let h='';part.forEach((x,i)=>{if(i&&!x.b&&!part[i-1].b)h+='<br>';h+=x.h});return h};
-Object.assign(ICH,{esc,$,$$,uid,time,dateLong,dateShort,stamp,ago,dur,hash,debounce,clamp,money,copy,download,md,sameDay,MONTHS});
+Object.assign(ICH,{esc,wf,cut,first,$,$$,uid,time,dateLong,dateShort,stamp,ago,dur,hash,debounce,clamp,money,copy,download,md,sameDay,MONTHS});
 })();
 
 /* replace the address without a page load. Uses this document's own address, because inside the launcher's frame

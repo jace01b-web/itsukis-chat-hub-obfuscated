@@ -132,6 +132,18 @@ const CLASSIC=[['','None',''],['ring','Simple Ring',''],['dots','Dotted',''],['d
 const tierNow=()=>ICH.Entitlements.tier(S().meId());
 const classicOk=t=>!t||S().isOwner(S().meId())||tierNow()==='nitro'||(t==='vip'&&tierNow()==='basic');
 const canStyle=()=>S().isOwner(S().meId())||tierNow()==='nitro';
+/* v1.19.1: themes are split in two: Winterfest themes you unlocked (free to wear, no Nitro needed) and Nitro themes.
+   Each tile says which it is, so nobody thinks an unlocked theme needs Nitro (or that a Nitro one is free). */
+function themePicker(nT){const C=ICH.Catalog,cur=JSON.stringify(draft.themeColors||null);
+  const tile=(t,tag)=>{const sel=cur===JSON.stringify(t.grad?t.grad.slice(0,2):null),lock=tag==='nitro'&&!nT;
+    return '<button class="pick th-pick'+(sel?' sel':'')+(lock?' locked':'')+'" data-act="pickTheme" data-t="'+esc(t.id)+'" aria-label="'+esc(t.name)+(tag==='ev'?' (unlocked)':tag==='nitro'?' (Nitro)':'')+'" aria-pressed="'+sel+'">'+
+      '<div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+esc(t.name)+'</span>'+
+      (tag==='ev'?'<i class="th-tag th-ev">'+icon('check',9)+' UNLOCKED</i>':tag==='nitro'?'<i class="th-tag th-nitro">'+icon('nitro',9)+' NITRO</i>':'')+(lock?'<i class="lk">'+icon('lock',12)+'</i>':'')+'</button>'};
+  const ev=C.THEMES.filter(t=>t.event&&S().owns('th_'+t.id)),nitro=C.THEMES.filter(t=>!t.event);
+  let h='<div class="sub-h">Profile Theme</div><p class="ed-hint">Two colours that wash over your whole profile card.</p>';
+  if(ev.length)h+='<div class="th-group"><div class="th-gh">'+icon('check',12)+' Unlocked <small>yours to wear, no Nitro needed</small></div><div class="pick-grid">'+tile({id:'',name:'None',grad:null},'')+ev.map(t=>tile(t,'ev')).join('')+'</div></div>';
+  h+='<div class="th-group"><div class="th-gh">'+icon('nitro',12)+' Nitro themes <small>'+(nT?'included with your Nitro':'preview only without Nitro')+'</small></div><div class="pick-grid">'+(ev.length?'':tile({id:'',name:'None',grad:null},''))+nitro.map(t=>tile(t,'nitro')).join('')+'</div></div>';
+  return h}
 function pickItem(type,list,key,label){
   /* v1.12: event items (Winterfest) only show once you own them */
   list=list.filter(it=>!it.event||owned(type,it.id)||draft[key]===it.id);
@@ -160,7 +172,7 @@ function editorLeft(){
   if(sec==='theme'){const nT=S().hasPerk('profileThemes'),nB=S().hasPerk('profileBanner'),bn=draft.banner||{},nch='<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<div class="sub-h">Banner Color</div><p class="ed-hint">Shown when you don’t have a banner image. Free for everyone.</p><div class="colors">'+C.BANNER_COLORS.map(c=>'<button class="colordot'+(bn.color===c?' sel':'')+'" style="background:'+c+'" data-act="pickBanner" data-c="'+c+'" aria-label="Color '+c+'"></button>').join('')+'<label class="colordot custom" data-tip="Custom color"><input type="color" id="bnColor" value="'+esc(/^#[0-9a-f]{6}$/i.test(bn.color||'')?bn.color:'#000000')+'" aria-label="Custom banner color"></label></div>'+
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
-    '<div class="sub-h">Profile Theme '+(nT?'':nch)+'</div><p class="ed-hint">Two colours that wash over your whole profile card.</p><div class="pick-grid">'+[{id:'',name:'None',grad:null}].concat(C.THEMES.filter(t=>!t.event||S().owns('th_'+t.id))).map(t=>{const sel=JSON.stringify(draft.themeColors||null)===JSON.stringify(t.grad||null);return '<button class="pick'+(sel?' sel':'')+'" data-act="pickTheme" data-t="'+t.id+'" aria-label="'+t.name+'"><div class="pick-prev"><div class="sw" style="'+(t.grad?'background:linear-gradient(180deg,'+t.grad.join(',')+')':'background:var(--bg-float)')+'"></div></div><span>'+t.name+'</span></button>'}).join('')+'</div>'}
+    themePicker(nT)}
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
   if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique. You can also click your name in the preview.</small></div>'+
     '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. Change it here.</small></div>'+

@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const ICH=window.ICH;
-const svgUri=s=>'data:image/svg+xml;utf8,'+encodeURIComponent(s).replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/'/g,'%27');
+const svgUri=s=>'data:image/svg+xml;utf8,'+encodeURIComponent(ICH.wf?ICH.wf(s):s).replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/'/g,'%27');
 function rng(seed){let s=ICH.hash(seed)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 const GLYPH={
   bolt:'<path d="M55 15 30 55h16l-4 30 28-44H54z" fill="#fff" fill-opacity=".9"/>',
@@ -17,7 +17,8 @@ const GLYPH={
 function avatarSvg(a,name){
   a=a||{};const c1=a.c1||'#5865f2',c2=a.c2||'#eb459e';
   const g=a.glyph&&GLYPH[a.glyph];
-  const t=(name||'?').trim().charAt(0).toUpperCase();
+  /* v1.19.1: the first whole character (charAt(0) cut an emoji in half and crashed the chat) */
+  const t=((ICH.first?ICH.first(name||''):String(name||'').trim().charAt(0))||'?').toUpperCase();
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/>'+
     (g||'<text x="50" y="66" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="48" fill="#fff" fill-opacity=".92">'+ICH.esc(t)+'</text>')+'</svg>';
 }
@@ -35,8 +36,12 @@ function bannerCss(b){
 }
 /* v1.3 profile look (Discord rules): banner IMAGE = Nitro (profileBanner), banner COLOR = free,
    two-colour profile THEME = Nitro (profileThemes). Old data with banner.grad is read as a theme. */
+/* the event (Winterfest) themes are free to wear for whoever owns one: [a,b] matches one of them? */
+function isEventTheme(t){const C=ICH.Catalog;if(!Array.isArray(t)||!C||!C.THEMES)return false;const k=(String(t[0])+','+String(t[1]||t[0])).toLowerCase();
+  return C.THEMES.some(x=>x.event&&Array.isArray(x.grad)&&(x.grad[0]+','+(x.grad[1]||x.grad[0])).toLowerCase()===k)}
 function profileLook(u,preview){u=u||{};const b=u.banner||{},E=ICH.Entitlements,has=p=>preview||!!(E&&u.id&&E.has(u.id,p));
-  const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&has('profileThemes');
+  /* v1.19.1: a Winterfest theme you won is shown without Nitro (the database only lets its owner save it) */
+  const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&(has('profileThemes')||isEventTheme(theme));
   const img=!!b.img&&has('profileBanner');
   const color=b.color||(theme?theme[0]:null)||'#000000';
   return {img,themed,a:themed?theme[0]:null,b:themed?(theme[1]||theme[0]):null,banner:img?'background:center/cover no-repeat url('+b.img+')':'background:'+color,color}}
@@ -57,5 +62,5 @@ function promo(o){
 /* orb gem icon used in quests/wallet */
 const ORB=svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="o" cx=".35" cy=".3"><stop offset="0" stop-color="#9ef"/><stop offset="1" stop-color="#1f6fd6"/></radialGradient></defs><circle cx="50" cy="50" r="44" fill="#1b2a4a" stroke="#6fb6ff" stroke-width="4"/><path d="M50 18l10 22 22 10-22 10-10 22-10-22-22-10 22-10z" fill="url(#o)"/></svg>');
 function emojiImg(){return ''}
-ICH.Art={svgUri,avatarUri,bannerCss,profileLook,promo,ORB,GLYPH,rng,avatarSvg};
+ICH.Art={isEventTheme,svgUri,avatarUri,bannerCss,profileLook,promo,ORB,GLYPH,rng,avatarSvg};
 })();
