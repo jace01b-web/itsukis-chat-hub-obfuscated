@@ -72,15 +72,28 @@ ICH.ctx.user=(id,e)=>{const u=S().user(id),me=S().meId();if(!u)return;const isMe
 Social.toggleBlock=async function(id){const u=S().user(id);if(S().iBlocked(id)){S().unblock(id);return ICH.toast('Unblocked '+S().displayName(id),'ok')}
   if(S().isOwner(id)&&!S().iBlocked(id))return ICH.toast('ICH owners can\u2019t be blocked.','err');if(await ICH.modal.confirm({title:'Block \u2018'+S().displayName(id)+'\u2019?',text:'They won\u2019t be able to message you or send you friend requests, and their messages will be hidden behind \u201cblocked messages\u201d. Blocking also removes them as a friend. They won\u2019t be notified.',ok:'Block',danger:true})){S().block(id);ICH.toast('Blocked '+S().displayName(id))}};
 Social.toggleIgnore=function(id){if(S().isIgnored(id)){S().unignore(id);ICH.toast('Unignored '+S().displayName(id),'ok')}else{S().ignore(id);ICH.toast('Ignored '+S().displayName(id)+'. They won\u2019t be notified and can still message you.')}};
-Social.newDmPicker=function(anchor,group){
-  const me=S().meId();let sel=new Set();
-  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!(S().user(i)||{}).bot);
-  const html=()=>'<div class="picker"><b>'+(group?'Select friends for a group DM':'Select Friends')+'</b><small>'+(group?'You can add up to 9 more friends.':'Start a conversation')+'</small><input class="input" id="pkq" placeholder="Type the username of a friend" autocomplete="off"><div class="pk-list">'+ids.map(i=>{const u=S().user(i);return '<label class="pk-row" data-q="'+esc((u.display+u.username).toLowerCase())+'">'+ui.avatar(u,28)+'<span>'+esc(u.display)+' <small>'+esc(u.username)+'</small></span><input type="checkbox" value="'+i+'"></label>'}).join('')+'</div><button class="btn primary w100" id="pkgo">Create DM</button></div>';
-  const p=ICH.popout.open(html(),anchor,{cls:'pickerpop'});
-  const qi=$('#pkq',p);qi.focus();qi.oninput=()=>$$('.pk-row',p).forEach(r=>r.hidden=!r.dataset.q.includes(qi.value.toLowerCase()));
-  $('#pkgo',p).onclick=()=>{const v=$$('input:checked',p).map(x=>x.value);
+/* v1.19: the picker could crash when a friend's profile hadn't loaded yet (online, profiles load as needed), didn't
+   enforce the 9-friend limit, and "Add Friends" in a group started a new group. opts: {addTo:groupId} or {with:userId}. */
+Social.newDmPicker=function(anchor,group,opts){opts=opts||{};
+  const me=S().meId(),addTo=opts.addTo?S().dm(opts.addTo):null,already=new Set(addTo?addTo.members:[]),fixed=opts.with?[String(opts.with)]:[];
+  const room=10-1-(addTo?addTo.members.length-1:0)-fixed.length; /* how many more you can pick */
+  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!already.has(i)&&!fixed.includes(i)&&!((S().user(i)||{}).bot));
+  const nm=i=>{const u=S().user(i);return u?{d:String(u.display||u.username||('user'+i)),u:String(u.username||''),o:u}:{d:'user'+i,u:'',o:null}};
+  const title=addTo?'Add friends to '+esc(S().dmTitle(addTo)):(group?'Select friends for a group DM':'Select Friends');
+  const sub=room<=0?'This group is full (10 people).':(addTo||group?'You can add '+room+' more friend'+(room===1?'':'s')+'.':'Start a conversation');
+  const rows=ids.map(i=>{const n=nm(i);return '<label class="pk-row" data-q="'+esc((n.d+' '+n.u).toLowerCase())+'">'+(n.o?ui.avatar(n.o,28):'<span class="av" style="--s:28px"></span>')+'<span>'+esc(n.d)+(n.u?' <small>'+esc(n.u)+'</small>':'')+'</span><input type="checkbox" value="'+esc(i)+'"></label>'}).join('');
+  const html='<div class="picker"><b>'+title+'</b><small id="pksub">'+sub+'</small><input class="input" id="pkq" placeholder="Type the username of a friend" autocomplete="off"><div class="pk-list">'+(rows||'<div class="pk-empty muted">'+(addTo?'All your friends are already in it.':'No friends to add yet. Add some from the Friends page.')+'</div>')+'</div><button class="btn primary w100" id="pkgo"'+(rows&&room>0?'':' disabled')+'>'+(addTo?'Add to Group':'Create DM')+'</button></div>';
+  const p=ICH.popout.open(html,anchor,{cls:'pickerpop'});if(!p)return;
+  const qi=$('#pkq',p),go=$('#pkgo',p),checked=()=>$$('input[type=checkbox]:checked',p).map(x=>x.value);
+  if(qi){qi.focus();qi.oninput=()=>$$('.pk-row',p).forEach(r=>r.hidden=!r.dataset.q.includes(qi.value.toLowerCase()))}
+  const sync=()=>{const n=checked().length;$$('input[type=checkbox]',p).forEach(x=>{if(!x.checked)x.disabled=n>=room});
+    if(go&&!addTo)go.textContent=n+fixed.length>=2?'Create Group DM':'Create DM';const sb=$('#pksub',p);if(sb&&room>0)sb.textContent=n?n+' of '+room+' picked':sub};
+  $$('input[type=checkbox]',p).forEach(x=>x.onchange=sync);sync();
+  if(go)go.onclick=()=>{const v=checked();
     if(!v.length)return ICH.toast('Pick at least one friend','err');
-    if(v.length===1){const r=S().openDm(v[0]);ICH.popout.close();return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
-    const r=S().createGroupDm(v);ICH.popout.close();r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
+    if(addTo){const r=S().addToGroup(addTo.id,v);ICH.popout.close();return r.ok?ICH.toast('Added to the group','ok'):ICH.toast(r.error,'err')}
+    const all=fixed.concat(v);
+    if(all.length===1){const r=S().openDm(all[0]);ICH.popout.close();return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
+    const r=S().createGroupDm(all);ICH.popout.close();r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
 };
 })();

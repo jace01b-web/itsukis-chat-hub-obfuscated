@@ -4,7 +4,7 @@
 'use strict';
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,IDB=ICH.IDB;
 /* Same groups and names as Discord's settings window */
-const NAV=[[null,[['account','Account','user'],['privacy','Data & Privacy','shield'],['messaging','Messaging Permissions','chat'],['notifications','Notifications','bell']]],
+const NAV=[[null,[['account','Account','user'],['privacy','Data & Privacy','shield'],['messaging','Messaging Permissions','chat'],['blocked','Blocked Users','ban'],['notifications','Notifications','bell']]],
   ['Billing',[['nitro','Nitro','nitro'],['boost','Server Boost','boost'],['subscriptions','Subscriptions','sliders'],['gifts','Gift Inventory','gift'],['billing','Billing','shop']]],
   ['Experience',[['voice','Voice & Video','mic'],['appearance','Appearance','palette'],['accessibility','Accessibility','eye'],['system','System','keyboard'],['language','Language & Time','globe']]],
   ['Games & Apps',[['games','Registered Games','gamepad'],['activity','Activity Privacy','user'],['connections','Connected Apps','link']]],
@@ -68,7 +68,15 @@ account(){const me=S().me();return '<h2>My Account</h2><div class="acc-card"><di
 profiles(){const me=S().me();return '<h2>Profiles</h2><p class="muted">Customize your avatar, banner, decoration, effect, frame, nameplate and widgets.</p><div class="prof-prev">'+ICH.Profile.card(me,{noActions:true,full:true})+'</div><button class="btn primary" data-act="editProfile">Open Profile Editor</button>'},
 privacy(){const dm=S().pref('privacy.dm','everyone'),fr=S().pref('privacy.friendRequests','everyone'),bl=S().blockedList();
   return '<h2>Data & Privacy</h2><h3>Friend Requests</h3><div class="opts">'+radio('privacy.friendRequests','everyone',fr,'Everyone')+radio('privacy.friendRequests','nobody',fr,'Nobody')+'</div><h3>Visibility</h3>'+row('Show activity status','Let friends see what you\u2019re doing.',sw('privacy.activity',true))+row('Show online status to non-friends','',sw('privacy.online',true))+row('Blur sensitive media','Blur images flagged as sensitive.',sw('privacy.blur',true))+
-  '<h3>Blocked Users ('+bl.length+')</h3>'+(bl.length?bl.map(i=>'<div class="srow">'+ui.avatar(S().user(i),32)+'<div><b>'+esc(S().displayName(i))+'</b></div><div class="sctl"><button class="btn secondary sm" data-act="unblockU" data-id="'+i+'">Unblock</button></div></div>').join(''):'<p class="muted">You haven\u2019t blocked anyone.</p>')},
+  '<h3>Blocked Users ('+bl.length+')</h3><p class="muted">'+(bl.length?'See and unblock them in ':'Anyone you block shows up in ')+'<a href="#" data-act="go" data-to="settings/blocked">Blocked Users</a>.</p>'},
+/* v1.19: its own page; a profile that hasn't loaded yet no longer breaks it */
+blocked(){const bl=S().blockedList(),ig=S().ignoredList().filter(i=>!bl.includes(i));
+  const one=(i,act,lbl)=>{const u=S().user(i);let nm='user'+i,sub='';try{nm=S().displayName(i)||nm;sub=u&&u.username?u.username:''}catch(_){}
+    let av='<span class="av" style="--s:32px"></span>';try{if(u)av=ui.avatar(u,32)}catch(_){}
+    return '<div class="srow">'+av+'<div><b>'+esc(nm)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><div class="sctl"><button class="btn secondary sm" data-act="'+act+'" data-id="'+esc(i)+'">'+lbl+'</button></div></div>'};
+  return '<h2>Blocked Users</h2><p class="muted">Blocked people can’t message you or send friend requests, and their messages are hidden behind “blocked messages”. They aren’t told.</p>'+
+    '<h3>Blocked ('+bl.length+')</h3>'+(bl.length?bl.map(i=>one(i,'unblockU','Unblock')).join(''):'<p class="muted">You haven’t blocked anyone.</p>')+
+    '<h3>Ignored ('+ig.length+')</h3><p class="muted">Ignored people can still message you, but you won’t be notified and their messages are collapsed.</p>'+(ig.length?ig.map(i=>one(i,'unignoreU','Unignore')).join(''):'<p class="muted">You aren’t ignoring anyone.</p>')},
 accounts(){const me=S().meId();return '<h2>Manage Accounts</h2><p class="muted">'+(ICH.MODE==='online'?'Accounts you’ve signed in to on this browser. Switching signs you out and asks for that account’s password (no passwords are kept).':'Local demo accounts stored in this browser. No credentials or tokens are kept or shown.')+'</p>'+S().accounts().map(u=>'<div class="srow">'+ui.avatar(u,40,{status:true})+'<div><b>'+esc(u.display)+'</b><small>'+esc(u.username)+(u.id===me?' \u2022 current':'')+'</small></div><div class="sctl">'+(u.id===me?'<span class="chip ok">Active</span>':'<button class="btn secondary sm" data-act="switchTo" data-id="'+u.id+'">Switch</button><button class="btn danger sm" data-act="removeAcc" data-id="'+u.id+'">Remove</button>')+'</div></div>').join('')+'<button class="btn primary" data-act="addAccount">'+icon('plus',14)+' Add account</button>'},
 notifications(){const n=Object.assign({desktop:true,messages:true,mentions:true,sounds:true,friends:true,quest:true,flash:false},S().pref('notif',{}));
   return '<h2>Notifications</h2><div class="scope-note">'+icon('info',16)+' Do Not Disturb silences message toasts and sounds. Mutes are per server and never leak into DMs.</div>'+[['desktop','Enable Desktop Notifications','Preview only. No OS permission is requested.'],['messages','Message notifications',''],['mentions','Mention notifications','@you and @everyone'],['sounds','Notification sounds',''],['friends','Friend activity',''],['quest','Quest notifications','']].map(([k,t,d])=>row(t,d,ui.toggle(n[k],'notifSwitch',k))).join('')+'<h3>Server overrides</h3>'+S().serversOf().map(s=>row(ui.srvIcon(s,24)+' '+esc(s.name),'Mute all notifications from this server',ui.toggle(S().pref('srvMute.'+s.id,false),'prefSwitch','srvMute.'+s.id))).join('')},
@@ -126,7 +134,8 @@ A.apSwitchDef=el=>{const k=el.dataset.id;ICH.setAppearance({[k]:ICH.appearance()
 A.apTheme=()=>{const a=ICH.appearance();ICH.setAppearance({theme:a.theme==='system'?'ash':'system'});ICH.render()};
 A.setCTheme=el=>{const g=el.dataset.v,me=S().meId();if(g&&!(EN().hasPerk?EN().hasPerk(me,'profileThemes'):EN().plan(me)))return ICH.noPayments?ICH.noPayments('Nitro (color themes)'):ICH.toast('Color themes are a Nitro perk.');ICH.setAppearance({colorTheme:g});ICH.render()};
 A.apSwitch=el=>{const id=el.dataset.id,cur=id==='lite'?ICH.isLite():ICH.appearance()[id];ICH.setAppearance({[id]:!cur});ICH.render()};
-A.unblockU=el=>S().unblock(el.dataset.id);
+A.unblockU=el=>{S().unblock(el.dataset.id);ICH.toast('Unblocked '+S().displayName(el.dataset.id),'ok')};
+A.unignoreU=el=>{S().unignore(el.dataset.id);ICH.toast('Unignored '+S().displayName(el.dataset.id),'ok')};
 A.switchTo=el=>{const r=S().switchAccount(el.dataset.id);if(r&&r.relogin)return;ICH.applyAppearance();ICH.toast('Switched account','ok');ICH.refresh(['*'])};
 A.removeAcc=async el=>{if(await ICH.modal.confirm({title:'Remove this local account?',text:'It is removed from the switcher only. Its data stays in the database.',ok:'Remove',danger:true}))IDB.del('accounts',el.dataset.id)};
 A.addAccount=()=>ICH.Auth.logout();   /* returns to Log In / Register; every account you log into is kept in the switcher */

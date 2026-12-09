@@ -12,8 +12,9 @@ const S=()=>ICH.Store,R=()=>ICH.Remote,G=()=>ICH.Guard;
 const num=v=>Number.isFinite(+v)?+v:0;
 const NUMS=['sf','sc','ca','cd','cn','xw','sl','ld','st','fz','sq','qd','qn','sw','wk','wn','sm','mw','sb','sbd','sbn','sd','dt','ss','sg','ct','ww','wb','sh','ha','hd','hn',
   /* v1.18 the Christmas Wheel: kh/kn this hour's message count, ka/km the last counted message, kt the last spin, kz spins, kc the claimed spin */
-  'kh','kn','ka','kt','kz','kc','sk'];
-const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh','sk'];
+  'kh','kn','ka','kt','kz','kc','sk',
+  /* v1.19 sp = Snowflakes bought with Orbs */'sp'];
+const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh','sk','sp'];
 const SV={'.sv':'timestamp'};
 const FB={u:null,raw:null,gold:false,roles:{},cfgo:{},hits:{},mt:{},santa:{},queue:Promise.resolve(),started:false,me:null,lbh:false,removed:null};
 ICH.XmasFB=FB;
@@ -191,6 +192,15 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+/* v1.19: buy one tier's worth of Snowflakes (the next tier's cost) for pass.levelOrbs Orbs. They count everywhere Snowflakes
+   do: the pass, the leaderboards, the weekly board. The rules check the Orbs go down by at least that much in the same write. */
+async function buyLevel(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),me=meId(),price=num(E.pass.levelOrbs)||350;
+  const tier=X.tierOf(u.sf);if(tier>=X.MAX_TIER)return {ok:false,reason:'maxed',msg:'You’ve reached the last tier already.'};
+  const amt=Math.min(num(E.pass.last)||135,X.tierCost(tier+1));const o=await orbsNode();
+  if(num(o.n)<price)return {ok:false,reason:'orbs',msg:'A level costs '+price+' Orbs and you have '+num(o.n)+'.'};
+  u.sp=num(u.sp)+amt;ev(u,amt,'bought');const ov={n:num(o.n)-price,last:'xmas_lvl'};if(o.spinAt!=null)ov.spinAt=o.spinAt;
+  try{await commit(u,{['ich2/orbs/'+me]:ov})}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
+  syncWallet(ov);later(settle);return {ok:true,bought:{sf:amt,orbs:price,tier:X.tierOf(u.sf)}}}
 /* the hourly gift */
 async function hourly(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),d=dayN(t),n=u.hd===d?u.hn:0;
   if(n>=E.hourly.perDay)return {ok:false,reason:'hcap',msg:'That’s all '+E.hourly.perDay+' hourly gifts for today. More tomorrow!'};
@@ -373,6 +383,7 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
       if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});later(santaGiverBonus);
         {const u=base();if(u.kt&&u.kc!==u.kt)await wheelClaim().catch(()=>{})}await claimBadges().catch(()=>{});return view()}
       if(a==='wheelSpin')return Object.assign(view(),await wheelSpin());
+      if(a==='buyLevel')return Object.assign(view(),await buyLevel());
       if(a==='wheelClaim')return Object.assign(view(),await wheelClaim());
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
       if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[],want=()=>claimable().filter(k=>a==='claimAll'||k[0]==='g');

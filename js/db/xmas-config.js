@@ -75,7 +75,8 @@ const EVENT = {
   /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs (x the boost, so 1,500) and item i ---- */
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500 },
+  /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */

@@ -16,7 +16,7 @@ const ICH=window.ICH;
 const STORES=['meta','accounts','users','friends','friendRequests','blocks','notes','dms','messages','servers','channels','members','roles','bans','mutes','modLog','invites','wallet','inventory','favorites','quests','notifications','settings','owners','backups','drafts','credentials','events','ignores','entitlements'];
 const LOCAL=new Set(['meta','accounts','drafts','quests','backups','credentials','events']);
 const cache={};STORES.forEach(s=>cache[s]=new Map());
-const segs={},unsubs=new Map(),listeners=new Set();let FB=null,db=null,auth=null,ME=null,UID=null,SKEW=0;
+const segs={},unsubs=new Map(),listeners=new Set(),gNew=new Map(),roomSubs=new Set();let FB=null,db=null,auth=null,ME=null,UID=null,SKEW=0;
 const emit=(s,op,id)=>listeners.forEach(f=>{try{f(s,op,id)}catch(e){console.error(e)}});
 const kp=s=>s==='meta'?'key':'id';
 const enc=k=>String(k).replace(/[.#$\[\]\/]/g,c=>'~'+c.charCodeAt(0).toString(16)+'~');
@@ -47,6 +47,8 @@ const ICH_CHANNELS=[
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
   {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
+  /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
+  {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
   /* v1.14.7: #suggestions, 1 message every 6 hours like #promote-your-server (the rules keep the timer in ich2/slow/suggestions) */
   {id:'suggestions',cid:'suggestions',name:'suggestions',cat:'community',type:'text',pos:3,topic:'Ideas to make ICH better. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One idea per message, with enough detail that the owners can act on it.'},
@@ -54,7 +56,7 @@ const ICH_CHANNELS=[
   {id:'winter',cid:'winter-chat',name:'winter-chat',cat:'community',type:'text',pos:2,topic:'❄ Winterfest chat. Same rules as #general. Messages here earn Snowflakes too.',event:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','promote','suggestions','winter'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter'];
 const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
@@ -77,7 +79,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -138,13 +140,14 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else
   const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
   /* v1.18: winter roles won on the Christmas Wheel (xmas/role/<id>/<role> = true) */
   const xr=raw.xroles[id];if(isObj(xr))WINTER().forEach(([k])=>{if(xr[k]===true)out.push('ich_wr_'+k)});
+  /* v1.19 Supporter (supporters/<id>, set by 3000 only) */if(isObj(raw.supp[id]))out.push('ich_supporter');
   return out}
 const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
 function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -153,6 +156,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
     {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
+    {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
     WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:600-i,hoist:true,perms:{},winter:true})),
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
@@ -238,6 +242,7 @@ const pendingDm=new Set();
 const msgLimit={},msgLoaded=new Set(),msgMore={};
 function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!key||msgSubs.has(key))return;
   if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])&&!reqFrom(key)){pendingDm.add(key);return}
+  if(/^gdm_/.test(key)&&!(raw.rmem[key]&&raw.rmem[key][ME]===true)){pendingDm.add(key);return}
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
@@ -281,15 +286,23 @@ function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!
   const msg=(String(ICH.Mentions?ICH.Mentions.plain(r.text||''):(r.text||'')).trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
   const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
   FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
+function watchRoom(k){if(roomSubs.has(k))return;roomSubs.add(k);
+  listenRaw('rooms/'+k,(v,err)=>{if(err)return;raw.rooms[k]=v||null;dmRows()},null,'room:'+k);
+  listenRaw('roomMembers/'+k,(v,err)=>{if(err)return;raw.rmem[k]=v||{};dmRows()},null,'rmem:'+k)}
+function unwatchRoom(k){roomSubs.delete(k);['room:'+k,'rmem:'+k].forEach(u=>{const f=unsubs.get(u);if(typeof f==='function')try{f()}catch(_){}unsubs.delete(u)});delete raw.rooms[k];delete raw.rmem[k]}
 function dmRows(){const rows=[];const me=ME;
   Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
     rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
   Object.entries(raw.dmReq).forEach(([from,x])=>{if(!isObj(x)||x.ignored)return;const k=dmKey(from,me);if(rows.some(r=>r.id===k))return;wantUser(from);
     rows.push({id:k,type:'dm',members:[String(from),me].sort((a,b)=>a-b),name:'',lastAt:N(x.at)||0,hidden:{},created:N(x.at)||0,request:{from:String(from),msg:String(x.msg||''),at:N(x.at)||0}})});
-  const sig=JSON.stringify(rows.map(r=>[r.id,r.otherJoined,r.request&&r.request.at]));
+  /* v1.19: group chats are rooms: userRooms/<me> lists them, rooms/<key> has the name and owner, roomMembers/<key> who's in */
+  Object.keys(raw.urooms||{}).forEach(k=>{const rm=raw.rooms[k],mem=raw.rmem[k];if(!isObj(rm)||!isObj(mem)||mem[me]!==true)return;
+    const members=Object.keys(mem).filter(i=>mem[i]===true);members.forEach(wantUser);
+    rows.push({id:k,type:'group',members,name:String(rm.name||'').trim(),ownerId:String(rm.ownerId||''),lastAt:0,hidden:{},created:0});watchPreview(k)});
+  const sig=JSON.stringify(rows.map(r=>[r.id,r.otherJoined,r.request&&r.request.at,r.type==='group'?[r.members.join(','),r.name,r.ownerId]:0]));
   /* rows that are already in the cache keep their local fields (lastAt), so nothing re-sorts or flickers */
-  rows.forEach((r,i)=>{const c=cache.dms.get(r.id);if(c&&!c.local)rows[i]=Object.assign({},c,{members:r.members,otherJoined:r.otherJoined,request:r.request||null,hidden:c.hidden||{}})});
-  if(sig!==dmRows.sig||!segs.dms){dmRows.sig=sig;setSeg('dms','dms',rows)}[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
+  rows.forEach((r,i)=>{const c=cache.dms.get(r.id);if(c&&!c.local)rows[i]=Object.assign({},c,{members:r.members,otherJoined:r.otherJoined,request:r.request||null,hidden:c.hidden||{}},r.type==='group'?{type:'group',name:r.name,ownerId:r.ownerId}:{})});
+  if(sig!==dmRows.sig||!segs.dms){dmRows.sig=sig;setSeg('dms','dms',rows)}[...pendingDm].forEach(k=>{if((raw.dmm[k]&&raw.dmm[k][me])||(raw.rmem[k]&&raw.rmem[k][me]===true)){pendingDm.delete(k);watchMsgs(k)}})}
 /* ---------- MAP: app rows -> v54 paths ---------- */
 const MAP={
   users:{write(r,p){const out={},id=r.id;if(id!==ME&&!isOwnerId(ME))return null;
@@ -321,8 +334,21 @@ const MAP={
   settings:{write(r){const [u,k]=sp(r.id);if(u==='global'||u!==ME)return null;const o={['ich2/prefs/'+u+'/'+enc(k)]:{value:r.value===undefined?null:r.value}};
       if(k==='privacy.dm'||k==='privacy.friendRequests')o['ich2/users/'+u+'/privacy/'+k.slice(8)]=r.value;return o},
     del(r){const [u,k]=sp(r.id);if(u==='global'||u!==ME)return null;return {['ich2/prefs/'+u+'/'+enc(k)]:null}}},
-  dms:{write(r,p){if(r.local||r.type!=='dm')return null;const o=r.members.find(x=>x!==ME);const out={['dmMembers/'+r.id+'/'+ME]:true};
+  dms:{write(r,p){if(r.local)return null;
+      if(r.type==='group'){if(!/^gdm_[A-Za-z0-9_-]{4,40}$/.test(r.id))return null;const nm=String(r.name||'').trim().slice(0,30)||' ';
+        if(!p){gNew.set(r.id,(r.members||[]).slice());const C='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<6;i++)code+=C[Math.floor(Math.random()*C.length)];
+          return {['rooms/'+r.id]:{name:nm,ownerId:+ME,code}}}
+        const out={};if(String(r.name||'').trim()!==String(p.name||'').trim())out['rooms/'+r.id+'/name']=nm;
+        const was=new Set(p.members||[]),now=new Set(r.members||[]);
+        now.forEach(i=>{if(!was.has(i)){out['roomMembers/'+r.id+'/'+i]=true;out['userRooms/'+i+'/'+r.id]=true}});
+        was.forEach(i=>{if(!now.has(i)&&i!==ME){out['roomMembers/'+r.id+'/'+i]=null;out['userRooms/'+i+'/'+r.id]=null}});
+        return Object.keys(out).length?out:null}
+      if(r.type!=='dm')return null;const o=r.members.find(x=>x!==ME);const out={['dmMembers/'+r.id+'/'+ME]:true};
       if(!p&&o&&!cache.friends.has([ME,o].sort().join('|')))out['dmRequests/'+o+'/'+ME]={at:Date.now()};if(p&&p.request)out['dmRequests/'+ME+'/'+p.request.from]=null;return out},
+    /* v1.19: a new group: the room is written first (the rules need it to exist), then everyone is added */
+    after(op,r){if(op!=='put'||!gNew.has(r.id))return;const ids=gNew.get(r.id);gNew.delete(r.id);
+      setTimeout(()=>Promise.resolve(inflight).then(()=>{const out={};[ME].concat(ids.filter(i=>i!==ME)).forEach(i=>{out['roomMembers/'+r.id+'/'+i]=true;out['userRooms/'+i+'/'+r.id]=true});return R.update(out)})
+        .catch(e=>{console.error('[ich] group',e);ICH.toast&&ICH.toast('Couldn’t set up the group. Try again.','err')}),0)},
     del(){return null}},
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
       if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
@@ -578,6 +604,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
+  /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
   /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
@@ -588,10 +615,10 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
   listen('friendRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([f,x])=>{wantUser(f);return {id:f+'>'+ME,from:f,to:ME,at:N(x.at)||0,msg:String(x.msg||'')}}));
   listen('sentRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>x).map(([t])=>{wantUser(t);return {id:ME+'>'+t,from:ME,to:t,at:0,msg:''}}));
-  listen('blocked/'+ME,'blocks',v=>Object.keys(v).filter(b=>v[b]).map(b=>({id:ME+'>'+b,a:ME,b,at:0})));
+  listen('blocked/'+ME,'blocks',v=>Object.keys(v).filter(b=>v[b]).map(b=>{wantUser(b);return {id:ME+'>'+b,a:ME,b,at:0}}));/* v1.19: load their profiles for Settings > Blocked Users */
   listen('blockedBy/'+ME,'blocks',v=>Object.keys(v).filter(a=>v[a]).map(a=>({id:a+'>'+ME,a,b:ME,at:0})));
   listen('notes/'+ME,'notes',v=>Object.entries(v).filter(([,x])=>typeof x==='string').map(([t,x])=>({id:ME+':'+t,text:x})));
-  listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>({id:ME+'>'+b,a:ME,b,at:(x||{}).at||0})));
+  listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>{wantUser(b);return {id:ME+'>'+b,a:ME,b,at:(x||{}).at||0}}));
   listen('ich2/prefs/'+ME,'settings',v=>Object.entries(v).map(([k,x])=>({id:ME+':'+dec(k),value:(x||{}).value})));
   listenRaw('ich2/nitroTrial',v=>{raw.trial=v||{};entRows()});
   listenRaw('ich2/boostSlots',v=>{raw.slots=isObj(v)?v:{};buildOfficial();[...srvSubs].forEach(boostsChanged);emit('settings','boosts')});watchBoosts(OFFICIAL);
@@ -607,6 +634,9 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
     const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
     if(Object.keys(p).length)R.update(p).catch(()=>{})});
   listenRaw('dmRequests/'+ME,(v,err)=>{if(err)return;raw.dmReq=v||{};dmRows()});
+  /* v1.19: my group chats */
+  listenRaw('userRooms/'+ME,(v,err)=>{if(err)return;raw.urooms={};Object.entries(v||{}).forEach(([k,x])=>{if(x===true&&/^gdm_/.test(k))raw.urooms[k]=true});
+    Object.keys(raw.urooms).forEach(watchRoom);[...roomSubs].forEach(k=>{if(!raw.urooms[k])unwatchRoom(k)});dmRows()});
   ICH_TEXT_KEYS.filter(k=>k!=='winter'||winterOn()).forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
@@ -652,6 +682,16 @@ function entRows(){const rows=[];new Set(Object.keys(raw.vip).concat(Object.keys
   Object.entries(raw.trial).forEach(([id,u])=>{if(typeof u!=='number'||u<=t||have.has(id))return;const i=rows.findIndex(r=>r.id===id);if(i>=0)rows.splice(i,1);rows.push({id,tier:'nitro',legacy:'trial',since:u-259200000-SKEW,until:u-SKEW,source:'orbs'})});
   setSeg('entitlements','ent',rows)}
 R.online=new Set();
+/* v1.19: the Supporter role. Only the site owner (3000) can change it; the database refuses anyone else. */
+R.supporters=()=>Object.assign({},raw.supp);
+R.setSupporter=(id,note)=>{id=String(id);const prev=raw.supp[id],v=note===null?null:{at:Math.round(Date.now()+SKEW),note:String(note||'').slice(0,80)};
+  raw.supp=Object.assign({},raw.supp);if(v)raw.supp[id]=v;else delete raw.supp[id];buildOfficial();
+  return R.update({['supporters/'+id]:v}).catch(e=>{raw.supp=Object.assign({},raw.supp);if(prev)raw.supp[id]=prev;else delete raw.supp[id];buildOfficial();throw e})};
+/* v1.19: leave a group chat. The owner hands it to the next member first; the last one out deletes it. */
+R.leaveGroup=async function(k){const rm=raw.rooms[k],mem=Object.keys(raw.rmem[k]||{}).filter(i=>(raw.rmem[k]||{})[i]===true);
+  const out={['roomMembers/'+k+'/'+ME]:null,['userRooms/'+ME+'/'+k]:null};
+  if(rm&&String(rm.ownerId)===ME){const next=mem.find(i=>i!==ME);if(next)await R.update({['rooms/'+k+'/ownerId']:+next});else out['rooms/'+k]=null}
+  await R.update(out);cache.dms.delete(k);emit('dms','del',k)};
 R.myBoosts=()=>Object.assign({},raw.slots[ME]||{});
 R.boostCount=boostCount;R.nitroOn=nitroOn;
 /* v1.18.12: @everyone / @here in ICH: Nitro (incl. a trial), Nitro Basic, and mods and up */

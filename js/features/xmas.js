@@ -190,7 +190,10 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
         (claimed?'<span class="xm-st ok">'+icon('check',12)+'</span>':can?'<button class="btn xm-claim" data-act="xmClaim" data-track="'+tr+'" data-tier="'+n+'"'+(XS.busy?' disabled':'')+'>Claim</button>':(tr==='g'&&!gold?'<span class="xm-st">'+icon('lock',12)+'</span>':'<span class="xm-st">'+icon('lock',12)+'</span>'))+'</div>'};
     cols+='<div class="xm-col'+(got?' got':'')+(n===tier+1?' next':'')+(bonus?' bonus':'')+'" data-tier="'+n+'"><div class="xm-tn">'+n+'</div>'+cell('f',f)+cell('g',g)+'</div>'}
   const emo=Object.keys(X.EMOJI).filter(k=>S().owns&&S().owns('em_'+k));
-  return card+
+  /* v1.19: buy one level's worth of Snowflakes with Orbs */
+  const lvlPrice=E.pass.levelOrbs||350,maxed=tier>=X.MAX_TIER,lvlSf=maxed?0:Math.min(E.pass.last,X.tierCost(tier+1));
+  const buy=ONLINE&&E.pass.levelOrbs?'<div class="xm-gold xm-buylvl">'+icon('sparkle',20)+'<div><b>Buy a level</b><small>'+(maxed?'You’ve reached the last tier.':'Get '+fmtN(lvlSf)+' Snowflakes (tier '+(tier+1)+'’s worth) for '+fmtN(lvlPrice)+' Orbs. They count on the leaderboards too.')+'</small></div>'+(maxed?'':'<button class="btn primary" data-act="xmBuyLevel"'+(XS.busy?' disabled':'')+'>Buy – '+fmtN(lvlPrice)+' Orbs</button>')+'</div>':'';
+  return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
     '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
     '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50 with more Orbs, emoji and one last decoration. Everything you unlock is yours forever and never sold in the shop.</p>'+
@@ -397,6 +400,11 @@ function patchChat(R0){const bar=document.querySelector('#topbar .xm-topmeter i'
 /* ======================= actions ======================= */
 A.xmTab=el=>{XS.tab=el.dataset.k;XS.centred=0;if(XS.tab==='lb')loadTop();if(XS.tab==='santa'&&!XS.santa)status(true);ICH.render()};
 A.xmLb=el=>{XS.lb=el.dataset.k;ICH.render()};
+A.xmBuyLevel=async()=>{const price=E.pass.levelOrbs||350,w=ICH.Orbs&&ICH.Orbs.wallet?ICH.Orbs.wallet()||{}:{};
+  if(typeof w.orbs==='number'&&w.orbs<price)return ICH.toast('A level costs '+fmtN(price)+' Orbs and you have '+fmtN(w.orbs)+'.','err');
+  if(!(await ICH.modal.confirm({title:'Buy a level?',text:'This uses '+fmtN(price)+' of your Orbs'+(typeof w.orbs==='number'?' (you have '+fmtN(w.orbs)+')':'')+' for one tier’s worth of Snowflakes. They count on the leaderboards like any other Snowflakes.',ok:'Buy – '+fmtN(price)+' Orbs'})))return;
+  const j=await act('buyLevel',{},j=>SF+' +'+fmtN((j.bought&&j.bought.sf)||0)+' Snowflakes! You’re on tier '+((j.bought&&j.bought.tier)||'')+'.');
+  if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#7fc7ff']})};
 A.xmHourly=async()=>{const j=await act('hourly',{},j=>SF+' +'+fmtN((j.hourly&&j.hourly.sf)||E.hourly.sf*BOOST())+' Snowflakes! Next gift in an hour.');if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#7fc7ff']})};
 async function act(a,extra,okMsg){if(XS.busy)return null;XS.busy=a;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));XS.busy='';
   if(j&&j.ok){applyResult(j);if(okMsg)ICH.toast(typeof okMsg==='function'?okMsg(j):okMsg,'ok')}else{ICH.toast(errMsg(j),'err');refresh()}return j}

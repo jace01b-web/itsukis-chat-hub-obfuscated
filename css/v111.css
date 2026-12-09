@@ -107,3 +107,19 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .bsrv{display:flex!important;align-items:center;gap:8px}
 .render-err{margin:12px;padding:12px 14px;border-radius:8px;background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.4);color:var(--text);display:flex;flex-direction:column;gap:4px;font-size:13px}
 .render-err small{color:var(--text-muted);word-break:break-word}.render-err .re-st{font-family:monospace;font-size:11px;opacity:.8}.render-err .btn{align-self:flex-start;margin-top:4px}
+/* v1.19 Friday game night card (#game-night) */
+.gn-card{margin:8px 12px 4px;padding:12px 14px;border-radius:10px;background:linear-gradient(135deg,rgba(88,101,242,.18),rgba(235,69,158,.12));border:1px solid rgba(88,101,242,.35);display:flex;flex-direction:column;gap:6px}
+.gn-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.gn-card>b{font-size:16px;color:var(--text-normal,#fff)}
+.gn-card small{color:var(--text-muted)}
+.gn-opts{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.gn-opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.2);color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.gn-opt:disabled{cursor:default}
+.gn-opt:not(:disabled):hover{border-color:rgba(88,101,242,.8)}
+.gn-opt.mine{border-color:#5865f2}
+.gn-opt.win{border-color:#3ba55d;box-shadow:0 0 0 1px #3ba55d inset}
+.gn-bar{position:absolute;left:0;top:0;bottom:0;background:rgba(88,101,242,.28);transition:width .3s}
+.gn-o,.gn-n{position:relative;display:flex;align-items:center;gap:4px}
+.gn-n{font-weight:700}
+.gn-pings{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;margin-top:2px}
+.gn-sw{display:inline-flex;align-items:center;gap:5px;cursor:pointer}

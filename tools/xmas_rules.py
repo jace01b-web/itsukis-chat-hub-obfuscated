@@ -54,7 +54,7 @@ What it changes (nothing else is touched):
      for chat Snowflakes or the meter.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
-import json, os, re, subprocess, sys
+import json, re, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(ROOT, 'tools', 'rules.base.json')
@@ -64,7 +64,7 @@ LIMIT = 256 * 1024
 CFG = json.loads(subprocess.check_output(['node', '-e', """
 const X=require(%r),E=X.EVENT;
 console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,signupEnd:E.santa.signupEnd,openAt:E.santa.openAt,
-  gold:E.pass.goldOrbs,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
+  gold:E.pass.goldOrbs,lvl:E.pass.levelOrbs,lvlMax:E.pass.last,chatSf:E.chat.perMsg,gap:E.chat.gapMs,cap:E.chat.dailyCap,qsf:E.quests.sf,qn:E.quests.perDay,
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
   smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs,
   wchans:E.wheel.channels||E.chat.channels,wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs,
@@ -126,7 +126,7 @@ P, Q, n, o, grew = fld(1)
 OD = "(data.exists() ? data.val() : 0)"
 UNCH = "newData.val() === " + OD
 NUM = "newData.isNumber() && "
-SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg', 'sh', 'sk']
+SOURCES = ['sc', 'sl', 'sq', 'sw', 'sm', 'sb', 'ss', 'sd', 'sg', 'sh', 'sk', 'sp']
 def olds(k):
     return "(" + Q + ".child('" + k + "').isString() ? " + Q + ".child('" + k + "').val() : ',')"
 def changed(k):
@@ -204,7 +204,9 @@ CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + "
                       RWK + ".child('need').val() <= " + n('sf'), "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
 CLAIM_NOW = changed('cls')
 # v1.18: sk (the wheel's Snowflakes) is new, so a state written before it existed may not have it yet
-SUM = " + ".join(n(k) for k in SOURCES if k != 'sk') + " + (" + P + ".child('sk').isNumber() ? " + n('sk') + " : 0)"
+SUM = " + ".join(n(k) for k in SOURCES if k not in ('sk', 'sp')) + " + (" + P + ".child('sk').isNumber() ? " + n('sk') + " : 0)"
+# v1.19: sp = Snowflakes bought with Orbs (one tier's worth at a time); older states don't have it yet
+SUM += " + (" + P + ".child('sp').isNumber() ? " + n('sp') + " : 0)"
 
 # ---------------- v1.18 the Christmas Wheel (see 12. above) ----------------
 def hour_in(x):
@@ -310,12 +312,22 @@ GOLD_BUY = " && ".join([
     NEW3 + ".child('ich2').child('orbs').child($id).child('last').val() === 'xmas_gold'",
     orbs_now + " - " + orbs_new + " >= " + str(CFG['gold'])])
 
+# v1.19: sp = Snowflakes bought with Orbs. It may only grow by 1..lvlMax (one tier's worth), in a write that also takes at
+# least lvl Orbs from ich2/orbs with last = 'xmas_lvl', while the event is live.
+NEWROOT_U = "newData.parent().parent().parent().parent()"
+orbs_new_u = "(" + NEWROOT_U + ".child('ich2').child('orbs').child($id).child('n').isNumber() ? " + NEWROOT_U + ".child('ich2').child('orbs').child($id).child('n').val() : 0)"
+LVL_BUY = " && ".join([
+    "newData.val() - " + OD + " >= 1", "newData.val() - " + OD + " <= " + str(CFG['lvlMax']), "newData.val() % 1 === 0", LIVE,
+    NEWROOT_U + ".child('ich2').child('orbs').child($id).child('last').val() === 'xmas_lvl'",
+    orbs_now + " - " + orbs_new_u + " >= " + str(CFG['lvl'])])
+XMAS_U_SP = {".validate": keep_or(LVL_BUY)}
+
 def lb_entry(expr):
     return {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.isNumber() && newData.val() === " + expr}
 XU2 = "newData.parent().parent().child('u').child($id)"
 XU3 = "newData.parent().parent().parent().child('u').child($id)"
 XMAS = {
-    "u": {".read": OWNER, "$id": dict({".read": "(" + SELF + ") || " + OWNER, ".write": SIGNED_IN + " && $id === " + ME + " && newData.exists() && " + ELIG
+    "u": {".read": OWNER, "$id": dict({"sp": XMAS_U_SP, ".read": "(" + SELF + ") || " + OWNER, ".write": SIGNED_IN + " && $id === " + ME + " && newData.exists() && " + ELIG
                        + " && now >= " + START + " && now <= " + END + " + " + str(int(CFG['recap'])), ".validate": U_HAS}, **U_FIELDS)},
     "gold": {".read": OWNER, "$id": {".read": "(" + SELF + ") || " + OWNER, ".write": GOLD_BUY}},
     "rw": {".read": SIGNED_IN},
@@ -515,6 +527,37 @@ NITRO_ID = ("(root.child('mvp').child($id).exists() || (root.child('ich2').child
 AV_GIF = "newData.isString() && (newData.val() === '' || (newData.val().length <= 2900000 && newData.val().beginsWith('data:image/gif;base64,') && " + NITRO_ID + "))"
 
 
+_ARG = r"(?:'[^'\\]*'|auth\.uid|\$[A-Za-z0-9_]+)"
+_CHAIN = re.compile(r"(?:\.child\(" + _ARG + r"\)){2,}")
+_ONE = re.compile(r"\.child\((" + _ARG + r")\)")
+def compact(expr):
+    """v1.19: .child('a').child(auth.uid).child('b') -> .child('a/'+auth.uid+'/b'). Fixed names, auth.uid and $vars only."""
+    def merge(m):
+        parts = _ONE.findall(m.group(0))
+        lits, out = [], []
+        for a in parts:
+            if a.startswith("'"):
+                lits.append(a[1:-1])
+            else:
+                out.append(('lit', '/'.join(lits)) if lits else None); lits = []
+                out.append(('var', a))
+        if lits:
+            out.append(('lit', '/'.join(lits)))
+        out = [x for x in out if x]
+        # build: literal pieces get the '/' joints
+        expr_parts = []
+        for i, (kind, v) in enumerate(out):
+            if kind == 'lit':
+                pre = '/' if i > 0 else ''
+                post = '/' if i < len(out) - 1 else ''
+                expr_parts.append("'" + pre + v + post + "'")
+            else:
+                if i > 0 and out[i - 1][0] == 'var':
+                    expr_parts.append("'/'")
+                expr_parts.append(v)
+        return '.child(' + '+'.join(expr_parts) + ')'
+    return _CHAIN.sub(merge, expr)
+
 def main():
     doc = json.load(open(BASE, encoding='utf-8'))
     r = doc['rules']
@@ -524,7 +567,7 @@ def main():
         t = s
         if "$key === 'chill'" in t:
             # v1.18.9: + #spam, an ICH channel like #general (anyone posts; the wheel counts it)
-            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam'")
+            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam' || $key === 'gamenight'")
         # v1.14.7: #suggestions is an ICH channel (read / presence / typing / reactions / protections like #promote-your-server)
         t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' ||")
         t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions')")
@@ -609,6 +652,38 @@ def main():
     ul['email']['.read'] = "data.isString() && data.val().endsWith('@itsuki.local')"
     r['usernames']['$name']['.read'] = True
 
+    # v1.19: the Supporter role (people who bought stuff or gave Suki stuff). Everyone can read it; only 3000 writes it
+    # (through the root rule), so other owners can't hand it out.
+    r['supporters'] = {'.read': 'auth != null', '$id': {'.validate': "$id.matches(/^[0-9]{1,12}$/) && newData.hasChildren(['at']) && newData.child('at').isNumber() && (!newData.child('note').exists() || (newData.child('note').isString() && newData.child('note').val().length <= 80))"}}
+    # v1.19 game night: gamenight/<poll start ms>/<id> = {w: poll start, o: option}. The poll start must be a Friday 6:00 PM
+    # Central (CST or CDT: the anchor 1797033600000 is Fri Dec 11 2026 6 PM CST), and votes only count while it's open (one hour).
+    GW = "newData.child('w').val()"
+    r['gamenight'] = {'.read': 'auth != null', '$t': {'$id': {
+        '.write': "auth != null && $id === (root.child('uidToId/'+auth.uid).val() + '') && root.child('users/'+$id+'/deleted').val() !== true && root.child('banned/'+$id).val() !== true && (!newData.exists() || (" + GW + " + '' === $t && now >= " + GW + " && now < " + GW + " + 3600000 && ((" + GW + " - 1797033600000) % 604800000 === 0 || (" + GW + " - 1797033600000 + 3600000) % 604800000 === 0)))",
+        '.validate': "newData.hasChildren(['w','o']) && newData.child('w').isNumber() && newData.child('o').isNumber() && newData.child('o').val() >= 0 && newData.child('o').val() < 8 && newData.child('o').val() % 1 === 0"}}}
+    # v1.19: group chats are rooms (rooms/<key> {name, ownerId, code}). The group's owner can add / remove members
+    # (roomMembers) and put the group in their list (userRooms); members still add / remove only themselves.
+    RO = "(root.child('rooms/'+$room).exists() && root.child('idToUid').child(root.child('rooms/'+$room+'/ownerId').val() + '').val() === auth.uid)"
+    rm = r['roomMembers']['$room']['$id']
+    rm['.write'] = "(" + rm['.write'] + ") || (auth != null && " + RO + ")"
+    ur = r['userRooms']['$id']['$room']
+    ur['.write'] = "(" + ur['.write'] + ") || (auth != null && " + RO + ")"
+    # a member can leave: removing their own userRooms entry is already theirs; the owner's list entry for others is the owner's
+
+    out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
+    raw_out = out
+    # v1.19: merge chained child() calls into one path (root.child('uidToId').child(auth.uid) -> root.child('uidToId/'+auth.uid)).
+    # Firebase takes a path in child(); only fixed names, auth.uid and $variables are merged (never a value from the data,
+    # which could hold a '/'). Same rules, ~10% smaller.
+    doc = json.loads(out)
+    def compact_all(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if isinstance(v, str) and k in ('.read', '.write', '.validate'):
+                    o[k] = compact(v)
+                else:
+                    compact_all(v)
+    compact_all(doc)
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
     bad = []
@@ -625,6 +700,7 @@ def main():
     if size >= LIMIT:
         print("rules.json would be %d bytes, over Firebase's %d limit" % (size, LIMIT))
         sys.exit(1)
+    out, cout = raw_out, out   # the checks below are written against the un-merged text
     assert out.count("|| $id === '3000')") >= 2, 'the 3000 snowball exception is missing'
     assert out.count("needSession').val() !== true || !(root.child('sec').child('ipBlocks')") == 1, 'the old network-block fix is missing'
     for need in ["child('dk')", "child('from')", "needSession').val() !== true", "needTicket').val() !== true", "pin2ok", SLOW_NEW, "ich2f:", "data:image/gif;base64,"]:
@@ -634,8 +710,8 @@ def main():
     if OLD_PIN in out:
         print('old extra-password check still present')
         sys.exit(1)
-    open(PATH, 'w', encoding='utf-8').write(out)
-    print('rules.json: %d bytes (%.1f KB of 256 KB), %d rules edited + event / extra password trees' % (size, size / 1024, len(changes)))
+    open(PATH, 'w', encoding='utf-8').write(cout)
+    print('rules.json: %d bytes (%.1f KB of 256 KB), %d rules edited + event / extra password trees (raw %d)' % (size, size / 1024, len(changes), len(raw_out.encode('utf-8'))))
     print('every rule expression has balanced brackets and quotes')
 
 

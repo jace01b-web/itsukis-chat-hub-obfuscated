@@ -56,7 +56,7 @@ function msgHtml(m,prev,i,list,ctx){
   if(st.unreadFrom&&m.at>st.unreadFrom&&m.authorId!==me&&!m.visibleTo&&(!prev||prev.at<=st.unreadFrom)&&!st.unreadShown){st.unreadShown=true;out+='<div class="newsep"><span>NEW</span></div>'}
   const grouped=prev&&!brk&&!isSys&&!prev.sys&&prev.authorId===m.authorId&&m.at-prev.at<7*6e4&&!m.replyTo&&!(out.includes('newsep'))&&!prev.__hiddenEnd;
   /* v1.15.2: like Discord, pinging yourself highlights too; @here counts */
-  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(S().everyoneOk(S().channelServerId(m.chId),m.authorId)?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
+  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+((!S().everyoneOk||S().everyoneOk(S().channelServerId(m.chId),m.authorId))?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
   const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
@@ -170,7 +170,7 @@ function composerHtml(ctx){
 function topDM(ctx){
   const d=ctx.dm;if(!d)return '';const o=d.type==='dm'?S().user(S().dmOther(d)):null;
   return '<div class="tb-left">'+(o?ui.avatar(o,24,{status:true}):icon('friends',22))+'<h1>'+(o?ui.name(o):esc(S().dmTitle(d)))+'</h1>'+(o&&o.activity&&S().presence(o)!=='offline'?'<span class="tb-sub">'+ui.sub(o)+'</span>':'')+'</div><div class="tb-right">'+
-   ui.iconBtn('phone','startCall',ctx.id,'Start Voice Call')+ui.iconBtn('video','startVideo',ctx.id,'Start Video Call')+ui.iconBtn('pin','showPins',ctx.id,'Pinned Messages')+ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to DM')+(o?ui.iconBtn('user','toggleAside','','Show User Profile'):'')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc(o?S().displayName(o.id):S().dmTitle(d))+'" aria-label="Search conversation">'+icon('search',16)+'</div></div>';
+   ui.iconBtn('phone','startCall',ctx.id,'Start Voice Call')+ui.iconBtn('video','startVideo',ctx.id,'Start Video Call')+ui.iconBtn('pin','showPins',ctx.id,'Pinned Messages')+(d.type==='group'?((!d.ownerId||d.ownerId===S().meId())?ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to Group')+ui.iconBtn('edit','renameGroup',ctx.id,'Rename Group'):'')+ui.iconBtn('friends','toggleGroupAside','','Show Member List')+ui.iconBtn('logout','leaveGroup',ctx.id,'Leave Group'):ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to DM'))+(o?ui.iconBtn('user','toggleAside','','Show User Profile'):'')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc(o?S().displayName(o.id):S().dmTitle(d))+'" aria-label="Search conversation">'+icon('search',16)+'</div></div>';
 }
 function topCh(ctx){const c=ctx.ch;
   return '<div class="tb-left">'+icon(c.type==='announce'?'mega':'hash',22)+'<h1>'+esc(c.name)+'</h1>'+(c.topic?'<span class="dotsep"></span><span class="tb-topic">'+esc(c.topic)+'</span>':'')+'</div><div class="tb-right">'+ui.iconBtn('belloff','chNotif','','Notification Settings')+ui.iconBtn('pin','showPins',c.id,'Pinned Messages')+ui.iconBtn('friends','toggleMembers','','Member List')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc((S().server(c.serverId)||{}).name||'')+'" aria-label="Search channel">'+icon('search',16)+'</div></div>'}
@@ -186,21 +186,30 @@ const chatPage={
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
+    /* v1.18.13: messages are drawn FIRST, each part on its own: the member list used to be redrawn before the messages, so
+       when it failed (one odd profile) your new message was never drawn in server channels until you restarted (DMs,
+       which have no member list, were fine) */
+    if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){try{repaint(m,c)}catch(e){console.error('[ich] messages',e);return false}try{Chat.seen(c.id)}catch(_){}}}
     if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){a.innerHTML=h;a.__h=h;a.hidden=!h}}}
-    if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
-    if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
+    if(needsFull)try{const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}catch(e){console.error('[ich] page parts',e)}
     return true;
   }
 };
 ICH.pages.dm=Object.assign({},chatPage,{
   title:()=>ICH.APP_ICON+' Direct Messages',docTitle:R=>{const c=ctxInfo(R);return c.dm?S().dmTitle(c.dm):'Direct Messages'},
   top:R=>topDM(ctxInfo(R)),
-  aside(R){const c=ctxInfo(R);if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
+  aside(R){const c=ctxInfo(R);
+    /* v1.19: a group's member list (the owner can remove people) */
+    if(c.dm&&c.dm.type==='group'){if(S().pref('groupAside',true)===false)return '';const d=c.dm,me=S().meId(),own=!d.ownerId||d.ownerId===me;
+      return '<div class="members gmembers"><div class="mgroup">Members — '+d.members.length+'</div>'+d.members.map(id=>{const u=S().user(id);if(!u)return '';
+        return '<div class="mrow" data-act="profile" data-id="'+esc(id)+'">'+ui.avatar(u,32,{status:true})+'<div class="mr-t"><span class="mr-n">'+ui.name(u)+(id===d.ownerId?' '+icon('crown',14):'')+'</span></div>'+
+          (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" title="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+'</div>'}
+    if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
     return '<div class="dmside">'+ICH.Profile.card(o,{noBubble:true})+'<div class="dmside-foot"><button class="btn secondary w100" data-act="viewFull" data-id="'+o.id+'">View Full Profile</button></div></div>'}
 });
 ICH.pages.channel={}; /* rendered via ICH.pages.server */
@@ -269,6 +278,16 @@ function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scr
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
 function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=w.__h=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
+/* v1.19: attaching a photo froze the page: it was read, decoded, resized and re-encoded in one go on the main thread.
+   Now the browser decodes it in the background (createImageBitmap) and encodes it in the background (toBlob). */
+function shrinkImage(f){
+  const fallback=()=>new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>res(im);im.src=fr.result};fr.readAsDataURL(f)});
+  const decode=typeof createImageBitmap==='function'?createImageBitmap(f).catch(fallback):fallback();
+  return decode.then(im=>{const W=im.width,H=im.height;if(!W||!H)throw new Error('empty');const r=Math.min(1,1100/W),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));
+    cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);try{im.close&&im.close()}catch(_){}
+    return new Promise((res,rej)=>{const done=src=>res({type:'image',src,name:f.name,w:cv.width,h:cv.height});
+      if(!cv.toBlob)return done(cv.toDataURL('image/jpeg',.82));
+      cv.toBlob(b=>{if(!b)return done(cv.toDataURL('image/jpeg',.82));const fr=new FileReader();fr.onload=()=>done(fr.result);fr.onerror=rej;fr.readAsDataURL(b)},'image/jpeg',.82)})})}
 function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
   if(ICH.Safety&&files.some(f=>/^image\//.test(f.type)))try{ICH.Safety.load().catch(()=>{})}catch(_){}/* v1.11: start loading the image checker while you type */
@@ -283,8 +302,7 @@ function addFiles(files){
       const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);recomposer();
       if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;recomposer()})}
       return}
-    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const r=Math.min(1,1100/im.width),cv=document.createElement('canvas');cv.width=im.width*r;cv.height=im.height*r;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-      st.pending.push({type:'image',src:cv.toDataURL('image/jpeg',.82),name:f.name,w:cv.width,h:cv.height});recomposer()};im.onerror=()=>ICH.toast('Could not read '+f.name,'err');im.src=fr.result};fr.readAsDataURL(f)}
+    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type))shrinkImage(f).then(a=>{st.pending.push(a);recomposer()},()=>ICH.toast('Could not read '+f.name,'err'))
   });
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
@@ -398,7 +416,19 @@ A.toggleMembers=()=>{
     if(on&&S().pref('memberAside',true)===false)S().setPref('memberAside',true);l.classList.toggle('members-open',on);ICH.render();return}
   S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
 A.startCall=A.startVideo=el=>ICH.modal.open({title:'Simulated call',cls:'sm',html:'<p class="muted">Calls aren\u2019t wired up in the browser-only preview, so nothing was started and nobody was rung. The real voice stack (Agora) is untouched.</p>',footer:'<button class="btn primary" data-close>OK</button>'});
-A.addPeople=el=>ICH.Social.newDmPicker(el,true);
+A.addPeople=el=>{const d=S().dm?S().dm(el.dataset.id):null;
+  /* v1.19: in a group, add to THIS group; in a DM, start a group with that person plus whoever you pick */
+  if(d&&d.type==='group')return ICH.Social.newDmPicker(el,true,{addTo:d.id});
+  return ICH.Social.newDmPicker(el,true,d&&d.type==='dm'?{with:S().dmOther(d)}:null)};
+A.toggleGroupAside=()=>{S().setPref('groupAside',S().pref('groupAside',true)===false);ICH.render()};
+A.renameGroup=async el=>{const d=S().dm(el.dataset.id);if(!d)return;const v=await ICH.modal.prompt({title:'Rename Group',label:'Group name',value:d.name||'',ok:'Save',max:30});
+  if(v==null)return;const r=S().renameGroup(d.id,v);if(!r.ok)ICH.toast(r.error,'err')};
+A.leaveGroup=async el=>{const d=S().dm(el.dataset.id);if(!d)return;
+  if(!await ICH.modal.confirm({title:'Leave ‘'+S().dmTitle(d)+'’?',text:'You won’t get its messages any more and can only come back if the owner adds you.'+(d.ownerId===S().meId()&&d.members.length>1?' You’re the owner, so the group goes to the next member.':''),ok:'Leave Group',danger:true}))return;
+  const r=await S().leaveGroup(d.id);if(r.ok){ICH.go('friends');ICH.toast('Left the group','ok')}else ICH.toast(r.error,'err')};
+A.groupKick=async el=>{const id=el.dataset.id,d=S().dm(el.dataset.dm);if(!d)return;
+  if(!await ICH.modal.confirm({title:'Remove '+S().displayName(id)+'?',text:'They’ll be removed from the group.',ok:'Remove',danger:true}))return;
+  const r=S().removeFromGroup(d.id,id);if(!r.ok)ICH.toast(r.error,'err')};
 A.chNotif=el=>ICH.menu.openFor(el,[{label:'All Messages',checked:true,onClick:()=>ICH.toast('Saved')},{label:'Only @mentions',checked:false,onClick:()=>ICH.toast('Saved')},{label:'Nothing',checked:false,onClick:()=>ICH.toast('Saved')}],{align:'right'});
 /* emoji / gif / sticker picker */
 A.picker=el=>{

@@ -38,9 +38,34 @@ function load(){if(modelP)return modelP;
     tf.tidy(()=>m.predict(tf.zeros([1,224,224,3])));model=m;return m})();
   modelP.catch(e=>{dead=true;console.warn('[safety] image checker unavailable:',e&&e.message)});
   return modelP}
+/* v1.19: the checker runs in a background worker, so loading TensorFlow + the model and checking pictures never freezes
+   the page (attaching a picture used to lag, badly on Chromebooks). If a worker can't start, the old in-page path runs. */
+const WSRC="self.window=self;let m=null;"+
+ "async function boot(TF,MODEL){importScripts(TF);const tf=self.tf;importScripts(MODEL+'model.min.js');const mj=self.model;importScripts(MODEL+'group1-shard1of1.min.js');const b64=self.group1_shard1of1;"+
+ "if(!mj||!mj.modelTopology||typeof b64!=='string')throw new Error('model files missing');const specs=[];(mj.weightsManifest||[]).forEach(g=>specs.push.apply(specs,g.weights||[]));"+
+ "const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);"+
+ "try{await tf.setBackend('webgl');await tf.ready()}catch(_){await tf.setBackend('cpu');await tf.ready()}"+
+ "m=await tf.loadLayersModel({load:async()=>({modelTopology:mj.modelTopology,format:mj.format,generatedBy:mj.generatedBy,convertedBy:mj.convertedBy,weightSpecs:specs,weightData:buf.buffer})});"+
+ "tf.tidy(()=>m.predict(tf.zeros([1,224,224,3])))}"+
+ "onmessage=async e=>{const d=e.data;try{if(d.boot){await boot(d.TF,d.MODEL);postMessage({id:d.id,ok:1});return}"+
+ "const tf=self.tf,img=new ImageData(new Uint8ClampedArray(d.px),224,224);const out=tf.tidy(()=>m.predict(tf.browser.fromPixels(img).toFloat().div(255).reshape([1,224,224,3])));"+
+ "const p=await out.data();out.dispose();postMessage({id:d.id,p:Array.from(p)})}catch(err){postMessage({id:d.id,err:String(err&&err.message||err)})}};";
+let wk=null,wkP=null,wkN=0;const wkCb=new Map();
+function wcall(msg,tr){return new Promise((res,rej)=>{const id=++wkN;wkCb.set(id,{res,rej});msg.id=id;wk.postMessage(msg,tr||[])})}
+function wload(){if(wkP)return wkP;wkP=(async()=>{if(typeof Worker==='undefined'||typeof ImageData==='undefined')throw new Error('no workers');
+    const url=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));wk=new Worker(url);
+    wk.onmessage=e=>{const d=e.data,c=wkCb.get(d.id);if(!c)return;wkCb.delete(d.id);d.err?c.rej(new Error(d.err)):c.res(d)};
+    wk.onerror=e=>{wkCb.forEach(c=>c.rej(new Error('worker')));wkCb.clear()};
+    await wcall({boot:1,TF,MODEL});return wk})();
+  wkP.catch(e=>{console.warn('[safety] background checker unavailable, using the page:',e&&e.message);try{wk&&wk.terminate()}catch(_){}wk=null});return wkP}
+async function px224(src){const im=await imgOf(src);const cv=document.createElement('canvas');cv.width=cv.height=224;const g=cv.getContext('2d',{willReadFrequently:true});
+  g.drawImage(im,0,0,224,224);return g.getImageData(0,0,224,224).data.buffer}
+const verdict=p=>{const [,hentai,,porn,sexy]=p;return porn>0.3||hentai>0.4||porn+hentai>0.45||sexy>0.72?'n':'c'};
 function imgOf(src){return new Promise((res,rej)=>{const im=new Image();if(!/^data:|^blob:/.test(src))im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>res(im);im.onerror=()=>rej(new Error('image'));im.src=src})}
 /* -> 'c' clean | 'n' nudity / sexual */
-async function check(src){const m=await load(),tf=window.tf,im=await imgOf(src);
+async function check(src){
+  try{await wload();const buf=await px224(src);const r=await wcall({px:buf},[buf]);model=model||true;return verdict(r.p)}catch(e){if(wk)throw e}/* no worker: the in-page checker below */
+  const m=await load(),tf=window.tf,im=await imgOf(src);
   const out=tf.tidy(()=>{const t=tf.browser.fromPixels(im).toFloat().div(255);return m.predict(tf.image.resizeBilinear(t,[224,224],true).reshape([1,224,224,3]))});
   const p=await out.data();out.dispose();const [,hentai,,porn,sexy]=p;
   return porn>0.3||hentai>0.4||porn+hentai>0.45||sexy>0.72?'n':'c'}
@@ -86,5 +111,7 @@ if(ICH.ctx&&ICH.ctx.msg){const _m=ICH.ctx.msg;ICH.ctx.msg=function(id,e,el){cons
   try{return _m.apply(this,arguments)}finally{ICH.menu.open=_open}}}
 /* warm the checker up after sign-in on capable devices, so the first picture isn't slow */
 setTimeout(()=>{if(ICH.MODE==='online'&&!(ICH.isLite&&ICH.isLite()))try{(window.requestIdleCallback||setTimeout)(()=>load(),{timeout:8000})}catch(_){}},20000);
-ICH.Safety={state,scanList,check,load,sensitiveText,shown};
+/* attaching a picture warms the checker up: in the background worker, once the browser is idle (never in the page first) */
+const warm=()=>new Promise(res=>{const go=()=>res(wload().catch(()=>load()));(window.requestIdleCallback||(f=>setTimeout(f,300)))(go,{timeout:2000})});
+ICH.Safety={state,scanList,check,load:warm,sensitiveText,shown};
 })();

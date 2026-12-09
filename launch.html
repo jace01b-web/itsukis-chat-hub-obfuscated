@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.18.12+20261208.165223">
+<meta name="ich-build" content="1.19.0+20261209.035937">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1823,6 +1823,22 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .bsrv{display:flex!important;align-items:center;gap:8px}
 .render-err{margin:12px;padding:12px 14px;border-radius:8px;background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.4);color:var(--text);display:flex;flex-direction:column;gap:4px;font-size:13px}
 .render-err small{color:var(--text-muted);word-break:break-word}.render-err .re-st{font-family:monospace;font-size:11px;opacity:.8}.render-err .btn{align-self:flex-start;margin-top:4px}
+/* v1.19 Friday game night card (#game-night) */
+.gn-card{margin:8px 12px 4px;padding:12px 14px;border-radius:10px;background:linear-gradient(135deg,rgba(88,101,242,.18),rgba(235,69,158,.12));border:1px solid rgba(88,101,242,.35);display:flex;flex-direction:column;gap:6px}
+.gn-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.gn-card>b{font-size:16px;color:var(--text-normal,#fff)}
+.gn-card small{color:var(--text-muted)}
+.gn-opts{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.gn-opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.2);color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.gn-opt:disabled{cursor:default}
+.gn-opt:not(:disabled):hover{border-color:rgba(88,101,242,.8)}
+.gn-opt.mine{border-color:#5865f2}
+.gn-opt.win{border-color:#3ba55d;box-shadow:0 0 0 1px #3ba55d inset}
+.gn-bar{position:absolute;left:0;top:0;bottom:0;background:rgba(88,101,242,.28);transition:width .3s}
+.gn-o,.gn-n{position:relative;display:flex;align-items:center;gap:4px}
+.gn-n{font-weight:700}
+.gn-pings{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;margin-top:2px}
+.gn-sw{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 
 </style>
 <style data-src="css/xmas.css">
@@ -2761,12 +2777,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.18.12';
+window.ICH.VERSION='1.19.0';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-08';
+window.ICH.BUILT='2026-12-09';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.18.12+20261208.165223';
-window.ICH.BUILD_N=20261208165223;
+window.ICH.BUILD_ID='1.19.0+20261209.035937';
+window.ICH.BUILD_N=20261209035937;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3534,7 +3550,8 @@ const EVENT = {
   /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs (x the boost, so 1,500) and item i ---- */
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500 },
+  /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
@@ -3791,7 +3808,7 @@ const ICH=window.ICH;
 const STORES=['meta','accounts','users','friends','friendRequests','blocks','notes','dms','messages','servers','channels','members','roles','bans','mutes','modLog','invites','wallet','inventory','favorites','quests','notifications','settings','owners','backups','drafts','credentials','events','ignores','entitlements'];
 const LOCAL=new Set(['meta','accounts','drafts','quests','backups','credentials','events']);
 const cache={};STORES.forEach(s=>cache[s]=new Map());
-const segs={},unsubs=new Map(),listeners=new Set();let FB=null,db=null,auth=null,ME=null,UID=null,SKEW=0;
+const segs={},unsubs=new Map(),listeners=new Set(),gNew=new Map(),roomSubs=new Set();let FB=null,db=null,auth=null,ME=null,UID=null,SKEW=0;
 const emit=(s,op,id)=>listeners.forEach(f=>{try{f(s,op,id)}catch(e){console.error(e)}});
 const kp=s=>s==='meta'?'key':'id';
 const enc=k=>String(k).replace(/[.#$\[\]\/]/g,c=>'~'+c.charCodeAt(0).toString(16)+'~');
@@ -3822,6 +3839,8 @@ const ICH_CHANNELS=[
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
   {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
+  /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
+  {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
   /* v1.14.7: #suggestions, 1 message every 6 hours like #promote-your-server (the rules keep the timer in ich2/slow/suggestions) */
   {id:'suggestions',cid:'suggestions',name:'suggestions',cat:'community',type:'text',pos:3,topic:'Ideas to make ICH better. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One idea per message, with enough detail that the owners can act on it.'},
@@ -3829,7 +3848,7 @@ const ICH_CHANNELS=[
   {id:'winter',cid:'winter-chat',name:'winter-chat',cat:'community',type:'text',pos:2,topic:'❄ Winterfest chat. Same rules as #general. Messages here earn Snowflakes too.',event:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','promote','suggestions','winter'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter'];
 const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
@@ -3852,7 +3871,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -3913,13 +3932,14 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else
   const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
   /* v1.18: winter roles won on the Christmas Wheel (xmas/role/<id>/<role> = true) */
   const xr=raw.xroles[id];if(isObj(xr))WINTER().forEach(([k])=>{if(xr[k]===true)out.push('ich_wr_'+k)});
+  /* v1.19 Supporter (supporters/<id>, set by 3000 only) */if(isObj(raw.supp[id]))out.push('ich_supporter');
   return out}
 const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
 function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -3928,6 +3948,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
     {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
+    {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
     WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:600-i,hoist:true,perms:{},winter:true})),
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
@@ -4013,6 +4034,7 @@ const pendingDm=new Set();
 const msgLimit={},msgLoaded=new Set(),msgMore={};
 function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!key||msgSubs.has(key))return;
   if(/^dm_/.test(key)&&!(raw.dmm[key]&&raw.dmm[key][ME])&&!reqFrom(key)){pendingDm.add(key);return}
+  if(/^gdm_/.test(key)&&!(raw.rmem[key]&&raw.rmem[key][ME]===true)){pendingDm.add(key);return}
   msgSubs.add(key);const seg='m:'+key;msgLimit[key]=msgLimit[key]||50;
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
@@ -4056,15 +4078,23 @@ function reqPing(key,r){const mm=/^dm_(\d+)_(\d+)$/.exec(key||'');if(!mm||!ME||!
   const msg=(String(ICH.Mentions?ICH.Mentions.plain(r.text||''):(r.text||'')).trim()||((r.attach||[]).length?'Sent an attachment':'')).slice(0,200);
   const base='dmRequests/'+o+'/'+ME+'/';/* field by field, so an 'ignored' mark is never overwritten (owners can write anywhere) */
   FB.update(FB.ref(db),prep(Object.assign({[base+'at']:Math.round(Date.now()+SKEW)},msg?{[base+'msg']:msg}:{}))).catch(()=>{/* ignored / blocked: say nothing, like Discord */})}
+function watchRoom(k){if(roomSubs.has(k))return;roomSubs.add(k);
+  listenRaw('rooms/'+k,(v,err)=>{if(err)return;raw.rooms[k]=v||null;dmRows()},null,'room:'+k);
+  listenRaw('roomMembers/'+k,(v,err)=>{if(err)return;raw.rmem[k]=v||{};dmRows()},null,'rmem:'+k)}
+function unwatchRoom(k){roomSubs.delete(k);['room:'+k,'rmem:'+k].forEach(u=>{const f=unsubs.get(u);if(typeof f==='function')try{f()}catch(_){}unsubs.delete(u)});delete raw.rooms[k];delete raw.rmem[k]}
 function dmRows(){const rows=[];const me=ME;
   Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||!m[me])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm)return;const members=[mm[1],mm[2]];members.forEach(wantUser);
     rows.push({id:k,type:'dm',members,name:'',lastAt:0,hidden:{},created:0,otherJoined:!!m[members.find(x=>x!==me)]});watchPreview(k)});
   Object.entries(raw.dmReq).forEach(([from,x])=>{if(!isObj(x)||x.ignored)return;const k=dmKey(from,me);if(rows.some(r=>r.id===k))return;wantUser(from);
     rows.push({id:k,type:'dm',members:[String(from),me].sort((a,b)=>a-b),name:'',lastAt:N(x.at)||0,hidden:{},created:N(x.at)||0,request:{from:String(from),msg:String(x.msg||''),at:N(x.at)||0}})});
-  const sig=JSON.stringify(rows.map(r=>[r.id,r.otherJoined,r.request&&r.request.at]));
+  /* v1.19: group chats are rooms: userRooms/<me> lists them, rooms/<key> has the name and owner, roomMembers/<key> who's in */
+  Object.keys(raw.urooms||{}).forEach(k=>{const rm=raw.rooms[k],mem=raw.rmem[k];if(!isObj(rm)||!isObj(mem)||mem[me]!==true)return;
+    const members=Object.keys(mem).filter(i=>mem[i]===true);members.forEach(wantUser);
+    rows.push({id:k,type:'group',members,name:String(rm.name||'').trim(),ownerId:String(rm.ownerId||''),lastAt:0,hidden:{},created:0});watchPreview(k)});
+  const sig=JSON.stringify(rows.map(r=>[r.id,r.otherJoined,r.request&&r.request.at,r.type==='group'?[r.members.join(','),r.name,r.ownerId]:0]));
   /* rows that are already in the cache keep their local fields (lastAt), so nothing re-sorts or flickers */
-  rows.forEach((r,i)=>{const c=cache.dms.get(r.id);if(c&&!c.local)rows[i]=Object.assign({},c,{members:r.members,otherJoined:r.otherJoined,request:r.request||null,hidden:c.hidden||{}})});
-  if(sig!==dmRows.sig||!segs.dms){dmRows.sig=sig;setSeg('dms','dms',rows)}[...pendingDm].forEach(k=>{if(raw.dmm[k]&&raw.dmm[k][me]){pendingDm.delete(k);watchMsgs(k)}})}
+  rows.forEach((r,i)=>{const c=cache.dms.get(r.id);if(c&&!c.local)rows[i]=Object.assign({},c,{members:r.members,otherJoined:r.otherJoined,request:r.request||null,hidden:c.hidden||{}},r.type==='group'?{type:'group',name:r.name,ownerId:r.ownerId}:{})});
+  if(sig!==dmRows.sig||!segs.dms){dmRows.sig=sig;setSeg('dms','dms',rows)}[...pendingDm].forEach(k=>{if((raw.dmm[k]&&raw.dmm[k][me])||(raw.rmem[k]&&raw.rmem[k][me]===true)){pendingDm.delete(k);watchMsgs(k)}})}
 /* ---------- MAP: app rows -> v54 paths ---------- */
 const MAP={
   users:{write(r,p){const out={},id=r.id;if(id!==ME&&!isOwnerId(ME))return null;
@@ -4096,8 +4126,21 @@ const MAP={
   settings:{write(r){const [u,k]=sp(r.id);if(u==='global'||u!==ME)return null;const o={['ich2/prefs/'+u+'/'+enc(k)]:{value:r.value===undefined?null:r.value}};
       if(k==='privacy.dm'||k==='privacy.friendRequests')o['ich2/users/'+u+'/privacy/'+k.slice(8)]=r.value;return o},
     del(r){const [u,k]=sp(r.id);if(u==='global'||u!==ME)return null;return {['ich2/prefs/'+u+'/'+enc(k)]:null}}},
-  dms:{write(r,p){if(r.local||r.type!=='dm')return null;const o=r.members.find(x=>x!==ME);const out={['dmMembers/'+r.id+'/'+ME]:true};
+  dms:{write(r,p){if(r.local)return null;
+      if(r.type==='group'){if(!/^gdm_[A-Za-z0-9_-]{4,40}$/.test(r.id))return null;const nm=String(r.name||'').trim().slice(0,30)||' ';
+        if(!p){gNew.set(r.id,(r.members||[]).slice());const C='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<6;i++)code+=C[Math.floor(Math.random()*C.length)];
+          return {['rooms/'+r.id]:{name:nm,ownerId:+ME,code}}}
+        const out={};if(String(r.name||'').trim()!==String(p.name||'').trim())out['rooms/'+r.id+'/name']=nm;
+        const was=new Set(p.members||[]),now=new Set(r.members||[]);
+        now.forEach(i=>{if(!was.has(i)){out['roomMembers/'+r.id+'/'+i]=true;out['userRooms/'+i+'/'+r.id]=true}});
+        was.forEach(i=>{if(!now.has(i)&&i!==ME){out['roomMembers/'+r.id+'/'+i]=null;out['userRooms/'+i+'/'+r.id]=null}});
+        return Object.keys(out).length?out:null}
+      if(r.type!=='dm')return null;const o=r.members.find(x=>x!==ME);const out={['dmMembers/'+r.id+'/'+ME]:true};
       if(!p&&o&&!cache.friends.has([ME,o].sort().join('|')))out['dmRequests/'+o+'/'+ME]={at:Date.now()};if(p&&p.request)out['dmRequests/'+ME+'/'+p.request.from]=null;return out},
+    /* v1.19: a new group: the room is written first (the rules need it to exist), then everyone is added */
+    after(op,r){if(op!=='put'||!gNew.has(r.id))return;const ids=gNew.get(r.id);gNew.delete(r.id);
+      setTimeout(()=>Promise.resolve(inflight).then(()=>{const out={};[ME].concat(ids.filter(i=>i!==ME)).forEach(i=>{out['roomMembers/'+r.id+'/'+i]=true;out['userRooms/'+i+'/'+r.id]=true});return R.update(out)})
+        .catch(e=>{console.error('[ich] group',e);ICH.toast&&ICH.toast('Couldn’t set up the group. Try again.','err')}),0)},
     del(){return null}},
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
       if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=r.text;if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
@@ -4353,6 +4396,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
+  /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
   /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
@@ -4363,10 +4407,10 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listen('friends/'+ME,'friends',v=>Object.entries(v).filter(([o,x])=>x&&o!==ME).map(([o])=>{wantUser(o);const s=[ME,o].sort();return {id:s.join('|'),a:s[0],b:s[1],since:0}}));
   listen('friendRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>isObj(x)).map(([f,x])=>{wantUser(f);return {id:f+'>'+ME,from:f,to:ME,at:N(x.at)||0,msg:String(x.msg||'')}}));
   listen('sentRequests/'+ME,'friendRequests',v=>Object.entries(v).filter(([,x])=>x).map(([t])=>{wantUser(t);return {id:ME+'>'+t,from:ME,to:t,at:0,msg:''}}));
-  listen('blocked/'+ME,'blocks',v=>Object.keys(v).filter(b=>v[b]).map(b=>({id:ME+'>'+b,a:ME,b,at:0})));
+  listen('blocked/'+ME,'blocks',v=>Object.keys(v).filter(b=>v[b]).map(b=>{wantUser(b);return {id:ME+'>'+b,a:ME,b,at:0}}));/* v1.19: load their profiles for Settings > Blocked Users */
   listen('blockedBy/'+ME,'blocks',v=>Object.keys(v).filter(a=>v[a]).map(a=>({id:a+'>'+ME,a,b:ME,at:0})));
   listen('notes/'+ME,'notes',v=>Object.entries(v).filter(([,x])=>typeof x==='string').map(([t,x])=>({id:ME+':'+t,text:x})));
-  listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>({id:ME+'>'+b,a:ME,b,at:(x||{}).at||0})));
+  listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>{wantUser(b);return {id:ME+'>'+b,a:ME,b,at:(x||{}).at||0}}));
   listen('ich2/prefs/'+ME,'settings',v=>Object.entries(v).map(([k,x])=>({id:ME+':'+dec(k),value:(x||{}).value})));
   listenRaw('ich2/nitroTrial',v=>{raw.trial=v||{};entRows()});
   listenRaw('ich2/boostSlots',v=>{raw.slots=isObj(v)?v:{};buildOfficial();[...srvSubs].forEach(boostsChanged);emit('settings','boosts')});watchBoosts(OFFICIAL);
@@ -4382,6 +4426,9 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
     const p={};Object.entries(raw.dmm).forEach(([k,m])=>{if(!isObj(m)||m[ME])return;const mm=/^dm_(\d+)_(\d+)$/.exec(k);if(!mm||(mm[1]!==ME&&mm[2]!==ME))return;const o=mm[1]===ME?mm[2]:mm[1];if(cache.friends.has([ME,o].sort().join('|')))p['dmMembers/'+k+'/'+ME]=true});
     if(Object.keys(p).length)R.update(p).catch(()=>{})});
   listenRaw('dmRequests/'+ME,(v,err)=>{if(err)return;raw.dmReq=v||{};dmRows()});
+  /* v1.19: my group chats */
+  listenRaw('userRooms/'+ME,(v,err)=>{if(err)return;raw.urooms={};Object.entries(v||{}).forEach(([k,x])=>{if(x===true&&/^gdm_/.test(k))raw.urooms[k]=true});
+    Object.keys(raw.urooms).forEach(watchRoom);[...roomSubs].forEach(k=>{if(!raw.urooms[k])unwatchRoom(k)});dmRows()});
   ICH_TEXT_KEYS.filter(k=>k!=='winter'||winterOn()).forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
@@ -4427,6 +4474,16 @@ function entRows(){const rows=[];new Set(Object.keys(raw.vip).concat(Object.keys
   Object.entries(raw.trial).forEach(([id,u])=>{if(typeof u!=='number'||u<=t||have.has(id))return;const i=rows.findIndex(r=>r.id===id);if(i>=0)rows.splice(i,1);rows.push({id,tier:'nitro',legacy:'trial',since:u-259200000-SKEW,until:u-SKEW,source:'orbs'})});
   setSeg('entitlements','ent',rows)}
 R.online=new Set();
+/* v1.19: the Supporter role. Only the site owner (3000) can change it; the database refuses anyone else. */
+R.supporters=()=>Object.assign({},raw.supp);
+R.setSupporter=(id,note)=>{id=String(id);const prev=raw.supp[id],v=note===null?null:{at:Math.round(Date.now()+SKEW),note:String(note||'').slice(0,80)};
+  raw.supp=Object.assign({},raw.supp);if(v)raw.supp[id]=v;else delete raw.supp[id];buildOfficial();
+  return R.update({['supporters/'+id]:v}).catch(e=>{raw.supp=Object.assign({},raw.supp);if(prev)raw.supp[id]=prev;else delete raw.supp[id];buildOfficial();throw e})};
+/* v1.19: leave a group chat. The owner hands it to the next member first; the last one out deletes it. */
+R.leaveGroup=async function(k){const rm=raw.rooms[k],mem=Object.keys(raw.rmem[k]||{}).filter(i=>(raw.rmem[k]||{})[i]===true);
+  const out={['roomMembers/'+k+'/'+ME]:null,['userRooms/'+ME+'/'+k]:null};
+  if(rm&&String(rm.ownerId)===ME){const next=mem.find(i=>i!==ME);if(next)await R.update({['rooms/'+k+'/ownerId']:+next});else out['rooms/'+k]=null}
+  await R.update(out);cache.dms.delete(k);emit('dms','del',k)};
 R.myBoosts=()=>Object.assign({},raw.slots[ME]||{});
 R.boostCount=boostCount;R.nitroOn=nitroOn;
 /* v1.18.12: @everyone / @here in ICH: Nitro (incl. a trial), Nitro Basic, and mods and up */
@@ -4928,7 +4985,8 @@ const Store={
   },
   createGroupDm(ids,name){const me=Store.meId();ids=[...new Set([me].concat(ids))];if(ids.length<3)return fail('Pick at least two people.');
     for(const i of ids)if(i!==me){const r=Store.canDm(me,i);if(!r.ok)return fail(Store.displayName(i)+': '+r.error)}
-    const dm={id:uid('gdm'),type:'group',members:ids,name:name||'',lastAt:now(),hidden:{},created:now()};D().put('dms',dm);return ok({dm})},
+    if(ids.length>10)return fail('Groups can have up to 10 people.');
+    const dm={id:uid('gdm'),type:'group',members:ids,name:name||'',ownerId:me,lastAt:now(),hidden:{},created:now()};D().put('dms',dm);return ok({dm})},
   /* v1.9.5: a DM's place in the list = its newest message (online rows used to all be lastAt 0, so the list
      shuffled every time the DM node changed). "Close DM" is remembered per account (pref closedDms) and the DM comes
      back on its own when a newer message arrives, like Discord. Pinned DMs always stay. Favorites never touch this list. */
@@ -4937,6 +4995,20 @@ const Store={
     return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>Object.assign({},d,{lastAt:Math.max(+d.lastAt||0,newest[d.id]||0),pinned:pins.includes(d.id)}))
       .filter(d=>{if(d.pinned)return true;const c=typeof closed==='object'?+closed[d.id]||0:0;if(c)return d.lastAt>c;return !(d.hidden&&d.hidden[me])})
       .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt)||String(a.id).localeCompare(String(b.id)));},
+  dm(id){return D().get('dms',id)||null},
+  /* v1.19: group chat actions (online they go through rooms; see remote.js) */
+  addToGroup(id,ids){const d=D().get('dms',id),me=Store.meId();if(!d||d.type!=='group')return fail('Not a group.');
+    const add=[...new Set(ids)].filter(i=>!d.members.includes(i));if(!add.length)return fail('They’re already in it.');if(d.members.length+add.length>10)return fail('Groups can have up to 10 people.');
+    if(d.ownerId&&d.ownerId!==me)return fail('Only the group owner can add people.');
+    for(const i of add){const r=Store.canDm(me,i);if(!r.ok)return fail(Store.displayName(i)+': '+r.error)}
+    D().put('dms',Object.assign({},d,{members:d.members.concat(add)}));return ok({dm:d})},
+  removeFromGroup(id,uid0){const d=D().get('dms',id),me=Store.meId();if(!d||d.type!=='group')return fail('Not a group.');if(d.ownerId&&d.ownerId!==me)return fail('Only the group owner can remove people.');
+    D().put('dms',Object.assign({},d,{members:d.members.filter(i=>i!==uid0)}));return ok({})},
+  renameGroup(id,name){const d=D().get('dms',id),me=Store.meId();if(!d||d.type!=='group')return fail('Not a group.');if(d.ownerId&&d.ownerId!==me)return fail('Only the group owner can rename it.');
+    D().put('dms',Object.assign({},d,{name:String(name||'').trim().slice(0,30)}));return ok({})},
+  leaveGroup(id){const d=D().get('dms',id),me=Store.meId();if(!d||d.type!=='group')return Promise.resolve(fail('Not a group.'));
+    if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.leaveGroup)return ICH.Remote.leaveGroup(id).then(()=>ok({}),e=>fail('Couldn’t leave: '+(e&&e.message||e)));
+    D().del('dms',id);return Promise.resolve(ok({}))},
   dmTitle(dm){const me=Store.meId();if(dm.type==='group')return dm.name||dm.members.filter(x=>x!==me).map(Store.displayName).join(', ');return Store.displayName(dm.members.find(x=>x!==me))},
   dmOther:dm=>dm.members.find(x=>x!==Store.meId()),
   hideDm(id){const d=D().get('dms',id);if(!d)return;const t=Math.max(Date.now(),...D().all('messages').filter(m=>m.chId===id).map(m=>+m.at||0));
@@ -6924,16 +6996,29 @@ ICH.ctx.user=(id,e)=>{const u=S().user(id),me=S().meId();if(!u)return;const isMe
 Social.toggleBlock=async function(id){const u=S().user(id);if(S().iBlocked(id)){S().unblock(id);return ICH.toast('Unblocked '+S().displayName(id),'ok')}
   if(S().isOwner(id)&&!S().iBlocked(id))return ICH.toast('ICH owners can\u2019t be blocked.','err');if(await ICH.modal.confirm({title:'Block \u2018'+S().displayName(id)+'\u2019?',text:'They won\u2019t be able to message you or send you friend requests, and their messages will be hidden behind \u201cblocked messages\u201d. Blocking also removes them as a friend. They won\u2019t be notified.',ok:'Block',danger:true})){S().block(id);ICH.toast('Blocked '+S().displayName(id))}};
 Social.toggleIgnore=function(id){if(S().isIgnored(id)){S().unignore(id);ICH.toast('Unignored '+S().displayName(id),'ok')}else{S().ignore(id);ICH.toast('Ignored '+S().displayName(id)+'. They won\u2019t be notified and can still message you.')}};
-Social.newDmPicker=function(anchor,group){
-  const me=S().meId();let sel=new Set();
-  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!(S().user(i)||{}).bot);
-  const html=()=>'<div class="picker"><b>'+(group?'Select friends for a group DM':'Select Friends')+'</b><small>'+(group?'You can add up to 9 more friends.':'Start a conversation')+'</small><input class="input" id="pkq" placeholder="Type the username of a friend" autocomplete="off"><div class="pk-list">'+ids.map(i=>{const u=S().user(i);return '<label class="pk-row" data-q="'+esc((u.display+u.username).toLowerCase())+'">'+ui.avatar(u,28)+'<span>'+esc(u.display)+' <small>'+esc(u.username)+'</small></span><input type="checkbox" value="'+i+'"></label>'}).join('')+'</div><button class="btn primary w100" id="pkgo">Create DM</button></div>';
-  const p=ICH.popout.open(html(),anchor,{cls:'pickerpop'});
-  const qi=$('#pkq',p);qi.focus();qi.oninput=()=>$$('.pk-row',p).forEach(r=>r.hidden=!r.dataset.q.includes(qi.value.toLowerCase()));
-  $('#pkgo',p).onclick=()=>{const v=$$('input:checked',p).map(x=>x.value);
+/* v1.19: the picker could crash when a friend's profile hadn't loaded yet (online, profiles load as needed), didn't
+   enforce the 9-friend limit, and "Add Friends" in a group started a new group. opts: {addTo:groupId} or {with:userId}. */
+Social.newDmPicker=function(anchor,group,opts){opts=opts||{};
+  const me=S().meId(),addTo=opts.addTo?S().dm(opts.addTo):null,already=new Set(addTo?addTo.members:[]),fixed=opts.with?[String(opts.with)]:[];
+  const room=10-1-(addTo?addTo.members.length-1:0)-fixed.length; /* how many more you can pick */
+  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!already.has(i)&&!fixed.includes(i)&&!((S().user(i)||{}).bot));
+  const nm=i=>{const u=S().user(i);return u?{d:String(u.display||u.username||('user'+i)),u:String(u.username||''),o:u}:{d:'user'+i,u:'',o:null}};
+  const title=addTo?'Add friends to '+esc(S().dmTitle(addTo)):(group?'Select friends for a group DM':'Select Friends');
+  const sub=room<=0?'This group is full (10 people).':(addTo||group?'You can add '+room+' more friend'+(room===1?'':'s')+'.':'Start a conversation');
+  const rows=ids.map(i=>{const n=nm(i);return '<label class="pk-row" data-q="'+esc((n.d+' '+n.u).toLowerCase())+'">'+(n.o?ui.avatar(n.o,28):'<span class="av" style="--s:28px"></span>')+'<span>'+esc(n.d)+(n.u?' <small>'+esc(n.u)+'</small>':'')+'</span><input type="checkbox" value="'+esc(i)+'"></label>'}).join('');
+  const html='<div class="picker"><b>'+title+'</b><small id="pksub">'+sub+'</small><input class="input" id="pkq" placeholder="Type the username of a friend" autocomplete="off"><div class="pk-list">'+(rows||'<div class="pk-empty muted">'+(addTo?'All your friends are already in it.':'No friends to add yet. Add some from the Friends page.')+'</div>')+'</div><button class="btn primary w100" id="pkgo"'+(rows&&room>0?'':' disabled')+'>'+(addTo?'Add to Group':'Create DM')+'</button></div>';
+  const p=ICH.popout.open(html,anchor,{cls:'pickerpop'});if(!p)return;
+  const qi=$('#pkq',p),go=$('#pkgo',p),checked=()=>$$('input[type=checkbox]:checked',p).map(x=>x.value);
+  if(qi){qi.focus();qi.oninput=()=>$$('.pk-row',p).forEach(r=>r.hidden=!r.dataset.q.includes(qi.value.toLowerCase()))}
+  const sync=()=>{const n=checked().length;$$('input[type=checkbox]',p).forEach(x=>{if(!x.checked)x.disabled=n>=room});
+    if(go&&!addTo)go.textContent=n+fixed.length>=2?'Create Group DM':'Create DM';const sb=$('#pksub',p);if(sb&&room>0)sb.textContent=n?n+' of '+room+' picked':sub};
+  $$('input[type=checkbox]',p).forEach(x=>x.onchange=sync);sync();
+  if(go)go.onclick=()=>{const v=checked();
     if(!v.length)return ICH.toast('Pick at least one friend','err');
-    if(v.length===1){const r=S().openDm(v[0]);ICH.popout.close();return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
-    const r=S().createGroupDm(v);ICH.popout.close();r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
+    if(addTo){const r=S().addToGroup(addTo.id,v);ICH.popout.close();return r.ok?ICH.toast('Added to the group','ok'):ICH.toast(r.error,'err')}
+    const all=fixed.concat(v);
+    if(all.length===1){const r=S().openDm(all[0]);ICH.popout.close();return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
+    const r=S().createGroupDm(all);ICH.popout.close();r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
 };
 })();
 
@@ -7314,7 +7399,7 @@ function msgHtml(m,prev,i,list,ctx){
   if(st.unreadFrom&&m.at>st.unreadFrom&&m.authorId!==me&&!m.visibleTo&&(!prev||prev.at<=st.unreadFrom)&&!st.unreadShown){st.unreadShown=true;out+='<div class="newsep"><span>NEW</span></div>'}
   const grouped=prev&&!brk&&!isSys&&!prev.sys&&prev.authorId===m.authorId&&m.at-prev.at<7*6e4&&!m.replyTo&&!(out.includes('newsep'))&&!prev.__hiddenEnd;
   /* v1.15.2: like Discord, pinging yourself highlights too; @here counts */
-  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(S().everyoneOk(S().channelServerId(m.chId),m.authorId)?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
+  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+((!S().everyoneOk||S().everyoneOk(S().channelServerId(m.chId),m.authorId))?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
   const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
@@ -7428,7 +7513,7 @@ function composerHtml(ctx){
 function topDM(ctx){
   const d=ctx.dm;if(!d)return '';const o=d.type==='dm'?S().user(S().dmOther(d)):null;
   return '<div class="tb-left">'+(o?ui.avatar(o,24,{status:true}):icon('friends',22))+'<h1>'+(o?ui.name(o):esc(S().dmTitle(d)))+'</h1>'+(o&&o.activity&&S().presence(o)!=='offline'?'<span class="tb-sub">'+ui.sub(o)+'</span>':'')+'</div><div class="tb-right">'+
-   ui.iconBtn('phone','startCall',ctx.id,'Start Voice Call')+ui.iconBtn('video','startVideo',ctx.id,'Start Video Call')+ui.iconBtn('pin','showPins',ctx.id,'Pinned Messages')+ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to DM')+(o?ui.iconBtn('user','toggleAside','','Show User Profile'):'')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc(o?S().displayName(o.id):S().dmTitle(d))+'" aria-label="Search conversation">'+icon('search',16)+'</div></div>';
+   ui.iconBtn('phone','startCall',ctx.id,'Start Voice Call')+ui.iconBtn('video','startVideo',ctx.id,'Start Video Call')+ui.iconBtn('pin','showPins',ctx.id,'Pinned Messages')+(d.type==='group'?((!d.ownerId||d.ownerId===S().meId())?ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to Group')+ui.iconBtn('edit','renameGroup',ctx.id,'Rename Group'):'')+ui.iconBtn('friends','toggleGroupAside','','Show Member List')+ui.iconBtn('logout','leaveGroup',ctx.id,'Leave Group'):ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to DM'))+(o?ui.iconBtn('user','toggleAside','','Show User Profile'):'')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc(o?S().displayName(o.id):S().dmTitle(d))+'" aria-label="Search conversation">'+icon('search',16)+'</div></div>';
 }
 function topCh(ctx){const c=ctx.ch;
   return '<div class="tb-left">'+icon(c.type==='announce'?'mega':'hash',22)+'<h1>'+esc(c.name)+'</h1>'+(c.topic?'<span class="dotsep"></span><span class="tb-topic">'+esc(c.topic)+'</span>':'')+'</div><div class="tb-right">'+ui.iconBtn('belloff','chNotif','','Notification Settings')+ui.iconBtn('pin','showPins',c.id,'Pinned Messages')+ui.iconBtn('friends','toggleMembers','','Member List')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc((S().server(c.serverId)||{}).name||'')+'" aria-label="Search channel">'+icon('search',16)+'</div></div>'}
@@ -7444,21 +7529,30 @@ const chatPage={
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
+    /* v1.18.13: messages are drawn FIRST, each part on its own: the member list used to be redrawn before the messages, so
+       when it failed (one odd profile) your new message was never drawn in server channels until you restarted (DMs,
+       which have no member list, were fine) */
+    if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){try{repaint(m,c)}catch(e){console.error('[ich] messages',e);return false}try{Chat.seen(c.id)}catch(_){}}}
     if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){a.innerHTML=h;a.__h=h;a.hidden=!h}}}
-    if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){repaint(m,c);Chat.seen(c.id)}}
-    if(needsFull){const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
+    if(needsFull)try{const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}catch(e){console.error('[ich] page parts',e)}
     return true;
   }
 };
 ICH.pages.dm=Object.assign({},chatPage,{
   title:()=>ICH.APP_ICON+' Direct Messages',docTitle:R=>{const c=ctxInfo(R);return c.dm?S().dmTitle(c.dm):'Direct Messages'},
   top:R=>topDM(ctxInfo(R)),
-  aside(R){const c=ctxInfo(R);if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
+  aside(R){const c=ctxInfo(R);
+    /* v1.19: a group's member list (the owner can remove people) */
+    if(c.dm&&c.dm.type==='group'){if(S().pref('groupAside',true)===false)return '';const d=c.dm,me=S().meId(),own=!d.ownerId||d.ownerId===me;
+      return '<div class="members gmembers"><div class="mgroup">Members — '+d.members.length+'</div>'+d.members.map(id=>{const u=S().user(id);if(!u)return '';
+        return '<div class="mrow" data-act="profile" data-id="'+esc(id)+'">'+ui.avatar(u,32,{status:true})+'<div class="mr-t"><span class="mr-n">'+ui.name(u)+(id===d.ownerId?' '+icon('crown',14):'')+'</span></div>'+
+          (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" title="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+'</div>'}
+    if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
     return '<div class="dmside">'+ICH.Profile.card(o,{noBubble:true})+'<div class="dmside-foot"><button class="btn secondary w100" data-act="viewFull" data-id="'+o.id+'">View Full Profile</button></div></div>'}
 });
 ICH.pages.channel={}; /* rendered via ICH.pages.server */
@@ -7527,6 +7621,16 @@ function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scr
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
 function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=w.__h=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
+/* v1.19: attaching a photo froze the page: it was read, decoded, resized and re-encoded in one go on the main thread.
+   Now the browser decodes it in the background (createImageBitmap) and encodes it in the background (toBlob). */
+function shrinkImage(f){
+  const fallback=()=>new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>res(im);im.src=fr.result};fr.readAsDataURL(f)});
+  const decode=typeof createImageBitmap==='function'?createImageBitmap(f).catch(fallback):fallback();
+  return decode.then(im=>{const W=im.width,H=im.height;if(!W||!H)throw new Error('empty');const r=Math.min(1,1100/W),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));
+    cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);try{im.close&&im.close()}catch(_){}
+    return new Promise((res,rej)=>{const done=src=>res({type:'image',src,name:f.name,w:cv.width,h:cv.height});
+      if(!cv.toBlob)return done(cv.toDataURL('image/jpeg',.82));
+      cv.toBlob(b=>{if(!b)return done(cv.toDataURL('image/jpeg',.82));const fr=new FileReader();fr.onload=()=>done(fr.result);fr.onerror=rej;fr.readAsDataURL(b)},'image/jpeg',.82)})})}
 function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
   if(ICH.Safety&&files.some(f=>/^image\//.test(f.type)))try{ICH.Safety.load().catch(()=>{})}catch(_){}/* v1.11: start loading the image checker while you type */
@@ -7541,8 +7645,7 @@ function addFiles(files){
       const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);recomposer();
       if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;recomposer()})}
       return}
-    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const r=Math.min(1,1100/im.width),cv=document.createElement('canvas');cv.width=im.width*r;cv.height=im.height*r;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-      st.pending.push({type:'image',src:cv.toDataURL('image/jpeg',.82),name:f.name,w:cv.width,h:cv.height});recomposer()};im.onerror=()=>ICH.toast('Could not read '+f.name,'err');im.src=fr.result};fr.readAsDataURL(f)}
+    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type))shrinkImage(f).then(a=>{st.pending.push(a);recomposer()},()=>ICH.toast('Could not read '+f.name,'err'))
   });
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
@@ -7656,7 +7759,19 @@ A.toggleMembers=()=>{
     if(on&&S().pref('memberAside',true)===false)S().setPref('memberAside',true);l.classList.toggle('members-open',on);ICH.render();return}
   S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
 A.startCall=A.startVideo=el=>ICH.modal.open({title:'Simulated call',cls:'sm',html:'<p class="muted">Calls aren\u2019t wired up in the browser-only preview, so nothing was started and nobody was rung. The real voice stack (Agora) is untouched.</p>',footer:'<button class="btn primary" data-close>OK</button>'});
-A.addPeople=el=>ICH.Social.newDmPicker(el,true);
+A.addPeople=el=>{const d=S().dm?S().dm(el.dataset.id):null;
+  /* v1.19: in a group, add to THIS group; in a DM, start a group with that person plus whoever you pick */
+  if(d&&d.type==='group')return ICH.Social.newDmPicker(el,true,{addTo:d.id});
+  return ICH.Social.newDmPicker(el,true,d&&d.type==='dm'?{with:S().dmOther(d)}:null)};
+A.toggleGroupAside=()=>{S().setPref('groupAside',S().pref('groupAside',true)===false);ICH.render()};
+A.renameGroup=async el=>{const d=S().dm(el.dataset.id);if(!d)return;const v=await ICH.modal.prompt({title:'Rename Group',label:'Group name',value:d.name||'',ok:'Save',max:30});
+  if(v==null)return;const r=S().renameGroup(d.id,v);if(!r.ok)ICH.toast(r.error,'err')};
+A.leaveGroup=async el=>{const d=S().dm(el.dataset.id);if(!d)return;
+  if(!await ICH.modal.confirm({title:'Leave ‘'+S().dmTitle(d)+'’?',text:'You won’t get its messages any more and can only come back if the owner adds you.'+(d.ownerId===S().meId()&&d.members.length>1?' You’re the owner, so the group goes to the next member.':''),ok:'Leave Group',danger:true}))return;
+  const r=await S().leaveGroup(d.id);if(r.ok){ICH.go('friends');ICH.toast('Left the group','ok')}else ICH.toast(r.error,'err')};
+A.groupKick=async el=>{const id=el.dataset.id,d=S().dm(el.dataset.dm);if(!d)return;
+  if(!await ICH.modal.confirm({title:'Remove '+S().displayName(id)+'?',text:'They’ll be removed from the group.',ok:'Remove',danger:true}))return;
+  const r=S().removeFromGroup(d.id,id);if(!r.ok)ICH.toast(r.error,'err')};
 A.chNotif=el=>ICH.menu.openFor(el,[{label:'All Messages',checked:true,onClick:()=>ICH.toast('Saved')},{label:'Only @mentions',checked:false,onClick:()=>ICH.toast('Saved')},{label:'Nothing',checked:false,onClick:()=>ICH.toast('Saved')}],{align:'right'});
 /* emoji / gif / sticker picker */
 A.picker=el=>{
@@ -8606,7 +8721,7 @@ A.planCancel=async el=>{const me=S().meId(),row=EN().row(me);if(!row)return;
 'use strict';
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,IDB=ICH.IDB;
 /* Same groups and names as Discord's settings window */
-const NAV=[[null,[['account','Account','user'],['privacy','Data & Privacy','shield'],['messaging','Messaging Permissions','chat'],['notifications','Notifications','bell']]],
+const NAV=[[null,[['account','Account','user'],['privacy','Data & Privacy','shield'],['messaging','Messaging Permissions','chat'],['blocked','Blocked Users','ban'],['notifications','Notifications','bell']]],
   ['Billing',[['nitro','Nitro','nitro'],['boost','Server Boost','boost'],['subscriptions','Subscriptions','sliders'],['gifts','Gift Inventory','gift'],['billing','Billing','shop']]],
   ['Experience',[['voice','Voice & Video','mic'],['appearance','Appearance','palette'],['accessibility','Accessibility','eye'],['system','System','keyboard'],['language','Language & Time','globe']]],
   ['Games & Apps',[['games','Registered Games','gamepad'],['activity','Activity Privacy','user'],['connections','Connected Apps','link']]],
@@ -8670,7 +8785,15 @@ account(){const me=S().me();return '<h2>My Account</h2><div class="acc-card"><di
 profiles(){const me=S().me();return '<h2>Profiles</h2><p class="muted">Customize your avatar, banner, decoration, effect, frame, nameplate and widgets.</p><div class="prof-prev">'+ICH.Profile.card(me,{noActions:true,full:true})+'</div><button class="btn primary" data-act="editProfile">Open Profile Editor</button>'},
 privacy(){const dm=S().pref('privacy.dm','everyone'),fr=S().pref('privacy.friendRequests','everyone'),bl=S().blockedList();
   return '<h2>Data & Privacy</h2><h3>Friend Requests</h3><div class="opts">'+radio('privacy.friendRequests','everyone',fr,'Everyone')+radio('privacy.friendRequests','nobody',fr,'Nobody')+'</div><h3>Visibility</h3>'+row('Show activity status','Let friends see what you\u2019re doing.',sw('privacy.activity',true))+row('Show online status to non-friends','',sw('privacy.online',true))+row('Blur sensitive media','Blur images flagged as sensitive.',sw('privacy.blur',true))+
-  '<h3>Blocked Users ('+bl.length+')</h3>'+(bl.length?bl.map(i=>'<div class="srow">'+ui.avatar(S().user(i),32)+'<div><b>'+esc(S().displayName(i))+'</b></div><div class="sctl"><button class="btn secondary sm" data-act="unblockU" data-id="'+i+'">Unblock</button></div></div>').join(''):'<p class="muted">You haven\u2019t blocked anyone.</p>')},
+  '<h3>Blocked Users ('+bl.length+')</h3><p class="muted">'+(bl.length?'See and unblock them in ':'Anyone you block shows up in ')+'<a href="#" data-act="go" data-to="settings/blocked">Blocked Users</a>.</p>'},
+/* v1.19: its own page; a profile that hasn't loaded yet no longer breaks it */
+blocked(){const bl=S().blockedList(),ig=S().ignoredList().filter(i=>!bl.includes(i));
+  const one=(i,act,lbl)=>{const u=S().user(i);let nm='user'+i,sub='';try{nm=S().displayName(i)||nm;sub=u&&u.username?u.username:''}catch(_){}
+    let av='<span class="av" style="--s:32px"></span>';try{if(u)av=ui.avatar(u,32)}catch(_){}
+    return '<div class="srow">'+av+'<div><b>'+esc(nm)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><div class="sctl"><button class="btn secondary sm" data-act="'+act+'" data-id="'+esc(i)+'">'+lbl+'</button></div></div>'};
+  return '<h2>Blocked Users</h2><p class="muted">Blocked people can’t message you or send friend requests, and their messages are hidden behind “blocked messages”. They aren’t told.</p>'+
+    '<h3>Blocked ('+bl.length+')</h3>'+(bl.length?bl.map(i=>one(i,'unblockU','Unblock')).join(''):'<p class="muted">You haven’t blocked anyone.</p>')+
+    '<h3>Ignored ('+ig.length+')</h3><p class="muted">Ignored people can still message you, but you won’t be notified and their messages are collapsed.</p>'+(ig.length?ig.map(i=>one(i,'unignoreU','Unignore')).join(''):'<p class="muted">You aren’t ignoring anyone.</p>')},
 accounts(){const me=S().meId();return '<h2>Manage Accounts</h2><p class="muted">'+(ICH.MODE==='online'?'Accounts you’ve signed in to on this browser. Switching signs you out and asks for that account’s password (no passwords are kept).':'Local demo accounts stored in this browser. No credentials or tokens are kept or shown.')+'</p>'+S().accounts().map(u=>'<div class="srow">'+ui.avatar(u,40,{status:true})+'<div><b>'+esc(u.display)+'</b><small>'+esc(u.username)+(u.id===me?' \u2022 current':'')+'</small></div><div class="sctl">'+(u.id===me?'<span class="chip ok">Active</span>':'<button class="btn secondary sm" data-act="switchTo" data-id="'+u.id+'">Switch</button><button class="btn danger sm" data-act="removeAcc" data-id="'+u.id+'">Remove</button>')+'</div></div>').join('')+'<button class="btn primary" data-act="addAccount">'+icon('plus',14)+' Add account</button>'},
 notifications(){const n=Object.assign({desktop:true,messages:true,mentions:true,sounds:true,friends:true,quest:true,flash:false},S().pref('notif',{}));
   return '<h2>Notifications</h2><div class="scope-note">'+icon('info',16)+' Do Not Disturb silences message toasts and sounds. Mutes are per server and never leak into DMs.</div>'+[['desktop','Enable Desktop Notifications','Preview only. No OS permission is requested.'],['messages','Message notifications',''],['mentions','Mention notifications','@you and @everyone'],['sounds','Notification sounds',''],['friends','Friend activity',''],['quest','Quest notifications','']].map(([k,t,d])=>row(t,d,ui.toggle(n[k],'notifSwitch',k))).join('')+'<h3>Server overrides</h3>'+S().serversOf().map(s=>row(ui.srvIcon(s,24)+' '+esc(s.name),'Mute all notifications from this server',ui.toggle(S().pref('srvMute.'+s.id,false),'prefSwitch','srvMute.'+s.id))).join('')},
@@ -8728,7 +8851,8 @@ A.apSwitchDef=el=>{const k=el.dataset.id;ICH.setAppearance({[k]:ICH.appearance()
 A.apTheme=()=>{const a=ICH.appearance();ICH.setAppearance({theme:a.theme==='system'?'ash':'system'});ICH.render()};
 A.setCTheme=el=>{const g=el.dataset.v,me=S().meId();if(g&&!(EN().hasPerk?EN().hasPerk(me,'profileThemes'):EN().plan(me)))return ICH.noPayments?ICH.noPayments('Nitro (color themes)'):ICH.toast('Color themes are a Nitro perk.');ICH.setAppearance({colorTheme:g});ICH.render()};
 A.apSwitch=el=>{const id=el.dataset.id,cur=id==='lite'?ICH.isLite():ICH.appearance()[id];ICH.setAppearance({[id]:!cur});ICH.render()};
-A.unblockU=el=>S().unblock(el.dataset.id);
+A.unblockU=el=>{S().unblock(el.dataset.id);ICH.toast('Unblocked '+S().displayName(el.dataset.id),'ok')};
+A.unignoreU=el=>{S().unignore(el.dataset.id);ICH.toast('Unignored '+S().displayName(el.dataset.id),'ok')};
 A.switchTo=el=>{const r=S().switchAccount(el.dataset.id);if(r&&r.relogin)return;ICH.applyAppearance();ICH.toast('Switched account','ok');ICH.refresh(['*'])};
 A.removeAcc=async el=>{if(await ICH.modal.confirm({title:'Remove this local account?',text:'It is removed from the switcher only. Its data stays in the database.',ok:'Remove',danger:true}))IDB.del('accounts',el.dataset.id)};
 A.addAccount=()=>ICH.Auth.logout();   /* returns to Log In / Register; every account you log into is kept in the switcher */
@@ -10486,9 +10610,34 @@ function load(){if(modelP)return modelP;
     tf.tidy(()=>m.predict(tf.zeros([1,224,224,3])));model=m;return m})();
   modelP.catch(e=>{dead=true;console.warn('[safety] image checker unavailable:',e&&e.message)});
   return modelP}
+/* v1.19: the checker runs in a background worker, so loading TensorFlow + the model and checking pictures never freezes
+   the page (attaching a picture used to lag, badly on Chromebooks). If a worker can't start, the old in-page path runs. */
+const WSRC="self.window=self;let m=null;"+
+ "async function boot(TF,MODEL){importScripts(TF);const tf=self.tf;importScripts(MODEL+'model.min.js');const mj=self.model;importScripts(MODEL+'group1-shard1of1.min.js');const b64=self.group1_shard1of1;"+
+ "if(!mj||!mj.modelTopology||typeof b64!=='string')throw new Error('model files missing');const specs=[];(mj.weightsManifest||[]).forEach(g=>specs.push.apply(specs,g.weights||[]));"+
+ "const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);"+
+ "try{await tf.setBackend('webgl');await tf.ready()}catch(_){await tf.setBackend('cpu');await tf.ready()}"+
+ "m=await tf.loadLayersModel({load:async()=>({modelTopology:mj.modelTopology,format:mj.format,generatedBy:mj.generatedBy,convertedBy:mj.convertedBy,weightSpecs:specs,weightData:buf.buffer})});"+
+ "tf.tidy(()=>m.predict(tf.zeros([1,224,224,3])))}"+
+ "onmessage=async e=>{const d=e.data;try{if(d.boot){await boot(d.TF,d.MODEL);postMessage({id:d.id,ok:1});return}"+
+ "const tf=self.tf,img=new ImageData(new Uint8ClampedArray(d.px),224,224);const out=tf.tidy(()=>m.predict(tf.browser.fromPixels(img).toFloat().div(255).reshape([1,224,224,3])));"+
+ "const p=await out.data();out.dispose();postMessage({id:d.id,p:Array.from(p)})}catch(err){postMessage({id:d.id,err:String(err&&err.message||err)})}};";
+let wk=null,wkP=null,wkN=0;const wkCb=new Map();
+function wcall(msg,tr){return new Promise((res,rej)=>{const id=++wkN;wkCb.set(id,{res,rej});msg.id=id;wk.postMessage(msg,tr||[])})}
+function wload(){if(wkP)return wkP;wkP=(async()=>{if(typeof Worker==='undefined'||typeof ImageData==='undefined')throw new Error('no workers');
+    const url=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));wk=new Worker(url);
+    wk.onmessage=e=>{const d=e.data,c=wkCb.get(d.id);if(!c)return;wkCb.delete(d.id);d.err?c.rej(new Error(d.err)):c.res(d)};
+    wk.onerror=e=>{wkCb.forEach(c=>c.rej(new Error('worker')));wkCb.clear()};
+    await wcall({boot:1,TF,MODEL});return wk})();
+  wkP.catch(e=>{console.warn('[safety] background checker unavailable, using the page:',e&&e.message);try{wk&&wk.terminate()}catch(_){}wk=null});return wkP}
+async function px224(src){const im=await imgOf(src);const cv=document.createElement('canvas');cv.width=cv.height=224;const g=cv.getContext('2d',{willReadFrequently:true});
+  g.drawImage(im,0,0,224,224);return g.getImageData(0,0,224,224).data.buffer}
+const verdict=p=>{const [,hentai,,porn,sexy]=p;return porn>0.3||hentai>0.4||porn+hentai>0.45||sexy>0.72?'n':'c'};
 function imgOf(src){return new Promise((res,rej)=>{const im=new Image();if(!/^data:|^blob:/.test(src))im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>res(im);im.onerror=()=>rej(new Error('image'));im.src=src})}
 /* -> 'c' clean | 'n' nudity / sexual */
-async function check(src){const m=await load(),tf=window.tf,im=await imgOf(src);
+async function check(src){
+  try{await wload();const buf=await px224(src);const r=await wcall({px:buf},[buf]);model=model||true;return verdict(r.p)}catch(e){if(wk)throw e}/* no worker: the in-page checker below */
+  const m=await load(),tf=window.tf,im=await imgOf(src);
   const out=tf.tidy(()=>{const t=tf.browser.fromPixels(im).toFloat().div(255);return m.predict(tf.image.resizeBilinear(t,[224,224],true).reshape([1,224,224,3]))});
   const p=await out.data();out.dispose();const [,hentai,,porn,sexy]=p;
   return porn>0.3||hentai>0.4||porn+hentai>0.45||sexy>0.72?'n':'c'}
@@ -10534,7 +10683,9 @@ if(ICH.ctx&&ICH.ctx.msg){const _m=ICH.ctx.msg;ICH.ctx.msg=function(id,e,el){cons
   try{return _m.apply(this,arguments)}finally{ICH.menu.open=_open}}}
 /* warm the checker up after sign-in on capable devices, so the first picture isn't slow */
 setTimeout(()=>{if(ICH.MODE==='online'&&!(ICH.isLite&&ICH.isLite()))try{(window.requestIdleCallback||setTimeout)(()=>load(),{timeout:8000})}catch(_){}},20000);
-ICH.Safety={state,scanList,check,load,sensitiveText,shown};
+/* attaching a picture warms the checker up: in the background worker, once the browser is idle (never in the page first) */
+const warm=()=>new Promise(res=>{const go=()=>res(wload().catch(()=>load()));(window.requestIdleCallback||(f=>setTimeout(f,300)))(go,{timeout:2000})});
+ICH.Safety={state,scanList,check,load:warm,sensitiveText,shown};
 })();
 
 </script>
@@ -11047,6 +11198,7 @@ function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
+  if(c.gamenight)return ICH.GameNight?ICH.GameNight.card():'';
   if(c.spam)return '<div class="cnote">'+icon('sparkle',14)+' Spam channel: post as much as you like, e.g. to unlock the Christmas Wheel. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   return ''}
@@ -11206,6 +11358,74 @@ new MutationObserver(()=>{if(document.getElementById('layout'))grips()}).observe
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('tab-hidden',document.hidden));
 
 </script>
+<script data-src="js/features/sendcheck.js">
+/* js/features/sendcheck.js - v1.18.13: "I sent it, it saved, but I can't see it until I restart."
+ *
+ * Seen on one school-managed PC only (couldn't be reproduced anywhere else). So after every message you send:
+ *   - 1.5 s later, check that it is actually on screen in the channel you're looking at;
+ *   - if it isn't: scroll it into view / redraw the chat (what restarting did), then check again;
+ *   - write down what was wrong (plus any page errors) so the real cause can be found.
+ * Ctrl+Shift+D (or typing /debug and sending it) opens that report, with a Copy button.
+ */
+(function(){
+'use strict';
+const ICH=window.ICH=window.ICH||{};const S=()=>ICH.Store;
+/* recent page errors, newest last */
+const errs=ICH.__errs=ICH.__errs||[];
+const note=s=>{try{errs.push(new Date().toTimeString().slice(0,8)+' '+String(s).slice(0,300));if(errs.length>25)errs.shift()}catch(_){}};
+addEventListener('error',e=>note((e.message||'error')+' @ '+String(e.filename||'').split('/').pop()+':'+(e.lineno||0)));
+addEventListener('unhandledrejection',e=>note('promise: '+(e.reason&&(e.reason.message||e.reason))));
+{const ce=console.error;console.error=function(){try{note([...arguments].map(a=>a&&a.stack?String(a.stack).split('\n').slice(0,2).join(' '):a&&a.message?a.message:String(a)).join(' '))}catch(_){}return ce.apply(this,arguments)}}
+
+const reports=[];let toldOnce=false;
+const msgsEl=()=>document.getElementById('msgs');
+const elOf=id=>{const m=msgsEl();if(!m)return null;try{return m.querySelector('.msg[data-mid="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]')}catch(_){return null}};
+function state(chId,id){const m=msgsEl(),el=elOf(id),R=ICH.route||{};
+  const inCache=!!(S()&&S().byChannel&&S().byChannel(chId).some(x=>x.id===id));
+  const o={here:R.b===chId,inCache,drawn:!!el,shown:false,why:''};
+  if(!o.here){o.why='left the channel';return o}
+  if(!inCache){o.why='not in the page’s memory any more';return o}
+  if(!el){o.why='in memory but not drawn';return o}
+  const r=el.getBoundingClientRect(),mr=m.getBoundingClientRect(),cs=getComputedStyle(el);
+  o.box=Math.round(r.top)+'..'+Math.round(r.bottom)+' in '+Math.round(mr.top)+'..'+Math.round(mr.bottom);o.style='op '+cs.opacity+' vis '+cs.visibility+' disp '+cs.display;
+  if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05||r.height<2){o.why='drawn but invisible ('+o.style+')';return o}
+  if(r.top>=mr.bottom-4||r.bottom<=mr.top+4){o.why='drawn but out of view';return o}
+  o.shown=true;return o}
+function env(){const d=document.documentElement,m=msgsEl();let rm=false;try{rm=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){}
+  return {version:(ICH.VERSION||'?')+' build '+(ICH.BUILD_N||'?'),mode:ICH.MODE,page:location.protocol==='blob:'||location.href==='about:blank'?'launcher':location.pathname.split('/').pop(),
+    ua:navigator.userAgent,dpr:devicePixelRatio,size:innerWidth+'x'+innerHeight,reducedMotion:rm,classes:d.className,
+    scroll:m?Math.round(m.scrollTop)+' / '+m.scrollHeight+' (view '+m.clientHeight+')':'no list',
+    drawn:m?m.querySelectorAll('.msg').length:0,connected:navigator.onLine}}
+function fix(chId,id,st){const m=msgsEl();
+  if(st.why==='drawn but out of view'&&m){m.__pin=true;m.scrollTop=m.scrollHeight;const el=elOf(id);if(el&&el.scrollIntoView)el.scrollIntoView({block:'end'});return}
+  try{ICH.render(true)}catch(e){note('redraw failed: '+(e&&e.message))}
+  setTimeout(()=>{const mm=msgsEl();if(mm){mm.__pin=true;mm.scrollTop=mm.scrollHeight}},50)}
+function check(chId,id,round){let st;try{st=state(chId,id)}catch(e){note('check failed: '+(e&&e.message));return}
+  if(round===0&&(st.shown||!st.here))return;
+  if(round===0){reports.push({at:new Date().toTimeString().slice(0,8),first:st.why,detail:st,env:env(),errors:errs.slice(-8)});if(reports.length>10)reports.shift();
+    if(st.inCache)fix(chId,id,st);setTimeout(()=>check(chId,id,1),1200);return}
+  const r=reports[reports.length-1];if(r){r.afterFix=st.why||'fixed';r.errorsAfter=errs.slice(-8)}
+  if(!st.here)return;
+  if(!st.shown)ICH.toast&&ICH.toast('Your message was sent, but this page couldn’t show it. Press Ctrl+Shift+D and send Claude a photo of the report.','err');
+  else if(!toldOnce){toldOnce=true;ICH.toast&&ICH.toast('Your message didn’t show at first, so the chat was redrawn. (Ctrl+Shift+D shows what happened.)')}}
+function hook(){const St=S();if(!St||!St.sendMessage||St.sendMessage.__sc)return false;const _send=St.sendMessage;
+  St.sendMessage=function(chId,o){if(o&&String(o.text||'').trim().toLowerCase()==='/debug'){show();return {ok:false,error:''}}
+    const r=_send.apply(this,arguments);try{if(r&&r.ok&&r.message&&r.message.id){const id=r.message.id;setTimeout(()=>check(chId,id,0),1500)}}catch(_){}return r};
+  St.sendMessage.__sc=true;return true}
+if(!hook())document.addEventListener('DOMContentLoaded',hook);
+function text(){return ['ICH send report',JSON.stringify(env(),null,1),'--- messages that didn’t show ---',reports.length?JSON.stringify(reports,null,1):'(none yet: send a message first)','--- recent page errors ---',errs.join('\n')||'(none)'].join('\n')}
+function show(){let p=document.getElementById('scReport');if(p)p.remove();p=document.createElement('div');p.id='scReport';
+  p.style.cssText='position:fixed;inset:6% 8%;z-index:2147483646;background:#1e1f22;color:#dbdee1;border:1px solid #444;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;font:12px/1.4 monospace;box-shadow:0 10px 40px rgba(0,0,0,.6)';
+  const pre=document.createElement('pre');pre.style.cssText='flex:1;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word';pre.textContent=text();
+  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;justify-content:flex-end';
+  const btn=(l,f)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='padding:6px 14px;border-radius:6px;border:0;background:#5865f2;color:#fff;cursor:pointer;font:600 13px sans-serif';b.onclick=f;bar.appendChild(b)};
+  btn('Copy',()=>{try{navigator.clipboard.writeText(pre.textContent).then(()=>ICH.toast&&ICH.toast('Copied'))}catch(_){}});btn('Close',()=>p.remove());
+  p.appendChild(pre);p.appendChild(bar);document.body.appendChild(p)}
+ICH.sendReport=show;ICH.__sendCheck=check;
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&(e.key==='D'||e.key==='d')){e.preventDefault();show()}});
+})();
+
+</script>
 <script data-src="js/features/xmas-fb.js">
 /* js/features/xmas-fb.js - v1.13 Winterfest on Firebase alone (no backend).
  * The page works out each reward and writes it in ONE database write; the rules (tools/xmas_rules.py) check every
@@ -11221,8 +11441,9 @@ const S=()=>ICH.Store,R=()=>ICH.Remote,G=()=>ICH.Guard;
 const num=v=>Number.isFinite(+v)?+v:0;
 const NUMS=['sf','sc','ca','cd','cn','xw','sl','ld','st','fz','sq','qd','qn','sw','wk','wn','sm','mw','sb','sbd','sbn','sd','dt','ss','sg','ct','ww','wb','sh','ha','hd','hn',
   /* v1.18 the Christmas Wheel: kh/kn this hour's message count, ka/km the last counted message, kt the last spin, kz spins, kc the claimed spin */
-  'kh','kn','ka','kt','kz','kc','sk'];
-const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh','sk'];
+  'kh','kn','ka','kt','kz','kc','sk',
+  /* v1.19 sp = Snowflakes bought with Orbs */'sp'];
+const SRC=['sc','sl','sq','sw','sm','sb','ss','sd','sg','sh','sk','sp'];
 const SV={'.sv':'timestamp'};
 const FB={u:null,raw:null,gold:false,roles:{},cfgo:{},hits:{},mt:{},santa:{},queue:Promise.resolve(),started:false,me:null,lbh:false,removed:null};
 ICH.XmasFB=FB;
@@ -11400,6 +11621,15 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+/* v1.19: buy one tier's worth of Snowflakes (the next tier's cost) for pass.levelOrbs Orbs. They count everywhere Snowflakes
+   do: the pass, the leaderboards, the weekly board. The rules check the Orbs go down by at least that much in the same write. */
+async function buyLevel(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),me=meId(),price=num(E.pass.levelOrbs)||350;
+  const tier=X.tierOf(u.sf);if(tier>=X.MAX_TIER)return {ok:false,reason:'maxed',msg:'You’ve reached the last tier already.'};
+  const amt=Math.min(num(E.pass.last)||135,X.tierCost(tier+1));const o=await orbsNode();
+  if(num(o.n)<price)return {ok:false,reason:'orbs',msg:'A level costs '+price+' Orbs and you have '+num(o.n)+'.'};
+  u.sp=num(u.sp)+amt;ev(u,amt,'bought');const ov={n:num(o.n)-price,last:'xmas_lvl'};if(o.spinAt!=null)ov.spinAt=o.spinAt;
+  try{await commit(u,{['ich2/orbs/'+me]:ov})}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
+  syncWallet(ov);later(settle);return {ok:true,bought:{sf:amt,orbs:price,tier:X.tierOf(u.sf)}}}
 /* the hourly gift */
 async function hourly(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),d=dayN(t),n=u.hd===d?u.hn:0;
   if(n>=E.hourly.perDay)return {ok:false,reason:'hcap',msg:'That’s all '+E.hourly.perDay+' hourly gifts for today. More tomorrow!'};
@@ -11582,6 +11812,7 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
       if(a==='status'){await login().catch(e=>console.warn('[xmas] login',e));await settle().catch(()=>{});await santaInfo().catch(()=>{});later(santaGiverBonus);
         {const u=base();if(u.kt&&u.kc!==u.kt)await wheelClaim().catch(()=>{})}await claimBadges().catch(()=>{});return view()}
       if(a==='wheelSpin')return Object.assign(view(),await wheelSpin());
+      if(a==='buyLevel')return Object.assign(view(),await buyLevel());
       if(a==='wheelClaim')return Object.assign(view(),await wheelClaim());
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
       if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[],want=()=>claimable().filter(k=>a==='claimAll'||k[0]==='g');
@@ -11823,7 +12054,10 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
         (claimed?'<span class="xm-st ok">'+icon('check',12)+'</span>':can?'<button class="btn xm-claim" data-act="xmClaim" data-track="'+tr+'" data-tier="'+n+'"'+(XS.busy?' disabled':'')+'>Claim</button>':(tr==='g'&&!gold?'<span class="xm-st">'+icon('lock',12)+'</span>':'<span class="xm-st">'+icon('lock',12)+'</span>'))+'</div>'};
     cols+='<div class="xm-col'+(got?' got':'')+(n===tier+1?' next':'')+(bonus?' bonus':'')+'" data-tier="'+n+'"><div class="xm-tn">'+n+'</div>'+cell('f',f)+cell('g',g)+'</div>'}
   const emo=Object.keys(X.EMOJI).filter(k=>S().owns&&S().owns('em_'+k));
-  return card+
+  /* v1.19: buy one level's worth of Snowflakes with Orbs */
+  const lvlPrice=E.pass.levelOrbs||350,maxed=tier>=X.MAX_TIER,lvlSf=maxed?0:Math.min(E.pass.last,X.tierCost(tier+1));
+  const buy=ONLINE&&E.pass.levelOrbs?'<div class="xm-gold xm-buylvl">'+icon('sparkle',20)+'<div><b>Buy a level</b><small>'+(maxed?'You’ve reached the last tier.':'Get '+fmtN(lvlSf)+' Snowflakes (tier '+(tier+1)+'’s worth) for '+fmtN(lvlPrice)+' Orbs. They count on the leaderboards too.')+'</small></div>'+(maxed?'':'<button class="btn primary" data-act="xmBuyLevel"'+(XS.busy?' disabled':'')+'>Buy – '+fmtN(lvlPrice)+' Orbs</button>')+'</div>':'';
+  return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
     '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
     '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50 with more Orbs, emoji and one last decoration. Everything you unlock is yours forever and never sold in the shop.</p>'+
@@ -12030,6 +12264,11 @@ function patchChat(R0){const bar=document.querySelector('#topbar .xm-topmeter i'
 /* ======================= actions ======================= */
 A.xmTab=el=>{XS.tab=el.dataset.k;XS.centred=0;if(XS.tab==='lb')loadTop();if(XS.tab==='santa'&&!XS.santa)status(true);ICH.render()};
 A.xmLb=el=>{XS.lb=el.dataset.k;ICH.render()};
+A.xmBuyLevel=async()=>{const price=E.pass.levelOrbs||350,w=ICH.Orbs&&ICH.Orbs.wallet?ICH.Orbs.wallet()||{}:{};
+  if(typeof w.orbs==='number'&&w.orbs<price)return ICH.toast('A level costs '+fmtN(price)+' Orbs and you have '+fmtN(w.orbs)+'.','err');
+  if(!(await ICH.modal.confirm({title:'Buy a level?',text:'This uses '+fmtN(price)+' of your Orbs'+(typeof w.orbs==='number'?' (you have '+fmtN(w.orbs)+')':'')+' for one tier’s worth of Snowflakes. They count on the leaderboards like any other Snowflakes.',ok:'Buy – '+fmtN(price)+' Orbs'})))return;
+  const j=await act('buyLevel',{},j=>SF+' +'+fmtN((j.bought&&j.bought.sf)||0)+' Snowflakes! You’re on tier '+((j.bought&&j.bought.tier)||'')+'.');
+  if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#7fc7ff']})};
 A.xmHourly=async()=>{const j=await act('hourly',{},j=>SF+' +'+fmtN((j.hourly&&j.hourly.sf)||E.hourly.sf*BOOST())+' Snowflakes! Next gift in an hour.');if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#7fc7ff']})};
 async function act(a,extra,okMsg){if(XS.busy)return null;XS.busy=a;ICH.render();const j=await call(a,extra).catch(()=>({ok:false,offline:true}));XS.busy='';
   if(j&&j.ok){applyResult(j);if(okMsg)ICH.toast(typeof okMsg==='function'?okMsg(j):okMsg,'ok')}else{ICH.toast(errMsg(j),'err');refresh()}return j}
@@ -12405,7 +12644,7 @@ if(ICH.Chat){const _gate=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_gate
 setInterval(()=>{if(G.started&&(active(G.lk)||typeof G.reg==='number'))repaint()},30e3);
 
 /* ---------------- v1.18.3: a message to ICH was refused: find out why, fix what this page can, say the rest ---------------- */
-const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
+const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|gamenight|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
 async function diagnose(){const me=String(S().meId()||'');if(!me||isStaff(me))return {};const g=async p=>{try{return await R.get(p)}catch(_){return undefined}};
   const [mu,ban,dv,c,reg]=await Promise.all([g('muted/'+me),g('ich2/bans/ich/'+me),g(EV+'dv/'+me),g(EV+'c'),g('sec/reg/'+R.uid)]);
   if(typeof mu==='number'&&mu>now())return {why:'You’re timed out in Itsuki’s Chat Hub for '+fmtLeft(mu-now())+'. DMs and other servers still work.'};
@@ -12533,6 +12772,118 @@ setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-seri
   console.log('%cThis is a browser feature for developers. If someone told you to copy and paste something here, it’s a scam: it can give them your Itsuki’s Chat Hub account.','font:16px sans-serif')}catch(_){}},2500);
 
 ICH.Guardian=Object.assign(ICH.Guardian||{},{cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
+})();
+
+</script>
+<script data-src="js/features/supporters.js">
+/* js/features/supporters.js - v1.19: the Supporter role, for people who bought stuff or gave Suki stuff.
+ *
+ * Data: supporters/<id> = {at, note}. Everyone can read it (the role shows in the ICH member list, gold, under Mod);
+ * only the site owner (account 3000) can change it: the database rules refuse anyone else, other owners included.
+ * Settings > Owner Tools > Supporters (3000 only): add by username with an optional note (what they gave), or remove.
+ */
+(function(){
+'use strict';
+const ICH=window.ICH;const S=()=>ICH.Store,A=ICH.actions,{esc}=ICH,icon=ICH.icon,ui=()=>ICH.ui;
+const isSite=()=>String(S()&&S().meId())==='3000';
+const R=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.setSupporter?ICH.Remote:null;
+function panel(){if(!isSite()||!R())return '';const list=Object.entries(R().supporters()).filter(([,v])=>v&&typeof v==='object').sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  const row=([id,v])=>{const u=S().user(id);let av='<span class="av" style="--s:28px"></span>';try{if(u)av=ui().avatar(u,28)}catch(_){}
+    const nm=u?String(u.display||u.username):'user'+id;
+    return '<div class="mmrow">'+av+'<div class="mm-n"><b>'+esc(nm)+'</b><small>'+esc(u&&u.username?u.username:'#'+id)+(v.note?' · '+esc(v.note):'')+(v.at?' · since '+esc(new Date(v.at).toLocaleDateString()):'')+'</small></div><div class="mm-r"></div><button class="btn danger sm" data-act="suppRemove" data-id="'+esc(id)+'">Remove</button></div>'};
+  return '<h3>'+icon('crown',16)+' Supporters ('+list.length+')</h3><p class="muted">The gold <b>Supporter</b> role, for people who bought stuff or gave you stuff. Only you (3000) can change this.</p>'+
+    '<div class="supp-add" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input class="input" id="suppName" placeholder="Username" style="flex:1;min-width:140px" autocomplete="off"><input class="input" id="suppNote" placeholder="What they gave (optional)" maxlength="80" style="flex:2;min-width:180px"><button class="btn primary" data-act="suppAdd">Add Supporter</button></div>'+
+    '<div class="mtable">'+(list.length?list.map(row).join(''):'<p class="muted">No supporters yet.</p>')+'</div>'}
+A.suppAdd=async()=>{if(!isSite()||!R())return;const n=String((document.getElementById('suppName')||{}).value||'').trim(),note=String((document.getElementById('suppNote')||{}).value||'').trim();
+  if(!n)return ICH.toast('Type a username','err');
+  let id=null;const u=S().userByName(n);if(u)id=u.id;else{try{id=await R().getT('usernames/'+n.toLowerCase(),8000)}catch(_){}}
+  if(id==null)return ICH.toast('No account called “'+n+'”','err');id=String(id);
+  try{await R().setSupporter(id,note);['suppName','suppNote'].forEach(k=>{const e=document.getElementById(k);if(e){e.value='';e.blur()}});ICH.toast(S().displayName(id)+' is now a Supporter','ok');ICH.render()}catch(e){ICH.toast('Couldn’t save: '+(e&&e.message||e),'err')}};
+A.suppRemove=async el=>{if(!isSite()||!R())return;const id=el.dataset.id;
+  if(!await ICH.modal.confirm({title:'Remove Supporter?',text:S().displayName(id)+' loses the Supporter role.',ok:'Remove',danger:true}))return;
+  try{await R().setSupporter(id,null);ICH.toast('Removed','ok');ICH.render()}catch(e){ICH.toast('Couldn’t save: '+(e&&e.message||e),'err')}};
+if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){let p='';try{p=panel()}catch(e){console.error('[ich] supporters',e)}return p+_op.apply(this,arguments)}}
+ICH.Supporters={panel};
+})();
+
+</script>
+<script data-src="js/features/gamenight.js">
+/* js/features/gamenight.js - v1.19 Friday game night in #game-night.
+ *
+ * Every Friday (US Central time, CST or CDT):
+ *   6:00 PM  the poll opens: what should we play? (OPTIONS below). It's open for one hour.
+ *   7:00 PM  the poll closes; the most votes wins (ties are all shown).
+ *   7:30 PM  game night starts.
+ * Nobody has to post anything: every page works the schedule out the same way, and only the votes are saved
+ * (gamenight/<poll start ms>/<id> = {w, o}; the rules only take votes while that poll is open).
+ * Pings are opt-in, two switches on the card: "when the poll opens" and "when game night starts". If you're on ICH at
+ * that moment you get a notification (and a desktop one if you allowed them).
+ */
+(function(){
+'use strict';
+const ICH=window.ICH;const S=()=>ICH.Store,A=ICH.actions,{esc}=ICH,icon=ICH.icon;
+const ONLINE=ICH.MODE==='online',R=()=>ICH.Remote;
+const CH='gamenight';
+/* the choices; add more here (8 at most) */
+const OPTIONS=['Valorant','Roblox','Minecraft','Fortnite','Something else'];
+const HOUR=36e5,DAY=864e5,WEEK=7*DAY,POLL=HOUR,START=1.5*HOUR,UNTIL=6*HOUR;
+/* minutes from UTC in Chicago at time t (-360 in winter, -300 in summer) */
+function chiOff(t){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',timeZoneName:'shortOffset'}).formatToParts(new Date(t)).find(x=>x.type==='timeZoneName');
+  const m=/GMT([+-]\d+)(?::(\d+))?/.exec(p&&p.value||'');if(m)return (+m[1])*60+(m[2]?Math.sign(+m[1])*(+m[2]):0)}catch(_){}return -360}
+/* 6:00 PM Chicago on the Friday of t's week (or the next Friday) */
+function fridayAt(t){const off=chiOff(t),d=new Date(t+off*6e4);const add=(5-d.getUTCDay()+7)%7;
+  let u=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+add,18,0)-off*6e4;const off2=chiOff(u);if(off2!==off)u=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+add,18,0)-off2*6e4;return u}
+const now=()=>Date.now()+(+(R()&&R().skew)||0)+(+(ICH.GameNight&&ICH.GameNight.shift)||0);/* shift: tests only */
+/* the game night this card is about: tonight's (until midnight-ish) or the next one */
+function current(t){t=t||now();let P=fridayAt(t);if(t>=P+UNTIL)P=fridayAt(t+DAY*1.5);return P}
+function phase(P,t){t=t||now();return t<P?'soon':t<P+POLL?'poll':t<P+START?'closed':t<P+UNTIL?'live':'over'}
+const GN=ICH.GameNight={OPTIONS,fridayAt,current,phase,votes:{},shift:0};
+/* votes for poll P */
+const watching=new Set();
+function watch(P){if(!ONLINE||!R()||!R().listenRaw||watching.has(P))return;watching.add(P);
+  R().listenRaw('gamenight/'+P,v=>{GN.votes[P]=v&&typeof v==='object'?v:{};redraw()})}
+function tally(P){const v=GN.votes[P]||{},n=OPTIONS.map(()=>0);let mine=null;const me=String(S().meId());
+  Object.entries(v).forEach(([id,x])=>{if(!x||x.w!==P||!(x.o>=0&&x.o<OPTIONS.length))return;n[x.o]++;if(id===me)mine=x.o});
+  const total=n.reduce((a,b)=>a+b,0),top=Math.max(0,...n);return {n,total,mine,win:top?OPTIONS.filter((_,i)=>n[i]===top):[]}}
+/* times are shown in Central time, the way game night is planned */
+const tf=t=>{try{return new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' CT'}catch(_){return new Date(t).toLocaleTimeString()}};
+const df=t=>{try{return new Date(t).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/Chicago'})}catch(_){return new Date(t).toDateString()}};
+function left(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/HOUR),m=Math.ceil(ms%HOUR/6e4);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'}
+const pref=(k,d)=>{try{return S().pref('gn.'+k,d)}catch(_){return d}};
+/* the card pinned at the top of #game-night */
+function card(){const t=now(),P=current(t),ph=phase(P,t);watch(P);const T=tally(P);
+  const sw=(k,label)=>'<label class="gn-sw"><input type="checkbox" data-act="gnPing" data-k="'+k+'"'+(pref(k,false)?' checked':'')+'> '+label+'</label>';
+  const bars=(vote)=>'<div class="gn-opts">'+OPTIONS.map((o,i)=>{const pct=T.total?Math.round(T.n[i]*100/T.total):0;
+      return '<button class="gn-opt'+(T.mine===i?' mine':'')+(ph!=='poll'&&T.win.includes(o)?' win':'')+'"'+(vote?' data-act="gnVote" data-o="'+i+'"':' disabled')+'><span class="gn-bar" style="width:'+pct+'%"></span><span class="gn-o">'+esc(o)+(T.mine===i?' '+icon('check',12):'')+'</span><span class="gn-n">'+T.n[i]+'</span></button>'}).join('')+'</div>';
+  let body='';
+  if(ph==='soon')body='<b>Next game night: '+esc(df(P))+'</b><small>The poll opens at '+tf(P)+' for an hour, and we start at '+tf(P+START)+'. Opens in '+left(P-t)+'.</small>';
+  else if(ph==='poll')body='<b>What should we play tonight?</b><small>Vote until '+tf(P+POLL)+' ('+left(P+POLL-t)+' left). You can change your vote. Game night starts at '+tf(P+START)+'.</small>'+bars(true)+'<small class="muted">'+T.total+' vote'+(T.total===1?'':'s')+'</small>';
+  else if(ph==='closed')body='<b>'+(T.win.length?'Tonight: '+esc(T.win.join(' or ')):'Nobody voted, so pick anything!')+'</b><small>Game night starts at '+tf(P+START)+' ('+left(P+START-t)+').</small>'+bars(false);
+  else body='<b>Game night is on'+(T.win.length?': '+esc(T.win.join(' or ')):'')+'!</b><small>Started at '+tf(P+START)+'. Jump in and say what you’re playing.</small>'+(T.total?bars(false):'');
+  return '<div class="gn-card" id="gnCard"><div class="gn-h">'+icon('gamepad',20)+'<span>Friday Game Night</span></div>'+body+
+    '<div class="gn-pings"><span class="muted">Ping me:</span>'+sw('pollPing','when the poll opens')+sw('startPing','when game night starts')+'</div></div>'}
+GN.card=card;
+function redraw(){const el=document.getElementById('gnCard');if(!el)return;try{const h=card();if(el.outerHTML!==h)el.outerHTML=h}catch(e){console.error('[ich] game night',e)}}
+A.gnVote=async el=>{const P=current(),o=+el.dataset.o;if(phase(P)!=='poll')return ICH.toast('The poll isn’t open right now.','err');
+  if(!ONLINE||!R())return ICH.toast('Voting works on the live site.','err');const me=String(S().meId());
+  const prev=(GN.votes[P]||{})[me];GN.votes[P]=Object.assign({},GN.votes[P],{[me]:{w:P,o}});redraw();
+  try{await R().update({['gamenight/'+P+'/'+me]:{w:P,o}})}catch(e){GN.votes[P]=Object.assign({},GN.votes[P],{[me]:prev||null});redraw();ICH.toast('Your vote didn’t go through: '+(e&&e.message||e),'err')}};
+A.gnPing=async el=>{const k=el.dataset.k,on=el.checked;S().setPref('gn.'+k,on);
+  if(on&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(_){}}
+  ICH.toast(on?(k==='pollPing'?'You’ll be pinged when the game night poll opens.':'You’ll be pinged when game night starts.'):'Ping turned off.','ok')};
+/* pings: checked every 20 s; each one once per game night (remembered on this device) */
+function ping(kind,P){const key='gn_pinged_'+kind+'_'+P;try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(_){}
+  const text=kind==='poll'?'The game night poll is open! Vote on what we play tonight.':'Game night is starting'+(tally(P).win.length?': '+tally(P).win.join(' or '):'')+'!';
+  ICH.toast(text,'ok');
+  try{if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&document.visibilityState!=='visible')new Notification('ICH Game Night',{body:text,tag:'gn'+kind+P})}catch(_){}
+  try{S().setPref('gn.unread',P)}catch(_){}}
+function tick(){try{if(!S()||!S().meId||!S().meId())return;const t=now(),P=current(t),ph=phase(P,t);
+    if(ph!=='soon')watch(P);
+    /* only ping close to the moment (not hours later when you open ICH) */
+    if(pref('pollPing',false)&&t>=P&&t<P+20*6e4)ping('poll',P);
+    if(pref('startPing',false)&&t>=P+START&&t<P+START+20*6e4)ping('start',P);
+    redraw()}catch(e){console.error('[ich] game night',e)}}
+setInterval(tick,20000);setTimeout(tick,3000);
 })();
 
 </script>
