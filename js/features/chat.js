@@ -110,7 +110,7 @@ function pushRecent(e){const l=[e].concat(arrOf(S().pref('recentEmoji',[])).filt
 Chat.recent=recent;
 const tb=(act,id,ic,tip,cls,extra)=>'<button data-act="'+act+'" data-id="'+id+'" data-tip="'+tip+'" aria-label="'+tip+'"'+(cls?' class="'+cls+'"':'')+(extra||'')+'>'+ic+'</button>';
 function toolbarHtml(m,shift){
-  const me=S().meId(),mine=m.authorId===me,sid=S().channelServerId(m.chId),canDel=mine||(sid&&S().can(sid,me,'manageMessages')),canPin=!sid||S().can(sid,me,'manageMessages');
+  const me=S().meId(),mine=m.authorId===me,sid=S().channelServerId(m.chId),canDel=mine||(S().canDeleteMsg?S().canDeleteMsg(m):(sid&&S().can(sid,me,'manageMessages'))),canPin=!sid||S().can(sid,me,'manageMessages');
   if(m.sys)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('dismissNotice',m.id,icon('x',18),'Dismiss')+'</div>';
   if(m.failed)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('retryMsg',m.id,icon('reply',18),'Retry')+tb('deleteMsg',m.id,icon('trash',18),'Delete','danger')+'</div>';
   let h='<div class="mtool'+(shift?' shift':'')+'" role="toolbar" aria-label="Message actions">';
@@ -377,7 +377,7 @@ async function confirmDelete(id,skip){const m=ICH.IDB.get('messages',id);if(!m)r
 function msgMenu(id,x,y,anchor){
   const m=ICH.IDB.get('messages',id);if(!m)return;const me=S().meId(),sid=S().channelServerId(m.chId),mine=m.authorId===me;
   if(m.failed)return failMenu(id,x,y,anchor);
-  const canDel=mine||(sid&&S().can(sid,me,'manageMessages')),canPin=!sid||S().can(sid,me,'manageMessages');
+  const canDel=mine||(S().canDeleteMsg?S().canDeleteMsg(m):(sid&&S().can(sid,me,'manageMessages'))),canPin=!sid||S().can(sid,me,'manageMessages');
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},

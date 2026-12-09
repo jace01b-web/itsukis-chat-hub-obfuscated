@@ -160,7 +160,7 @@ function buildOfficial(){const sid=OFFICIAL;
     /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
        accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */
     {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
-    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,viewAuditLog:true}},
+    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
@@ -229,6 +229,21 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
 let rxMode='ts';
 function rxAdd(path){const plain=()=>R.update({[path]:true}).catch(e=>{console.warn('[remote] reaction refused',e&&e.message);R.onDenied&&R.onDenied({[path]:true},e)});
   if(rxMode==='true')return plain();R.update({[path]:{'.sv':'timestamp'}}).then(()=>{rxMode='ts'},e=>{if(denied(e)){rxMode='true';plain()}else plain()})}
+/* v1.19.2: on some school computers the live connection handed back your OWN new message with its time still a
+   "server time goes here" placeholder instead of a number. The page read that as 0, drew the message in 1969 (the top of
+   the channel, out of sight: "it sent but I can't see it") and the Christmas Wheel couldn't count it. The database always
+   has the right time (the rules only take a number), so: never trust a time that isn't one. Until the real one arrives the
+   message uses the time you sent it (or the time inside its id), and the real time is asked for straight from the database. */
+const okAt=v=>typeof v==='number'&&isFinite(v)&&v>1e12;
+const sentAt=new Map();
+const PCI={};for(let i=0;i<64;i++)PCI['-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'.charAt(i)]=i;
+function idTime(id){id=String(id||'');let m=/^m_([0-9a-z]{8})/.exec(id);if(m){const t=parseInt(m[1],36);return okAt(t)?t:0}
+  if(id.length===20&&id[0]==='-'){let t=0;for(let i=0;i<8;i++){const c=PCI[id[i]];if(c==null)return 0;t=t*64+c}return okAt(t)?t:0}return 0}
+const atAsk=new Map();
+function fixAt(key,mid){const k=key+'/'+mid,n=atAsk.get(k)||0;if(n<0||n>=6)return;atAsk.set(k,n+1);
+  setTimeout(async()=>{let v=null;try{v=await R.getFresh('messages/'+k+'/at',8000,okAt)}catch(_){}
+    if(!okAt(v)){if(atAsk.get(k)>0)fixAt(key,mid);return}atAsk.set(k,-1);
+    ['m:','r:','p:'].forEach(pre=>{const o=raw.msgs[pre+key];if(o&&isObj(o[mid])&&!okAt(o[mid].at)){o[mid]=Object.assign({},o[mid],{at:v});pushMsgs(key,pre+key)}})},n?1500*n:300)}
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
     /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
@@ -239,7 +254,8 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
-  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  let at=N(x.at);if(!okAt(at)){at=sentAt.get(mid)||idTime(mid)||Date.now()+SKEW;fixAt(key,mid)}
+  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -478,7 +494,7 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
-function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending++;ready.catch(()=>{});
+function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));pending++;ready.catch(()=>{});
   inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
@@ -768,6 +784,7 @@ R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;l
 R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),Math.max(ms||12000,R.longPoll()?25000:0))})]).finally(()=>clearTimeout(t))};
 /* v1.19.1: a value straight from the database. The live connection can answer a read from what a channel listener already
    holds (only the newest messages), so a message outside that showed as missing; the REST API always asks the database. */
-R.getFresh=async(p,ms)=>{let v=null;try{v=await R.getT(p,ms)}catch(_){}if(v!=null)return v;if(restOk()){try{return await restCall(p,{ms:ms||8000})}catch(_){}}return null};
+R.getFresh=async(p,ms,good)=>{const ok=good||(v=>v!=null);let v=null;try{v=await R.getT(p,ms)}catch(_){}if(ok(v))return v;if(restOk()){try{const w=await restCall(p,{ms:ms||8000});if(ok(w))return w}catch(_){}}return null};
+R.okAt=v=>okAt(v);
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();

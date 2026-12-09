@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.19.1+20261209.201141">
+<meta name="ich-build" content="1.19.2+20261209.204002">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2783,12 +2783,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.19.1';
+window.ICH.VERSION='1.19.2';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-09';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.19.1+20261209.201141';
-window.ICH.BUILD_N=20261209201141;
+window.ICH.BUILD_ID='1.19.2+20261209.204002';
+window.ICH.BUILD_N=20261209204002;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3967,7 +3967,7 @@ function buildOfficial(){const sid=OFFICIAL;
     /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
        accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */
     {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
-    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,viewAuditLog:true}},
+    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
@@ -4036,6 +4036,21 @@ function grantAccess(sid){if(!ME||sid===OFFICIAL||!raw.mySrv[sid])return;const k
 let rxMode='ts';
 function rxAdd(path){const plain=()=>R.update({[path]:true}).catch(e=>{console.warn('[remote] reaction refused',e&&e.message);R.onDenied&&R.onDenied({[path]:true},e)});
   if(rxMode==='true')return plain();R.update({[path]:{'.sv':'timestamp'}}).then(()=>{rxMode='ts'},e=>{if(denied(e)){rxMode='true';plain()}else plain()})}
+/* v1.19.2: on some school computers the live connection handed back your OWN new message with its time still a
+   "server time goes here" placeholder instead of a number. The page read that as 0, drew the message in 1969 (the top of
+   the channel, out of sight: "it sent but I can't see it") and the Christmas Wheel couldn't count it. The database always
+   has the right time (the rules only take a number), so: never trust a time that isn't one. Until the real one arrives the
+   message uses the time you sent it (or the time inside its id), and the real time is asked for straight from the database. */
+const okAt=v=>typeof v==='number'&&isFinite(v)&&v>1e12;
+const sentAt=new Map();
+const PCI={};for(let i=0;i<64;i++)PCI['-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'.charAt(i)]=i;
+function idTime(id){id=String(id||'');let m=/^m_([0-9a-z]{8})/.exec(id);if(m){const t=parseInt(m[1],36);return okAt(t)?t:0}
+  if(id.length===20&&id[0]==='-'){let t=0;for(let i=0;i<8;i++){const c=PCI[id[i]];if(c==null)return 0;t=t*64+c}return okAt(t)?t:0}return 0}
+const atAsk=new Map();
+function fixAt(key,mid){const k=key+'/'+mid,n=atAsk.get(k)||0;if(n<0||n>=6)return;atAsk.set(k,n+1);
+  setTimeout(async()=>{let v=null;try{v=await R.getFresh('messages/'+k+'/at',8000,okAt)}catch(_){}
+    if(!okAt(v)){if(atAsk.get(k)>0)fixAt(key,mid);return}atAsk.set(k,-1);
+    ['m:','r:','p:'].forEach(pre=>{const o=raw.msgs[pre+key];if(o&&isObj(o[mid])&&!okAt(o[mid].at)){o[mid]=Object.assign({},o[mid],{at:v});pushMsgs(key,pre+key)}})},n?1500*n:300)}
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
     /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
@@ -4046,7 +4061,8 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
-  return {id:mid,chId:key,authorId:String(x.senderId),at:N(x.at)||0,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  let at=N(x.at);if(!okAt(at)){at=sentAt.get(mid)||idTime(mid)||Date.now()+SKEW;fixAt(key,mid)}
+  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -4285,7 +4301,7 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
-function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);pending++;ready.catch(()=>{});
+function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));pending++;ready.catch(()=>{});
   inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
@@ -4575,7 +4591,8 @@ R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;l
 R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('The chat database didn’t answer.'),{code:'db-timeout'})),Math.max(ms||12000,R.longPoll()?25000:0))})]).finally(()=>clearTimeout(t))};
 /* v1.19.1: a value straight from the database. The live connection can answer a read from what a channel listener already
    holds (only the newest messages), so a message outside that showed as missing; the REST API always asks the database. */
-R.getFresh=async(p,ms)=>{let v=null;try{v=await R.getT(p,ms)}catch(_){}if(v!=null)return v;if(restOk()){try{return await restCall(p,{ms:ms||8000})}catch(_){}}return null};
+R.getFresh=async(p,ms,good)=>{const ok=good||(v=>v!=null);let v=null;try{v=await R.getT(p,ms)}catch(_){}if(ok(v))return v;if(restOk()){try{const w=await restCall(p,{ms:ms||8000});if(ok(w))return w}catch(_){}}return null};
+R.okAt=v=>okAt(v);
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();
 
@@ -5117,8 +5134,15 @@ const Store={
     const dm=D().get('dms',chId);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));return m},
   editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(m.chId)).trim();if(!text)return fail('Message cannot be empty.');
     D().put('messages',Object.assign({},m,{text,editedAt:now()}));return ok()},
-  deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=m.authorId===me||(m.ephemeral&&m.visibleTo===me);
-    const sid=Store.channelServerId(m.chId);if(!allowed&&sid)allowed=Store.can(sid,me,'manageMessages');
+  /* v1.19.2: can I delete this message? In Itsuki's Chat Hub staff go by rank, the same as the database rules:
+     the owner deletes anything, admins anything but owners' and other admins', mods anything but staff's. */
+  canDeleteMsg(m){if(!m)return false;const me=Store.meId();if(m.authorId===me||(m.ephemeral&&m.visibleTo===me))return true;
+    const sid=Store.channelServerId(m.chId);if(!sid||!Store.can(sid,me,'manageMessages'))return false;
+    const R=ICH.Remote,OFF=R&&R.OFFICIAL;if(!OFF||sid!==OFF)return true;
+    const rank=id=>{try{const ids=Store.memberRoles(sid,id).map(r=>r.id);return ids.includes('ich_owner')?3:ids.includes('ich_admin')?2:ids.includes('ich_mod')?1:0}catch(_){return 0}};
+    const mine=rank(me);return mine>=3||rank(m.authorId)<mine},
+  deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=Store.canDeleteMsg(m);
+    const sid=Store.channelServerId(m.chId);
     if(!allowed)return fail('You can\u2019t delete this message.');
     D().del('messages',id);if(sid)Store.logMod(sid,'message_delete',m.authorId,'Deleted a message');return ok()},
   toggleReaction(id,emoji){const m=D().get('messages',id);if(!m)return;const me=Store.meId(),sid=Store.channelServerId(m.chId);
@@ -7503,7 +7527,7 @@ function pushRecent(e){const l=[e].concat(arrOf(S().pref('recentEmoji',[])).filt
 Chat.recent=recent;
 const tb=(act,id,ic,tip,cls,extra)=>'<button data-act="'+act+'" data-id="'+id+'" data-tip="'+tip+'" aria-label="'+tip+'"'+(cls?' class="'+cls+'"':'')+(extra||'')+'>'+ic+'</button>';
 function toolbarHtml(m,shift){
-  const me=S().meId(),mine=m.authorId===me,sid=S().channelServerId(m.chId),canDel=mine||(sid&&S().can(sid,me,'manageMessages')),canPin=!sid||S().can(sid,me,'manageMessages');
+  const me=S().meId(),mine=m.authorId===me,sid=S().channelServerId(m.chId),canDel=mine||(S().canDeleteMsg?S().canDeleteMsg(m):(sid&&S().can(sid,me,'manageMessages'))),canPin=!sid||S().can(sid,me,'manageMessages');
   if(m.sys)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('dismissNotice',m.id,icon('x',18),'Dismiss')+'</div>';
   if(m.failed)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('retryMsg',m.id,icon('reply',18),'Retry')+tb('deleteMsg',m.id,icon('trash',18),'Delete','danger')+'</div>';
   let h='<div class="mtool'+(shift?' shift':'')+'" role="toolbar" aria-label="Message actions">';
@@ -7770,7 +7794,7 @@ async function confirmDelete(id,skip){const m=ICH.IDB.get('messages',id);if(!m)r
 function msgMenu(id,x,y,anchor){
   const m=ICH.IDB.get('messages',id);if(!m)return;const me=S().meId(),sid=S().channelServerId(m.chId),mine=m.authorId===me;
   if(m.failed)return failMenu(id,x,y,anchor);
-  const canDel=mine||(sid&&S().can(sid,me,'manageMessages')),canPin=!sid||S().can(sid,me,'manageMessages');
+  const canDel=mine||(S().canDeleteMsg?S().canDeleteMsg(m):(sid&&S().can(sid,me,'manageMessages'))),canPin=!sid||S().can(sid,me,'manageMessages');
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
@@ -11610,7 +11634,9 @@ const ICH_CHAN=c=>c&&c.serverId===OFFS();
 /* after a message is sent: count it (if it qualifies) once it's really in the database */
 async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().channel&&S().channel(m.chId);if(!c)return;
   const key=String(m.chId),ref=key+'/'+m.id;let tries=0;
-  let mAt=0;while(tries++<12){let s=null;try{s=await (R().getFresh||R().getT)('messages/'+ref+'/at',6000)}catch(_){}if(s!=null){mAt=num(s);break}await new Promise(r=>setTimeout(r,500))}
+  /* v1.19.2: only a real time counts (some connections gave a placeholder for your own new message: read as 0, never counted) */
+  const goodAt=v=>typeof v==='number'&&isFinite(v)&&v>1e12;
+  let mAt=0;while(tries++<12){let s=null;try{s=await (R().getFresh||R().getT)('messages/'+ref+'/at',6000,goodAt)}catch(_){}if(goodAt(s)){mAt=s;break}await new Promise(r=>setTimeout(r,500*Math.min(tries,4)))}
   return enqueue(async()=>{const t=now(),u=roll(base(),t),x=u.x,cc=x.c;
     if(!ICH_CHAN(c)){if(c.serverId){cc.other++;await commit(u,null,false)}return}
     cc.all++;if(!cc.ch.includes(key))cc.ch.push(key);if(/:wf[a-z]{2,14}:/.test(m.text||''))cc.emo=1;if(c.name==='general'||key==='global')cc.gen++;if(key==='winter')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;if(key==='promote')cc.promote=1;

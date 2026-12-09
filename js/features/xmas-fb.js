@@ -124,7 +124,9 @@ const ICH_CHAN=c=>c&&c.serverId===OFFS();
 /* after a message is sent: count it (if it qualifies) once it's really in the database */
 async function onSend(m){if(!FB.started||!m||!m.id||!m.chId)return;const c=S().channel&&S().channel(m.chId);if(!c)return;
   const key=String(m.chId),ref=key+'/'+m.id;let tries=0;
-  let mAt=0;while(tries++<12){let s=null;try{s=await (R().getFresh||R().getT)('messages/'+ref+'/at',6000)}catch(_){}if(s!=null){mAt=num(s);break}await new Promise(r=>setTimeout(r,500))}
+  /* v1.19.2: only a real time counts (some connections gave a placeholder for your own new message: read as 0, never counted) */
+  const goodAt=v=>typeof v==='number'&&isFinite(v)&&v>1e12;
+  let mAt=0;while(tries++<12){let s=null;try{s=await (R().getFresh||R().getT)('messages/'+ref+'/at',6000,goodAt)}catch(_){}if(goodAt(s)){mAt=s;break}await new Promise(r=>setTimeout(r,500*Math.min(tries,4)))}
   return enqueue(async()=>{const t=now(),u=roll(base(),t),x=u.x,cc=x.c;
     if(!ICH_CHAN(c)){if(c.serverId){cc.other++;await commit(u,null,false)}return}
     cc.all++;if(!cc.ch.includes(key))cc.ch.push(key);if(/:wf[a-z]{2,14}:/.test(m.text||''))cc.emo=1;if(c.name==='general'||key==='global')cc.gen++;if(key==='winter')cc.win++;if(m.replyTo)cc.rep++;if((m.attach||[]).some(a=>a.type==='gif'))cc.gif++;if(key==='promote')cc.promote=1;

@@ -213,8 +213,15 @@ const Store={
     const dm=D().get('dms',chId);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));return m},
   editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(m.chId)).trim();if(!text)return fail('Message cannot be empty.');
     D().put('messages',Object.assign({},m,{text,editedAt:now()}));return ok()},
-  deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=m.authorId===me||(m.ephemeral&&m.visibleTo===me);
-    const sid=Store.channelServerId(m.chId);if(!allowed&&sid)allowed=Store.can(sid,me,'manageMessages');
+  /* v1.19.2: can I delete this message? In Itsuki's Chat Hub staff go by rank, the same as the database rules:
+     the owner deletes anything, admins anything but owners' and other admins', mods anything but staff's. */
+  canDeleteMsg(m){if(!m)return false;const me=Store.meId();if(m.authorId===me||(m.ephemeral&&m.visibleTo===me))return true;
+    const sid=Store.channelServerId(m.chId);if(!sid||!Store.can(sid,me,'manageMessages'))return false;
+    const R=ICH.Remote,OFF=R&&R.OFFICIAL;if(!OFF||sid!==OFF)return true;
+    const rank=id=>{try{const ids=Store.memberRoles(sid,id).map(r=>r.id);return ids.includes('ich_owner')?3:ids.includes('ich_admin')?2:ids.includes('ich_mod')?1:0}catch(_){return 0}};
+    const mine=rank(me);return mine>=3||rank(m.authorId)<mine},
+  deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=Store.canDeleteMsg(m);
+    const sid=Store.channelServerId(m.chId);
     if(!allowed)return fail('You can\u2019t delete this message.');
     D().del('messages',id);if(sid)Store.logMod(sid,'message_delete',m.authorId,'Deleted a message');return ok()},
   toggleReaction(id,emoji){const m=D().get('messages',id);if(!m)return;const me=Store.meId(),sid=Store.channelServerId(m.chId);
