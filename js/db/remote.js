@@ -244,6 +244,32 @@ function fixAt(key,mid){const k=key+'/'+mid,n=atAsk.get(k)||0;if(n<0||n>=6)retur
   setTimeout(async()=>{let v=null;try{v=await R.getFresh('messages/'+k+'/at',8000,okAt)}catch(_){}
     if(!okAt(v)){if(atAsk.get(k)>0)fixAt(key,mid);return}atAsk.set(k,-1);
     ['m:','r:','p:'].forEach(pre=>{const o=raw.msgs[pre+key];if(o&&isObj(o[mid])&&!okAt(o[mid].at)){o[mid]=Object.assign({},o[mid],{at:v});pushMsgs(key,pre+key)}})},n?1500*n:300)}
+/* v1.19.3: a friend's school PC: his own message showed, then vanished as soon as anyone else posted. The channel's
+   live listener handed his page a list without it (or without its time), though it was saved and everyone else saw it.
+   Messages you sent this visit no longer vanish on the listener's word: when one drops out, the page asks the database
+   itself (plain HTTPS where possible). Still there: it stays, with its real time. Really deleted: it goes.
+   What the listener did is written to the Ctrl+Shift+D report, so the cause can be found. */
+const mine=new Map();   /* id -> {key, at: when sent} */
+const MINE_MS=30*60e3,ownAsk=new Map();
+const ownNote=s=>{try{(ICH.__errs=ICH.__errs||[]).push(new Date().toTimeString().slice(0,8)+' own message: '+s);if(ICH.__errs.length>25)ICH.__errs.shift()}catch(_){}};
+function keepMine(id){const o=mine.get(id);if(!o)return false;if(Date.now()-o.t>MINE_MS){mine.delete(id);return false}checkMine(id);return true}
+function checkMine(id){const o=mine.get(id);if(!o)return;const last=ownAsk.get(id)||0;if(Date.now()-last<4000)return;ownAsk.set(id,Date.now());
+  const key=o.key,p='messages/'+key+'/'+id;
+  (async()=>{let x=null,how='';
+    if(restOk()){try{x=await restCall(p,{ms:9000});how='https'}catch(e){how='https failed: '+(e&&(e.code||e.message))}}
+    if(!isObj(x)){try{const v=await R.getT(p,9000);if(isObj(v)){x=v;how+=(how?', ':'')+'live read'}}catch(_){}}
+    if(!mine.has(id))return;
+    if(!isObj(x)||x.senderId==null){if((how.startsWith('https')&&!/failed/.test(how))||!restOk()){ownNote(id+' gone from the database: removed');mine.delete(id);
+        const oo=raw.msgs['o:'+key];if(oo&&oo[id]){delete oo[id];pushMsgs(key,'o:'+key)}cache.messages.delete(id);emit('messages','del',id)}
+      return}
+    const lx=(raw.msgs['m:'+key]||{})[id];ownNote(id+' kept: listener '+(lx?'had at='+JSON.stringify(lx.at):'didn’t have it')+', database at='+x.at+' ('+how+')');
+    const oo=raw.msgs['o:'+key]=raw.msgs['o:'+key]||{};oo[id]=x;pushMsgs(key,'o:'+key)})()}
+/* the listener has it again (with a real time): no need to hold it */
+/* every listener update: any message I sent that it's missing, or has without a real time, gets checked */
+function mineList(key){const m=raw.msgs['m:'+key]||{};mine.forEach((o,id)=>{if(o.key!==key||pendingMsgs.has(id))return;const x=m[id];
+  if(!isObj(x)||!(typeof x.at==='number'&&x.at>1e12))checkMine(id)})}
+function mineSeen(key){const m=raw.msgs['m:'+key]||{},oo=raw.msgs['o:'+key];if(!oo)return;let ch=false;
+  Object.keys(oo).forEach(id=>{const x=m[id];if(isObj(x)&&typeof x.at==='number'&&x.at>1e12){delete oo[id];ch=true}});if(ch)pushMsgs(key,'o:'+key)}
 function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i==='string')attach.push({type:'image',src:i,name:'image',w:520,h:300})});
   arr(x.files).forEach(f=>{if(!isObj(f))return;const up=/^ich2f:([A-Za-z0-9_-]{16,32})$/.exec(typeof f.url==='string'?f.url:'');
     /* v1.15: a file stored in the database (js/db/files.js); preview = "w:480,h:270,d:12.5,t:video/mp4,s:c" */
@@ -269,7 +295,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
-  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
@@ -396,7 +422,7 @@ const MAP={
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had===has)return;const path='reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME;
         if(!has)out[path]=null;else rxAdd(path)});
       return out},
-    del(r){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
+    del(r){mine.delete(r.id);{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&!a.re&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
       return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
@@ -494,7 +520,7 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
-function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));pending++;ready.catch(()=>{});
+function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});
   inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
@@ -548,7 +574,7 @@ const api={
 /* ---------- listeners ---------- */
 function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:new Set()});const next=new Set();
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
-  seg.ids.forEach(id=>{if(!next.has(id)){if(store==='messages'&&pendingMsgs.has(id))return;let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
+  seg.ids.forEach(id=>{if(!next.has(id)){if(store==='messages'&&(pendingMsgs.has(id)||keepMine(id)))return;let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
   seg.ids=next;emit(store,'sync',path)}
 function onv(path,cb,opts,tries){let q=FB.ref(db,path);
   /* v1.19.1: byAt = the newest by message time (the database's clock), so a sender's wrong computer clock can't hide a message */
@@ -574,7 +600,7 @@ function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length
   if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
   rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -731,7 +757,7 @@ R.srvStats=function(sid){const st=stats[sid];
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
-R.stop=function(){try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+R.stop=function(){mine.clear();ownAsk.clear();try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};
