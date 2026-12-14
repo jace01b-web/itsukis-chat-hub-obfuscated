@@ -35,6 +35,11 @@
 .cr{display:flex;align-items:center}.cr .ibtn{height:44px}.sendbtn{color:var(--accent)!important}
 .composer.disabled .cin{opacity:.7;background:var(--bg-hover);min-height:44px;align-items:center;padding:0 16px}.lockmsg{display:flex;gap:8px;align-items:center;color:var(--text-muted)}
 .replybar,.pendbar{display:flex;align-items:center;justify-content:space-between;background:var(--bg-float-2);padding:6px 14px;border-radius:var(--r-lg) var(--r-lg) 0 0;font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:-8px;position:relative;z-index:0}.replybar+.cin,.pendbar+.cin{border-top-left-radius:0;border-top-right-radius:0}
+/* v1.19.4: a message still being sent */
+.msg.sending .mtext,.msg.sending .reply{opacity:.5}
+.msg.sending .mbody>.att,.msg.sending .mbody>.imgs,.msg.sending .mbody>.imgrid,.msg.sending .mbody>[class*="att"]{opacity:.72}
+.msg.sending .mhead time{opacity:.7}
+.pend.busy img{opacity:.6}
 .pendbar{gap:12px;justify-content:flex-start;padding:10px;flex-wrap:wrap}.pend{display:flex;align-items:center;gap:8px;background:var(--bg-input);border-radius:var(--r-md);padding:6px 8px}.pend img{width:44px;height:44px;object-fit:cover;border-radius:6px}.pend span{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .expick{width:380px;max-width:92vw;padding:10px;display:flex;flex-direction:column;gap:8px}.ex-tabs{display:flex;gap:4px}.ex-grid{display:grid;gap:6px;max-height:280px;overflow-y:auto}.ex-grid.emoji{grid-template-columns:repeat(8,1fr)}.ex-grid.emoji button{font-size:22px;height:38px;border-radius:6px}.ex-grid.emoji button:hover{background:var(--bg-hover)}
 .ex-grid.gifs{grid-template-columns:1fr 1fr}.gifbtn{width:100%;height:100px}.ex-grid.stickers{grid-template-columns:repeat(3,1fr)}.ex-grid.stickers button{border-radius:8px;overflow:hidden;aspect-ratio:1}.ex-grid.stickers img{width:100%;height:100%;display:block}.ex-grid.stickers button:hover{outline:2px solid var(--accent)}

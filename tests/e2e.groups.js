@@ -63,11 +63,12 @@ const ids=p=>p.evaluate(()=>ICH.Store.dms().filter(d=>d.type==='group').map(d=>d
   const pa=await open(b,'alice',101),pb=await open(b,'bob',102);
   await pa.evaluate(()=>location.hash='#/friends');await sleep(1500);
   await pa.evaluate(()=>ICH.actions.newGroup());await sleep(800);
-  const pk=await pa.evaluate(()=>{const p=document.querySelector('.pickerpop');return p?[...p.querySelectorAll('.pk-row')].map(r=>r.dataset.q):null});
+  /* v1.19.4: Discord's New Message window (.nmsg) instead of the little picker */
+  const pk=await pa.evaluate(()=>{const p=document.querySelector('.nmsg');return p?[...p.querySelectorAll('.nm-row')].map(r=>r.dataset.q):null});
   ok(pk&&pk.length===3,'the picker opens and lists your 3 friends ('+JSON.stringify(pk)+')');
-  await pa.evaluate(()=>{const p=document.querySelector('.pickerpop');[...p.querySelectorAll('.pk-row')].filter(r=>/bob|carol/.test(r.dataset.q)).forEach(r=>{const c=r.querySelector('input');c.checked=true;c.onchange()})});
-  ok(await pa.evaluate(()=>document.getElementById('pkgo').textContent==='Create Group DM'),'the button says Create Group DM');
-  await pa.evaluate(()=>document.getElementById('pkgo').click());await sleep(3000);
+  await pa.evaluate(()=>{const p=document.querySelector('.nmsg');[...p.querySelectorAll('.nm-row')].filter(r=>/bob|carol/.test(r.dataset.q)).forEach(r=>r.click())});
+  ok(await pa.evaluate(()=>document.getElementById('nmGo').textContent==='Create Group DM'),'the button says Create Group DM');
+  await pa.evaluate(()=>document.getElementById('nmGo').click());await sleep(3000);
   const g=(await ids(pa))[0];ok(!!g&&/^#\/dm\/gdm_/.test(await pa.evaluate(()=>location.hash)),'the group is made and opened');
   ok(sim.get('rooms/'+g)&&sim.get('roomMembers/'+g+'/102')===true&&sim.get('userRooms/103/'+g)===true,'it’s saved online with everyone in it');
   await sleep(1500);ok((await ids(pb)).includes(g),'it shows up in Bob’s DM list');

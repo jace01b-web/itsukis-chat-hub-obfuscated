@@ -67,7 +67,7 @@ function changed(paths){paths.forEach(p=>pending.add(p));if(!nT)nT=setTimeout(as
 
   /* ---- 2. Winterfest theme without Nitro ---- */
   await p.evaluate(()=>ICH.actions.editProfile());await sleep(900);
-  await p.evaluate(()=>{const b=[...document.querySelectorAll('button,a,[data-act]')].find(e=>/Banner & Theme/.test(e.textContent||''));b&&b.click()});await sleep(700);
+  await p.evaluate(()=>{const b=document.querySelector('.ed3-tile[data-act="eSec"][data-id="theme"]')/* v1.19.4 editor: the Theme & Banner tile */||[...document.querySelectorAll('button,a,[data-act]')].find(e=>/Banner & Theme/.test(e.textContent||''));b&&b.click()});await sleep(700);
   const pk=await p.evaluate(()=>{const tile=n=>[...document.querySelectorAll('.th-pick')].find(e=>e.getAttribute('aria-label').startsWith(n));const t=(n,c)=>{const e=tile(n);return !!(e&&e.querySelector('.th-tag.th-'+c))};
     return {night:t('Silent Night','ev'),ember:t('Ember','nitro'),emberLock:!!(tile('Ember')||{}).classList&&tile('Ember').classList.contains('locked'),nightLock:!!(tile('Silent Night')&&tile('Silent Night').classList.contains('locked')),groups:[...document.querySelectorAll('.th-gh')].map(e=>e.innerText.replace(/\s+/g,' '))}});
   ok(pk.night&&!pk.nightLock,'Silent Night (owned) is tagged UNLOCKED, no lock');
@@ -85,7 +85,7 @@ function changed(paths){paths.forEach(p=>pending.add(p));if(!nT)nT=setTimeout(as
   ok(look.t&&look.a==='#2a3f9e'&&look.b==='#070b24','the theme actually shows on the profile ('+JSON.stringify(look)+')');
   /* a Nitro theme as a free account still isn't saved, and the editor says so */
   await p.evaluate(()=>ICH.actions.editProfile());await sleep(800);
-  await p.evaluate(()=>{const b=[...document.querySelectorAll('button,a,[data-act]')].find(e=>/Banner & Theme/.test(e.textContent||''));b&&b.click()});await sleep(500);
+  await p.evaluate(()=>{const b=document.querySelector('.ed3-tile[data-act="eSec"][data-id="theme"]')/* v1.19.4 editor: the Theme & Banner tile */||[...document.querySelectorAll('button,a,[data-act]')].find(e=>/Banner & Theme/.test(e.textContent||''));b&&b.click()});await sleep(500);
   await p.click('.th-pick[aria-label^="Ember"]');await sleep(300);await p.evaluate(()=>ICH.actions.editorSave());await sleep(1500);
   ok((sim.get('ich2/users/101')||{}).themeColors==='#2a3f9e,#070b24','picking a Nitro theme without Nitro keeps Silent Night');
   ok(!errs.length,'no page errors ('+errs.slice(0,3).join(' | ')+')');

@@ -130,6 +130,26 @@
 .ep-e .cemoji{width:32px;height:32px;margin:0}
 .ep-e.locked{filter:grayscale(1);opacity:.45}
 .ep-none{padding:30px;text-align:center;color:var(--text-muted)}
+/* v1.19.4: sections fill in as they scroll near; search shows one results list */
+.ep-grid.ep-lazy{display:block}
+.ep-body.searching>.ep-sec:not(.ep-res){display:none}
+.ep-res:empty{display:none}
+.ep-top{display:flex;align-items:center;gap:8px;position:relative}.ep-top .ep-search{flex:1;min-width:0}
+.ep-tone{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:22px;line-height:1;background:none;border:0;cursor:pointer;filter:grayscale(.15);transition:transform .12s}
+.ep-tone:hover{transform:scale(1.12);filter:none}
+.ep-tones{position:absolute;z-index:5;right:10px;top:46px;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:8px;background:var(--bg-floating,var(--bg-sidebar));box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid var(--border)}
+.ep-tn{width:36px;height:36px;border-radius:6px;font-size:22px;display:grid;place-items:center;background:none;border:0;cursor:pointer}.ep-tn:hover,.ep-tn.on{background:var(--bg-hover)}
+.ep-add{flex:none;height:34px;white-space:nowrap}
+.ep-fn{display:flex;flex-direction:column;min-width:0;line-height:1.2}.ep-fn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-from{color:var(--text-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ep-foot .ep-from b{font-size:12px;font-weight:600;color:var(--text)}
+.ep-pop{margin-left:auto;flex:none;padding:3px 8px;border-radius:6px;background:linear-gradient(90deg,#f5a524,#ef7a33);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.ep-fstar{display:grid;color:#f0b232;flex:none}.ep-fstar svg{width:16px;height:16px}
+.ep-sec:not(.ep-res)>h4{cursor:pointer;user-select:none}.ep-sec:not(.ep-res)>h4:hover{color:var(--text)}
+.ep-sec:not(.ep-res)>h4::after{content:'';width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;margin-left:2px;transition:transform .12s}
+.ep-sec.collapsed>h4::after{transform:rotate(-90deg)}.ep-sec.collapsed>.ep-grid{display:none}
+.ep-nav{position:relative}.ep-nav.on{color:var(--text);background:var(--bg-hover)}
+.ep-nav.on::before{content:'';position:absolute;left:-6px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
+.menu.ep-menu{min-width:180px}
 .ep-foot{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--bg-sidebar);border-top:1px solid var(--border);overflow:hidden}
 .ep-foot .ep-big{font-size:28px;line-height:1;display:grid}.ep-foot .ep-big .cemoji{width:28px;height:28px}
 .ep-foot b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

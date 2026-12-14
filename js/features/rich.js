@@ -10,10 +10,11 @@ const ICH=window.ICH,{$,esc,icon}=ICH,S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions;
 const online=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.IDB===ICH.Remote.api;
 const R=()=>ICH.Remote;
 /* ================= emoji index ================= */
-const CAT_META={recent:['Frequently Used','clock'],people:['People','smile'],nature:['Nature','leaf'],food:['Food & Drink','food'],activities:['Activities','game'],travel:['Travel & Places','car'],objects:['Objects','bulb'],symbols:['Symbols','heart'],flags:['Flags','flag']};
+const CAT_META={fav:['Favorites','star'],recent:['Frequently Used','clock'],people:['People','smile'],nature:['Nature','leaf'],food:['Food & Drink','food'],activities:['Activities','game'],travel:['Travel & Places','car'],objects:['Objects','bulb'],symbols:['Symbols','heart'],flags:['Flags','flag']};
 const ALL=[],BY=new Map(),BYE=new Map();
 (function build(){const D=ICH.EMOJI_DATA;if(!D)return;D.order.forEach(cat=>D.cats[cat].split('\n').forEach(line=>{const [e,n,t]=line.split('|');const names=n.split(',');{const cps=Array.from(e).map(c=>c.codePointAt(0));if(cps.length===2&&cps.every(c=>c>=0x1F1E6&&c<=0x1F1FF)){const cc=cps.map(c=>String.fromCharCode(c-0x1F1E6+97)).join('');if(!names.includes('flag_'+cc))names.push('flag_'+cc)}}const o={e,names,tags:t||'',cat};ALL.push(o);names.forEach(x=>{if(!BY.has(x))BY.set(x,o)});BYE.set(e,o);BYE.set(e.replace(/️/g,''),o)}))})();
-const nameOf=e=>{const o=BYE.get(e)||BYE.get(String(e).replace(/️/g,''));return o?o.names[0]:null};
+const untone=e=>String(e==null?'':e).replace(/[\u{1F3FB}-\u{1F3FF}]/gu,'');
+const nameOf=e=>{const b=untone(e);const o=BYE.get(e)||BYE.get(b)||BYE.get(b.replace(/️/g,''));return o?o.names[0]:null};
 /* ================= custom emoji (server) ================= */
 const LOCAL_KEY='global:srvEmoji';
 function localEmoji(){const r=ICH.IDB.get('settings',LOCAL_KEY);return (r&&r.value)||{}}
@@ -100,26 +101,116 @@ const CAT_SVG={clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l
   leaf:'<path d="M20 3S6 3 4.5 13.2c-.3 2 .2 3.6 1 4.8L3 20.5 4.5 22l2.6-2.6c1.2.8 2.8 1.2 4.7.9C22 18.8 20 3 20 3Zm-9 13-1.4-1.4C12 12 15 9.5 17 8c-1.5 2-4 5-6 8Z"/>',food:'<path d="M4 11h16a8 8 0 0 1-16 0Zm1-2a7 7 0 0 1 14 0H5Zm3 11h8v2H8z"/>',
   game:'<path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a3 3 0 0 1-5 1.5L14.6 16H9.4l-1.7 1.5a3 3 0 0 1-5-1.5l-.6-3A5 5 0 0 1 7 7Zm0 3v1.5H5.5v1.5H7v1.5h1.5V13H10v-1.5H8.5V10H7Zm9.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>',
   car:'<path d="M5 11 6.6 6.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H8v1.5a1.5 1.5 0 0 1-3 0V18H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2Zm2.1 0h9.8l-1.2-3.5H8.3L7.1 11ZM6.5 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>',
-  bulb:'<path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2Zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1Z"/>',heart:'<path d="M12 21s-8.5-5.3-9.7-10.5C1.4 6.8 4 4 7 4c2 0 3.6 1.2 5 3 1.4-1.8 3-3 5-3 3 0 5.6 2.8 4.7 6.5C20.5 15.7 12 21 12 21Z"/>',flag:'<path d="M5 2h2v20H5zm3 1h10l-2 4 2 4H8z"/>'};
+  bulb:'<path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2Zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1Z"/>',heart:'<path d="M12 21s-8.5-5.3-9.7-10.5C1.4 6.8 4 4 7 4c2 0 3.6 1.2 5 3 1.4-1.8 3-3 5-3 3 0 5.6 2.8 4.7 6.5C20.5 15.7 12 21 12 21Z"/>',flag:'<path d="M5 2h2v20H5zm3 1h10l-2 4 2 4H8z"/>',star:'<path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',trophy:'<path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V18h3v2H8v-2h3v-3.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1 1.7V7Zm10 0v2.7A2 2 0 0 0 18 8V7h-1Z"/>'};
 const catIc=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">'+CAT_SVG[k]+'</svg>';
-function pickerHtml(){const groups=customGroups();
-  let nav='<button class="ep-nav" data-jump="recent" data-tip="Frequently Used" data-tip-side="right">'+catIc('clock')+'</button>';
+/* v1.19.4: the picker opens fast. It used to draw all ~1,900 emoji every time it opened (and searching showed / hid every
+   one of them). Now only the sections you can see are drawn (the rest fill in as they scroll near), the standard emoji
+   html is built once per visit, and search builds one short results list straight from the emoji data.
+   Favorites (like Discord): right-click (or long-press) any emoji -> Favorite Emoji. They sit at the top of the picker and
+   are saved to your account (pref emojiFavs), so they follow you to every device. */
+const FAV_MAX=150;
+const btn=(v,label,html,lock)=>'<button class="ep-e'+(lock?' locked':'')+'" data-e="'+esc(v)+'" data-n="'+esc(label)+'"'+(lock?' data-lock="1"':'')+'>'+html+'</button>';
+const isPicTok=v=>/^<:/.test(v)||/^:wf[a-z]{2,14}:$/.test(v);
+function tokBtn(v){const pic=isPicTok(v);const n=pic?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,pic?ICH.emojiHtml(v):esc(v))}
+const favList=()=>arrOf(S().pref('emojiFavs',[])).filter(x=>typeof x==='string'&&x&&x.length<=100&&(!ICH.wfUsable||ICH.wfUsable(x)));
+const isFav=v=>arrOf(S().pref('emojiFavs',[])).includes(v);
+function toggleFav(v){const l=arrOf(S().pref('emojiFavs',[])).filter(x=>typeof x==='string'&&x);const on=!l.includes(v);
+  if(on&&l.length>=FAV_MAX){ICH.toast('You can favorite up to '+FAV_MAX+' emoji. Unfavorite one first.','err');return null}
+  S().setPref('emojiFavs',on?l.concat(v):l.filter(x=>x!==v));return on}
+const STD_N={};ALL.forEach(o=>{STD_N[o.cat]=(STD_N[o.cat]||0)+1});
+/* v1.19.4 skin tone (Discord's hand button): saved to your account (pref emojiTone), used for every emoji that has tones */
+const TONES=['','\u{1F3FB}','\u{1F3FC}','\u{1F3FD}','\u{1F3FE}','\u{1F3FF}'];let MODB=null;try{MODB=new RegExp('\\p{Emoji_Modifier_Base}','u')}catch(_){}
+const toneOf=()=>{const t=+S().pref('emojiTone',0)||0;return t>=1&&t<=5?t:0};
+function withTone(e,t){if(!t||!MODB||/[\u{1F3FB}-\u{1F3FF}]/u.test(e))return e;const cps=Array.from(e);if(cps.filter(c=>MODB.test(c)).length!==1)return e;let out='';
+  for(let i=0;i<cps.length;i++){const c=cps[i];if(c==='\uFE0F'&&i>0&&MODB.test(cps[i-1]))continue;out+=c;if(MODB.test(c))out+=TONES[t]}return out}
+const STD_HTML=new Map();
+function stdGrid(cat){const t=toneOf(),k=cat+'|'+t;let h=STD_HTML.get(k);if(h==null){h=ALL.filter(o=>o.cat===cat).map(o=>{const v=withTone(o.e,t);return btn(v,o.names[0],esc(v))}).join('');STD_HTML.set(k,h)}return h}
+const toneBtn=()=>'<button class="ep-tone" id="epTone" type="button" data-tip="Change Skin Tone" aria-label="Change skin tone">'+withTone('\u{1F44F}',toneOf())+'</button>';
+function addEmojiBtn(){const sid=curSid();if(!sid)return '';const me=S().meId(),sv=S().server&&S().server(sid);let ok=false;try{ok=!!sv&&(S().can(sid,me,'manageExpressions')||sv.ownerId===me||S().isOwner(me))}catch(_){}
+  return ok?'<button class="btn secondary sm ep-add" type="button" data-act="go" data-to="serversettings/'+esc(sid)+'/emoji">Add Emoji</button>':''}
+function setTone(root,t){S().setPref('emojiTone',t);const bd=root.querySelector('#epBody');if(bd)bd.querySelectorAll('.ep-grid[data-lz]:not(.ep-lazy)').forEach(g=>{if(!String(g.dataset.lz).startsWith('s_'))g.innerHTML=stdGrid(g.dataset.lz)});
+  const b=root.querySelector('#epTone');if(b)b.textContent=withTone('\u{1F44F}',t);const q=root.querySelector('#emq');if(q&&q.value.trim())search(root,q.value);const f=root.querySelector('#epFoot');if(f)f.__b=null}
+function customGrid(sid){return emojiOf(sid).map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')}
+const lazyGrid=(key,n)=>'<div class="ep-grid ep-lazy" data-lz="'+esc(key)+'" data-n="'+(+n||0)+'"></div>';
+/* v1.19.4 Discord's "Top Emoji in <server>": the server's own emoji used most in its loaded messages and reactions */
+const topCache=new Map();
+function topEmoji(sid){if(!sid)return [];const c=topCache.get(sid);if(c&&Date.now()-c.t<30000)return c.l;let l=[];
+  try{const mine=emojiOf(sid);if(mine.length){const n=new Map(),rx=new RegExp('<:[a-zA-Z0-9_]{2,32}:'+String(sid).replace(/[^A-Za-z0-9_-]/g,'')+':([A-Za-z0-9_-]{1,40})>','g');
+    (S().channels?S().channels(sid):[]).forEach(ch=>{if(!ch||ch.type==='voice'||ch.type==='category')return;S().byChannel(ch.id).forEach(m=>{let x;rx.lastIndex=0;while((x=rx.exec(m.text||'')))n.set(x[1],(n.get(x[1])||0)+1);
+      Object.entries(m.reactions||{}).forEach(([k,u])=>{rx.lastIndex=0;const y=rx.exec(k);if(y)n.set(y[1],(n.get(y[1])||0)+((u&&u.length)||1))})})});
+    l=[...n.entries()].sort((a,b)=>b[1]-a[1]).map(([id])=>mine.find(e=>e.id===id)).filter(Boolean).slice(0,9)}}catch(e){console.warn('[rich] top emoji',e)}
+  topCache.set(sid,{t:Date.now(),l});return l}
+function topSec(){const sid=curSid(),l=topEmoji(sid);if(!l.length)return '';const sv=S().server&&S().server(sid);
+  return '<section class="ep-sec" data-sec="top"><h4>'+catIc('trophy')+'Top Emoji in '+esc(sv?sv.name:'this server')+'</h4><div class="ep-grid">'+l.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'}
+const favNav=()=>'<button class="ep-nav" data-jump="fav" data-tip="Favorites" data-tip-side="right">'+catIc('star')+'</button>';
+function favSec(){const f=favList();if(!f.length)return '';return '<section class="ep-sec" data-sec="fav"><h4>'+catIc('star')+'Favorites</h4><div class="ep-grid">'+f.map(tokBtn).join('')+'</div></section>'}
+function pickerHtml(){const groups=customGroups(),fav=favSec(),top=topSec();
+  let nav=(top?'<button class="ep-nav" data-jump="top" data-tip="Top Emoji" data-tip-side="right">'+catIc('trophy')+'</button>':'')+(fav?favNav():'')+'<button class="ep-nav" data-jump="recent" data-tip="Frequently Used" data-tip-side="right">'+catIc('clock')+'</button>';
   groups.forEach(g=>{nav+='<button class="ep-nav srv" data-jump="s_'+esc(g.s.id)+'" data-tip="'+esc(g.s.name)+'" data-tip-side="right">'+ui.srvIcon(g.s,24)+'</button>'});
   nav+='<span class="ep-navsep"></span>'+CATS.map(k=>'<button class="ep-nav" data-jump="'+k+'" data-tip="'+CAT_META[k][0]+'" data-tip-side="right">'+catIc(CAT_META[k][1])+'</button>').join('');
-  const btn=(v,label,html,lock)=>'<button class="ep-e'+(lock?' locked':'')+'" data-e="'+esc(v)+'" data-n="'+esc(label)+'"'+(lock?' data-lock="1"':'')+'>'+html+'</button>';
-  let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v),wf=/^:wf[a-z]{2,14}:$/.test(v);const n=c||wf?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,c||wf?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
-  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'});
-  CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4><div class="ep-grid">'+ALL.filter(o=>o.cat===k).map(o=>btn(o.e,o.names[0],esc(o.e))).join('')+'</div></section>'});
-  return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div></div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot">'+(f0=>{const pic=/^<:|^:wf[a-z]+:$/.test(f0);return '<span class="ep-big">'+(pic?ICH.emojiHtml(f0):esc(f0))+'</span><b>:'+esc(pic?toText(f0).replace(/:/g,''):(nameOf(f0)||''))+':</b>'})(recentList()[0])+'</div></div>'}
+  let body=top+fav+'<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(tokBtn).join('')+'</div></section>';
+  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4>'+lazyGrid('s_'+g.s.id,g.e.length)+'</section>'});
+  CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4>'+lazyGrid(k,STD_N[k])+'</section>'});
+  const f0=(favList()[0])||recentList()[0];
+  return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div>'+toneBtn()+addEmojiBtn()+'</div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot">'+(f0?(()=>{const pic=isPicTok(f0);return '<span class="ep-big">'+(pic?ICH.emojiHtml(f0):esc(f0))+'</span><b>:'+esc(pic?toText(f0).replace(/:/g,''):(nameOf(f0)||''))+':</b>'})():'')+'</div></div>'}
+function fillGrid(g){if(!g||!g.classList.contains('ep-lazy'))return;const k=g.dataset.lz||'';let h='';
+  try{h=k.startsWith('s_')?customGrid(k.slice(2)):stdGrid(k)}catch(e){console.warn('[rich] picker section',e)}
+  g.classList.remove('ep-lazy');g.innerHTML=h;g.style.height=''}
+/* sizes the empty sections (so the rail's jump buttons land in the right place) and fills each one as it scrolls near */
+const COLL=new Set();
+function railOn(root){const bd=root.querySelector('#epBody'),rail=root.querySelector('.ep-rail');if(!bd||!rail||bd.classList.contains('searching'))return;let cur=null;const top=bd.scrollTop+6;
+  for(const sc of bd.querySelectorAll(':scope>.ep-sec:not(.ep-res)')){if(sc.offsetTop-bd.offsetTop<=top)cur=sc.dataset.sec;else break}if(!cur){const f=bd.querySelector(':scope>.ep-sec');cur=f&&f.dataset.sec}
+  rail.querySelectorAll('.ep-nav').forEach(n=>n.classList.toggle('on',n.dataset.jump===cur))}
+function prime(root){const bd=root.querySelector('#epBody');if(!bd||bd.__primed)return;bd.__primed=true;COLL.forEach(k=>{const sc=bd.querySelector(':scope>.ep-sec[data-sec="'+k+'"]');if(sc)sc.classList.add('collapsed')});
+  const lz=[...bd.querySelectorAll('.ep-lazy')];if(!lz.length)return;
+  if(!('IntersectionObserver' in window)){lz.forEach(fillGrid);return}
+  const W=lz[0].clientWidth||Math.max(0,bd.clientWidth-16),cols=Math.max(1,Math.floor((W+2)/42));
+  lz.forEach(g=>{const rows=Math.ceil((+g.dataset.n||0)/cols);g.style.height=Math.max(0,rows*42-2)+'px'});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);fillGrid(e.target)}}),{root:bd,rootMargin:'500px 0px'});
+  lz.forEach(g=>io.observe(g));bd.__io=io}
+function refreshFavs(root){const bd=root.querySelector('#epBody');if(!bd)return;const old=bd.querySelector('.ep-sec[data-sec="fav"]'),h=favSec(),top=bd.scrollTop,before=bd.scrollHeight;
+  if(old){if(h)old.outerHTML=h;else old.remove()}else if(h){const pre=bd.querySelector(':scope>.ep-sec[data-sec="top"]')||bd.querySelector('.ep-res');if(pre)pre.insertAdjacentHTML('afterend',h);else bd.insertAdjacentHTML('afterbegin',h)}
+  if(top>0&&!bd.classList.contains('searching'))bd.scrollTop=top+(bd.scrollHeight-before);
+  const rail=root.querySelector('.ep-rail'),nav=rail&&rail.querySelector('[data-jump="fav"]');if(h&&!nav&&rail){const tn=rail.querySelector('[data-jump="top"]');if(tn)tn.insertAdjacentHTML('afterend',favNav());else rail.insertAdjacentHTML('afterbegin',favNav())}if(!h&&nav)nav.remove()}
+function search(root,raw){const bd=root.querySelector('#epBody');if(!bd)return;const v=String(raw||'').trim().toLowerCase().replace(/:/g,'');let res=bd.querySelector('.ep-res');const no=root.querySelector('.ep-none');
+  if(!v){bd.classList.remove('searching');if(res)res.remove();if(no)no.hidden=true;return}
+  const seen=new Set(),out=[];const add=(val,label,html,lock)=>{if(seen.has(val)||out.length>=300)return;seen.add(val);out.push(btn(val,label,html,lock))};
+  try{customGroups().forEach(g=>g.e.forEach(e=>{const a=String(aliasOf(e));if(a.toLowerCase().includes(v))add(insertOf(e),a,imgTag(e),!canUse(e))}))}catch(_){}
+  bd.querySelectorAll('.ep-sec[data-sec="wf"] .ep-e').forEach(b=>{if(String(b.dataset.n||'').toLowerCase().includes(v))add(b.dataset.e,b.dataset.n,b.innerHTML)});
+  const pre=[],rest=[];for(const o of ALL){if(o.names.some(x=>x.startsWith(v)))pre.push(o);else if(o.names.some(x=>x.includes(v))||o.tags.includes(v))rest.push(o)}
+  {const t=toneOf();pre.concat(rest).forEach(o=>{const e=withTone(o.e,t);add(e,o.names[0],esc(e))})}
+  if(!res){res=document.createElement('section');res.className='ep-sec ep-res';bd.prepend(res)}
+  res.innerHTML=out.length?'<h4>'+icon('search',14)+'Search results</h4><div class="ep-grid">'+out.join('')+'</div>':'';
+  bd.classList.add('searching');if(no)no.hidden=!!out.length;bd.scrollTop=0}
+function copyEmoji(v){const t=isPicTok(v)?(/^<:/.test(v)?toText(v):v):v;
+  const done=()=>ICH.toast('Copied '+(isPicTok(v)?t:'emoji'),'ok'),fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(_){ICH.toast('Couldn’t copy that emoji','err')}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}
 function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#epFoot',root);
-  root.addEventListener('mouseover',e=>{const b=e.target.closest('.ep-e'),f=foot();if(!b||!f)return;f.innerHTML='<span class="ep-big">'+b.innerHTML+'</span><b>:'+esc(b.dataset.n)+':</b>'+(b.dataset.lock?'<small>'+icon('nitro',12)+' Get Nitro to use this here</small>':'')});
+  prime(root);
+  /* the composer picker redraws its contents when you switch tabs: size and fill the new emoji list too */
+  if('MutationObserver' in window&&!root.__epMo){root.__epMo=new MutationObserver(()=>prime(root));root.__epMo.observe(root,{childList:true,subtree:true})}
+  root.addEventListener('mouseover',e=>{const b=e.target.closest('.ep-e'),f=foot();if(!b||!f||f.__b===b)return;f.__b=b;const o=isPicTok(b.dataset.e)?null:(BYE.get(b.dataset.e)||BYE.get(untone(b.dataset.e))||BYE.get(untone(b.dataset.e).replace(/\uFE0F/g,'')));
+    let from='';{const m=/^<:[^:]+:([^:>]+):/.exec(b.dataset.e);if(m&&m[1]!=='_'){const sv=S().server&&S().server(m[1]);if(sv)from='<small class="ep-from">from <b>'+esc(sv.name)+'</b></small>'}else if(/^:wf[a-z]+:$/.test(b.dataset.e))from='<small class="ep-from">from <b>Winterfest</b></small>'}
+    f.innerHTML='<span class="ep-big">'+b.innerHTML+'</span>'+(isFav(b.dataset.e)?'<span class="ep-fstar" aria-label="Favorite">'+catIc('star')+'</span>':'')+'<span class="ep-fn"><b>'+esc((o?o.names.slice(0,3):[b.dataset.n]).map(x=>':'+x+':').join(' '))+'</b>'+from+'</span>'+(b.closest('.ep-sec[data-sec="top"]')?'<span class="ep-pop">\u{1F525} POPULAR</span>':'')+(b.dataset.lock?'<small>'+icon('nitro',12)+' Get Nitro to use this here</small>':'')});
+  /* the hand button: pick a skin tone */
+  root.addEventListener('click',e=>{const tb=e.target.closest('#epTone');const box=root.querySelector('.ep-tones');
+    if(tb){e.stopPropagation();if(box){box.remove();return}const cur=toneOf();const d=document.createElement('div');d.className='ep-tones';d.setAttribute('role','listbox');
+      d.innerHTML=[0,1,2,3,4,5].map(t=>'<button type="button" class="ep-tn'+(t===cur?' on':'')+'" data-tone="'+t+'" aria-label="'+['Default','Light','Medium-Light','Medium','Medium-Dark','Dark'][t]+' skin tone">'+withTone('\u{1F44F}',t)+'</button>').join('');
+      tb.parentNode.appendChild(d);return}
+    const tn=e.target.closest('.ep-tn');if(tn){e.stopPropagation();setTone(root,+tn.dataset.tone);if(box)box.remove();return}
+    if(box&&!e.target.closest('.ep-tones'))box.remove()},true);
+  /* Discord: click a section's name to fold it; the rail shows which section you're in */
+  root.addEventListener('click',e=>{const h=e.target.closest('.ep-sec:not(.ep-res)>h4');if(!h||!root.contains(h))return;e.stopPropagation();const sc=h.parentNode,k=sc.dataset.sec;sc.classList.toggle('collapsed');if(sc.classList.contains('collapsed'))COLL.add(k);else COLL.delete(k);railOn(root)},true);
+  let rT=0;root.addEventListener('scroll',e=>{if(e.target&&e.target.id==='epBody'){cancelAnimationFrame(rT);rT=requestAnimationFrame(()=>railOn(root))}},true);setTimeout(()=>railOn(root),0);
   root.addEventListener('click',e=>{const j=e.target.closest('[data-jump]'),bd=body();if(j&&bd){const s=bd.querySelector('[data-sec="'+j.dataset.jump+'"]');if(s)bd.scrollTop=s.offsetTop-bd.offsetTop;return}
     const b=e.target.closest('.ep-e');if(!b)return;e.stopPropagation();if(b.dataset.lock)return ICH.toast('Custom emoji and custom reactions are for Nitro and Nitro Basic. You can still add to a custom reaction that’s already on a message.','err');pushRecent(b.dataset.e);onPick(b.dataset.e,e)});
-  root.addEventListener('input',e=>{if(!e.target||e.target.id!=='emq')return;const bd=body();if(!bd)return;const v=e.target.value.trim().toLowerCase().replace(/:/g,'');let any=false;
-    bd.querySelectorAll('.ep-sec').forEach(sec=>{let n=0;sec.querySelectorAll('.ep-e').forEach(b=>{let hit=!v;if(v){const o=BYE.get(b.dataset.e);hit=b.dataset.n.toLowerCase().includes(v)||!!(o&&(o.names.some(x=>x.includes(v))||o.tags.includes(v)))}b.hidden=!hit;if(hit)n++});sec.hidden=!n||(!!v&&sec.dataset.sec==='recent');if(n&&!sec.hidden)any=true});
-    const no=root.querySelector('.ep-none');if(no)no.hidden=any;bd.scrollTop=0});
+  root.addEventListener('contextmenu',e=>{const b=e.target.closest('.ep-e');if(!b||!root.contains(b))return;e.preventDefault();e.stopPropagation();const v=b.dataset.e,on=isFav(v);
+    ICH.menu.open([{label:on?'Unfavorite Emoji':'Favorite Emoji',icon:on?'starf':'star',onClick:()=>{const r=toggleFav(v);if(r==null)return;refreshFavs(root);const f=foot();if(f)f.__b=null}},
+      {label:'Copy Emoji',icon:'copy',onClick:()=>copyEmoji(v)}],e.clientX,e.clientY,'ep-menu')});
+  let qT=0;root.addEventListener('input',e=>{if(!e.target||e.target.id!=='emq')return;const val=e.target.value;cancelAnimationFrame(qT);qT=requestAnimationFrame(()=>search(root,val))});
   setTimeout(()=>{const q=$('#emq',root);q&&q.focus()},30)}
-ICH.EmojiPicker={html:pickerHtml,bind:bindPicker};
+ICH.Emoji.favs=favList;ICH.Emoji.toggleFav=toggleFav;ICH.Emoji.isFav=isFav;
+ICH.EmojiPicker={html:pickerHtml,bind:bindPicker,refreshFavs};
 /* reactions: open the full picker */
 A.reactPick=el=>{const id=el.dataset.id;const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'top',cls:'expop rpop'});
   bindPicker(p,v=>{ICH.popout.close();const r=S().toggleReaction(id,v);if(r&&!r.ok)ICH.toast(r.error,'err')})};

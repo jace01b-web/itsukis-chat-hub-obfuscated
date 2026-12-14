@@ -22,6 +22,26 @@ window.addEventListener('hashchange',()=>{{const l=document.getElementById('layo
   ICH.IDB.meta.set('lastRoute',location.hash);ICH.render(true)});
 actions.back=()=>history.back();actions.fwd=()=>history.forward();
 actions.go=el=>ICH.go(el.dataset.to);
+/* v1.19.4 panels are updated in place. The server list, sidebar (DMs / channels), user panel and member list used to be
+   thrown away and rebuilt whenever anything in them changed (someone coming online, a new unread...). On a busy site that
+   happened every few seconds, and every avatar, nameplate and decoration was made again, restyled and redrawn: the more
+   people online and the longer the tab was open, the slower it got. Now a row whose html didn't change keeps its node;
+   only rows that changed are swapped, and a row with the same outer tag is updated inside. Events are all delegated, so
+   kept nodes need nothing re-bound. */
+(function(){
+  const attrKey=n=>{let s=n.tagName;for(const a of n.attributes)s+=' '+a.name+'="'+a.value+'"';return s};
+  const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?'#t'+n.nodeValue:'#o';
+  function sync(a,b){const olds=[...a.childNodes],pool=new Map(),used=new Set();
+    olds.forEach(n=>{const k=sigOf(n);let l=pool.get(k);if(!l)pool.set(k,l=[]);l.push(n)});
+    let ref=a.firstChild;
+    for(const nn of [...b.childNodes]){if(nn.nodeType===1)nn.__sig=nn.outerHTML;const k=nn.nodeType===1?nn.__sig:nn.nodeType===3?'#t'+nn.nodeValue:'#o';
+      let use=null;const l=pool.get(k);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
+      if(!use&&nn.nodeType===1&&nn.firstElementChild){const ak=attrKey(nn);for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.firstElementChild&&o.tagName===nn.tagName&&attrKey(o)===ak){sync(o,nn);o.__sig=nn.__sig;use=o;break}}}
+      if(!use)use=nn;used.add(use);
+      if(use!==ref)a.insertBefore(use,ref);ref=use.nextSibling}
+    olds.forEach(n=>{if(!used.has(n)&&n.parentNode===a)n.remove()})}
+  ICH.patchHTML=function(el,html){if(!el)return;if(!el.firstChild||html===''){el.innerHTML=html;return}const t=document.createElement('template');t.innerHTML=html;sync(el,t.content)};
+})();
 /* ---- render orchestration ---- */
 let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
 /* v1.14: keeps sideways scroll too (the Christmas Pass track), and the page's own scroll position */
@@ -43,17 +63,33 @@ ICH.render=function(full){
   const tryP=(what,fn,d)=>{try{return fn()}catch(e){return d!==undefined?(console.error('[ich] '+what,e),d):ICH.renderError(what,e)}};
   $('#topbar').innerHTML=tryP('top bar',()=>pg.top?pg.top(R):'','');
   keepScroll(page,()=>{page.innerHTML=tryP('page',()=>pg.main(R))});
-  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.hidden=!a;
+  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.__h=a;aside.hidden=!a;
   $('#main').classList.toggle('has-aside',!!a);
   $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
   document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
   if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null);
   ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
 };
+/* v1.19.4 away mode. With ICH open next to a game, the page kept redrawing and animating at full speed and the game
+   lost frames. When the window isn't focused (you clicked into a game or another app) or the tab is hidden:
+   decorative animations pause (profile effects, nameplates, decorations, snow), and the page redraws at most
+   about once a second instead of five times. Messages, notifications, sounds, voice and videos keep working.
+   Click or move the mouse over ICH and everything is back at once. */
+ICH.away=false;
+(function(){let t=0,moved=0;const H=document.documentElement;
+  const calc=()=>document.hidden||(!document.hasFocus()&&Date.now()-moved>4000);
+  const upd=()=>{t=0;const a=calc();if(a===ICH.away)return;ICH.away=a;H.classList.toggle('ich-away',a);try{window.dispatchEvent(new CustomEvent('ich-away',{detail:a}))}catch(_){}
+    if(!a&&changed.size&&ICH.refresh)ICH.refresh([])};
+  const soon=ms=>{clearTimeout(t);t=setTimeout(upd,ms)};
+  window.addEventListener('blur',()=>soon(1200));window.addEventListener('focus',()=>soon(0));document.addEventListener('visibilitychange',()=>soon(0));
+  document.addEventListener('pointerdown',()=>{moved=Date.now();if(ICH.away)soon(0)},true);
+  let lm=0;const nudge=()=>{const n=Date.now();if(n-lm<500)return;lm=n;moved=n;if(ICH.away)soon(0);else if(!document.hasFocus())soon(4200)};
+  document.addEventListener('pointermove',nudge,{capture:true,passive:true});document.addEventListener('wheel',nudge,{capture:true,passive:true});
+  setInterval(upd,5000);soon(1500)})();
 ICH.refresh=function(stores){
   (stores||['*']).forEach(s=>changed.add(s));if(scheduled)return;
-  /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second */
-  const gap=180-(Date.now()-lastRun);
+  /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second (v1.19.4: once a second while away) */
+  const gap=(ICH.away?1000:180)-(Date.now()-lastRun);
   if(gap>0&&!changed.has('*')){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},gap);return}
   scheduled=requestAnimationFrame(()=>{scheduled=null;lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
     const pg=ICH.currentPage;try{ICH.Shell.renderChrome(ch)}catch(e){console.error('[ich] chrome',e)}

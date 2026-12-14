@@ -6,7 +6,7 @@ const stack=[];
 function open(o){
   const wrap=document.createElement('div');wrap.className='modal-wrap';
   wrap.innerHTML='<div class="modal-back"></div><div class="modal '+(o.cls||'')+'" role="dialog" aria-modal="true" tabindex="-1">'+(o.raw?o.html:
-    (o.title?'<div class="modal-head"><h2>'+esc(o.title)+'</h2>'+(o.sub?'<p>'+esc(o.sub)+'</p>':'')+'</div>':'')+'<div class="modal-body">'+(o.html||'')+'</div>'+(o.footer?'<div class="modal-foot">'+o.footer+'</div>':''))+'</div>';
+    (o.title?'<div class="modal-head"><h2>'+esc(o.title)+'</h2>'+(o.sub?'<p>'+esc(o.sub)+'</p>':'')+(o.dismissable!==false&&!o.noX?'<button class="modal-hx" type="button" data-close aria-label="Close">'+ICH.icon('x',20)+'</button>':'')+'</div>':'')+'<div class="modal-body">'+(o.html||'')+'</div>'+(o.footer?'<div class="modal-foot">'+o.footer+'</div>':''))+'</div>';
   $('#modalRoot').appendChild(wrap);const entry={wrap,close:null};
   const close=(val)=>{if(!wrap.isConnected)return;wrap.classList.add('out');setTimeout(()=>wrap.remove(),140);const i=stack.indexOf(entry);if(i>=0)stack.splice(i,1);o.onClose&&o.onClose(val);const t=stack[stack.length-1];t&&t.wrap.querySelector('.modal').focus&&0};
   entry.close=close;stack.push(entry);
@@ -47,6 +47,7 @@ function popOpen(html,anchor,o){o=o||{};popClose();ICH.menu.close();
   y=Math.max(8,Math.min(y,innerHeight-h-8));pop.style.left=x+'px';pop.style.top=y+'px';
   setTimeout(()=>{document.addEventListener('mousedown',pd,true);document.addEventListener('keydown',pk,true)},0);return pop}
 ICH.popout={open:popOpen,close:popClose,el:()=>pop};
+window.addEventListener('hashchange',()=>popClose());
 /* tooltips */
 let tipEl=null;
 document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t){if(tipEl){tipEl.remove();tipEl=null}return}

@@ -30,7 +30,7 @@ ICH.pages.server={
   aside(R){const s=S().server(R.a);if(!s||(S().bannedScreen?S().bannedScreen(s.id,S().meId()):S().isBanned(s.id,S().meId()))||!S().isMember(s.id,S().meId()))return '';if(R.b&&R.b[0]==='@')return '';const c=S().channel(R.b);if(c&&c.type==='category')return '';return S().pref('memberAside',true)===false?'':V.memberList(s.id)},
   mount(R,page){const c=S().channel(R.b);if(c&&c.type!=='voice'&&S().isMember(R.a,S().meId())&&!(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))ICH.Chat.channelPage.mount(R,page)},
   update(R,ch){const c=S().channel(R.b);if(!c||c.type==='voice'||(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))return false;const need=['bans','servers'].some(x=>ch.has(x));if(need)return false;
-    const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{a.innerHTML=this.aside(R)}catch(e){console.error('[ich] side panel',e)}}}return r}
+    const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{const h=this.aside(R);if(a.__h!==h){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,h):a.innerHTML=h;a.__h=h;a.hidden=!h;if(a.scrollTop!==k)a.scrollTop=k}}catch(e){console.error('[ich] side panel',e)}}}return r}
 };
 V.memberList=function(sid){
   const me=S().meId(),ms=S().membersOf(sid).map(m=>({m,u:S().user(m.userId)})).filter(x=>x.u);

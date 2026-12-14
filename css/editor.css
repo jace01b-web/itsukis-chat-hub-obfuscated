@@ -60,4 +60,60 @@
 .mm-addrole{opacity:.7}.mmrow:hover .mm-addrole{opacity:1}
 /* v1.18.6: change your display name right in the preview */
 .ed2-prev .ed2-editing{cursor:text}.ed2-prev .ed2-editing:hover .nm{text-decoration:none}
+/* v1.19.4 Discord-style profile editor: tiles on the left, your card in the middle */
+.editor.ed2.ed3{width:min(1040px,100%);height:min(800px,calc(100vh - 32px));flex-direction:row;position:relative}
+.ed3 .ed3-x{position:absolute;top:12px;right:12px;z-index:12}
+.ed3-side{width:300px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--bg-sidebar,rgba(0,0,0,.18));border-right:1px solid var(--border)}
+.ed3-sh{flex:none;display:flex;align-items:center;gap:6px;height:52px;padding:0 16px;font-size:16px;border-bottom:1px solid var(--border)}
+.ed3-sh b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed3-back{width:30px;height:30px;margin-left:-6px;border-radius:6px;display:grid;place-items:center;color:var(--text-muted);background:none;border:0;cursor:pointer}
+.ed3-back:hover{background:var(--bg-hover);color:var(--text)}
+.ed3-side .ed2-scroll{padding:10px 16px 90px}
+.ed3 .ed2-sh h3{display:none}.ed3 .ed2-sh{border:0;padding:2px 0 4px;margin:0}
+.ed3-about{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card,rgba(255,255,255,.03));color:var(--text);cursor:pointer;font:inherit}
+.ed3-about span{display:flex;align-items:center;gap:8px}.ed3-about b{font-weight:600;font-size:14px}
+.ed3-about:hover{background:var(--bg-hover)}
+.ed3-grp{margin:18px 0 0}
+.ed3-gh{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin:0 0 8px;color:var(--text)}
+.ed3-nitro{display:inline-flex;color:#ff73fa}
+.ed3-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ed3-tile{position:relative;display:grid;place-items:center;width:100%;height:96px;padding:0;border-radius:8px;background:var(--bg-card,rgba(255,255,255,.04));border:1px solid var(--border);overflow:hidden;cursor:pointer;color:var(--text-muted);font:inherit;transition:background .12s,border-color .12s}
+.ed3-tile:hover{background:var(--bg-hover);border-color:var(--border-strong,var(--border))}
+.ed3-tile.wide{height:58px}
+.ed3-tile.np .np-sample{width:100%;height:100%;min-width:0;border-radius:0}
+.ed3-tile .ed3-sw{position:absolute;inset:0;background-size:cover;background-position:center}
+.ed3-tile .fx-sample,.ed3-tile .fr-sample{width:auto;height:auto;margin:0}
+.ed3-plus{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#111}
+.ed3-empty{display:grid;place-items:center}
+.ed3-name{font-size:17px;font-weight:700;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed3-main{flex:1;min-width:0;overflow-y:auto;padding:44px 24px 110px;display:flex;flex-direction:column;align-items:center}
+.ed3-cardwrap{width:420px;max-width:100%}
+.ed3-main .pcard.preview{border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.ed3-main .pc-banner{position:relative}
+.ed3-pen{position:absolute;z-index:6;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.62);color:#fff;cursor:pointer;opacity:0;transition:opacity .12s}
+.ed3-pen.bn{top:10px;right:10px}
+.ed3-pen.av{left:calc(var(--avs,80px)/2 - 15px);top:calc(var(--avs,80px)/2 - 15px)}
+.ed3-main .pc-banner:hover .ed3-pen.bn,.ed3-main .pc-av:hover .ed3-pen.av,.ed3-pen:focus-visible{opacity:1}
+.ed3-main .pc-av .av{cursor:pointer}
+.ed3-main .pc-name,.ed3-main .pc-user,.ed3-main .pc-bio{cursor:text;border-radius:4px;outline-offset:3px}
+.ed3-main .pc-name:hover,.ed3-main .pc-user:hover,.ed3-main .pc-bio:hover{outline:1px dashed rgba(255,255,255,.4)}
+.ed3-main .pc-name .nm{text-decoration:none!important}
+.ed3-main .ed3-addst{cursor:pointer;opacity:.85}
+.ed3-ph{color:var(--text-muted);font-style:italic}
+.ed3-acts{display:flex;gap:8px;margin:12px 0 4px;pointer-events:none}
+.ed3-msg{flex:1;max-width:160px;height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--text);font-size:14px;font-weight:600;opacity:.6}
+.ed3-ib{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.12);opacity:.6}
+.ed3-main .pc-lbl{font-size:12px;font-weight:700;margin:0 0 4px}
+.ed3-note .notebox{pointer-events:none}
+.ed3-tip{display:flex;align-items:center;gap:6px;margin:16px 0 0;color:var(--text-muted);font-size:13px}
+.ed2-inline.ed3-ta{width:100%;min-width:0;resize:vertical;padding:6px 8px;line-height:1.35}
+.ed3 .ed-save{left:0}
+.st3 .st3-prev{display:flex;justify-content:center;margin:0 0 16px;max-height:340px;overflow:hidden;pointer-events:none}
+.st3-lbl{display:block;font-size:14px;font-weight:600;color:var(--text);margin:0 0 8px;text-transform:none;letter-spacing:0}
+.st3-row{border-radius:8px}
+.modal-foot.st3-foot{justify-content:space-between;align-items:center}
+.st3-clr{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 8px;margin-left:-8px;border-radius:6px;background:none;border:0;color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.st3-clr:hover{background:var(--bg-hover)}
+.st3 .st3-prev .pcard{width:300px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@media (max-width:900px){.editor.ed2.ed3{flex-direction:column;overflow-y:auto}.ed3-side{width:100%;border-right:0;border-bottom:1px solid var(--border)}.ed3-side .ed2-scroll{padding-bottom:16px;max-height:none}.ed3-main{overflow:visible;padding-top:24px}}
 .ed2-inline{font:inherit;color:inherit;background:rgba(0,0,0,.35);border:0;border-radius:6px;outline:2px solid var(--brand,#5865f2);padding:0 6px;margin:-1px 0;width:min(100%,16ch);min-width:6ch}

@@ -200,7 +200,7 @@ function syncHL(t){if(!t||!isBox(t))return;const has=t.value.indexOf(PL)>=0;let 
   d.hidden=false;const cs=getComputedStyle(t);COPY.forEach(k=>{d.style[k]=cs[k]});
   d.style.left=t.offsetLeft+'px';d.style.top=t.offsetTop+'px';d.style.width=t.offsetWidth+'px';d.style.height=t.offsetHeight+'px';
   {const sb=t.offsetWidth-t.clientWidth-(parseFloat(cs.borderLeftWidth)||0)-(parseFloat(cs.borderRightWidth)||0);if(sb>0)d.style.paddingRight=((parseFloat(cs.paddingRight)||0)+sb)+'px'}/* the box's scrollbar takes width: wrap at the same place */
-  const v=t.value;let h='',i=0;pills(v).forEach(([x,y])=>{h+=esc(v.slice(i,x))+'<mark>'+esc(v.slice(x,y))+'</mark>';i=y});h+=esc(v.slice(i))+'\n';d.innerHTML=h;d.scrollTop=t.scrollTop}
+  const v=t.value;let h='',i=0;pills(v).forEach(([x,y])=>{h+=esc(v.slice(i,x))+'<mark>'+esc(v.slice(x,y))+'</mark>';i=y});h+=esc(v.slice(i))+'\n';if(d.__h!==h){d.__h=h;d.innerHTML=h}if(d.scrollTop!==t.scrollTop)d.scrollTop=t.scrollTop}
 let hlT=0;const hlAll=()=>{hlT=0;['composer','editBox'].forEach(id=>{const t=document.getElementById(id);if(t)syncHL(t)})};
 new MutationObserver(()=>{if(!hlT)hlT=requestAnimationFrame(hlAll)}).observe(document.documentElement,{childList:true,subtree:true});
 window.addEventListener('resize',()=>{if(!hlT)hlT=requestAnimationFrame(hlAll)});

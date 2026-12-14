@@ -13,8 +13,11 @@ function statusItems(){
 A.accountPop=el=>{
   const me=S().me();if(!me)return;const nm=S().orbs();
   const frame=me.frame&&me.frame!=='none'?' frame-'+me.frame:'';
-  const html=ICH.Profile.card(me,{noActions:true,noBubble:false,cls:'acct'})+
-   '<div class="acct-list"><div class="gamebar"><span>Game Collection</span><span class="gtiles">'+['Blockcraft','Granny\u2019s Attic','Riftrunner'].map(g=>'<i style="background:linear-gradient(135deg,hsl('+(ICH.hash(g)%360)+',60%,35%),hsl('+((ICH.hash(g)+60)%360)+',70%,50%))"></i>').join('')+'</span></div>'+
+  /* v1.19.4: Discord's order - name, bio, Game Collection, then what you're doing, then the menus */
+  const gbar='<div class="gamebar acct-gb"><span>Game Collection</span><span class="gtiles">'+['Blockcraft','Granny\u2019s Attic','Riftrunner'].map(g=>'<i style="background:linear-gradient(135deg,hsl('+(ICH.hash(g)%360)+',60%,35%),hsl('+((ICH.hash(g)+60)%360)+',70%,50%))"></i>').join('')+'</span></div>';
+  let ch=ICH.Profile.card(me,{noActions:true,noBubble:false,noSince:true,cls:'acct'});{const k=ch.indexOf('<div class="pc-act">');if(k>0)ch=ch.slice(0,k)+gbar+ch.slice(k);else{const z=ch.lastIndexOf('</div></div>');ch=z>0?ch.slice(0,z)+gbar+ch.slice(z):ch+gbar}}
+  const html=ch+
+   '<div class="acct-list">'+
    '<div class="menu-card">'+
    '<button class="mrow2" data-act="editProfile">'+icon('edit',16)+'<span>Edit Profile</span></button>'+
    '<button class="mrow2" data-act="statusMenu"><span class="mst">'+ICH.statusSvg(S().presence(me)==='offline'?'invisible':me.status)+'</span><span>'+(ST.find(x=>x[0]===me.status)||ST[0])[1]+'</span><i class="sp"></i>'+icon('right',14)+'</button>'+

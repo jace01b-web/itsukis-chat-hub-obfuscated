@@ -75,25 +75,40 @@ Social.toggleIgnore=function(id){if(S().isIgnored(id)){S().unignore(id);ICH.toas
 /* v1.19: the picker could crash when a friend's profile hadn't loaded yet (online, profiles load as needed), didn't
    enforce the 9-friend limit, and "Add Friends" in a group started a new group. opts: {addTo:groupId} or {with:userId}. */
 Social.newDmPicker=function(anchor,group,opts){opts=opts||{};
+  /* v1.19.4: Discord's "New Message" window. Pick friends (chips in the search box), N / 10 member limit, Create Message.
+     The same window adds people to a group ({addTo}) or turns a DM into a group ({with}). */
   const me=S().meId(),addTo=opts.addTo?S().dm(opts.addTo):null,already=new Set(addTo?addTo.members:[]),fixed=opts.with?[String(opts.with)]:[];
-  const room=10-1-(addTo?addTo.members.length-1:0)-fixed.length; /* how many more you can pick */
-  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!already.has(i)&&!fixed.includes(i)&&!((S().user(i)||{}).bot));
+  const LIMIT=10,base=addTo?addTo.members.length:1+fixed.length,room=Math.max(0,LIMIT-base);
   const nm=i=>{const u=S().user(i);return u?{d:String(u.display||u.username||('user'+i)),u:String(u.username||''),o:u}:{d:'user'+i,u:'',o:null}};
-  const title=addTo?'Add friends to '+esc(S().dmTitle(addTo)):(group?'Select friends for a group DM':'Select Friends');
-  const sub=room<=0?'This group is full (10 people).':(addTo||group?'You can add '+room+' more friend'+(room===1?'':'s')+'.':'Start a conversation');
-  const rows=ids.map(i=>{const n=nm(i);return '<label class="pk-row" data-q="'+esc((n.d+' '+n.u).toLowerCase())+'">'+(n.o?ui.avatar(n.o,28):'<span class="av" style="--s:28px"></span>')+'<span>'+esc(n.d)+(n.u?' <small>'+esc(n.u)+'</small>':'')+'</span><input type="checkbox" value="'+esc(i)+'"></label>'}).join('');
-  const html='<div class="picker"><b>'+title+'</b><small id="pksub">'+sub+'</small><input class="input" id="pkq" placeholder="Type the username of a friend" autocomplete="off"><div class="pk-list">'+(rows||'<div class="pk-empty muted">'+(addTo?'All your friends are already in it.':'No friends to add yet. Add some from the Friends page.')+'</div>')+'</div><button class="btn primary w100" id="pkgo"'+(rows&&room>0?'':' disabled')+'>'+(addTo?'Add to Group':'Create DM')+'</button></div>';
-  const p=ICH.popout.open(html,anchor,{cls:'pickerpop'});if(!p)return;
-  const qi=$('#pkq',p),go=$('#pkgo',p),checked=()=>$$('input[type=checkbox]:checked',p).map(x=>x.value);
-  if(qi){qi.focus();qi.oninput=()=>$$('.pk-row',p).forEach(r=>r.hidden=!r.dataset.q.includes(qi.value.toLowerCase()))}
-  const sync=()=>{const n=checked().length;$$('input[type=checkbox]',p).forEach(x=>{if(!x.checked)x.disabled=n>=room});
-    if(go&&!addTo)go.textContent=n+fixed.length>=2?'Create Group DM':'Create DM';const sb=$('#pksub',p);if(sb&&room>0)sb.textContent=n?n+' of '+room+' picked':sub};
-  $$('input[type=checkbox]',p).forEach(x=>x.onchange=sync);sync();
-  if(go)go.onclick=()=>{const v=checked();
-    if(!v.length)return ICH.toast('Pick at least one friend','err');
-    if(addTo){const r=S().addToGroup(addTo.id,v);ICH.popout.close();return r.ok?ICH.toast('Added to the group','ok'):ICH.toast(r.error,'err')}
-    const all=fixed.concat(v);
-    if(all.length===1){const r=S().openDm(all[0]);ICH.popout.close();return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
-    const r=S().createGroupDm(all);ICH.popout.close();r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
+  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!already.has(i)&&!fixed.includes(i)&&!((S().user(i)||{}).bot))
+    .sort((a,b)=>{const pa=S().presence(a)==='offline'?1:0,pb=S().presence(b)==='offline'?1:0;return pa-pb||nm(a).d.localeCompare(nm(b).d)});
+  const av=n=>{try{return n.o?ui.avatar(n.o,32,{status:true,deco:false}):''}catch(_){return ''}};
+  const rows=ids.map(i=>{const n=nm(i);return '<button type="button" class="nm-row" role="checkbox" aria-checked="false" data-id="'+esc(i)+'" data-q="'+esc((n.d+' '+n.u).toLowerCase())+'"><span class="nm-av">'+(av(n)||'<span class="av" style="--s:32px"></span>')+'</span><span class="nm-t"><b>'+esc(n.d)+'</b>'+(n.u?'<small>'+esc(n.u)+'</small>':'')+'</span><span class="nm-chk" aria-hidden="true">'+icon('check',14)+'</span></button>'}).join('');
+  const title=addTo?'Add Friends to '+S().dmTitle(addTo):'New Message';
+  const html='<div class="nm-sub">'+icon('friends',14)+'<span id="nmCount"></span></div>'+
+    (fixed.length?'<p class="nm-hint nm-with">With '+esc(nm(fixed[0]).d)+' and the friends you pick.</p>':'')+
+    '<div class="nm-search" id="nmSearch"><span class="nm-chips" id="nmChips"></span><input id="nmQ" placeholder="Search" autocomplete="off" aria-label="Search your friends"></div>'+
+    '<p class="nm-hint">'+(room<=0?'This group is full ('+LIMIT+' people).':'Add friends to '+(addTo?'this group':'a DM or group DM')+'.')+'</p>'+
+    '<div class="nm-list" id="nmList">'+(rows||'<div class="nm-empty">'+(addTo?'All your friends are already in it.':'No friends to message yet. Add some from the Friends page.')+'</div>')+'<div class="nm-empty" id="nmNone" hidden>No friends match that.</div></div>';
+  ICH.popout.close();
+  ICH.modal.open({title,cls:'sm nmsg',html,footer:'<button class="btn secondary" data-close>Cancel</button><button class="btn primary" id="nmGo" disabled>'+(addTo?'Add to Group':'Create Message')+'</button>',
+    mount:(el,close)=>{const picked=[],q=$('#nmQ',el),go=$('#nmGo',el),chips=$('#nmChips',el),cnt=$('#nmCount',el);
+      const sync=()=>{cnt.textContent=(base+picked.length)+' / '+LIMIT+' member limit';
+        chips.innerHTML=picked.map(i=>'<button type="button" class="nm-chip" data-id="'+esc(i)+'" aria-label="Remove '+esc(nm(i).d)+'">'+esc(nm(i).d)+icon('x',10)+'</button>').join('');
+        $$('.nm-row',el).forEach(r=>{const on=picked.includes(r.dataset.id);r.setAttribute('aria-checked',on?'true':'false');r.classList.toggle('full',!on&&picked.length>=room)});
+        go.disabled=!picked.length;q.placeholder=picked.length?'':'Search';if(!addTo)go.textContent=picked.length+fixed.length>=2?'Create Group DM':'Create Message'};
+      const toggle=id=>{const k=picked.indexOf(id);if(k>=0)picked.splice(k,1);else{if(picked.length>=room)return ICH.toast(room<=0?'This group is full.':'Groups can have '+LIMIT+' people at most.','err');picked.push(id)}sync()};
+      $('#nmList',el).addEventListener('click',e=>{const r=e.target.closest('.nm-row');if(r){toggle(r.dataset.id);q.focus()}});
+      chips.addEventListener('click',e=>{const c=e.target.closest('.nm-chip');if(c){toggle(c.dataset.id);q.focus()}});
+      $('#nmSearch',el).addEventListener('mousedown',e=>{if(e.target.id==='nmSearch'||e.target.id==='nmChips'){e.preventDefault();q.focus()}});
+      q.oninput=()=>{const v=q.value.trim().toLowerCase();let any=false;$$('.nm-row',el).forEach(r=>{r.hidden=!!v&&!r.dataset.q.includes(v);if(!r.hidden)any=true});const n=$('#nmNone',el);if(n)n.hidden=any||!rows};
+      q.onkeydown=e=>{if(e.key==='Backspace'&&!q.value&&picked.length){picked.pop();sync()}
+        else if(e.key==='Enter'){e.preventDefault();const vis=$$('.nm-row',el).filter(r=>!r.hidden);if(q.value.trim()&&vis.length===1){toggle(vis[0].dataset.id);q.value='';q.oninput()}else if(picked.length)go.click()}};
+      go.onclick=()=>{const v=picked.slice();if(!v.length)return;
+        if(addTo){const r=S().addToGroup(addTo.id,v);close();return r.ok?ICH.toast('Added to the group','ok'):ICH.toast(r.error,'err')}
+        const all=fixed.concat(v);close();
+        if(all.length===1){const r=S().openDm(all[0]);return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
+        const r=S().createGroupDm(all);r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
+      sync();setTimeout(()=>q.focus(),30)}});
 };
 })();

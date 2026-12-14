@@ -49,7 +49,17 @@
 .modal-back{position:absolute;inset:0;background:rgba(0,0,0,.65);animation:fade .15s}
 .modal{position:relative;background:var(--bg-modal);border:1px solid var(--border);border-radius:var(--r-lg);width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:pop .16s var(--ease);outline:0;overflow:hidden}
 .modal.sm{width:min(440px,100%)}.modal-wrap.out .modal{opacity:0;transform:scale(.96);transition:.12s}.modal-wrap.out .modal-back{opacity:0;transition:.12s}
-.modal-head{padding:20px 20px 0}.modal-head p{color:var(--text-muted);font-size:var(--fs-sm);margin-top:4px}.modal-body{padding:16px 20px;overflow-y:auto}
+.modal-head{padding:20px 20px 0;position:relative}
+.modal-head:has(.modal-hx) h2{padding-right:36px}
+.modal-hx{position:absolute;top:16px;right:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:6px;background:none;border:0;color:var(--text-muted);cursor:pointer}
+.modal-hx:hover{color:var(--text);background:var(--bg-hover)}
+/* v1.19.4 Boost Goal (Discord) */
+.pcard .acct-gb{margin:12px 0 0}
+.boostgoal{display:block;width:calc(100% - 16px);margin:8px 8px 4px;padding:8px 10px 9px;border-radius:8px;background:var(--bg-hover);border:0;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.boostgoal:hover,.boostgoal.active{background:var(--bg-active,var(--bg-hover));filter:brightness(1.12)}
+.bg-top{display:flex;align-items:center;justify-content:space-between;font-size:12px}.bg-top b{font-weight:700}
+.bg-top span{display:inline-flex;align-items:center;gap:2px;color:var(--text-muted);font-weight:600}
+.bg-bar{display:block;height:4px;margin-top:7px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.bg-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ff73fa,#b473f5)}.modal-head p{color:var(--text-muted);font-size:var(--fs-sm);margin-top:4px}.modal-body{padding:16px 20px;overflow-y:auto}
 .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;background:rgba(0,0,0,.18)}
 .modal-x{position:absolute;top:12px;right:12px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.4);color:var(--text);z-index:20}.modal-x:hover{background:rgba(0,0,0,.6)}
 /* popout / toast / tip */
@@ -61,6 +71,52 @@
 .radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--text-faint);flex:none;position:relative}.opt.sel .radio{border-color:var(--accent)}.opt.sel .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
 .opts{margin:12px 0}.copyrow{display:flex;gap:8px}.kbd-list{list-style:none;padding:0;display:grid;gap:10px}
 .scope-note+.lbl{margin-top:8px}
+/* v1.19.4: the Winterfest LIVE chip and glowing buttons animated box-shadow, which repaints every frame on the CPU.
+   Same look, but the ring / glow is its own layer that only fades and grows (the graphics card does that for free). */
+.xmas-nav .xmas-soon.live{position:relative;animation:none!important;box-shadow:none}
+.xmas-nav .xmas-soon.live::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px rgba(47,179,106,.5);pointer-events:none;animation:xmLive2 2.4s ease-out infinite}
+@keyframes xmLive2{0%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.18)}}
+.xm-glow{position:relative;animation:none!important}
+.xm-glow::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px rgba(88,101,242,.25),0 0 18px rgba(88,101,242,.45);opacity:0;pointer-events:none;animation:xmGlow2 1.6s ease-in-out infinite}
+@keyframes xmGlow2{50%{opacity:1}}
+.lite .xmas-nav .xmas-soon.live::after,.reduce-motion .xmas-nav .xmas-soon.live::after,.lite .xm-glow::after,.reduce-motion .xm-glow::after{animation:none}
+/* v1.19.4 Discord: nameplates in lists (DMs, friends, members, your panel) play when you hover the row, like Discord.
+   They used to animate all the time, which repainted the lists every frame. Shop / editor / profile previews still play. */
+:is(.dmrow,.frow,.mrow,.userpanel)>.npbg::before,:is(.dmrow,.frow,.mrow,.userpanel)>.npbg i{animation-play-state:paused}
+:is(.dmrow,.frow,.mrow,.userpanel):hover>.npbg::before,:is(.dmrow,.frow,.mrow,.userpanel):hover>.npbg i{animation-play-state:running}
+/* v1.19.4 away mode: animations hold still while ICH isn't the window you're using */
+html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich-away.ich-away.ich-away .deco svg *{animation-play-state:paused!important}
+/* v1.19.4 New Message window (Discord) */
+.modal.nmsg{width:min(480px,calc(100vw - 32px))}
+.nmsg .modal-body{padding-top:0}
+.nm-sub{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;margin:0 0 14px}
+.nm-search{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:42px;padding:5px 10px;border-radius:8px;background:var(--bg-input,var(--bg-app));border:1px solid var(--accent,#5865f2);cursor:text}
+.nm-chips{display:contents}
+.nm-search input{flex:1;min-width:90px;height:30px;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:15px}
+.nm-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:4px;background:var(--bg-hover);color:var(--text);border:0;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.nm-chip:hover{background:var(--bg-active,var(--bg-hover));color:#fff}
+.nm-hint{font-size:12px;color:var(--text-muted);margin:8px 0 8px}.nm-with{margin:-6px 0 10px}
+.nm-list{max-height:min(46vh,440px);overflow-y:auto;margin:0 -10px;padding:0 4px}
+.nm-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 10px;border-radius:6px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.nm-row:hover{background:var(--bg-hover)}
+.nm-row[hidden]{display:none}
+.nm-av{flex:none;width:32px;height:32px;display:block;position:relative}
+.nm-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.nm-t b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm-t small{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm-chk{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--text-muted);display:grid;place-items:center;color:transparent;transition:background .1s,border-color .1s}
+.nm-row[aria-checked=true] .nm-chk{background:var(--accent,#5865f2);border-color:var(--accent,#5865f2);color:#fff}
+.nm-row.full{opacity:.45}
+.nm-empty{padding:28px 12px;text-align:center;color:var(--text-muted)}
+.nmsg .modal-foot .btn{min-width:96px}
+/* v1.19.4 group DM members (Discord) */
+.gmembers{padding:16px 8px 24px}
+.gm-h{margin:4px 8px 8px;font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:.02em;text-transform:none;border:0;padding:0}
+.gmembers .mrow{position:relative}.gmembers .mrow.off{opacity:.35}.gmembers .mrow.off:hover{opacity:.85}
+.gmembers .mr-s{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmembers .gkick{margin-left:auto;opacity:0;transition:opacity .1s}.gmembers .mrow:hover .gkick,.gmembers .gkick:focus-visible{opacity:1}
+.gm-own{color:#f0b232;display:inline-flex;vertical-align:-2px}
+.gm-inv{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 8px 0;width:calc(100% - 16px);height:40px;font-weight:600}
 .picker{width:340px;padding:12px;display:flex;flex-direction:column;gap:8px}.picker small{color:var(--text-muted)}.pk-list{max-height:240px;overflow-y:auto}.pk-row{display:flex;align-items:center;gap:10px;padding:6px;border-radius:var(--r-sm);cursor:pointer}.pk-row:hover{background:var(--bg-hover)}.pk-row span{flex:1}.pk-row small{margin-left:4px}.pk-row input{accent-color:var(--accent)}
 .inbox{width:380px;max-width:92vw}.inbox-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}.inb{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-start}.inb.unread{background:var(--hl)}.inb small{display:block;color:var(--text-muted)}
 .qs{width:min(560px,100%);align-self:start;margin-top:12vh}.qs-in{padding:16px 16px 8px}.qs-in input{width:100%;height:44px;border-radius:var(--r-md);background:var(--bg-input);border:0;padding:0 14px;font-size:var(--fs-lg);outline:0}.qs-filters{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap}

@@ -281,7 +281,7 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   let at=N(x.at);if(!okAt(at)){at=sentAt.get(mid)||idTime(mid)||Date.now()+SKEW;fixAt(key,mid)}
-  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings),sending:pendingMsgs.has(mid)||undefined}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -297,7 +297,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
   const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
-      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
+      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed&&!m.sending).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
@@ -500,7 +500,13 @@ const pendingMsgs=new Map();let sendMode=null,CONNECTED=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function writeRetry(build){let err;for(const wait of [0,1700,4300]){if(wait)await sleep(wait);
   try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await FB.update(FB.ref(db),prep(build()));return}catch(e){err=e;if(!denied(e))break}}throw err}
-function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;cache.messages.set(id,Object.assign({},m,{failed:true}));emit('messages','put',id)}
+function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;const n=Object.assign({},m,{failed:true});delete n.sending;cache.messages.set(id,n);emit('messages','put',id)}
+/* v1.19.4: a message waiting to be sent (files uploading, a slow network, the 1.5 s send limit) is only on your screen. It is
+   drawn grey, always below everyone else's messages, with the time it will go out at. When it actually goes out it is
+   stamped with that moment (the database stamps it with its own clock), so it lands as the newest message instead of being
+   left behind above messages that arrived while it was uploading. */
+function setSending(id,on){const m=cache.messages.get(id);if(!m)return;if(on){if(m.sending&&m.at>=Date.now()+SKEW-1000)return;cache.messages.set(id,Object.assign({},m,{sending:true,at:Math.max(okAt(m.at)?m.at:0,Math.round(Date.now()+SKEW))}))}
+  else{if(!m.sending)return;const n=Object.assign({},m);delete n.sending;cache.messages.set(id,n)}emit('messages','put',id)}
 /* the database's REST API: plain HTTPS requests that work on networks where the live connection is slow or stuck */
 const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!window.__ICH_FAKE_FB||!!window.__ICH_TEST_REST);
 const poorLink=()=>R.longPoll()||!CONNECTED;
@@ -520,8 +526,8 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
-function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});
-  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});setSending(id,true);
+  inflight=inflight.then(()=>ready).then(m=>{const t=Math.round(Date.now()+SKEW);sentAt.set(id,t);setSending(id,true);return sendRetry(mode=>buildSend(r,key,m,slowK,mode))}).then(()=>{pending--;pendingMsgs.delete(id);setSending(id,false);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
     if(err&&err.file&&!denied(err))return ICH.toast&&ICH.toast((err.message&&!/^(network|timeout|HTTP)/i.test(err.message)?err.message+' ':'Your file couldn’t be uploaded. ')+'Press Retry on it.','err');

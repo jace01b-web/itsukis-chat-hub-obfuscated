@@ -30,7 +30,7 @@ function card(u,o){
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio,{emoAuthor:u.id})+'</div></div>';
-  if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
+  if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0&&!o.noSince)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
   if(u.activity&&S().presence(u)!=='offline'&&!o.noActivity){const a=u.activity;h+='<div class="pc-act"><div class="pc-lbl">'+(a.type==='listening'?'Listening to':'Playing')+'</div><div class="pa-row"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.detail||'')+'</small><small class="g">'+icon('gamepad',12)+' '+Math.floor((Date.now()-a.since)/6e4)+'m</small></div></div></div>'}
   return h+'</div>'+(fr&&!o.frameOuter?ui.frameLayer(fr):'')+'</div>';
 }
@@ -95,15 +95,6 @@ A.unblockFromProfile=el=>{S().unblock(el.dataset.id);ICH.toast('Unblocked '+S().
 A.editNote=el=>P.editNote(el.dataset.id);
 P.editNote=async function(id){const v=await ICH.modal.prompt({title:'Note about '+S().displayName(id),label:'Only visible to you',value:S().note(id),max:256});if(v!==null){S().setNote(id,v);ICH.toast('Note saved','ok');const nb=$('.notebox[data-id="'+id+'"]');if(nb)nb.innerHTML=v?esc(v):'<i>Click to add a note</i>'}};
 A.addConn=async()=>{const v=await ICH.modal.prompt({title:'Add Connection',label:'Handle (demo only, not verified)',max:40});if(v){const me=S().me();S().updateMe({connections:(me.connections||[]).concat({type:'custom',name:v})});ICH.toast('Connection added (not verified, demo)','ok')}};
-A.editStatus=()=>{const me=S().me();let emo=me.statusEmoji||'';ICH.popout.close();
-  const eh=()=>emo?(ICH.emojiHtml?ICH.emojiHtml(emo):esc(emo)):icon('smile',22);
-  ICH.modal.open({title:'Set a custom status',cls:'sm csmodal',html:'<div class="cs-prev">'+ui.avatar(me,40,{status:true,deco:false})+'<div><b>'+esc(S().displayName(me.id))+'</b><small id="csPv"></small></div></div><label class="lbl">What’s cookin’?</label><div class="cs-row"><button class="cs-emo" id="csE" data-tip="Pick an emoji (optional)">'+eh()+'</button><input class="input" id="csT" maxlength="128" placeholder="Support has arrived!" value="'+esc(me.customStatus||'')+'"><button class="cs-x" id="csX" aria-label="Clear">'+icon('x',14)+'</button></div>',
-    footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-ok>Save</button>',
-    mount:(el,close)=>{const t=$('#csT',el),pv=$('#csPv',el),E=$('#csE',el);const upd=()=>{pv.innerHTML=(emo?'<span class="bub-e">'+eh()+'</span> ':'')+esc(t.value||'No status')};upd();t.oninput=upd;setTimeout(()=>t.focus(),30);
-      E.onclick=()=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',E,{place:'bottom',cls:'expop rpop'});ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();emo=v;E.innerHTML=eh();upd()})};
-      $('#csX',el).onclick=()=>{emo='';t.value='';E.innerHTML=eh();upd();t.focus()};
-      t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('[data-ok]',el).click()}};
-      $('[data-ok]',el).onclick=()=>{const r=S().updateMe({customStatus:t.value.trim(),statusEmoji:emo});if(r&&r.ok===false)return ICH.toast(r.error,'err');close();ICH.toast(t.value.trim()||emo?'Status set':'Status cleared','ok')}}})};
 /* ---------- widgets ---------- */
 const WIDGETS={games:{label:'Games I Like',desc:'Add up to 20 games'},favorite:{label:'Favorite Game',desc:'Choose 1 game'},activity:{label:'Activity',desc:'Show what you are doing'},note:{label:'Quote Board',desc:'A line you like'}};
 const GAMEART=g=>ui.coverStyle({a:'hsl('+(ICH.hash(g)%360)+',60%,30%)',b:'hsl('+((ICH.hash(g)+60)%360)+',70%,45%)',seed:g,w:120,h:160,n:6});
@@ -186,7 +177,6 @@ function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hi
 function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
 function npPrev(){const u=previewUser(),now=new Date();return '<div class="ed2-np"><div class="ed2-ml"><div class="ed2-mh">Online — 1</div>'+ui.npSample(u,u.nameplate,true)+'</div>'+
   '<div class="ed2-msg">'+ui.avatar(u,40)+'<div class="ed2-mb"><div class="ed2-mn"><span class="ed2-name" data-tip="Click to change your display name">'+ui.name(u)+'</span><time>Today at '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time></div><div>This is how you look in chat.</div></div></div></div>'}
-function prevHtml(){return {ePrev:card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true}),eBoard:boardPrev(),eNp:npPrev()}}
 function prevAll(){if(!eroot)return;const h=prevHtml();Object.keys(h).forEach(id=>{const el=$('#'+id,eroot);if(el)el.innerHTML=h[id]})}
 /* v1.18.6: typing (name, pronouns, about me, status) only patches the text that changed in the previews. Redrawing them
    on every key restarted the avatar decoration, the frame and the profile effect (a new random snowfall each time) and lagged. */
@@ -202,7 +192,7 @@ function morph(a,b){
 function patchPrev(){if(!eroot)return;const h=prevHtml();Object.keys(h).forEach(id=>{const el=$('#'+id,eroot);if(!el)return;const t=document.createElement('div');t.innerHTML=h[id];
   if(!el.firstChild){el.innerHTML=h[id];return}const ac=[...el.childNodes],bc=[...t.childNodes];bc.forEach((n,i)=>{if(i<ac.length)morph(ac[i],n);else el.appendChild(n)});for(let i=bc.length;i<ac.length;i++)ac[i].remove()})}
 let typeT=0;const typed=()=>{clearTimeout(typeT);typeT=setTimeout(()=>{patchPrev();updSave()},60)};
-function rerender(keepInputs){if(!eroot)return;const t=$('#eTabs',eroot);if(t)t.innerHTML=editorTabs();$('#eLeft',eroot).innerHTML=editorLeft();prevAll();bindInputs();updSave()}
+function rerender(keepInputs){if(!eroot)return;const sb=$('#eSecBody',eroot),keepTop=sb&&sb.dataset.sec===sec?sb.scrollTop:0;$('#eLeft',eroot).innerHTML=sideHtml();{const nb=$('#eSecBody',eroot);if(nb){nb.dataset.sec=sec;nb.scrollTop=keepTop}}prevAll();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
   [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;typed()}});
@@ -220,31 +210,90 @@ function bindInputs(){
   ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;prevAll();updSave()}});
   const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;prevAll();updSave()};
 }
+/* v1.19.4: the editor is laid out like Discord's: tiles down the left (Nameplate, Avatar & Decoration, Display Name Style,
+   Theme & Banner, Profile Effect & Frame), each opening its picker, and your full profile card in the middle. Click your
+   name, pronouns or About Me on the card to change them; the pencils on the banner and avatar open their pickers, and the
+   status bubble opens "Set your status". */
+const TILE_GH=(t,nitro)=>'<div class="ed3-gh">'+esc(t)+(nitro?' <span class="ed3-nitro" data-tip="Nitro">'+icon('nitro',14)+'</span>':'')+'</div>';
+function tilesHtml(){const u=previewUser(),th=draft.themeColors,plus='<span class="ed3-plus">'+icon('plus',16)+'</span>';
+  const hasDeco=u.deco&&u.deco!=='none',hasFx=u.effect&&u.effect!=='none',hasFr=u.frame&&u.frame!=='none',hasNp=u.nameplate&&u.nameplate!=='none';
+  const t=(id,inner,o)=>'<button class="ed3-tile'+((o&&o.cls)?' '+o.cls:'')+'" data-act="eSec" data-id="'+id+'"'+((o&&o.scroll)?' data-scroll="'+esc(o.scroll)+'"':'')+' aria-label="'+esc((o&&o.label)||id)+'">'+inner+'</button>';
+  return '<button class="ed3-about" data-act="eSec" data-id="about"><span>'+icon('user',16)+'<b>Names &amp; About Me</b></span>'+icon('right',16)+'</button>'+
+    '<div class="ed3-grp">'+TILE_GH('Nameplate')+t('np',hasNp?ui.npSample(u,u.nameplate):'<span class="ed3-empty">'+plus+'</span>',{cls:'wide np',label:'Nameplate'})+'</div>'+
+    '<div class="ed3-grp">'+TILE_GH('Avatar & Decoration')+'<div class="ed3-row">'+t('avatar',ui.avatar(Object.assign({},u,{deco:'none'}),64,{deco:false}),{label:'Avatar'})+t('avatar',hasDeco?ui.avatar(u,56,{}):plus,{scroll:'Avatar Decoration',label:'Avatar decoration'})+'</div></div>'+
+    '<div class="ed3-grp">'+TILE_GH('Display Name Style',true)+t('ns','<span class="ed3-name">'+ui.name(u)+'</span>',{cls:'wide',label:'Display name style'})+'</div>'+
+    '<div class="ed3-grp">'+TILE_GH('Theme & Banner',true)+'<div class="ed3-row">'+t('theme',th?'<span class="ed3-sw" style="background:linear-gradient(180deg,'+esc(th[0])+','+esc(th[1]||th[0])+')"></span>':plus,{scroll:'Profile Theme',label:'Profile theme'})+
+      t('theme','<span class="ed3-sw" style="'+esc(bannerStyle(u))+'"></span>',{scroll:'Banner',label:'Banner'})+'</div></div>'+
+    '<div class="ed3-grp">'+TILE_GH('Profile Effect & Frame')+'<div class="ed3-row">'+t('fxfr',hasFx?'<span class="ed3-sw fx-sample">'+ui.fxLayer(u.effect)+'</span>':plus,{label:'Profile effect'})+
+      t('fxfr',hasFr?'<span class="ed3-sw fr-sample frame-'+esc(u.frame)+'"></span>':plus,{scroll:'Profile Frame',label:'Profile frame'})+'</div></div>'}
+function sideHtml(){if(sec==='home')return '<div class="ed3-sh"><b>Main Profile</b></div><div class="ed2-scroll ed3-tiles" id="eTiles">'+tilesHtml()+'</div>';
+  const S0=SECTIONS.find(x=>x[0]===sec)||SECTIONS[0];
+  return '<div class="ed3-sh"><button class="ed3-back" data-act="eHome" aria-label="Back">'+icon('left',18)+'</button><b>'+esc(S0[1])+'</b></div><div class="ed2-scroll" id="eSecBody">'+editorLeft()+'</div>'}
+const PEN=icon('edit',14);
+function edCard(){const u=previewUser();let h=card(u,{noActions:true,full:true,noActivity:true,cls:'preview ed3-card',preview:true});
+  h=h.replace(/(<div class="pc-banner"[^>]*>)/,'$1<span class="ed3-pen bn" data-ed="theme" data-scroll="Banner" role="button" aria-label="Change banner" data-tip="Change banner">'+PEN+'</span>');
+  h=h.replace(/(<div class="pc-av"[^>]*>)/,'$1<span class="ed3-pen av" data-ed="avatar" role="button" aria-label="Change avatar" data-tip="Change avatar">'+PEN+'</span>');
+  if(!(u.customStatus||u.statusEmoji))h=h.replace('</div><div class="pc-body">','<div class="bubble mine empty ed3-addst"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div></div><div class="pc-body">');
+  h=h.replace('<div class="pc-user">','<div class="pc-user" data-tip="Click to change your pronouns">');
+  /* what Discord's editor shows under your name: a (disabled) Message button, then Bio / Member Since / Note */
+  {const k=h.indexOf('<div class="pc-user"');const e=k<0?-1:h.indexOf('</div>',k);if(e>0)h=h.slice(0,e+6)+'<div class="ed3-acts" aria-hidden="true"><span class="ed3-msg">'+icon('chat',16)+'Message</span><span class="ed3-ib">'+icon('moreh',16)+'</span></div>'+h.slice(e+6)}
+  h=h.replace('<div class="pc-sec"><div class="pc-bio">','<div class="pc-sec"><div class="pc-lbl">Bio</div><div class="pc-bio">');
+  if(!u.bio){const k=h.indexOf('<div class="pc-sec">'),ph='<div class="pc-sec ed3-nobio"><div class="pc-lbl">Bio</div><div class="pc-bio ed3-ph">Click to add an About Me</div></div>';h=k>=0?h.slice(0,k)+ph+h.slice(k):h.replace(/<\/div>$/,ph+'</div>')}
+  {const note='<div class="pc-sec ed3-note"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox"><i>Click to add a note</i></div></div>',z=h.lastIndexOf('</div></div>');if(z>0&&h.indexOf('ed3-note')<0)h=h.slice(0,z)+note+h.slice(z)}
+  return h}
+function prevHtml(){const o={ePrev:edCard()};if(sec==='home')o.eTiles=tilesHtml();return o}
+/* click-to-edit on the card: name, pronouns, about me */
+function inlineEdit(n,key,o){if(!eroot||!n||n.classList.contains('ed2-editing'))return;n.classList.add('ed2-editing');
+  const i=document.createElement(o.multi?'textarea':'input');i.className='ed2-inline'+(o.multi?' ed3-ta':'');i.maxLength=o.max;i.value=draft[key]||'';i.setAttribute('aria-label',o.label);i.spellcheck=!!o.multi;if(o.ph)i.placeholder=o.ph;if(o.multi)i.rows=3;
+  n.replaceChildren(i);i.focus();if(o.multi)i.setSelectionRange(i.value.length,i.value.length);else i.select();
+  const old=draft[key]||'';i.oninput=()=>{draft[key]=i.value;const f=$('#'+o.field,eroot);if(f&&f!==document.activeElement)f.value=i.value;clearTimeout(typeT);typeT=setTimeout(updSave,60)};
+  let done=false;const finish=cancel=>{if(done)return;done=true;if(cancel)draft[key]=old;if(key==='display'&&!String(draft.display||'').trim())draft.display=S().me().display;
+    const f=$('#'+o.field,eroot);if(f)f.value=draft[key]||'';n.classList.remove('ed2-editing');prevAll();updSave()};
+  i.onkeydown=e=>{if(e.key==='Enter'&&!(o.multi&&e.shiftKey)){e.preventDefault();finish(false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true)}};
+  i.onblur=()=>finish(false)}
+function inlineName(n){inlineEdit(n,'display',{max:32,label:'Display name',field:'eDisp'})}
+/* "Set your status" (Discord's window): a live card preview, emoji + text */
+function statusModal(u0,init,onSave){let emo=init.emoji||'',clr=null;
+  const eh=()=>emo?(ICH.emojiHtml?ICH.emojiHtml(emo):esc(emo)):icon('smile',20);
+  const pv=txt=>card(Object.assign({},u0,{customStatus:txt,statusEmoji:emo,__preview:true}),{noActions:true,preview:true,noActivity:true,cls:'preview st3-card'});
+  /* Discord's "Clear after": Don't clear / Today / 4 hours / 1 hour / 30 minutes (this device clears it when the time comes) */
+  const CLR=[[0,'Don’t clear'],['today','Today'],[4*36e5,'4 hours'],[36e5,'1 hour'],[30*6e4,'30 minutes']];
+  const curAt=+S().pref('statusClearAt',0)||0,clrLbl=()=>clr==null?(curAt>Date.now()&&!init.noClear?'Clears at '+ICH.time(curAt):'Don’t clear'):(CLR.find(x=>x[0]===clr)||CLR[0])[1];
+  ICH.modal.open({title:'Set your status',cls:'sm csmodal st3',html:'<div class="st3-prev" id="stPv">'+pv(init.text||'')+'</div><label class="st3-lbl" for="csT">Status</label><div class="cs-row st3-row"><button class="cs-emo" id="csE" type="button" data-tip="Pick an emoji (optional)" aria-label="Pick an emoji">'+eh()+'</button><input class="input" id="csT" maxlength="128" placeholder="What’s on your mind?" value="'+esc(init.text||'')+'"><button class="cs-x" id="csX" type="button" aria-label="Clear status">'+icon('x',14)+'</button></div>',
+    footer:(init.noClear?'<span></span>':'<button class="st3-clr" id="stClr" type="button"><span>'+esc(clrLbl())+'</span>'+icon('down',14)+'</button>')+'<button class="btn primary" data-ok>Save</button>',
+    mount:(el,close)=>{const t=$('#csT',el),E=$('#csE',el),P0=$('#stPv',el);let pt=0;const upd=()=>{clearTimeout(pt);pt=setTimeout(()=>{P0.innerHTML=pv(t.value)},90)};t.oninput=upd;setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
+      el.closest('.modal-wrap').querySelector('.modal-foot').classList.add('st3-foot');
+      const C=$('#stClr',el);if(C)C.onclick=()=>ICH.menu.openFor(C,CLR.map(([v,l])=>({label:l,checked:(clr==null?0:clr)===v,onClick:()=>{clr=v;C.querySelector('span').textContent=l}})),{up:true});
+      E.onclick=()=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',E,{place:'bottom',cls:'expop rpop'});p.style.zIndex='280';ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();emo=v;E.innerHTML=eh();upd()})};
+      $('#csX',el).onclick=()=>{emo='';t.value='';E.innerHTML=eh();upd();t.focus()};
+      t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('[data-ok]',el).click()}};
+      $('[data-ok]',el).onclick=()=>{if(onSave({text:t.value.trim(),emoji:emo,clear:clr})===false)return;close()}}})}
+P.statusModal=statusModal;
+/* a status set to clear after a while is cleared by whichever of your tabs is open when the time comes */
+setInterval(()=>{try{const at=+S().pref('statusClearAt',0)||0;if(!at||Date.now()<at||!S().meId())return;S().setPref('statusClearAt',null);const me=S().me();if(me&&(me.customStatus||me.statusEmoji))S().updateMe({customStatus:'',statusEmoji:''})}catch(_){}},20000);
+A.editStatus=()=>{const me=S().me();ICH.popout.close();
+  statusModal(me,{text:me.customStatus||'',emoji:me.statusEmoji||''},r=>{const x=S().updateMe({customStatus:r.text,statusEmoji:r.emoji});if(x&&x.ok===false){ICH.toast(x.error,'err');return false}
+    if(r.clear!=null||!(r.text||r.emoji)){let at=null;if(r.clear==='today'){const d=new Date();d.setHours(23,59,59,0);at=d.getTime()}else if(r.clear>0)at=Date.now()+r.clear;S().setPref('statusClearAt',(r.text||r.emoji)?at:null)}ICH.toast(r.text||r.emoji?'Status set':'Status cleared','ok')})};
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='about';touched={banner:false,avatar:false};
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='home';touched={banner:false,avatar:false};
   try{if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantBanner)ICH.Remote.wantBanner(me.id)}catch(_){}
   ICH.popout.close();
-  /* v1.15.2: tabs instead of click-into sections, previews side by side, and the nameplate + chat look under them */
-  const m=ICH.modal.open({raw:true,cls:'editor ed2',dismissable:false,html:'<div class="ed2-head"><h2>Edit Profile</h2><button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
-    '<div class="ed2-body"><div class="ed2-form"><nav class="ed2-tabs" id="eTabs" role="tablist"></nav><div id="eLeft" class="ed2-scroll"></div></div>'+
-    '<div class="ed2-prev"><div class="ed2-cards"><div class="ed2-col"><div class="ed2-lbl">Full profile</div><div id="ePrev"></div></div><div class="ed2-col"><div class="ed2-lbl">Profile popout</div><div id="eBoard" class="ed-pop"></div></div></div>'+
-    '<div class="ed2-lbl">Nameplate &amp; chat</div><div id="eNp"></div></div></div>'+
-    '<div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
+  ICH.modal.open({raw:true,cls:'editor ed2 ed3',dismissable:false,html:'<button class="modal-x ed3-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button>'+
+    '<div class="ed3-side" id="eLeft"></div><div class="ed3-main"><div id="ePrev" class="ed3-cardwrap"></div><p class="ed3-tip">'+icon('edit',12)+' Click your name, pronouns or About Me on the card to change them.</p></div>'+
+    '<div class="ed-save" id="eSave"><span>Careful — you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
     mount:el=>{eroot=el;rerender();
-      /* v1.18.6: click your name in a preview to change your DISPLAY name right there (no window) */
-      el.addEventListener('click',e=>{if(e.target.closest('.ed2-inline'))return;const n=e.target.closest('.ed2-prev .pc-name,.ed2-prev .ed2-name');if(n)inlineName(n)})},onClose:()=>{eroot=null;clearTimeout(typeT)}});
+      el.addEventListener('click',e=>{const m=e.target.closest('.ed3-main');if(!m||e.target.closest('.ed2-inline'))return;
+        const pen=e.target.closest('.ed3-pen');if(pen){e.preventDefault();e.stopPropagation();openSec(pen.dataset.ed,pen.dataset.scroll);return}
+        const bub=e.target.closest('.pc-av .bubble');if(bub){e.preventDefault();e.stopPropagation();
+          statusModal(previewUser(),{text:draft.customStatus||'',emoji:draft.statusEmoji||'',noClear:true},r=>{draft.customStatus=r.text;draft.statusEmoji=r.emoji;const f=$('#eCs',eroot);if(f)f.value=r.text;prevAll();updSave();if(sec==='about')rerender()});return}
+        const n=e.target.closest('.pc-name');if(n){e.stopPropagation();return inlineName(n)}
+        const pu=e.target.closest('.pc-user');if(pu){e.stopPropagation();return inlineEdit(pu,'pronouns',{max:40,label:'Pronouns',field:'ePro',ph:'Add your pronouns'})}
+        const b=e.target.closest('.pc-bio');if(b){e.stopPropagation();return inlineEdit(b,'bio',{max:190,label:'About me',field:'eBio',multi:true,ph:'Tell everyone about you'})}
+        const av=e.target.closest('.pc-av .av');if(av){e.stopPropagation();openSec('avatar')}},true)},onClose:()=>{eroot=null;clearTimeout(typeT)}});
 };
-function inlineName(n){if(!eroot||n.classList.contains('ed2-editing'))return;n.classList.add('ed2-editing');
-  const i=document.createElement('input');i.className='ed2-inline';i.maxLength=32;i.value=draft.display||'';i.setAttribute('aria-label','Display name');i.spellcheck=false;
-  n.replaceChildren(i);i.focus();i.select();
-  const field=()=>$('#eDisp',eroot);
-  i.oninput=()=>{draft.display=i.value;const f=field();if(f&&f!==document.activeElement)f.value=i.value;typed()};
-  let done=false;const finish=(cancel)=>{if(done)return;done=true;if(cancel){draft.display=i.dataset.old;const f=field();if(f)f.value=draft.display}
-    if(!String(draft.display||'').trim()){draft.display=S().me().display;const f=field();if(f)f.value=draft.display}
-    n.classList.remove('ed2-editing');prevAll();updSave()};
-  i.dataset.old=draft.display||'';
-  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true)}};
-  i.onblur=()=>finish(false)}
+function openSec(id,scroll){sec=id||'home';rerender();const sc=eroot&&$('#eSecBody',eroot);if(!sc)return;sc.scrollTop=0;
+  if(scroll){const h=[...sc.querySelectorAll('.sub-h')].find(x=>x.textContent.trim().toLowerCase().startsWith(String(scroll).toLowerCase()));if(h)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8)}}
+A.eHome=()=>{sec='home';rerender()};
 A.editProfile=()=>P.openEditor();
 A.nfFont=el=>{draft.nameFont=el.dataset.v||null;rerender()};
 A.nfEffect=el=>{draft.nameEffect=el.dataset.v==='solid'?null:el.dataset.v;if(!draft.nameColors||!draft.nameColors.length)draft.nameColors=['#ffffff','#5865f2'];rerender()};
@@ -254,7 +303,7 @@ A.pickClassic=el=>{const v=el.dataset.v,t=(CLASSIC.find(x=>x[0]===v)||[])[2];dra
 A.csEmoji=el=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'bottom',cls:'expop rpop'});ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();draft.statusEmoji=v;rerender()})};
 A.csClear=()=>{draft.customStatus='';draft.statusEmoji='';rerender()};
 A.toastSoon=()=>ICH.toast('Nothing to configure here in the preview');
-A.eSec=el=>{sec=el.dataset.id||'about';rerender();const sc=eroot&&$('#eLeft',eroot);if(sc)sc.scrollTop=0};
+A.eSec=el=>openSec(el.dataset.id||'about',el.dataset.scroll);
 A.pick=el=>{const t=el.dataset.type,v=el.dataset.v;draft[el.dataset.key]=v;if(!owned(t,v))ICH.toast('Preview only \u2014 get it in the Shop to keep it','');rerender()};
 A.pickAv=el=>{const i=+el.dataset.i;touched.avatar=true;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
 A.pickBanner=el=>{draft.banner=Object.assign({},draft.banner,{color:el.dataset.c});delete draft.banner.grad;rerender()};

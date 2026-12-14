@@ -9,3 +9,40 @@
    of a message (the hover bar with React / Reply / Edit was cut in half) and guessed every off-screen message at 56px, so
    the chat jumped while scrolling and "jump to the replied message" landed in the wrong place. */
 .lite .msg .mtool,.lite .mrow,.lite .chrow{transition:none}
+
+/* v1.19.4 performance, the Discord way: cosmetics that the browser has to repaint on the CPU every frame (twinkling name
+   style, neon-ring / glitch decorations) hold still in chat and lists and play when you hover that row; they always play
+   in profiles, the profile editor, pickers and the shop. A chat full of twinkling names used to repaint non-stop. */
+.ns-wftwinkle,.av .deco.deco-neon-ring,.av .deco.deco-glitch,.deco-glitch{animation-play-state:paused}
+:is(.pcard,.pcard2,.ed3,.editor,.pick,.pm,.lp,.esec-b,.acctpop,.deco-live,.xm-pvcard,.np-sample,.fullprofile,.shop,.store) :is(.ns-wftwinkle,.deco.deco-neon-ring,.deco-glitch),
+:is(.msg,.mrow,.dmrow,.frow,.userpanel,.chrow):hover :is(.ns-wftwinkle,.deco.deco-neon-ring,.deco-glitch),.av:hover .deco{animation-play-state:running}
+/* the tree on the #general Winterfest card glows a few times, then rests */
+.xm-pin .xmas-tree svg{animation-iteration-count:4}
+/* v1.19.4 your panel (bottom left), like Discord's: one rounded card floating over the server list and sidebar.
+   The avatar decoration (a Santa hat...) may stick out over the top; the nameplate stays inside the rounded corners. */
+#userArea{border-radius:14px;overflow:visible;box-shadow:0 0 0 1px var(--border),0 8px 24px rgba(0,0,0,.38)}
+#userArea>:first-child{border-top-left-radius:14px;border-top-right-radius:14px}
+#userArea>:last-child{border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+#userArea .userpanel{overflow:visible;height:56px;padding:0 10px}
+#userArea .userpanel>.npbg{overflow:hidden;border-radius:inherit;inset:0}
+#userArea .userpanel .av{overflow:visible}
+#userArea .act-card{border-radius:14px 14px 0 0}
+#userArea .act-card+.userpanel{border-top-left-radius:0;border-top-right-radius:0}
+/* v1.19.4 Fancy Cursor (Settings > Custom Cursor): Chauffeur's champagne gold. Only transform/opacity change, on their own layer. */
+#ichFancy{position:fixed;inset:0;pointer-events:none;z-index:2147483646;contain:strict}
+#ichFancy[hidden]{display:none}
+#ichFancy i{position:absolute;left:0;top:0;display:block;border-radius:50%;will-change:transform;opacity:0;transition:opacity .18s}
+#ichFancy.show i{opacity:1}
+#ichFancy .fc-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#d8b878;box-shadow:0 0 0 1px rgba(14,14,16,.55),0 0 8px rgba(216,184,120,.65)}
+#ichFancy .fc-ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(216,184,120,.85);box-shadow:0 0 0 1px rgba(14,14,16,.25),inset 0 0 0 1px rgba(14,14,16,.15);transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .22s,border-color .22s}
+#ichFancy .fc-ring{width:30px;height:30px;margin:-15px 0 0 -15px}
+#ichFancy.ptr .fc-ring::after{transform:scale(1.55);background:rgba(216,184,120,.14);border-color:#d8b878}
+#ichFancy.down .fc-ring::after{transform:scale(.72);background:rgba(216,184,120,.28)}
+#ichFancy.ptr.down .fc-ring::after{transform:scale(1.2)}
+.cur-fancy{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:6px 0 14px;background:linear-gradient(135deg,rgba(216,184,120,.10),transparent 60%)}
+.cur-fancy-l{display:flex;align-items:center;gap:14px}
+.fc-demo{position:relative;flex:none;width:44px;height:44px;border-radius:10px;background:#0e0e10}
+.fc-demo i{position:absolute;left:50%;top:50%;border-radius:50%}
+.fc-demo .fc-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#d8b878;box-shadow:0 0 8px rgba(216,184,120,.65)}
+.fc-demo .fc-ring{width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(216,184,120,.85)}
+@media (prefers-reduced-motion:reduce){#ichFancy .fc-ring::after{transition:none}}

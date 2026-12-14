@@ -64,7 +64,8 @@
 #aside:has(.members){background:var(--bg-sidebar)}
 body[data-page="settings"] #rail,body[data-page="settings"] #sidebar,body[data-page="serversettings"] #rail,body[data-page="serversettings"] #sidebar,body[data-page="settings"] #userArea,body[data-page="serversettings"] #userArea{display:none}
 body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-radius:0;border:0}
-.tsearch{position:relative;display:flex;align-items:center}.tsearch input{width:144px;height:24px;border-radius:var(--r-sm);background:var(--bg-app);border:0;padding:0 24px 0 6px;font-size:var(--fs-sm);outline:0;transition:width var(--t-med) var(--ease);color:var(--text)}.tsearch input:focus{width:240px}.tsearch .ic{position:absolute;right:6px;pointer-events:none;color:var(--text-muted);width:14px;height:14px}
+.tsearch{position:relative;display:flex;align-items:center}.tsearch input{width:144px;height:24px;border-radius:var(--r-sm);background:var(--bg-app);border:0;padding:0 24px 0 6px;font-size:var(--fs-sm);outline:0;transition:width var(--t-med) var(--ease);color:var(--text)}.tsearch input:focus{width:240px}
+@media (min-width:1500px){.tsearch input{width:220px;height:28px;border-radius:6px}.tsearch input:focus{width:260px}}.tsearch .ic{position:absolute;right:6px;pointer-events:none;color:var(--text-muted);width:14px;height:14px}
 .orbchip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:var(--r-md);background:var(--bg-card);font-weight:600;height:32px}.orbchip:hover{background:var(--bg-hover)}.orb{vertical-align:-3px;margin-right:4px}
 /* mobile You Bar (only shown < 768px) */
 #youbar{display:none}

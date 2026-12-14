@@ -21,7 +21,7 @@ function draw(){const b=bar();if(!b)return;const n=key?names():[];const s=n.join
 function watch(k){if(off){off();off=null}typers={};key=k;sig='\u0002';draw();if(!k)return;
   if(online())off=ICH.Remote.watchTyping(k,v=>{if(key!==k)return;typers=v||{};sig='\u0002';draw()})}
 function stopMine(){if(mine&&online())ICH.Remote.setTyping(mine,false);mine=null;lastPush=0}
-function tick(){const k=curKey();if(k!==key){stopMine();watch(k)}else draw()}
+function tick(){const k=curKey();if(k!==key){stopMine();watch(k)}else if(!ICH.away)draw()}
 document.addEventListener('input',e=>{if(!e.target||e.target.id!=='composer')return;const k=curKey();if(!k)return;
   if(!e.target.value.trim()){stopMine();return}
   const t=Date.now();if(mine===k&&t-lastPush<PUSH)return;if(mine&&mine!==k)stopMine();

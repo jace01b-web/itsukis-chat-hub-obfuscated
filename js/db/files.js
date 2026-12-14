@@ -48,9 +48,17 @@ function setProg(key,v){const s=staged.get(key);if(!s)return;s.prog=v;progListen
 
 /* ---------- memory: object URLs + in-flight loads ---------- */
 const urls=new Map(),metas=new Map(),loading=new Map();
-const cachedUrl=fid=>urls.get(fid)||null;
+const cachedUrl=fid=>{const u=urls.get(fid);if(u){urls.delete(fid);urls.set(fid,u)}return u||null};
 const cachedMeta=fid=>metas.get(fid)||null;
-function keepBlob(fid,blob,meta){if(!urls.has(fid))urls.set(fid,URL.createObjectURL(blob));if(meta)metas.set(fid,meta);return urls.get(fid)}
+/* v1.19.4: every GIF, video and file opened stayed in memory for the whole visit, so a long session in GIF-heavy chats kept
+   growing. Now the 60 most recent stay; older ones that aren't on screen are let go (they reload from this device's
+   cache, IndexedDB, if they come back into view). */
+const KEEP_URLS=60;
+function trimUrls(){if(urls.size<=KEEP_URLS)return;for(const [fid,u] of urls){if(urls.size<=KEEP_URLS)break;
+    let shown=false;try{shown=!!document.querySelector('[data-fid="'+fid+'"] img[src],[data-fid="'+fid+'"] video,[src="'+u+'"]')||[...vidsOf()].some(v=>v&&v.src===u)}catch(_){shown=true}
+    if(shown)continue;urls.delete(fid);try{URL.revokeObjectURL(u)}catch(_){}}}
+const vidsOf=()=>document.querySelectorAll('video,audio');
+function keepBlob(fid,blob,meta){if(!urls.has(fid)){urls.set(fid,URL.createObjectURL(blob));setTimeout(trimUrls,0)}else{const u=urls.get(fid);urls.delete(fid);urls.set(fid,u)}if(meta)metas.set(fid,meta);return urls.get(fid)}
 
 /* upload one file -> its fid. info: {poster} (a small JPEG data URL for videos). onProg(0..1) */
 async function put(blob,info,onProg){info=info||{};
@@ -102,7 +110,7 @@ function url(fid,onProg){if(!FID.test(String(fid||'')))return Promise.reject(new
     return keepBlob(fid,blob,m)})();
   pr.__subs=subs;loading.set(k,pr);pr.then(()=>loading.delete(k),()=>loading.delete(k));return pr}
 /* the uploader (or a site owner) deleting the message deletes its files too */
-function del(fid){if(!FID.test(String(fid||'')))return;idb.del(fid);const i=idx.findIndex(x=>x[0]===fid);if(i>=0){idx.splice(i,1);saveIdx()}
+function del(fid){if(!FID.test(String(fid||'')))return;idb.del(fid);metas.delete(fid);{const u=urls.get(fid);if(u){urls.delete(fid);setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(_){}},5000)}}const i=idx.findIndex(x=>x[0]===fid);if(i>=0){idx.splice(i,1);saveIdx()}
   if(ONLINE&&R()&&R().update)R().update({['ich2/files/'+fid]:null}).catch(()=>{})}
 
 const fmtSize=b=>{b=+b||0;if(b<1024)return b+' bytes';if(b<1048576)return (b/1024).toFixed(b<10240?1:0)+' KB';return (b/1048576).toFixed(2)+' MB'};

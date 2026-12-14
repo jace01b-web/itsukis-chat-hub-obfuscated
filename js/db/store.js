@@ -19,7 +19,7 @@ const everyoneId=sid=>'r_everyone_'+sid;
 let _mv=0,_mi=null,_miv=-1,_mon=false;
 function msgIndex(){const d=ICH.IDB;if(!_mon&&d&&d.onChange){_mon=true;d.onChange(s=>{if(s==='messages'||s==='*')_mv++})}
   if(_mi&&_miv===_mv&&_mon)return _mi;const map=new Map();for(const m of d.all('messages')){if(!m||m.chId==null)continue;let l=map.get(m.chId);if(!l)map.set(m.chId,l=[]);l.push(m)}
-  map.forEach(l=>l.sort((a,b)=>a.at-b.at));_mi=map;_miv=_mv;return map}
+  map.forEach(l=>l.sort((a,b)=>(a.sending?1:0)-(b.sending?1:0)||a.at-b.at));_mi=map;_miv=_mv;return map}
 const Store={
   dmKey,everyoneId,
   /* ---------- identity ---------- */

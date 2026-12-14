@@ -53,7 +53,7 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
     (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
@@ -90,7 +90,10 @@ function serverSidebar(){
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
   const evN=S().events(sid).filter(e=>e.at>Date.now()).length;
-  h+='<div class="srv-nav">'+navs.map(([k,ic,l])=>'<button class="srvnav'+(R.b==='@'+k?' active':'')+'" data-act="go" data-to="server/'+sid+'/@'+k+'">'+icon(ic,20)+'<span>'+l+'</span>'+(k==='events'&&evN?'<span class="cnt">'+evN+'</span>':'')+'</button>').join('')+'</div><div class="sb-sep srv"></div><div class="ch-list">';
+  const bN=s.boosts||0,bL=S().boostLevel(sid),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));
+  h+='<button class="boostgoal'+(R.b==='@boosts'?' active':'')+'" data-act="go" data-to="server/'+sid+'/@boosts" aria-label="Boost Goal: '+bN+' of '+bGoal+' Boosts"><span class="bg-top"><b>'+(bL>=3?'Level 3':'Boost Goal')+'</b><span>'+bN+'/'+bGoal+' Boosts'+icon('right',14)+'</span></span><span class="bg-bar"><i style="width:'+bPct+'%"></i></span></button>';
+  /* (the old Server Boosts row is now the Boost Goal bar above) */
+  h+='<div class="sb-sep srv"></div><div class="ch-list">';
   const collapsed=S().pref('collapsed',{}),hidden=S().hiddenChannels(),hideM=!!S().pref('hideMuted',{})[sid],chs=S().channels(sid).filter(c=>!hidden.includes(c.id)&&!(hideM&&c.type!=='category'&&S().notifMuted(c.id)&&R.b!==c.id));
   const chRow=c=>{
     const cm=S().notifMuted(c.id),un=cm?0:S().unreadCount(c.id),men=S().notifLevel(c.id,sid)==='nothing'?0:S().mentionCount(c.id),act=R.b===c.id,ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
@@ -140,7 +143,7 @@ const Shell=ICH.Shell={
     if(!$('#sbBody'))return;
     const all=!ch||ch.has('*');
     /* v1.10: only touch the DOM when the html really changed (every message used to rebuild the rail + sidebar) */
-    const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;el.innerHTML=h;el.__h=h;el.scrollTop=k;return true};
+    const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;if(ICH.patchHTML)ICH.patchHTML(el,h);else el.innerHTML=h;el.__h=h;if(el.scrollTop!==k)el.scrollTop=k;return true};
     /* v1.11.1: each part is drawn on its own, so one broken row can never blank the whole app again; the error is shown */
     const safe=(what,fn)=>{try{return fn()}catch(e){return ICH.renderError(what,e)}};
     put($('#rail'),safe('server list',railHtml));

@@ -50,6 +50,8 @@ What it changes (nothing else is touched):
      a role / item you already have pays dupOrbs Orbs instead. ka, kt and kc can't be deleted once set.
      Limited-time badges (rw/bx/<badge> = {a, b} date window or {k} spins needed) can be claimed by people taking part.
      The v54 Halloween rules (halloween/, tot/) are removed to make room.
+15. v1.19.4: the custom cursor setting (ich2/prefs/<id>/cursor) is checked: on / fancy (the Fancy Cursor) true or false,
+     size 16-40, click point tl / c, and the two pictures only as file ids (from file / link, link <= 500 characters).
 14. v1.18.9: #spam is an ICH channel like #general; messages there count for the Christmas Wheel (KCHAN_RE) but not
      for chat Snowflakes or the meter.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
@@ -669,6 +671,22 @@ def main():
     ur = r['userRooms']['$id']['$room']
     ur['.write'] = "(" + ur['.write'] + ") || (auth != null && " + RO + ")"
     # a member can leave: removing their own userRooms entry is already theirs; the owner's list entry for others is the owner's
+    # v1.19.4: Settings > Custom Cursor (pref "cursor"): checked so only a real cursor setting can be saved there.
+    # {on, size 16-40, hot 'tl'|'c', t, fancy (the Fancy Cursor), n / p = the Normal / Pointer pictures by file id}.
+    # The pictures themselves are files (ich2/files), so the setting stays a few dozen bytes.
+    B = {'.validate': 'newData.isBoolean()'}
+    SLOT = {'.validate': "newData.hasChildren(['fid','from'])",
+            'fid': {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,32}$/)"},
+            'from': {'.validate': "newData.val() === 'file' || newData.val() === 'link'"},
+            'url': {'.validate': "newData.isString() && newData.val().length <= 500 && newData.val().matches(/^https?:\\/\\//)"},
+            '$x': {'.validate': 'false'}}
+    r['ich2']['prefs']['$id']['cursor'] = {'value': {
+        '.validate': "newData.hasChildren(['on','size','hot','t'])",
+        'on': B, 'fancy': B,
+        'size': {'.validate': 'newData.isNumber() && newData.val() >= 16 && newData.val() <= 40'},
+        'hot': {'.validate': "newData.val() === 'tl' || newData.val() === 'c'"},
+        't': {'.validate': 'newData.isNumber()'},
+        'n': SLOT, 'p': SLOT, '$x': {'.validate': 'false'}}, '$x': {'.validate': 'false'}}
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

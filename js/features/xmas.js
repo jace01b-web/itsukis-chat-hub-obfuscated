@@ -480,7 +480,7 @@ if(ICH.ctx&&ICH.ctx.user){const _u=ICH.ctx.user;
 ICH.Xmas.nav=function(){const ph=phase();if(ph==='over')return null;const v=V(),gift=!!(v.gift&&v.gift.now&&!v.gift.open),dot=v.claimable||doorReady(v)||wheelDot(v)||gift,m=ph==='live'?BOOST():1;
   return {chip:ph==='live'?(m>1?'×'+m:'LIVE'):ph==='recap'?'THANKS':'SOON',live:ph==='live',dot:!!dot}};
 function updateNav(){const b=document.querySelector('.xmas-nav');if(!b)return;const n=ICH.Xmas.nav();if(!n){b.remove();return}
-  const c=b.querySelector('.xmas-soon');if(c){c.textContent=n.chip;c.classList.toggle('live',n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
+  const c=b.querySelector('.xmas-soon');if(c){if(c.textContent!==String(n.chip))c.textContent=n.chip;if(c.classList.contains('live')!==!!n.live)c.classList.toggle('live',!!n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
 /* #general: a pinned event card at the top + a thin Snowball Meter under the channel name */
 function pinHtml(){const v=V(),q=(v.quests||[]).filter(x=>!x.done).slice(0,3),t=v.tier;
   return '<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>'+(BOOST()>1?(BOOST()>=15?'Merry Christmas! Everything counts ×'+BOOST()+' today':'Christmas boost: Snowflakes ×'+BOOST()+', Orbs ×'+OBOOST()):'Winterfest is live!')+'</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>'}
@@ -550,12 +550,12 @@ if(ICH.md){const _md=ICH.md;ICH.md=function(text,opts){const h=_md.apply(this,ar
   return out}}
 /* site touches, all behind Settings -> Appearance -> Holiday effects: snowfall over the chat, lights on the ICH icon */
 let greeted=false;
-function touches(){const on=fxOn()&&phase()==='live',lite=reduced();document.documentElement.classList.toggle('xm-on',on);
+function touches(){const on=fxOn()&&phase()==='live',lite=reduced();const H=document.documentElement,tg=(c,v)=>{if(H.classList.contains(c)!==!!v)H.classList.toggle(c,!!v)};tg('xm-on',on);
   /* v1.18.6 Christmas Day: golden snow, and a hello once that day */
-  const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;document.documentElement.classList.toggle('xm-xday',xday);
+  const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;tg('xm-xday',xday);
   if(xday&&!greeted&&meId()&&ICH.ready){greeted=true;const k='ich_xday_'+meId()+'_'+X.dayKey(now());let seen=false;try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}
-    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}document.documentElement.classList.toggle('xm-still',on&&lite);
-  if(!on||lite){document.querySelectorAll('.xm-snowlayer').forEach(x=>x.remove());return}
+    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
+  if(!on||lite){const ls=document.querySelectorAll('.xm-snowlayer');if(ls.length)ls.forEach(x=>x.remove());return}
   document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
     d.innerHTML=Array.from({length:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
 let tT=0;new MutationObserver(()=>{if(tT||!ICH.ready)return;tT=requestAnimationFrame(()=>{tT=0;try{touches();updateNav()}catch(e){console.warn('[xmas]',e)}})}).observe(document.documentElement,{childList:true,subtree:true});

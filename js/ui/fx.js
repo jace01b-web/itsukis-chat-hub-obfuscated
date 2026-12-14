@@ -76,17 +76,19 @@ function size(s){const w=Math.max(1,s.el.clientWidth),h=Math.max(1,s.el.clientHe
   s.w=w;s.h=h;s.c.width=Math.round(w*d);s.c.height=Math.round(h*d);s.c.style.width=w+'px';s.c.style.height=h+'px';s.x.setTransform(d,0,0,d,0,0);return true}
 function bind(el){const id=idOf(el),def=E[id];if(!def||el.__fx)return;
   const c=document.createElement('canvas');c.className='fx-canvas';c.setAttribute('aria-hidden','true');el.appendChild(c);
-  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
+  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io,until:performance.now()+PLAY};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
+  /* v1.19.4: like Discord, an effect plays for a while when the profile shows up, then holds still until you hover the card */
+  {const host=el.closest('.pcard,.fp-left,.dmside,.np-sample,.lp,.pick')||el;host.addEventListener('pointerenter',()=>{s.until=performance.now()+PLAY;kick()})}
   if(reduced()){paint(s,0);el.dataset.fxStatic='1'}else kick()}
 function paint(s,dt){if(size(s))s.def.init(s);s.t+=dt;s.def.step(s,dt,s.t);s.x.setTransform(s.x.getTransform());s.x.clearRect(0,0,s.w,s.h);s.x.globalAlpha=1;s.x.globalCompositeOperation='source-over';s.def.draw(s.x,s,s.t);s.x.globalAlpha=1}
-function loop(ts){raf=0;const dt=Math.min(.05,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
-  let any=false;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}if(!s.vis||document.hidden)return;delete s.el.dataset.fxStatic;any=true;paint(s,dt)});
+const PLAY=10000;let lastP=0;function loop(ts){raf=0;if(last&&ts-lastP<30&&!reduced()){raf=requestAnimationFrame(loop);return}lastP=ts;const dt=Math.min(.1,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
+  let any=false;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}if(!s.vis||document.hidden||ICH.away||ts>s.until)return;delete s.el.dataset.fxStatic;any=true;paint(s,dt)});
   if(any)raf=requestAnimationFrame(loop);else last=0}
 function kick(){if(!raf&&!reduced())raf=requestAnimationFrame(loop)}
 function scan(root){(root||document).querySelectorAll('.fx').forEach(bind)}
 let pend=0;const mo=new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;scan();kick()})});
 document.addEventListener('DOMContentLoaded',()=>{mo.observe(document.body,{childList:true,subtree:true});scan()});
-document.addEventListener('visibilitychange',kick);
+document.addEventListener('visibilitychange',kick);window.addEventListener('ich-away',e=>{if(!e.detail)kick()});
 ICH.FX={effects:Object.keys(E),scan,kick,count:()=>live.size,
   /* v1.12: event effects (js/ui/xmas-art.js) are added here with the same helpers */
   add(id,def){E[id]=def;ICH.FX.effects=Object.keys(E)},h:{TAU,R,pick,glow,star4,dens,reduced}};

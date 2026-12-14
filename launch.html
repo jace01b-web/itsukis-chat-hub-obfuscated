@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.19.3+20261209.210247">
+<meta name="ich-build" content="1.19.4+20261214.040122">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -198,7 +198,8 @@ input[type=range]{accent-color:var(--accent);width:180px}
 #aside:has(.members){background:var(--bg-sidebar)}
 body[data-page="settings"] #rail,body[data-page="settings"] #sidebar,body[data-page="serversettings"] #rail,body[data-page="serversettings"] #sidebar,body[data-page="settings"] #userArea,body[data-page="serversettings"] #userArea{display:none}
 body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-radius:0;border:0}
-.tsearch{position:relative;display:flex;align-items:center}.tsearch input{width:144px;height:24px;border-radius:var(--r-sm);background:var(--bg-app);border:0;padding:0 24px 0 6px;font-size:var(--fs-sm);outline:0;transition:width var(--t-med) var(--ease);color:var(--text)}.tsearch input:focus{width:240px}.tsearch .ic{position:absolute;right:6px;pointer-events:none;color:var(--text-muted);width:14px;height:14px}
+.tsearch{position:relative;display:flex;align-items:center}.tsearch input{width:144px;height:24px;border-radius:var(--r-sm);background:var(--bg-app);border:0;padding:0 24px 0 6px;font-size:var(--fs-sm);outline:0;transition:width var(--t-med) var(--ease);color:var(--text)}.tsearch input:focus{width:240px}
+@media (min-width:1500px){.tsearch input{width:220px;height:28px;border-radius:6px}.tsearch input:focus{width:260px}}.tsearch .ic{position:absolute;right:6px;pointer-events:none;color:var(--text-muted);width:14px;height:14px}
 .orbchip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:var(--r-md);background:var(--bg-card);font-weight:600;height:32px}.orbchip:hover{background:var(--bg-hover)}.orb{vertical-align:-3px;margin-right:4px}
 /* mobile You Bar (only shown < 768px) */
 #youbar{display:none}
@@ -317,7 +318,17 @@ body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-r
 .modal-back{position:absolute;inset:0;background:rgba(0,0,0,.65);animation:fade .15s}
 .modal{position:relative;background:var(--bg-modal);border:1px solid var(--border);border-radius:var(--r-lg);width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:pop .16s var(--ease);outline:0;overflow:hidden}
 .modal.sm{width:min(440px,100%)}.modal-wrap.out .modal{opacity:0;transform:scale(.96);transition:.12s}.modal-wrap.out .modal-back{opacity:0;transition:.12s}
-.modal-head{padding:20px 20px 0}.modal-head p{color:var(--text-muted);font-size:var(--fs-sm);margin-top:4px}.modal-body{padding:16px 20px;overflow-y:auto}
+.modal-head{padding:20px 20px 0;position:relative}
+.modal-head:has(.modal-hx) h2{padding-right:36px}
+.modal-hx{position:absolute;top:16px;right:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:6px;background:none;border:0;color:var(--text-muted);cursor:pointer}
+.modal-hx:hover{color:var(--text);background:var(--bg-hover)}
+/* v1.19.4 Boost Goal (Discord) */
+.pcard .acct-gb{margin:12px 0 0}
+.boostgoal{display:block;width:calc(100% - 16px);margin:8px 8px 4px;padding:8px 10px 9px;border-radius:8px;background:var(--bg-hover);border:0;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.boostgoal:hover,.boostgoal.active{background:var(--bg-active,var(--bg-hover));filter:brightness(1.12)}
+.bg-top{display:flex;align-items:center;justify-content:space-between;font-size:12px}.bg-top b{font-weight:700}
+.bg-top span{display:inline-flex;align-items:center;gap:2px;color:var(--text-muted);font-weight:600}
+.bg-bar{display:block;height:4px;margin-top:7px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.bg-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ff73fa,#b473f5)}.modal-head p{color:var(--text-muted);font-size:var(--fs-sm);margin-top:4px}.modal-body{padding:16px 20px;overflow-y:auto}
 .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;background:rgba(0,0,0,.18)}
 .modal-x{position:absolute;top:12px;right:12px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.4);color:var(--text);z-index:20}.modal-x:hover{background:rgba(0,0,0,.6)}
 /* popout / toast / tip */
@@ -329,6 +340,52 @@ body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-r
 .radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--text-faint);flex:none;position:relative}.opt.sel .radio{border-color:var(--accent)}.opt.sel .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
 .opts{margin:12px 0}.copyrow{display:flex;gap:8px}.kbd-list{list-style:none;padding:0;display:grid;gap:10px}
 .scope-note+.lbl{margin-top:8px}
+/* v1.19.4: the Winterfest LIVE chip and glowing buttons animated box-shadow, which repaints every frame on the CPU.
+   Same look, but the ring / glow is its own layer that only fades and grows (the graphics card does that for free). */
+.xmas-nav .xmas-soon.live{position:relative;animation:none!important;box-shadow:none}
+.xmas-nav .xmas-soon.live::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px rgba(47,179,106,.5);pointer-events:none;animation:xmLive2 2.4s ease-out infinite}
+@keyframes xmLive2{0%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.18)}}
+.xm-glow{position:relative;animation:none!important}
+.xm-glow::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px rgba(88,101,242,.25),0 0 18px rgba(88,101,242,.45);opacity:0;pointer-events:none;animation:xmGlow2 1.6s ease-in-out infinite}
+@keyframes xmGlow2{50%{opacity:1}}
+.lite .xmas-nav .xmas-soon.live::after,.reduce-motion .xmas-nav .xmas-soon.live::after,.lite .xm-glow::after,.reduce-motion .xm-glow::after{animation:none}
+/* v1.19.4 Discord: nameplates in lists (DMs, friends, members, your panel) play when you hover the row, like Discord.
+   They used to animate all the time, which repainted the lists every frame. Shop / editor / profile previews still play. */
+:is(.dmrow,.frow,.mrow,.userpanel)>.npbg::before,:is(.dmrow,.frow,.mrow,.userpanel)>.npbg i{animation-play-state:paused}
+:is(.dmrow,.frow,.mrow,.userpanel):hover>.npbg::before,:is(.dmrow,.frow,.mrow,.userpanel):hover>.npbg i{animation-play-state:running}
+/* v1.19.4 away mode: animations hold still while ICH isn't the window you're using */
+html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich-away.ich-away.ich-away .deco svg *{animation-play-state:paused!important}
+/* v1.19.4 New Message window (Discord) */
+.modal.nmsg{width:min(480px,calc(100vw - 32px))}
+.nmsg .modal-body{padding-top:0}
+.nm-sub{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;margin:0 0 14px}
+.nm-search{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:42px;padding:5px 10px;border-radius:8px;background:var(--bg-input,var(--bg-app));border:1px solid var(--accent,#5865f2);cursor:text}
+.nm-chips{display:contents}
+.nm-search input{flex:1;min-width:90px;height:30px;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:15px}
+.nm-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:4px;background:var(--bg-hover);color:var(--text);border:0;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.nm-chip:hover{background:var(--bg-active,var(--bg-hover));color:#fff}
+.nm-hint{font-size:12px;color:var(--text-muted);margin:8px 0 8px}.nm-with{margin:-6px 0 10px}
+.nm-list{max-height:min(46vh,440px);overflow-y:auto;margin:0 -10px;padding:0 4px}
+.nm-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 10px;border-radius:6px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.nm-row:hover{background:var(--bg-hover)}
+.nm-row[hidden]{display:none}
+.nm-av{flex:none;width:32px;height:32px;display:block;position:relative}
+.nm-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.nm-t b{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm-t small{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm-chk{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--text-muted);display:grid;place-items:center;color:transparent;transition:background .1s,border-color .1s}
+.nm-row[aria-checked=true] .nm-chk{background:var(--accent,#5865f2);border-color:var(--accent,#5865f2);color:#fff}
+.nm-row.full{opacity:.45}
+.nm-empty{padding:28px 12px;text-align:center;color:var(--text-muted)}
+.nmsg .modal-foot .btn{min-width:96px}
+/* v1.19.4 group DM members (Discord) */
+.gmembers{padding:16px 8px 24px}
+.gm-h{margin:4px 8px 8px;font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:.02em;text-transform:none;border:0;padding:0}
+.gmembers .mrow{position:relative}.gmembers .mrow.off{opacity:.35}.gmembers .mrow.off:hover{opacity:.85}
+.gmembers .mr-s{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmembers .gkick{margin-left:auto;opacity:0;transition:opacity .1s}.gmembers .mrow:hover .gkick,.gmembers .gkick:focus-visible{opacity:1}
+.gm-own{color:#f0b232;display:inline-flex;vertical-align:-2px}
+.gm-inv{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 8px 0;width:calc(100% - 16px);height:40px;font-weight:600}
 .picker{width:340px;padding:12px;display:flex;flex-direction:column;gap:8px}.picker small{color:var(--text-muted)}.pk-list{max-height:240px;overflow-y:auto}.pk-row{display:flex;align-items:center;gap:10px;padding:6px;border-radius:var(--r-sm);cursor:pointer}.pk-row:hover{background:var(--bg-hover)}.pk-row span{flex:1}.pk-row small{margin-left:4px}.pk-row input{accent-color:var(--accent)}
 .inbox{width:380px;max-width:92vw}.inbox-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}.inb{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-start}.inb.unread{background:var(--hl)}.inb small{display:block;color:var(--text-muted)}
 .qs{width:min(560px,100%);align-self:start;margin-top:12vh}.qs-in{padding:16px 16px 8px}.qs-in input{width:100%;height:44px;border-radius:var(--r-md);background:var(--bg-input);border:0;padding:0 14px;font-size:var(--fs-lg);outline:0}.qs-filters{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap}
@@ -542,6 +599,11 @@ body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-r
 .cr{display:flex;align-items:center}.cr .ibtn{height:44px}.sendbtn{color:var(--accent)!important}
 .composer.disabled .cin{opacity:.7;background:var(--bg-hover);min-height:44px;align-items:center;padding:0 16px}.lockmsg{display:flex;gap:8px;align-items:center;color:var(--text-muted)}
 .replybar,.pendbar{display:flex;align-items:center;justify-content:space-between;background:var(--bg-float-2);padding:6px 14px;border-radius:var(--r-lg) var(--r-lg) 0 0;font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:-8px;position:relative;z-index:0}.replybar+.cin,.pendbar+.cin{border-top-left-radius:0;border-top-right-radius:0}
+/* v1.19.4: a message still being sent */
+.msg.sending .mtext,.msg.sending .reply{opacity:.5}
+.msg.sending .mbody>.att,.msg.sending .mbody>.imgs,.msg.sending .mbody>.imgrid,.msg.sending .mbody>[class*="att"]{opacity:.72}
+.msg.sending .mhead time{opacity:.7}
+.pend.busy img{opacity:.6}
 .pendbar{gap:12px;justify-content:flex-start;padding:10px;flex-wrap:wrap}.pend{display:flex;align-items:center;gap:8px;background:var(--bg-input);border-radius:var(--r-md);padding:6px 8px}.pend img{width:44px;height:44px;object-fit:cover;border-radius:6px}.pend span{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .expick{width:380px;max-width:92vw;padding:10px;display:flex;flex-direction:column;gap:8px}.ex-tabs{display:flex;gap:4px}.ex-grid{display:grid;gap:6px;max-height:280px;overflow-y:auto}.ex-grid.emoji{grid-template-columns:repeat(8,1fr)}.ex-grid.emoji button{font-size:22px;height:38px;border-radius:6px}.ex-grid.emoji button:hover{background:var(--bg-hover)}
 .ex-grid.gifs{grid-template-columns:1fr 1fr}.gifbtn{width:100%;height:100px}.ex-grid.stickers{grid-template-columns:repeat(3,1fr)}.ex-grid.stickers button{border-radius:8px;overflow:hidden;aspect-ratio:1}.ex-grid.stickers img{width:100%;height:100%;display:block}.ex-grid.stickers button:hover{outline:2px solid var(--accent)}
@@ -995,7 +1057,9 @@ pre.code[data-lang]{position:relative}
 /* v1.5.2: User Settings = Discord's settings window (centered over the app, nav left, page title bar, centered column) */
 .settings-shell{--sw-bg:var(--bg-main);--sw-line:rgba(255,255,255,.07);--sw-hover:rgba(255,255,255,.06);--sw-active:rgba(255,255,255,.1)}
 @media (min-width:901px){
-  body[data-page="settings"] #rail,body[data-page="settings"] #sidebar,body[data-page="serversettings"] #rail,body[data-page="serversettings"] #sidebar{display:flex}
+  body[data-page="settings"] #sidebar,body[data-page="serversettings"] #sidebar{display:flex}
+/* v1.19.4: the server rail behind Settings was laid out as flex, which squeezed the icons to the left; it is a block like everywhere else */
+body[data-page="settings"] #rail,body[data-page="serversettings"] #rail{display:block}
   body[data-page="settings"] #userArea,body[data-page="serversettings"] #userArea{display:block}
   .settings-shell{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1400px,calc(100vw - 120px));height:calc(100vh - 144px);max-height:1000px;
     border-radius:10px;overflow:hidden;background:var(--sw-bg);box-shadow:0 0 0 100vmax rgba(0,0,0,.7),0 12px 40px rgba(0,0,0,.45);border:1px solid var(--sw-line);display:flex;animation:smodal .14s ease-out}
@@ -1074,6 +1138,21 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 .settings-shell .snav-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a11y-prev .msg{display:flex;gap:16px;align-items:flex-start}.a11y-prev .mgut{flex:0 0 40px}.a11y-prev .mbody{flex:1;min-width:0}.a11y-prev .mhead{display:flex;gap:8px;align-items:baseline}.a11y-prev .mhead time{font-size:12px;color:var(--text-muted)}
 .settings-shell #fsRange{width:100%;margin:4px 0 12px}
+/* v1.19.4 Custom Cursor */
+.cur-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:8px 0 4px}
+.cur-slot{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:var(--r-md);background:var(--bg-card,var(--bg-sidebar));border:1px solid var(--border)}
+.cur-prev{position:relative;flex:none;width:72px;height:72px;border-radius:8px;display:grid;place-items:center;color:var(--text-muted);background-color:#d9d9de;background-image:linear-gradient(45deg,#b8b8c0 25%,transparent 25%,transparent 75%,#b8b8c0 75%),linear-gradient(45deg,#b8b8c0 25%,transparent 25%,transparent 75%,#b8b8c0 75%);background-size:12px 12px;background-position:0 0,6px 6px}
+.cur-prev img{image-rendering:auto;display:block}
+.cur-prev .spin{position:absolute;inset:0;margin:auto}
+.cur-slot.busy .cur-prev img{opacity:.4}
+.cur-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cur-meta small{color:var(--text-muted);font-size:12px}
+.cur-meta .cur-src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.cur-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cur-btns label.btn{cursor:pointer}
+.cur-size{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.cur-size input{flex:1}.cur-size b{width:52px;text-align:right}
+.cur-try{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:110px;padding:16px;border-radius:var(--r-md);border:1px dashed var(--border-strong,var(--border));color:var(--text-muted)}
+.cur-try .input{max-width:180px}
 .a11y-prev .msg{padding:6px 0!important;margin:0!important}.a11y-prev .mgut{position:static!important;width:40px;left:auto!important}
 .settings-shell .snav{flex-basis:276px}
 
@@ -1310,6 +1389,26 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 .ep-e .cemoji{width:32px;height:32px;margin:0}
 .ep-e.locked{filter:grayscale(1);opacity:.45}
 .ep-none{padding:30px;text-align:center;color:var(--text-muted)}
+/* v1.19.4: sections fill in as they scroll near; search shows one results list */
+.ep-grid.ep-lazy{display:block}
+.ep-body.searching>.ep-sec:not(.ep-res){display:none}
+.ep-res:empty{display:none}
+.ep-top{display:flex;align-items:center;gap:8px;position:relative}.ep-top .ep-search{flex:1;min-width:0}
+.ep-tone{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:22px;line-height:1;background:none;border:0;cursor:pointer;filter:grayscale(.15);transition:transform .12s}
+.ep-tone:hover{transform:scale(1.12);filter:none}
+.ep-tones{position:absolute;z-index:5;right:10px;top:46px;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:8px;background:var(--bg-floating,var(--bg-sidebar));box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid var(--border)}
+.ep-tn{width:36px;height:36px;border-radius:6px;font-size:22px;display:grid;place-items:center;background:none;border:0;cursor:pointer}.ep-tn:hover,.ep-tn.on{background:var(--bg-hover)}
+.ep-add{flex:none;height:34px;white-space:nowrap}
+.ep-fn{display:flex;flex-direction:column;min-width:0;line-height:1.2}.ep-fn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-from{color:var(--text-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ep-foot .ep-from b{font-size:12px;font-weight:600;color:var(--text)}
+.ep-pop{margin-left:auto;flex:none;padding:3px 8px;border-radius:6px;background:linear-gradient(90deg,#f5a524,#ef7a33);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.ep-fstar{display:grid;color:#f0b232;flex:none}.ep-fstar svg{width:16px;height:16px}
+.ep-sec:not(.ep-res)>h4{cursor:pointer;user-select:none}.ep-sec:not(.ep-res)>h4:hover{color:var(--text)}
+.ep-sec:not(.ep-res)>h4::after{content:'';width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;margin-left:2px;transition:transform .12s}
+.ep-sec.collapsed>h4::after{transform:rotate(-90deg)}.ep-sec.collapsed>.ep-grid{display:none}
+.ep-nav{position:relative}.ep-nav.on{color:var(--text);background:var(--bg-hover)}
+.ep-nav.on::before{content:'';position:absolute;left:-6px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
+.menu.ep-menu{min-width:180px}
 .ep-foot{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--bg-sidebar);border-top:1px solid var(--border);overflow:hidden}
 .ep-foot .ep-big{font-size:28px;line-height:1;display:grid}.ep-foot .ep-big .cemoji{width:28px;height:28px}
 .ep-foot b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2660,6 +2759,62 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .mm-addrole{opacity:.7}.mmrow:hover .mm-addrole{opacity:1}
 /* v1.18.6: change your display name right in the preview */
 .ed2-prev .ed2-editing{cursor:text}.ed2-prev .ed2-editing:hover .nm{text-decoration:none}
+/* v1.19.4 Discord-style profile editor: tiles on the left, your card in the middle */
+.editor.ed2.ed3{width:min(1040px,100%);height:min(800px,calc(100vh - 32px));flex-direction:row;position:relative}
+.ed3 .ed3-x{position:absolute;top:12px;right:12px;z-index:12}
+.ed3-side{width:300px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--bg-sidebar,rgba(0,0,0,.18));border-right:1px solid var(--border)}
+.ed3-sh{flex:none;display:flex;align-items:center;gap:6px;height:52px;padding:0 16px;font-size:16px;border-bottom:1px solid var(--border)}
+.ed3-sh b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed3-back{width:30px;height:30px;margin-left:-6px;border-radius:6px;display:grid;place-items:center;color:var(--text-muted);background:none;border:0;cursor:pointer}
+.ed3-back:hover{background:var(--bg-hover);color:var(--text)}
+.ed3-side .ed2-scroll{padding:10px 16px 90px}
+.ed3 .ed2-sh h3{display:none}.ed3 .ed2-sh{border:0;padding:2px 0 4px;margin:0}
+.ed3-about{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card,rgba(255,255,255,.03));color:var(--text);cursor:pointer;font:inherit}
+.ed3-about span{display:flex;align-items:center;gap:8px}.ed3-about b{font-weight:600;font-size:14px}
+.ed3-about:hover{background:var(--bg-hover)}
+.ed3-grp{margin:18px 0 0}
+.ed3-gh{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin:0 0 8px;color:var(--text)}
+.ed3-nitro{display:inline-flex;color:#ff73fa}
+.ed3-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ed3-tile{position:relative;display:grid;place-items:center;width:100%;height:96px;padding:0;border-radius:8px;background:var(--bg-card,rgba(255,255,255,.04));border:1px solid var(--border);overflow:hidden;cursor:pointer;color:var(--text-muted);font:inherit;transition:background .12s,border-color .12s}
+.ed3-tile:hover{background:var(--bg-hover);border-color:var(--border-strong,var(--border))}
+.ed3-tile.wide{height:58px}
+.ed3-tile.np .np-sample{width:100%;height:100%;min-width:0;border-radius:0}
+.ed3-tile .ed3-sw{position:absolute;inset:0;background-size:cover;background-position:center}
+.ed3-tile .fx-sample,.ed3-tile .fr-sample{width:auto;height:auto;margin:0}
+.ed3-plus{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#111}
+.ed3-empty{display:grid;place-items:center}
+.ed3-name{font-size:17px;font-weight:700;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed3-main{flex:1;min-width:0;overflow-y:auto;padding:44px 24px 110px;display:flex;flex-direction:column;align-items:center}
+.ed3-cardwrap{width:420px;max-width:100%}
+.ed3-main .pcard.preview{border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.ed3-main .pc-banner{position:relative}
+.ed3-pen{position:absolute;z-index:6;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.62);color:#fff;cursor:pointer;opacity:0;transition:opacity .12s}
+.ed3-pen.bn{top:10px;right:10px}
+.ed3-pen.av{left:calc(var(--avs,80px)/2 - 15px);top:calc(var(--avs,80px)/2 - 15px)}
+.ed3-main .pc-banner:hover .ed3-pen.bn,.ed3-main .pc-av:hover .ed3-pen.av,.ed3-pen:focus-visible{opacity:1}
+.ed3-main .pc-av .av{cursor:pointer}
+.ed3-main .pc-name,.ed3-main .pc-user,.ed3-main .pc-bio{cursor:text;border-radius:4px;outline-offset:3px}
+.ed3-main .pc-name:hover,.ed3-main .pc-user:hover,.ed3-main .pc-bio:hover{outline:1px dashed rgba(255,255,255,.4)}
+.ed3-main .pc-name .nm{text-decoration:none!important}
+.ed3-main .ed3-addst{cursor:pointer;opacity:.85}
+.ed3-ph{color:var(--text-muted);font-style:italic}
+.ed3-acts{display:flex;gap:8px;margin:12px 0 4px;pointer-events:none}
+.ed3-msg{flex:1;max-width:160px;height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--text);font-size:14px;font-weight:600;opacity:.6}
+.ed3-ib{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.12);opacity:.6}
+.ed3-main .pc-lbl{font-size:12px;font-weight:700;margin:0 0 4px}
+.ed3-note .notebox{pointer-events:none}
+.ed3-tip{display:flex;align-items:center;gap:6px;margin:16px 0 0;color:var(--text-muted);font-size:13px}
+.ed2-inline.ed3-ta{width:100%;min-width:0;resize:vertical;padding:6px 8px;line-height:1.35}
+.ed3 .ed-save{left:0}
+.st3 .st3-prev{display:flex;justify-content:center;margin:0 0 16px;max-height:340px;overflow:hidden;pointer-events:none}
+.st3-lbl{display:block;font-size:14px;font-weight:600;color:var(--text);margin:0 0 8px;text-transform:none;letter-spacing:0}
+.st3-row{border-radius:8px}
+.modal-foot.st3-foot{justify-content:space-between;align-items:center}
+.st3-clr{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 8px;margin-left:-8px;border-radius:6px;background:none;border:0;color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.st3-clr:hover{background:var(--bg-hover)}
+.st3 .st3-prev .pcard{width:300px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@media (max-width:900px){.editor.ed2.ed3{flex-direction:column;overflow-y:auto}.ed3-side{width:100%;border-right:0;border-bottom:1px solid var(--border)}.ed3-side .ed2-scroll{padding-bottom:16px;max-height:none}.ed3-main{overflow:visible;padding-top:24px}}
 .ed2-inline{font:inherit;color:inherit;background:rgba(0,0,0,.35);border:0;border-radius:6px;outline:2px solid var(--brand,#5865f2);padding:0 6px;margin:-1px 0;width:min(100%,16ch);min-width:6ch}
 
 </style>
@@ -2675,6 +2830,43 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
    of a message (the hover bar with React / Reply / Edit was cut in half) and guessed every off-screen message at 56px, so
    the chat jumped while scrolling and "jump to the replied message" landed in the wrong place. */
 .lite .msg .mtool,.lite .mrow,.lite .chrow{transition:none}
+
+/* v1.19.4 performance, the Discord way: cosmetics that the browser has to repaint on the CPU every frame (twinkling name
+   style, neon-ring / glitch decorations) hold still in chat and lists and play when you hover that row; they always play
+   in profiles, the profile editor, pickers and the shop. A chat full of twinkling names used to repaint non-stop. */
+.ns-wftwinkle,.av .deco.deco-neon-ring,.av .deco.deco-glitch,.deco-glitch{animation-play-state:paused}
+:is(.pcard,.pcard2,.ed3,.editor,.pick,.pm,.lp,.esec-b,.acctpop,.deco-live,.xm-pvcard,.np-sample,.fullprofile,.shop,.store) :is(.ns-wftwinkle,.deco.deco-neon-ring,.deco-glitch),
+:is(.msg,.mrow,.dmrow,.frow,.userpanel,.chrow):hover :is(.ns-wftwinkle,.deco.deco-neon-ring,.deco-glitch),.av:hover .deco{animation-play-state:running}
+/* the tree on the #general Winterfest card glows a few times, then rests */
+.xm-pin .xmas-tree svg{animation-iteration-count:4}
+/* v1.19.4 your panel (bottom left), like Discord's: one rounded card floating over the server list and sidebar.
+   The avatar decoration (a Santa hat...) may stick out over the top; the nameplate stays inside the rounded corners. */
+#userArea{border-radius:14px;overflow:visible;box-shadow:0 0 0 1px var(--border),0 8px 24px rgba(0,0,0,.38)}
+#userArea>:first-child{border-top-left-radius:14px;border-top-right-radius:14px}
+#userArea>:last-child{border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+#userArea .userpanel{overflow:visible;height:56px;padding:0 10px}
+#userArea .userpanel>.npbg{overflow:hidden;border-radius:inherit;inset:0}
+#userArea .userpanel .av{overflow:visible}
+#userArea .act-card{border-radius:14px 14px 0 0}
+#userArea .act-card+.userpanel{border-top-left-radius:0;border-top-right-radius:0}
+/* v1.19.4 Fancy Cursor (Settings > Custom Cursor): Chauffeur's champagne gold. Only transform/opacity change, on their own layer. */
+#ichFancy{position:fixed;inset:0;pointer-events:none;z-index:2147483646;contain:strict}
+#ichFancy[hidden]{display:none}
+#ichFancy i{position:absolute;left:0;top:0;display:block;border-radius:50%;will-change:transform;opacity:0;transition:opacity .18s}
+#ichFancy.show i{opacity:1}
+#ichFancy .fc-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#d8b878;box-shadow:0 0 0 1px rgba(14,14,16,.55),0 0 8px rgba(216,184,120,.65)}
+#ichFancy .fc-ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(216,184,120,.85);box-shadow:0 0 0 1px rgba(14,14,16,.25),inset 0 0 0 1px rgba(14,14,16,.15);transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .22s,border-color .22s}
+#ichFancy .fc-ring{width:30px;height:30px;margin:-15px 0 0 -15px}
+#ichFancy.ptr .fc-ring::after{transform:scale(1.55);background:rgba(216,184,120,.14);border-color:#d8b878}
+#ichFancy.down .fc-ring::after{transform:scale(.72);background:rgba(216,184,120,.28)}
+#ichFancy.ptr.down .fc-ring::after{transform:scale(1.2)}
+.cur-fancy{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:6px 0 14px;background:linear-gradient(135deg,rgba(216,184,120,.10),transparent 60%)}
+.cur-fancy-l{display:flex;align-items:center;gap:14px}
+.fc-demo{position:relative;flex:none;width:44px;height:44px;border-radius:10px;background:#0e0e10}
+.fc-demo i{position:absolute;left:50%;top:50%;border-radius:50%}
+.fc-demo .fc-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#d8b878;box-shadow:0 0 8px rgba(216,184,120,.65)}
+.fc-demo .fc-ring{width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(216,184,120,.85)}
+@media (prefers-reduced-motion:reduce){#ichFancy .fc-ring::after{transition:none}}
 
 </style>
 </head>
@@ -2783,12 +2975,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.19.3';
+window.ICH.VERSION='1.19.4';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-09';
+window.ICH.BUILT='2026-12-14';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.19.3+20261209.210247';
-window.ICH.BUILD_N=20261209210247;
+window.ICH.BUILD_ID='1.19.4+20261214.040122';
+window.ICH.BUILD_N=20261214040122;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3228,6 +3420,7 @@ window.ICH=window.ICH||{};window.ICH.setHash=function(h){h=h||'';try{history.rep
 (function(){
 'use strict';
 const P={
+cursor:'<path d="M5 3l14 7-6.2 1.8L10 18z"/><path d="m13 12 5 7"/>',
 friends:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
 search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
 plus:'<path d="M5 12h14M12 5v14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',
@@ -4088,7 +4281,7 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   let at=N(x.at);if(!okAt(at)){at=sentAt.get(mid)||idTime(mid)||Date.now()+SKEW;fixAt(key,mid)}
-  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings)}}
+  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings),sending:pendingMsgs.has(mid)||undefined}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
@@ -4104,7 +4297,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
   const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
-      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
+      kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed&&!m.sending).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
   const c=cache.channels.get(key);
   if(c&&c.type!=='voice'&&!RESERVED.has(key))FB.update(FB.ref(db),{['roomMembers/'+key+'/'+ME]:true}).catch(()=>{}).then(go);else go()}
@@ -4307,7 +4500,13 @@ const pendingMsgs=new Map();let sendMode=null,CONNECTED=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function writeRetry(build){let err;for(const wait of [0,1700,4300]){if(wait)await sleep(wait);
   try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await FB.update(FB.ref(db),prep(build()));return}catch(e){err=e;if(!denied(e))break}}throw err}
-function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;cache.messages.set(id,Object.assign({},m,{failed:true}));emit('messages','put',id)}
+function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;const n=Object.assign({},m,{failed:true});delete n.sending;cache.messages.set(id,n);emit('messages','put',id)}
+/* v1.19.4: a message waiting to be sent (files uploading, a slow network, the 1.5 s send limit) is only on your screen. It is
+   drawn grey, always below everyone else's messages, with the time it will go out at. When it actually goes out it is
+   stamped with that moment (the database stamps it with its own clock), so it lands as the newest message instead of being
+   left behind above messages that arrived while it was uploading. */
+function setSending(id,on){const m=cache.messages.get(id);if(!m)return;if(on){if(m.sending&&m.at>=Date.now()+SKEW-1000)return;cache.messages.set(id,Object.assign({},m,{sending:true,at:Math.max(okAt(m.at)?m.at:0,Math.round(Date.now()+SKEW))}))}
+  else{if(!m.sending)return;const n=Object.assign({},m);delete n.sending;cache.messages.set(id,n)}emit('messages','put',id)}
 /* the database's REST API: plain HTTPS requests that work on networks where the live connection is slow or stuck */
 const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!window.__ICH_FAKE_FB||!!window.__ICH_TEST_REST);
 const poorLink=()=>R.longPoll()||!CONNECTED;
@@ -4327,8 +4526,8 @@ async function sendRetry(build){let err;const waits=[0,1700,4300];
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
     for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
-function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});
-  inflight=inflight.then(()=>ready).then(m=>sendRetry(mode=>buildSend(r,key,m,slowK,mode))).then(()=>{pending--;pendingMsgs.delete(id);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});setSending(id,true);
+  inflight=inflight.then(()=>ready).then(m=>{const t=Math.round(Date.now()+SKEW);sentAt.set(id,t);setSending(id,true);return sendRetry(mode=>buildSend(r,key,m,slowK,mode))}).then(()=>{pending--;pendingMsgs.delete(id);setSending(id,false);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
     if(err&&err.file&&!denied(err))return ICH.toast&&ICH.toast((err.message&&!/^(network|timeout|HTTP)/i.test(err.message)?err.message+' ':'Your file couldn’t be uploaded. ')+'Press Retry on it.','err');
@@ -4674,9 +4873,17 @@ function setProg(key,v){const s=staged.get(key);if(!s)return;s.prog=v;progListen
 
 /* ---------- memory: object URLs + in-flight loads ---------- */
 const urls=new Map(),metas=new Map(),loading=new Map();
-const cachedUrl=fid=>urls.get(fid)||null;
+const cachedUrl=fid=>{const u=urls.get(fid);if(u){urls.delete(fid);urls.set(fid,u)}return u||null};
 const cachedMeta=fid=>metas.get(fid)||null;
-function keepBlob(fid,blob,meta){if(!urls.has(fid))urls.set(fid,URL.createObjectURL(blob));if(meta)metas.set(fid,meta);return urls.get(fid)}
+/* v1.19.4: every GIF, video and file opened stayed in memory for the whole visit, so a long session in GIF-heavy chats kept
+   growing. Now the 60 most recent stay; older ones that aren't on screen are let go (they reload from this device's
+   cache, IndexedDB, if they come back into view). */
+const KEEP_URLS=60;
+function trimUrls(){if(urls.size<=KEEP_URLS)return;for(const [fid,u] of urls){if(urls.size<=KEEP_URLS)break;
+    let shown=false;try{shown=!!document.querySelector('[data-fid="'+fid+'"] img[src],[data-fid="'+fid+'"] video,[src="'+u+'"]')||[...vidsOf()].some(v=>v&&v.src===u)}catch(_){shown=true}
+    if(shown)continue;urls.delete(fid);try{URL.revokeObjectURL(u)}catch(_){}}}
+const vidsOf=()=>document.querySelectorAll('video,audio');
+function keepBlob(fid,blob,meta){if(!urls.has(fid)){urls.set(fid,URL.createObjectURL(blob));setTimeout(trimUrls,0)}else{const u=urls.get(fid);urls.delete(fid);urls.set(fid,u)}if(meta)metas.set(fid,meta);return urls.get(fid)}
 
 /* upload one file -> its fid. info: {poster} (a small JPEG data URL for videos). onProg(0..1) */
 async function put(blob,info,onProg){info=info||{};
@@ -4728,7 +4935,7 @@ function url(fid,onProg){if(!FID.test(String(fid||'')))return Promise.reject(new
     return keepBlob(fid,blob,m)})();
   pr.__subs=subs;loading.set(k,pr);pr.then(()=>loading.delete(k),()=>loading.delete(k));return pr}
 /* the uploader (or a site owner) deleting the message deletes its files too */
-function del(fid){if(!FID.test(String(fid||'')))return;idb.del(fid);const i=idx.findIndex(x=>x[0]===fid);if(i>=0){idx.splice(i,1);saveIdx()}
+function del(fid){if(!FID.test(String(fid||'')))return;idb.del(fid);metas.delete(fid);{const u=urls.get(fid);if(u){urls.delete(fid);setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(_){}},5000)}}const i=idx.findIndex(x=>x[0]===fid);if(i>=0){idx.splice(i,1);saveIdx()}
   if(ONLINE&&R()&&R().update)R().update({['ich2/files/'+fid]:null}).catch(()=>{})}
 
 const fmtSize=b=>{b=+b||0;if(b<1024)return b+' bytes';if(b<1048576)return (b/1024).toFixed(b<10240?1:0)+' KB';return (b/1048576).toFixed(2)+' MB'};
@@ -4966,7 +5173,7 @@ const everyoneId=sid=>'r_everyone_'+sid;
 let _mv=0,_mi=null,_miv=-1,_mon=false;
 function msgIndex(){const d=ICH.IDB;if(!_mon&&d&&d.onChange){_mon=true;d.onChange(s=>{if(s==='messages'||s==='*')_mv++})}
   if(_mi&&_miv===_mv&&_mon)return _mi;const map=new Map();for(const m of d.all('messages')){if(!m||m.chId==null)continue;let l=map.get(m.chId);if(!l)map.set(m.chId,l=[]);l.push(m)}
-  map.forEach(l=>l.sort((a,b)=>a.at-b.at));_mi=map;_miv=_mv;return map}
+  map.forEach(l=>l.sort((a,b)=>(a.sending?1:0)-(b.sending?1:0)||a.at-b.at));_mi=map;_miv=_mv;return map}
 const Store={
   dmKey,everyoneId,
   /* ---------- identity ---------- */
@@ -5548,6 +5755,26 @@ window.addEventListener('hashchange',()=>{{const l=document.getElementById('layo
   ICH.IDB.meta.set('lastRoute',location.hash);ICH.render(true)});
 actions.back=()=>history.back();actions.fwd=()=>history.forward();
 actions.go=el=>ICH.go(el.dataset.to);
+/* v1.19.4 panels are updated in place. The server list, sidebar (DMs / channels), user panel and member list used to be
+   thrown away and rebuilt whenever anything in them changed (someone coming online, a new unread...). On a busy site that
+   happened every few seconds, and every avatar, nameplate and decoration was made again, restyled and redrawn: the more
+   people online and the longer the tab was open, the slower it got. Now a row whose html didn't change keeps its node;
+   only rows that changed are swapped, and a row with the same outer tag is updated inside. Events are all delegated, so
+   kept nodes need nothing re-bound. */
+(function(){
+  const attrKey=n=>{let s=n.tagName;for(const a of n.attributes)s+=' '+a.name+'="'+a.value+'"';return s};
+  const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?'#t'+n.nodeValue:'#o';
+  function sync(a,b){const olds=[...a.childNodes],pool=new Map(),used=new Set();
+    olds.forEach(n=>{const k=sigOf(n);let l=pool.get(k);if(!l)pool.set(k,l=[]);l.push(n)});
+    let ref=a.firstChild;
+    for(const nn of [...b.childNodes]){if(nn.nodeType===1)nn.__sig=nn.outerHTML;const k=nn.nodeType===1?nn.__sig:nn.nodeType===3?'#t'+nn.nodeValue:'#o';
+      let use=null;const l=pool.get(k);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
+      if(!use&&nn.nodeType===1&&nn.firstElementChild){const ak=attrKey(nn);for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.firstElementChild&&o.tagName===nn.tagName&&attrKey(o)===ak){sync(o,nn);o.__sig=nn.__sig;use=o;break}}}
+      if(!use)use=nn;used.add(use);
+      if(use!==ref)a.insertBefore(use,ref);ref=use.nextSibling}
+    olds.forEach(n=>{if(!used.has(n)&&n.parentNode===a)n.remove()})}
+  ICH.patchHTML=function(el,html){if(!el)return;if(!el.firstChild||html===''){el.innerHTML=html;return}const t=document.createElement('template');t.innerHTML=html;sync(el,t.content)};
+})();
 /* ---- render orchestration ---- */
 let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
 /* v1.14: keeps sideways scroll too (the Christmas Pass track), and the page's own scroll position */
@@ -5569,17 +5796,33 @@ ICH.render=function(full){
   const tryP=(what,fn,d)=>{try{return fn()}catch(e){return d!==undefined?(console.error('[ich] '+what,e),d):ICH.renderError(what,e)}};
   $('#topbar').innerHTML=tryP('top bar',()=>pg.top?pg.top(R):'','');
   keepScroll(page,()=>{page.innerHTML=tryP('page',()=>pg.main(R))});
-  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.hidden=!a;
+  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.__h=a;aside.hidden=!a;
   $('#main').classList.toggle('has-aside',!!a);
   $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
   document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
   if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null);
   ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
 };
+/* v1.19.4 away mode. With ICH open next to a game, the page kept redrawing and animating at full speed and the game
+   lost frames. When the window isn't focused (you clicked into a game or another app) or the tab is hidden:
+   decorative animations pause (profile effects, nameplates, decorations, snow), and the page redraws at most
+   about once a second instead of five times. Messages, notifications, sounds, voice and videos keep working.
+   Click or move the mouse over ICH and everything is back at once. */
+ICH.away=false;
+(function(){let t=0,moved=0;const H=document.documentElement;
+  const calc=()=>document.hidden||(!document.hasFocus()&&Date.now()-moved>4000);
+  const upd=()=>{t=0;const a=calc();if(a===ICH.away)return;ICH.away=a;H.classList.toggle('ich-away',a);try{window.dispatchEvent(new CustomEvent('ich-away',{detail:a}))}catch(_){}
+    if(!a&&changed.size&&ICH.refresh)ICH.refresh([])};
+  const soon=ms=>{clearTimeout(t);t=setTimeout(upd,ms)};
+  window.addEventListener('blur',()=>soon(1200));window.addEventListener('focus',()=>soon(0));document.addEventListener('visibilitychange',()=>soon(0));
+  document.addEventListener('pointerdown',()=>{moved=Date.now();if(ICH.away)soon(0)},true);
+  let lm=0;const nudge=()=>{const n=Date.now();if(n-lm<500)return;lm=n;moved=n;if(ICH.away)soon(0);else if(!document.hasFocus())soon(4200)};
+  document.addEventListener('pointermove',nudge,{capture:true,passive:true});document.addEventListener('wheel',nudge,{capture:true,passive:true});
+  setInterval(upd,5000);soon(1500)})();
 ICH.refresh=function(stores){
   (stores||['*']).forEach(s=>changed.add(s));if(scheduled)return;
-  /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second */
-  const gap=180-(Date.now()-lastRun);
+  /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second (v1.19.4: once a second while away) */
+  const gap=(ICH.away?1000:180)-(Date.now()-lastRun);
   if(gap>0&&!changed.has('*')){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},gap);return}
   scheduled=requestAnimationFrame(()=>{scheduled=null;lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
     const pg=ICH.currentPage;try{ICH.Shell.renderChrome(ch)}catch(e){console.error('[ich] chrome',e)}
@@ -5675,7 +5918,7 @@ const stack=[];
 function open(o){
   const wrap=document.createElement('div');wrap.className='modal-wrap';
   wrap.innerHTML='<div class="modal-back"></div><div class="modal '+(o.cls||'')+'" role="dialog" aria-modal="true" tabindex="-1">'+(o.raw?o.html:
-    (o.title?'<div class="modal-head"><h2>'+esc(o.title)+'</h2>'+(o.sub?'<p>'+esc(o.sub)+'</p>':'')+'</div>':'')+'<div class="modal-body">'+(o.html||'')+'</div>'+(o.footer?'<div class="modal-foot">'+o.footer+'</div>':''))+'</div>';
+    (o.title?'<div class="modal-head"><h2>'+esc(o.title)+'</h2>'+(o.sub?'<p>'+esc(o.sub)+'</p>':'')+(o.dismissable!==false&&!o.noX?'<button class="modal-hx" type="button" data-close aria-label="Close">'+ICH.icon('x',20)+'</button>':'')+'</div>':'')+'<div class="modal-body">'+(o.html||'')+'</div>'+(o.footer?'<div class="modal-foot">'+o.footer+'</div>':''))+'</div>';
   $('#modalRoot').appendChild(wrap);const entry={wrap,close:null};
   const close=(val)=>{if(!wrap.isConnected)return;wrap.classList.add('out');setTimeout(()=>wrap.remove(),140);const i=stack.indexOf(entry);if(i>=0)stack.splice(i,1);o.onClose&&o.onClose(val);const t=stack[stack.length-1];t&&t.wrap.querySelector('.modal').focus&&0};
   entry.close=close;stack.push(entry);
@@ -5716,6 +5959,7 @@ function popOpen(html,anchor,o){o=o||{};popClose();ICH.menu.close();
   y=Math.max(8,Math.min(y,innerHeight-h-8));pop.style.left=x+'px';pop.style.top=y+'px';
   setTimeout(()=>{document.addEventListener('mousedown',pd,true);document.addEventListener('keydown',pk,true)},0);return pop}
 ICH.popout={open:popOpen,close:popClose,el:()=>pop};
+window.addEventListener('hashchange',()=>popClose());
 /* tooltips */
 let tipEl=null;
 document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t){if(tipEl){tipEl.remove();tipEl=null}return}
@@ -6061,17 +6305,19 @@ function size(s){const w=Math.max(1,s.el.clientWidth),h=Math.max(1,s.el.clientHe
   s.w=w;s.h=h;s.c.width=Math.round(w*d);s.c.height=Math.round(h*d);s.c.style.width=w+'px';s.c.style.height=h+'px';s.x.setTransform(d,0,0,d,0,0);return true}
 function bind(el){const id=idOf(el),def=E[id];if(!def||el.__fx)return;
   const c=document.createElement('canvas');c.className='fx-canvas';c.setAttribute('aria-hidden','true');el.appendChild(c);
-  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
+  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io,until:performance.now()+PLAY};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
+  /* v1.19.4: like Discord, an effect plays for a while when the profile shows up, then holds still until you hover the card */
+  {const host=el.closest('.pcard,.fp-left,.dmside,.np-sample,.lp,.pick')||el;host.addEventListener('pointerenter',()=>{s.until=performance.now()+PLAY;kick()})}
   if(reduced()){paint(s,0);el.dataset.fxStatic='1'}else kick()}
 function paint(s,dt){if(size(s))s.def.init(s);s.t+=dt;s.def.step(s,dt,s.t);s.x.setTransform(s.x.getTransform());s.x.clearRect(0,0,s.w,s.h);s.x.globalAlpha=1;s.x.globalCompositeOperation='source-over';s.def.draw(s.x,s,s.t);s.x.globalAlpha=1}
-function loop(ts){raf=0;const dt=Math.min(.05,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
-  let any=false;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}if(!s.vis||document.hidden)return;delete s.el.dataset.fxStatic;any=true;paint(s,dt)});
+const PLAY=10000;let lastP=0;function loop(ts){raf=0;if(last&&ts-lastP<30&&!reduced()){raf=requestAnimationFrame(loop);return}lastP=ts;const dt=Math.min(.1,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
+  let any=false;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}if(!s.vis||document.hidden||ICH.away||ts>s.until)return;delete s.el.dataset.fxStatic;any=true;paint(s,dt)});
   if(any)raf=requestAnimationFrame(loop);else last=0}
 function kick(){if(!raf&&!reduced())raf=requestAnimationFrame(loop)}
 function scan(root){(root||document).querySelectorAll('.fx').forEach(bind)}
 let pend=0;const mo=new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;scan();kick()})});
 document.addEventListener('DOMContentLoaded',()=>{mo.observe(document.body,{childList:true,subtree:true});scan()});
-document.addEventListener('visibilitychange',kick);
+document.addEventListener('visibilitychange',kick);window.addEventListener('ich-away',e=>{if(!e.detail)kick()});
 ICH.FX={effects:Object.keys(E),scan,kick,count:()=>live.size,
   /* v1.12: event effects (js/ui/xmas-art.js) are added here with the same helpers */
   add(id,def){E[id]=def;ICH.FX.effects=Object.keys(E)},h:{TAU,R,pick,glow,star4,dens,reduced}};
@@ -6857,7 +7103,7 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
     (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
@@ -6894,7 +7140,10 @@ function serverSidebar(){
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
   const evN=S().events(sid).filter(e=>e.at>Date.now()).length;
-  h+='<div class="srv-nav">'+navs.map(([k,ic,l])=>'<button class="srvnav'+(R.b==='@'+k?' active':'')+'" data-act="go" data-to="server/'+sid+'/@'+k+'">'+icon(ic,20)+'<span>'+l+'</span>'+(k==='events'&&evN?'<span class="cnt">'+evN+'</span>':'')+'</button>').join('')+'</div><div class="sb-sep srv"></div><div class="ch-list">';
+  const bN=s.boosts||0,bL=S().boostLevel(sid),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));
+  h+='<button class="boostgoal'+(R.b==='@boosts'?' active':'')+'" data-act="go" data-to="server/'+sid+'/@boosts" aria-label="Boost Goal: '+bN+' of '+bGoal+' Boosts"><span class="bg-top"><b>'+(bL>=3?'Level 3':'Boost Goal')+'</b><span>'+bN+'/'+bGoal+' Boosts'+icon('right',14)+'</span></span><span class="bg-bar"><i style="width:'+bPct+'%"></i></span></button>';
+  /* (the old Server Boosts row is now the Boost Goal bar above) */
+  h+='<div class="sb-sep srv"></div><div class="ch-list">';
   const collapsed=S().pref('collapsed',{}),hidden=S().hiddenChannels(),hideM=!!S().pref('hideMuted',{})[sid],chs=S().channels(sid).filter(c=>!hidden.includes(c.id)&&!(hideM&&c.type!=='category'&&S().notifMuted(c.id)&&R.b!==c.id));
   const chRow=c=>{
     const cm=S().notifMuted(c.id),un=cm?0:S().unreadCount(c.id),men=S().notifLevel(c.id,sid)==='nothing'?0:S().mentionCount(c.id),act=R.b===c.id,ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
@@ -6944,7 +7193,7 @@ const Shell=ICH.Shell={
     if(!$('#sbBody'))return;
     const all=!ch||ch.has('*');
     /* v1.10: only touch the DOM when the html really changed (every message used to rebuild the rail + sidebar) */
-    const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;el.innerHTML=h;el.__h=h;el.scrollTop=k;return true};
+    const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;if(ICH.patchHTML)ICH.patchHTML(el,h);else el.innerHTML=h;el.__h=h;if(el.scrollTop!==k)el.scrollTop=k;return true};
     /* v1.11.1: each part is drawn on its own, so one broken row can never blank the whole app again; the error is shown */
     const safe=(what,fn)=>{try{return fn()}catch(e){return ICH.renderError(what,e)}};
     put($('#rail'),safe('server list',railHtml));
@@ -7087,26 +7336,41 @@ Social.toggleIgnore=function(id){if(S().isIgnored(id)){S().unignore(id);ICH.toas
 /* v1.19: the picker could crash when a friend's profile hadn't loaded yet (online, profiles load as needed), didn't
    enforce the 9-friend limit, and "Add Friends" in a group started a new group. opts: {addTo:groupId} or {with:userId}. */
 Social.newDmPicker=function(anchor,group,opts){opts=opts||{};
+  /* v1.19.4: Discord's "New Message" window. Pick friends (chips in the search box), N / 10 member limit, Create Message.
+     The same window adds people to a group ({addTo}) or turns a DM into a group ({with}). */
   const me=S().meId(),addTo=opts.addTo?S().dm(opts.addTo):null,already=new Set(addTo?addTo.members:[]),fixed=opts.with?[String(opts.with)]:[];
-  const room=10-1-(addTo?addTo.members.length-1:0)-fixed.length; /* how many more you can pick */
-  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!already.has(i)&&!fixed.includes(i)&&!((S().user(i)||{}).bot));
+  const LIMIT=10,base=addTo?addTo.members.length:1+fixed.length,room=Math.max(0,LIMIT-base);
   const nm=i=>{const u=S().user(i);return u?{d:String(u.display||u.username||('user'+i)),u:String(u.username||''),o:u}:{d:'user'+i,u:'',o:null}};
-  const title=addTo?'Add friends to '+esc(S().dmTitle(addTo)):(group?'Select friends for a group DM':'Select Friends');
-  const sub=room<=0?'This group is full (10 people).':(addTo||group?'You can add '+room+' more friend'+(room===1?'':'s')+'.':'Start a conversation');
-  const rows=ids.map(i=>{const n=nm(i);return '<label class="pk-row" data-q="'+esc((n.d+' '+n.u).toLowerCase())+'">'+(n.o?ui.avatar(n.o,28):'<span class="av" style="--s:28px"></span>')+'<span>'+esc(n.d)+(n.u?' <small>'+esc(n.u)+'</small>':'')+'</span><input type="checkbox" value="'+esc(i)+'"></label>'}).join('');
-  const html='<div class="picker"><b>'+title+'</b><small id="pksub">'+sub+'</small><input class="input" id="pkq" placeholder="Type the username of a friend" autocomplete="off"><div class="pk-list">'+(rows||'<div class="pk-empty muted">'+(addTo?'All your friends are already in it.':'No friends to add yet. Add some from the Friends page.')+'</div>')+'</div><button class="btn primary w100" id="pkgo"'+(rows&&room>0?'':' disabled')+'>'+(addTo?'Add to Group':'Create DM')+'</button></div>';
-  const p=ICH.popout.open(html,anchor,{cls:'pickerpop'});if(!p)return;
-  const qi=$('#pkq',p),go=$('#pkgo',p),checked=()=>$$('input[type=checkbox]:checked',p).map(x=>x.value);
-  if(qi){qi.focus();qi.oninput=()=>$$('.pk-row',p).forEach(r=>r.hidden=!r.dataset.q.includes(qi.value.toLowerCase()))}
-  const sync=()=>{const n=checked().length;$$('input[type=checkbox]',p).forEach(x=>{if(!x.checked)x.disabled=n>=room});
-    if(go&&!addTo)go.textContent=n+fixed.length>=2?'Create Group DM':'Create DM';const sb=$('#pksub',p);if(sb&&room>0)sb.textContent=n?n+' of '+room+' picked':sub};
-  $$('input[type=checkbox]',p).forEach(x=>x.onchange=sync);sync();
-  if(go)go.onclick=()=>{const v=checked();
-    if(!v.length)return ICH.toast('Pick at least one friend','err');
-    if(addTo){const r=S().addToGroup(addTo.id,v);ICH.popout.close();return r.ok?ICH.toast('Added to the group','ok'):ICH.toast(r.error,'err')}
-    const all=fixed.concat(v);
-    if(all.length===1){const r=S().openDm(all[0]);ICH.popout.close();return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
-    const r=S().createGroupDm(all);ICH.popout.close();r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
+  const ids=S().friendIds().filter(i=>!S().iBlocked(i)&&!already.has(i)&&!fixed.includes(i)&&!((S().user(i)||{}).bot))
+    .sort((a,b)=>{const pa=S().presence(a)==='offline'?1:0,pb=S().presence(b)==='offline'?1:0;return pa-pb||nm(a).d.localeCompare(nm(b).d)});
+  const av=n=>{try{return n.o?ui.avatar(n.o,32,{status:true,deco:false}):''}catch(_){return ''}};
+  const rows=ids.map(i=>{const n=nm(i);return '<button type="button" class="nm-row" role="checkbox" aria-checked="false" data-id="'+esc(i)+'" data-q="'+esc((n.d+' '+n.u).toLowerCase())+'"><span class="nm-av">'+(av(n)||'<span class="av" style="--s:32px"></span>')+'</span><span class="nm-t"><b>'+esc(n.d)+'</b>'+(n.u?'<small>'+esc(n.u)+'</small>':'')+'</span><span class="nm-chk" aria-hidden="true">'+icon('check',14)+'</span></button>'}).join('');
+  const title=addTo?'Add Friends to '+S().dmTitle(addTo):'New Message';
+  const html='<div class="nm-sub">'+icon('friends',14)+'<span id="nmCount"></span></div>'+
+    (fixed.length?'<p class="nm-hint nm-with">With '+esc(nm(fixed[0]).d)+' and the friends you pick.</p>':'')+
+    '<div class="nm-search" id="nmSearch"><span class="nm-chips" id="nmChips"></span><input id="nmQ" placeholder="Search" autocomplete="off" aria-label="Search your friends"></div>'+
+    '<p class="nm-hint">'+(room<=0?'This group is full ('+LIMIT+' people).':'Add friends to '+(addTo?'this group':'a DM or group DM')+'.')+'</p>'+
+    '<div class="nm-list" id="nmList">'+(rows||'<div class="nm-empty">'+(addTo?'All your friends are already in it.':'No friends to message yet. Add some from the Friends page.')+'</div>')+'<div class="nm-empty" id="nmNone" hidden>No friends match that.</div></div>';
+  ICH.popout.close();
+  ICH.modal.open({title,cls:'sm nmsg',html,footer:'<button class="btn secondary" data-close>Cancel</button><button class="btn primary" id="nmGo" disabled>'+(addTo?'Add to Group':'Create Message')+'</button>',
+    mount:(el,close)=>{const picked=[],q=$('#nmQ',el),go=$('#nmGo',el),chips=$('#nmChips',el),cnt=$('#nmCount',el);
+      const sync=()=>{cnt.textContent=(base+picked.length)+' / '+LIMIT+' member limit';
+        chips.innerHTML=picked.map(i=>'<button type="button" class="nm-chip" data-id="'+esc(i)+'" aria-label="Remove '+esc(nm(i).d)+'">'+esc(nm(i).d)+icon('x',10)+'</button>').join('');
+        $$('.nm-row',el).forEach(r=>{const on=picked.includes(r.dataset.id);r.setAttribute('aria-checked',on?'true':'false');r.classList.toggle('full',!on&&picked.length>=room)});
+        go.disabled=!picked.length;q.placeholder=picked.length?'':'Search';if(!addTo)go.textContent=picked.length+fixed.length>=2?'Create Group DM':'Create Message'};
+      const toggle=id=>{const k=picked.indexOf(id);if(k>=0)picked.splice(k,1);else{if(picked.length>=room)return ICH.toast(room<=0?'This group is full.':'Groups can have '+LIMIT+' people at most.','err');picked.push(id)}sync()};
+      $('#nmList',el).addEventListener('click',e=>{const r=e.target.closest('.nm-row');if(r){toggle(r.dataset.id);q.focus()}});
+      chips.addEventListener('click',e=>{const c=e.target.closest('.nm-chip');if(c){toggle(c.dataset.id);q.focus()}});
+      $('#nmSearch',el).addEventListener('mousedown',e=>{if(e.target.id==='nmSearch'||e.target.id==='nmChips'){e.preventDefault();q.focus()}});
+      q.oninput=()=>{const v=q.value.trim().toLowerCase();let any=false;$$('.nm-row',el).forEach(r=>{r.hidden=!!v&&!r.dataset.q.includes(v);if(!r.hidden)any=true});const n=$('#nmNone',el);if(n)n.hidden=any||!rows};
+      q.onkeydown=e=>{if(e.key==='Backspace'&&!q.value&&picked.length){picked.pop();sync()}
+        else if(e.key==='Enter'){e.preventDefault();const vis=$$('.nm-row',el).filter(r=>!r.hidden);if(q.value.trim()&&vis.length===1){toggle(vis[0].dataset.id);q.value='';q.oninput()}else if(picked.length)go.click()}};
+      go.onclick=()=>{const v=picked.slice();if(!v.length)return;
+        if(addTo){const r=S().addToGroup(addTo.id,v);close();return r.ok?ICH.toast('Added to the group','ok'):ICH.toast(r.error,'err')}
+        const all=fixed.concat(v);close();
+        if(all.length===1){const r=S().openDm(all[0]);return r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')}
+        const r=S().createGroupDm(all);r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
+      sync();setTimeout(()=>q.focus(),30)}});
 };
 })();
 
@@ -7144,7 +7408,7 @@ function card(u,o){
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio,{emoAuthor:u.id})+'</div></div>';
-  if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
+  if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0&&!o.noSince)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
   if(u.activity&&S().presence(u)!=='offline'&&!o.noActivity){const a=u.activity;h+='<div class="pc-act"><div class="pc-lbl">'+(a.type==='listening'?'Listening to':'Playing')+'</div><div class="pa-row"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.detail||'')+'</small><small class="g">'+icon('gamepad',12)+' '+Math.floor((Date.now()-a.since)/6e4)+'m</small></div></div></div>'}
   return h+'</div>'+(fr&&!o.frameOuter?ui.frameLayer(fr):'')+'</div>';
 }
@@ -7209,15 +7473,6 @@ A.unblockFromProfile=el=>{S().unblock(el.dataset.id);ICH.toast('Unblocked '+S().
 A.editNote=el=>P.editNote(el.dataset.id);
 P.editNote=async function(id){const v=await ICH.modal.prompt({title:'Note about '+S().displayName(id),label:'Only visible to you',value:S().note(id),max:256});if(v!==null){S().setNote(id,v);ICH.toast('Note saved','ok');const nb=$('.notebox[data-id="'+id+'"]');if(nb)nb.innerHTML=v?esc(v):'<i>Click to add a note</i>'}};
 A.addConn=async()=>{const v=await ICH.modal.prompt({title:'Add Connection',label:'Handle (demo only, not verified)',max:40});if(v){const me=S().me();S().updateMe({connections:(me.connections||[]).concat({type:'custom',name:v})});ICH.toast('Connection added (not verified, demo)','ok')}};
-A.editStatus=()=>{const me=S().me();let emo=me.statusEmoji||'';ICH.popout.close();
-  const eh=()=>emo?(ICH.emojiHtml?ICH.emojiHtml(emo):esc(emo)):icon('smile',22);
-  ICH.modal.open({title:'Set a custom status',cls:'sm csmodal',html:'<div class="cs-prev">'+ui.avatar(me,40,{status:true,deco:false})+'<div><b>'+esc(S().displayName(me.id))+'</b><small id="csPv"></small></div></div><label class="lbl">What’s cookin’?</label><div class="cs-row"><button class="cs-emo" id="csE" data-tip="Pick an emoji (optional)">'+eh()+'</button><input class="input" id="csT" maxlength="128" placeholder="Support has arrived!" value="'+esc(me.customStatus||'')+'"><button class="cs-x" id="csX" aria-label="Clear">'+icon('x',14)+'</button></div>',
-    footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-ok>Save</button>',
-    mount:(el,close)=>{const t=$('#csT',el),pv=$('#csPv',el),E=$('#csE',el);const upd=()=>{pv.innerHTML=(emo?'<span class="bub-e">'+eh()+'</span> ':'')+esc(t.value||'No status')};upd();t.oninput=upd;setTimeout(()=>t.focus(),30);
-      E.onclick=()=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',E,{place:'bottom',cls:'expop rpop'});ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();emo=v;E.innerHTML=eh();upd()})};
-      $('#csX',el).onclick=()=>{emo='';t.value='';E.innerHTML=eh();upd();t.focus()};
-      t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('[data-ok]',el).click()}};
-      $('[data-ok]',el).onclick=()=>{const r=S().updateMe({customStatus:t.value.trim(),statusEmoji:emo});if(r&&r.ok===false)return ICH.toast(r.error,'err');close();ICH.toast(t.value.trim()||emo?'Status set':'Status cleared','ok')}}})};
 /* ---------- widgets ---------- */
 const WIDGETS={games:{label:'Games I Like',desc:'Add up to 20 games'},favorite:{label:'Favorite Game',desc:'Choose 1 game'},activity:{label:'Activity',desc:'Show what you are doing'},note:{label:'Quote Board',desc:'A line you like'}};
 const GAMEART=g=>ui.coverStyle({a:'hsl('+(ICH.hash(g)%360)+',60%,30%)',b:'hsl('+((ICH.hash(g)+60)%360)+',70%,45%)',seed:g,w:120,h:160,n:6});
@@ -7300,7 +7555,6 @@ function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hi
 function boardPrev(){const pv=previewUser(),fr=ui.frameId(pv);return '<div class="profilepop prev'+(fr?' has-pfr pfo-'+fr:'')+'">'+card(pv,{noActions:true,preview:true,frameOuter:true,fxOuter:true})+ui.fxLayer(pv.effect)+ui.frameLayer(fr)+'</div>'}
 function npPrev(){const u=previewUser(),now=new Date();return '<div class="ed2-np"><div class="ed2-ml"><div class="ed2-mh">Online — 1</div>'+ui.npSample(u,u.nameplate,true)+'</div>'+
   '<div class="ed2-msg">'+ui.avatar(u,40)+'<div class="ed2-mb"><div class="ed2-mn"><span class="ed2-name" data-tip="Click to change your display name">'+ui.name(u)+'</span><time>Today at '+now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time></div><div>This is how you look in chat.</div></div></div></div>'}
-function prevHtml(){return {ePrev:card(previewUser(),{noActions:true,full:true,noActivity:true,cls:'preview',preview:true}),eBoard:boardPrev(),eNp:npPrev()}}
 function prevAll(){if(!eroot)return;const h=prevHtml();Object.keys(h).forEach(id=>{const el=$('#'+id,eroot);if(el)el.innerHTML=h[id]})}
 /* v1.18.6: typing (name, pronouns, about me, status) only patches the text that changed in the previews. Redrawing them
    on every key restarted the avatar decoration, the frame and the profile effect (a new random snowfall each time) and lagged. */
@@ -7316,7 +7570,7 @@ function morph(a,b){
 function patchPrev(){if(!eroot)return;const h=prevHtml();Object.keys(h).forEach(id=>{const el=$('#'+id,eroot);if(!el)return;const t=document.createElement('div');t.innerHTML=h[id];
   if(!el.firstChild){el.innerHTML=h[id];return}const ac=[...el.childNodes],bc=[...t.childNodes];bc.forEach((n,i)=>{if(i<ac.length)morph(ac[i],n);else el.appendChild(n)});for(let i=bc.length;i<ac.length;i++)ac[i].remove()})}
 let typeT=0;const typed=()=>{clearTimeout(typeT);typeT=setTimeout(()=>{patchPrev();updSave()},60)};
-function rerender(keepInputs){if(!eroot)return;const t=$('#eTabs',eroot);if(t)t.innerHTML=editorTabs();$('#eLeft',eroot).innerHTML=editorLeft();prevAll();bindInputs();updSave()}
+function rerender(keepInputs){if(!eroot)return;const sb=$('#eSecBody',eroot),keepTop=sb&&sb.dataset.sec===sec?sb.scrollTop:0;$('#eLeft',eroot).innerHTML=sideHtml();{const nb=$('#eSecBody',eroot);if(nb){nb.dataset.sec=sec;nb.scrollTop=keepTop}}prevAll();bindInputs();updSave()}
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
   [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;typed()}});
@@ -7334,31 +7588,90 @@ function bindInputs(){
   ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;prevAll();updSave()}});
   const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;prevAll();updSave()};
 }
+/* v1.19.4: the editor is laid out like Discord's: tiles down the left (Nameplate, Avatar & Decoration, Display Name Style,
+   Theme & Banner, Profile Effect & Frame), each opening its picker, and your full profile card in the middle. Click your
+   name, pronouns or About Me on the card to change them; the pencils on the banner and avatar open their pickers, and the
+   status bubble opens "Set your status". */
+const TILE_GH=(t,nitro)=>'<div class="ed3-gh">'+esc(t)+(nitro?' <span class="ed3-nitro" data-tip="Nitro">'+icon('nitro',14)+'</span>':'')+'</div>';
+function tilesHtml(){const u=previewUser(),th=draft.themeColors,plus='<span class="ed3-plus">'+icon('plus',16)+'</span>';
+  const hasDeco=u.deco&&u.deco!=='none',hasFx=u.effect&&u.effect!=='none',hasFr=u.frame&&u.frame!=='none',hasNp=u.nameplate&&u.nameplate!=='none';
+  const t=(id,inner,o)=>'<button class="ed3-tile'+((o&&o.cls)?' '+o.cls:'')+'" data-act="eSec" data-id="'+id+'"'+((o&&o.scroll)?' data-scroll="'+esc(o.scroll)+'"':'')+' aria-label="'+esc((o&&o.label)||id)+'">'+inner+'</button>';
+  return '<button class="ed3-about" data-act="eSec" data-id="about"><span>'+icon('user',16)+'<b>Names &amp; About Me</b></span>'+icon('right',16)+'</button>'+
+    '<div class="ed3-grp">'+TILE_GH('Nameplate')+t('np',hasNp?ui.npSample(u,u.nameplate):'<span class="ed3-empty">'+plus+'</span>',{cls:'wide np',label:'Nameplate'})+'</div>'+
+    '<div class="ed3-grp">'+TILE_GH('Avatar & Decoration')+'<div class="ed3-row">'+t('avatar',ui.avatar(Object.assign({},u,{deco:'none'}),64,{deco:false}),{label:'Avatar'})+t('avatar',hasDeco?ui.avatar(u,56,{}):plus,{scroll:'Avatar Decoration',label:'Avatar decoration'})+'</div></div>'+
+    '<div class="ed3-grp">'+TILE_GH('Display Name Style',true)+t('ns','<span class="ed3-name">'+ui.name(u)+'</span>',{cls:'wide',label:'Display name style'})+'</div>'+
+    '<div class="ed3-grp">'+TILE_GH('Theme & Banner',true)+'<div class="ed3-row">'+t('theme',th?'<span class="ed3-sw" style="background:linear-gradient(180deg,'+esc(th[0])+','+esc(th[1]||th[0])+')"></span>':plus,{scroll:'Profile Theme',label:'Profile theme'})+
+      t('theme','<span class="ed3-sw" style="'+esc(bannerStyle(u))+'"></span>',{scroll:'Banner',label:'Banner'})+'</div></div>'+
+    '<div class="ed3-grp">'+TILE_GH('Profile Effect & Frame')+'<div class="ed3-row">'+t('fxfr',hasFx?'<span class="ed3-sw fx-sample">'+ui.fxLayer(u.effect)+'</span>':plus,{label:'Profile effect'})+
+      t('fxfr',hasFr?'<span class="ed3-sw fr-sample frame-'+esc(u.frame)+'"></span>':plus,{scroll:'Profile Frame',label:'Profile frame'})+'</div></div>'}
+function sideHtml(){if(sec==='home')return '<div class="ed3-sh"><b>Main Profile</b></div><div class="ed2-scroll ed3-tiles" id="eTiles">'+tilesHtml()+'</div>';
+  const S0=SECTIONS.find(x=>x[0]===sec)||SECTIONS[0];
+  return '<div class="ed3-sh"><button class="ed3-back" data-act="eHome" aria-label="Back">'+icon('left',18)+'</button><b>'+esc(S0[1])+'</b></div><div class="ed2-scroll" id="eSecBody">'+editorLeft()+'</div>'}
+const PEN=icon('edit',14);
+function edCard(){const u=previewUser();let h=card(u,{noActions:true,full:true,noActivity:true,cls:'preview ed3-card',preview:true});
+  h=h.replace(/(<div class="pc-banner"[^>]*>)/,'$1<span class="ed3-pen bn" data-ed="theme" data-scroll="Banner" role="button" aria-label="Change banner" data-tip="Change banner">'+PEN+'</span>');
+  h=h.replace(/(<div class="pc-av"[^>]*>)/,'$1<span class="ed3-pen av" data-ed="avatar" role="button" aria-label="Change avatar" data-tip="Change avatar">'+PEN+'</span>');
+  if(!(u.customStatus||u.statusEmoji))h=h.replace('</div><div class="pc-body">','<div class="bubble mine empty ed3-addst"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div></div><div class="pc-body">');
+  h=h.replace('<div class="pc-user">','<div class="pc-user" data-tip="Click to change your pronouns">');
+  /* what Discord's editor shows under your name: a (disabled) Message button, then Bio / Member Since / Note */
+  {const k=h.indexOf('<div class="pc-user"');const e=k<0?-1:h.indexOf('</div>',k);if(e>0)h=h.slice(0,e+6)+'<div class="ed3-acts" aria-hidden="true"><span class="ed3-msg">'+icon('chat',16)+'Message</span><span class="ed3-ib">'+icon('moreh',16)+'</span></div>'+h.slice(e+6)}
+  h=h.replace('<div class="pc-sec"><div class="pc-bio">','<div class="pc-sec"><div class="pc-lbl">Bio</div><div class="pc-bio">');
+  if(!u.bio){const k=h.indexOf('<div class="pc-sec">'),ph='<div class="pc-sec ed3-nobio"><div class="pc-lbl">Bio</div><div class="pc-bio ed3-ph">Click to add an About Me</div></div>';h=k>=0?h.slice(0,k)+ph+h.slice(k):h.replace(/<\/div>$/,ph+'</div>')}
+  {const note='<div class="pc-sec ed3-note"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox"><i>Click to add a note</i></div></div>',z=h.lastIndexOf('</div></div>');if(z>0&&h.indexOf('ed3-note')<0)h=h.slice(0,z)+note+h.slice(z)}
+  return h}
+function prevHtml(){const o={ePrev:edCard()};if(sec==='home')o.eTiles=tilesHtml();return o}
+/* click-to-edit on the card: name, pronouns, about me */
+function inlineEdit(n,key,o){if(!eroot||!n||n.classList.contains('ed2-editing'))return;n.classList.add('ed2-editing');
+  const i=document.createElement(o.multi?'textarea':'input');i.className='ed2-inline'+(o.multi?' ed3-ta':'');i.maxLength=o.max;i.value=draft[key]||'';i.setAttribute('aria-label',o.label);i.spellcheck=!!o.multi;if(o.ph)i.placeholder=o.ph;if(o.multi)i.rows=3;
+  n.replaceChildren(i);i.focus();if(o.multi)i.setSelectionRange(i.value.length,i.value.length);else i.select();
+  const old=draft[key]||'';i.oninput=()=>{draft[key]=i.value;const f=$('#'+o.field,eroot);if(f&&f!==document.activeElement)f.value=i.value;clearTimeout(typeT);typeT=setTimeout(updSave,60)};
+  let done=false;const finish=cancel=>{if(done)return;done=true;if(cancel)draft[key]=old;if(key==='display'&&!String(draft.display||'').trim())draft.display=S().me().display;
+    const f=$('#'+o.field,eroot);if(f)f.value=draft[key]||'';n.classList.remove('ed2-editing');prevAll();updSave()};
+  i.onkeydown=e=>{if(e.key==='Enter'&&!(o.multi&&e.shiftKey)){e.preventDefault();finish(false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true)}};
+  i.onblur=()=>finish(false)}
+function inlineName(n){inlineEdit(n,'display',{max:32,label:'Display name',field:'eDisp'})}
+/* "Set your status" (Discord's window): a live card preview, emoji + text */
+function statusModal(u0,init,onSave){let emo=init.emoji||'',clr=null;
+  const eh=()=>emo?(ICH.emojiHtml?ICH.emojiHtml(emo):esc(emo)):icon('smile',20);
+  const pv=txt=>card(Object.assign({},u0,{customStatus:txt,statusEmoji:emo,__preview:true}),{noActions:true,preview:true,noActivity:true,cls:'preview st3-card'});
+  /* Discord's "Clear after": Don't clear / Today / 4 hours / 1 hour / 30 minutes (this device clears it when the time comes) */
+  const CLR=[[0,'Don’t clear'],['today','Today'],[4*36e5,'4 hours'],[36e5,'1 hour'],[30*6e4,'30 minutes']];
+  const curAt=+S().pref('statusClearAt',0)||0,clrLbl=()=>clr==null?(curAt>Date.now()&&!init.noClear?'Clears at '+ICH.time(curAt):'Don’t clear'):(CLR.find(x=>x[0]===clr)||CLR[0])[1];
+  ICH.modal.open({title:'Set your status',cls:'sm csmodal st3',html:'<div class="st3-prev" id="stPv">'+pv(init.text||'')+'</div><label class="st3-lbl" for="csT">Status</label><div class="cs-row st3-row"><button class="cs-emo" id="csE" type="button" data-tip="Pick an emoji (optional)" aria-label="Pick an emoji">'+eh()+'</button><input class="input" id="csT" maxlength="128" placeholder="What’s on your mind?" value="'+esc(init.text||'')+'"><button class="cs-x" id="csX" type="button" aria-label="Clear status">'+icon('x',14)+'</button></div>',
+    footer:(init.noClear?'<span></span>':'<button class="st3-clr" id="stClr" type="button"><span>'+esc(clrLbl())+'</span>'+icon('down',14)+'</button>')+'<button class="btn primary" data-ok>Save</button>',
+    mount:(el,close)=>{const t=$('#csT',el),E=$('#csE',el),P0=$('#stPv',el);let pt=0;const upd=()=>{clearTimeout(pt);pt=setTimeout(()=>{P0.innerHTML=pv(t.value)},90)};t.oninput=upd;setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
+      el.closest('.modal-wrap').querySelector('.modal-foot').classList.add('st3-foot');
+      const C=$('#stClr',el);if(C)C.onclick=()=>ICH.menu.openFor(C,CLR.map(([v,l])=>({label:l,checked:(clr==null?0:clr)===v,onClick:()=>{clr=v;C.querySelector('span').textContent=l}})),{up:true});
+      E.onclick=()=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',E,{place:'bottom',cls:'expop rpop'});p.style.zIndex='280';ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();emo=v;E.innerHTML=eh();upd()})};
+      $('#csX',el).onclick=()=>{emo='';t.value='';E.innerHTML=eh();upd();t.focus()};
+      t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('[data-ok]',el).click()}};
+      $('[data-ok]',el).onclick=()=>{if(onSave({text:t.value.trim(),emoji:emo,clear:clr})===false)return;close()}}})}
+P.statusModal=statusModal;
+/* a status set to clear after a while is cleared by whichever of your tabs is open when the time comes */
+setInterval(()=>{try{const at=+S().pref('statusClearAt',0)||0;if(!at||Date.now()<at||!S().meId())return;S().setPref('statusClearAt',null);const me=S().me();if(me&&(me.customStatus||me.statusEmoji))S().updateMe({customStatus:'',statusEmoji:''})}catch(_){}},20000);
+A.editStatus=()=>{const me=S().me();ICH.popout.close();
+  statusModal(me,{text:me.customStatus||'',emoji:me.statusEmoji||''},r=>{const x=S().updateMe({customStatus:r.text,statusEmoji:r.emoji});if(x&&x.ok===false){ICH.toast(x.error,'err');return false}
+    if(r.clear!=null||!(r.text||r.emoji)){let at=null;if(r.clear==='today'){const d=new Date();d.setHours(23,59,59,0);at=d.getTime()}else if(r.clear>0)at=Date.now()+r.clear;S().setPref('statusClearAt',(r.text||r.emoji)?at:null)}ICH.toast(r.text||r.emoji?'Status set':'Status cleared','ok')})};
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='about';touched={banner:false,avatar:false};
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='home';touched={banner:false,avatar:false};
   try{if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantBanner)ICH.Remote.wantBanner(me.id)}catch(_){}
   ICH.popout.close();
-  /* v1.15.2: tabs instead of click-into sections, previews side by side, and the nameplate + chat look under them */
-  const m=ICH.modal.open({raw:true,cls:'editor ed2',dismissable:false,html:'<div class="ed2-head"><h2>Edit Profile</h2><button class="modal-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
-    '<div class="ed2-body"><div class="ed2-form"><nav class="ed2-tabs" id="eTabs" role="tablist"></nav><div id="eLeft" class="ed2-scroll"></div></div>'+
-    '<div class="ed2-prev"><div class="ed2-cards"><div class="ed2-col"><div class="ed2-lbl">Full profile</div><div id="ePrev"></div></div><div class="ed2-col"><div class="ed2-lbl">Profile popout</div><div id="eBoard" class="ed-pop"></div></div></div>'+
-    '<div class="ed2-lbl">Nameplate &amp; chat</div><div id="eNp"></div></div></div>'+
-    '<div class="ed-save" id="eSave"><span>Careful \u2014 you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
+  ICH.modal.open({raw:true,cls:'editor ed2 ed3',dismissable:false,html:'<button class="modal-x ed3-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button>'+
+    '<div class="ed3-side" id="eLeft"></div><div class="ed3-main"><div id="ePrev" class="ed3-cardwrap"></div><p class="ed3-tip">'+icon('edit',12)+' Click your name, pronouns or About Me on the card to change them.</p></div>'+
+    '<div class="ed-save" id="eSave"><span>Careful — you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
     mount:el=>{eroot=el;rerender();
-      /* v1.18.6: click your name in a preview to change your DISPLAY name right there (no window) */
-      el.addEventListener('click',e=>{if(e.target.closest('.ed2-inline'))return;const n=e.target.closest('.ed2-prev .pc-name,.ed2-prev .ed2-name');if(n)inlineName(n)})},onClose:()=>{eroot=null;clearTimeout(typeT)}});
+      el.addEventListener('click',e=>{const m=e.target.closest('.ed3-main');if(!m||e.target.closest('.ed2-inline'))return;
+        const pen=e.target.closest('.ed3-pen');if(pen){e.preventDefault();e.stopPropagation();openSec(pen.dataset.ed,pen.dataset.scroll);return}
+        const bub=e.target.closest('.pc-av .bubble');if(bub){e.preventDefault();e.stopPropagation();
+          statusModal(previewUser(),{text:draft.customStatus||'',emoji:draft.statusEmoji||'',noClear:true},r=>{draft.customStatus=r.text;draft.statusEmoji=r.emoji;const f=$('#eCs',eroot);if(f)f.value=r.text;prevAll();updSave();if(sec==='about')rerender()});return}
+        const n=e.target.closest('.pc-name');if(n){e.stopPropagation();return inlineName(n)}
+        const pu=e.target.closest('.pc-user');if(pu){e.stopPropagation();return inlineEdit(pu,'pronouns',{max:40,label:'Pronouns',field:'ePro',ph:'Add your pronouns'})}
+        const b=e.target.closest('.pc-bio');if(b){e.stopPropagation();return inlineEdit(b,'bio',{max:190,label:'About me',field:'eBio',multi:true,ph:'Tell everyone about you'})}
+        const av=e.target.closest('.pc-av .av');if(av){e.stopPropagation();openSec('avatar')}},true)},onClose:()=>{eroot=null;clearTimeout(typeT)}});
 };
-function inlineName(n){if(!eroot||n.classList.contains('ed2-editing'))return;n.classList.add('ed2-editing');
-  const i=document.createElement('input');i.className='ed2-inline';i.maxLength=32;i.value=draft.display||'';i.setAttribute('aria-label','Display name');i.spellcheck=false;
-  n.replaceChildren(i);i.focus();i.select();
-  const field=()=>$('#eDisp',eroot);
-  i.oninput=()=>{draft.display=i.value;const f=field();if(f&&f!==document.activeElement)f.value=i.value;typed()};
-  let done=false;const finish=(cancel)=>{if(done)return;done=true;if(cancel){draft.display=i.dataset.old;const f=field();if(f)f.value=draft.display}
-    if(!String(draft.display||'').trim()){draft.display=S().me().display;const f=field();if(f)f.value=draft.display}
-    n.classList.remove('ed2-editing');prevAll();updSave()};
-  i.dataset.old=draft.display||'';
-  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(false)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(true)}};
-  i.onblur=()=>finish(false)}
+function openSec(id,scroll){sec=id||'home';rerender();const sc=eroot&&$('#eSecBody',eroot);if(!sc)return;sc.scrollTop=0;
+  if(scroll){const h=[...sc.querySelectorAll('.sub-h')].find(x=>x.textContent.trim().toLowerCase().startsWith(String(scroll).toLowerCase()));if(h)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8)}}
+A.eHome=()=>{sec='home';rerender()};
 A.editProfile=()=>P.openEditor();
 A.nfFont=el=>{draft.nameFont=el.dataset.v||null;rerender()};
 A.nfEffect=el=>{draft.nameEffect=el.dataset.v==='solid'?null:el.dataset.v;if(!draft.nameColors||!draft.nameColors.length)draft.nameColors=['#ffffff','#5865f2'];rerender()};
@@ -7368,7 +7681,7 @@ A.pickClassic=el=>{const v=el.dataset.v,t=(CLASSIC.find(x=>x[0]===v)||[])[2];dra
 A.csEmoji=el=>{const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'bottom',cls:'expop rpop'});ICH.EmojiPicker.bind(p,v=>{ICH.popout.close();draft.statusEmoji=v;rerender()})};
 A.csClear=()=>{draft.customStatus='';draft.statusEmoji='';rerender()};
 A.toastSoon=()=>ICH.toast('Nothing to configure here in the preview');
-A.eSec=el=>{sec=el.dataset.id||'about';rerender();const sc=eroot&&$('#eLeft',eroot);if(sc)sc.scrollTop=0};
+A.eSec=el=>openSec(el.dataset.id||'about',el.dataset.scroll);
 A.pick=el=>{const t=el.dataset.type,v=el.dataset.v;draft[el.dataset.key]=v;if(!owned(t,v))ICH.toast('Preview only \u2014 get it in the Shop to keep it','');rerender()};
 A.pickAv=el=>{const i=+el.dataset.i;touched.avatar=true;if(i<0){draft.avatarImg=null}else{draft.avatar=C.AVATAR_PRESETS[i];draft.avatarImg=null}draft.avatarGif=null;rerender()};
 A.pickBanner=el=>{draft.banner=Object.assign({},draft.banner,{color:el.dataset.c});delete draft.banner.grad;rerender()};
@@ -7420,8 +7733,11 @@ function statusItems(){
 A.accountPop=el=>{
   const me=S().me();if(!me)return;const nm=S().orbs();
   const frame=me.frame&&me.frame!=='none'?' frame-'+me.frame:'';
-  const html=ICH.Profile.card(me,{noActions:true,noBubble:false,cls:'acct'})+
-   '<div class="acct-list"><div class="gamebar"><span>Game Collection</span><span class="gtiles">'+['Blockcraft','Granny\u2019s Attic','Riftrunner'].map(g=>'<i style="background:linear-gradient(135deg,hsl('+(ICH.hash(g)%360)+',60%,35%),hsl('+((ICH.hash(g)+60)%360)+',70%,50%))"></i>').join('')+'</span></div>'+
+  /* v1.19.4: Discord's order - name, bio, Game Collection, then what you're doing, then the menus */
+  const gbar='<div class="gamebar acct-gb"><span>Game Collection</span><span class="gtiles">'+['Blockcraft','Granny\u2019s Attic','Riftrunner'].map(g=>'<i style="background:linear-gradient(135deg,hsl('+(ICH.hash(g)%360)+',60%,35%),hsl('+((ICH.hash(g)+60)%360)+',70%,50%))"></i>').join('')+'</span></div>';
+  let ch=ICH.Profile.card(me,{noActions:true,noBubble:false,noSince:true,cls:'acct'});{const k=ch.indexOf('<div class="pc-act">');if(k>0)ch=ch.slice(0,k)+gbar+ch.slice(k);else{const z=ch.lastIndexOf('</div></div>');ch=z>0?ch.slice(0,z)+gbar+ch.slice(z):ch+gbar}}
+  const html=ch+
+   '<div class="acct-list">'+
    '<div class="menu-card">'+
    '<button class="mrow2" data-act="editProfile">'+icon('edit',16)+'<span>Edit Profile</span></button>'+
    '<button class="mrow2" data-act="statusMenu"><span class="mst">'+ICH.statusSvg(S().presence(me)==='offline'?'invisible':me.status)+'</span><span>'+(ST.find(x=>x[0]===me.status)||ST[0])[1]+'</span><i class="sp"></i>'+icon('right',14)+'</button>'+
@@ -7515,15 +7831,18 @@ function msgHtml0(m,prev,i,list,ctx){
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
   const avatar=isSys?'<span class="av sysav" style="--s:40px">'+ICH.APP_ICON+'</span>':'<span data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'" class="avwrap">'+ui.avatar(u,40)+'</span>';
-  out+='<div class="msg'+(grouped?' grouped':'')+(mention?' has-mention':'')+(m.pinned?' pinned':'')+(editing?' editing':'')+(m.failed?' failed':'')+(isSys?' sysnotice':'')+(ICH.xmasMsgCls?ICH.xmasMsgCls(m):'')+(m.__shownHidden?' was-hidden':'')+(st.highlight===m.id?' hl':'')+'" data-mid="'+m.id+'"'+(isSys?'':' data-ctx="msg:'+m.id+'"')+' tabindex="-1">'+reply+
+  out+='<div class="msg'+(grouped?' grouped':'')+(mention?' has-mention':'')+(m.pinned?' pinned':'')+(editing?' editing':'')+(m.failed?' failed':'')+(m.sending?' sending':'')+(isSys?' sysnotice':'')+(ICH.xmasMsgCls?ICH.xmasMsgCls(m):'')+(m.__shownHidden?' was-hidden':'')+(st.highlight===m.id?' hl':'')+'" data-mid="'+m.id+'"'+(isSys?'':' data-ctx="msg:'+m.id+'"')+' tabindex="-1">'+reply+
    '<div class="mgut">'+(grouped?'<time class="ghover">'+ICH.time(m.at).replace(/ [AP]M/,'')+'</time>':avatar)+'</div>'+
    '<div class="mbody">'+(grouped?'':'<div class="mhead"><span class="mname"'+(isSys?'':' data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'"')+' style="'+(topRole?'color:'+topRole.color:'')+'">'+(isSys?'<span class="nm">'+esc(SYS_USER.display)+'</span>':ui.name(u,{nick:nick}))+'</span><time>'+ICH.stamp(m.at)+'</time>'+(m.pinned?'<span class="pinmark sm" data-tip="Pinned">'+icon('pin',12)+'</span>':'')+'</div>')+body+attachList(m)+(Chat.extras?Chat.extras(m,ctx):'')+failed+eph+(rx?'<div class="reacts">'+rx+'<button class="react add" data-act="reactPick" data-id="'+m.id+'" data-tip="Add Reaction" aria-label="Add reaction">'+icon('react',20)+'</button></div>':'')+'</div></div>';
   return out;
 }
 function skeleton(){const w=[62,40,80,30,55,70,45,35,66,50];let h='<div class="skel">';for(let i=0;i<10;i++)h+='<div class="sk-msg"><span class="sk-av"></span><div><span class="sk-l" style="width:'+(90+i*13%60)+'px"></span><span class="sk-l t" style="width:'+w[i]+'%"></span>'+(i%3===0?'<span class="sk-l t" style="width:'+(w[(i+3)%10]-10)+'%"></span>':'')+'</div></div>';return h+'</div><div class="msg-end"></div>'}
 /* blocked / ignored authors collapse into "N blocked messages - Show messages" rows (consecutive runs group) */
+/* v1.19.4: a message still being sent shows the time it will go out at (now), not when you pressed Enter */
+const nowT=()=>Math.round(Date.now()+(ICH.MODE==='online'&&ICH.Remote?(+ICH.Remote.skew||0):0));
+const liveSending=l=>{if(!l.some(m=>m.sending))return l;const t=nowT();return l.map(m=>m.sending&&!(m.at>=t)?Object.assign({},m,{at:t}):m)};
 function listHtml(ctx){
-  const all=S().messages(ctx.id),list=all.slice(-st.limit);st.unreadShown=false;
+  const all=S().messages(ctx.id),list=liveSending(all.slice(-st.limit));st.unreadShown=false;
   let h='';
   const RM=ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.isLoaded?ICH.Remote:null;
   if(RM&&!RM.isLoaded(ctx.id)&&!list.length)return skeleton();
@@ -7555,6 +7874,7 @@ const tb=(act,id,ic,tip,cls,extra)=>'<button data-act="'+act+'" data-id="'+id+'"
 function toolbarHtml(m,shift){
   const me=S().meId(),mine=m.authorId===me,sid=S().channelServerId(m.chId),canDel=mine||(S().canDeleteMsg?S().canDeleteMsg(m):(sid&&S().can(sid,me,'manageMessages'))),canPin=!sid||S().can(sid,me,'manageMessages');
   if(m.sys)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('dismissNotice',m.id,icon('x',18),'Dismiss')+'</div>';
+  if(m.sending)return '';
   if(m.failed)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('retryMsg',m.id,icon('reply',18),'Retry')+tb('deleteMsg',m.id,icon('trash',18),'Delete','danger')+'</div>';
   let h='<div class="mtool'+(shift?' shift':'')+'" role="toolbar" aria-label="Message actions">';
   if(shift){
@@ -7603,18 +7923,24 @@ const CI={
  sticker:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2H7a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h5.6c.5 0 1-.2 1.4-.6l7.4-7.4c.4-.4.6-.9.6-1.4V7a5 5 0 0 0-5-5h-5Zm1 18v-2.5a4.5 4.5 0 0 1 4.5-4.5H20L13 20ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-8 2.2a1 1 0 0 1 1.3.4c.6.9 1.6 1.4 2.7 1.4a1 1 0 1 1 0 2c-1.8 0-3.5-.9-4.4-2.4a1 1 0 0 1 .4-1.4Z"/></svg>',
  emoji:'<span class="cemo" aria-hidden="true">😀</span>',
  send:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>'};
+/* v1.19.4: pictures show straight away from the file itself (no huge data: text in the page); they're shrunk in the background */
+function pendHtml(){if(!st.pending.length)return '';return '<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend'+(a.shrinking?' busy':'')+'">'+(a.type==='image'?'<img src="'+esc(a.preview||a.src||'')+'" alt="" decoding="async">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>'}
+function repend(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const comp=w.querySelector(':scope>.composer'),cin=comp&&comp.querySelector(':scope>.cin');if(!cin)return recomposer();
+  const nh=pendHtml(),old=comp.querySelector(':scope>.pendbar');if(old){if(nh)old.outerHTML=nh;else old.remove()}else if(nh)cin.insertAdjacentHTML('beforebegin',nh);
+  try{w.__h=composerHtml(c)}catch(_){}}
+const dropPreview=a=>{if(a&&a.preview){const u=a.preview;a.preview=null;setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(_){}},4000)}};
 function composerHtml(ctx){
   const dis=composerState(ctx),ph=ctx.dm?'Message '+(ctx.dm.type==='dm'?'@'+S().displayName(S().dmOther(ctx.dm)):S().dmTitle(ctx.dm)):'Message #'+ctx.ch.name;
   const draft=ICH.IDB.get('drafts',S().meId()+':'+ctx.id);
   let h='';
   if(st.replyTo){const r=ICH.IDB.get('messages',st.replyTo);if(r){const self=r.authorId===S().meId();h+='<div class="replybar"><span>Replying to <b>'+(self?'':'@')+esc(S().displayName(r.authorId))+'</b></span>'+(self?'':'<button class="mtoggle'+(st.replyMention?' on':'')+'" data-act="toggleReplyMention" aria-pressed="'+st.replyMention+'" data-tip="'+(st.replyMention?'Click to disable pinging the original author.':'Click to enable pinging the original author.')+'">'+icon('at',14)+(st.replyMention?'ON':'OFF')+'</button>')+'<span class="rb-sep"></span><button class="rb-x" data-act="cancelReply" aria-label="Cancel reply">'+icon('x',16)+'</button></div>'}}
-  if(st.pending.length)h+='<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend">'+(a.type==='image'?'<img src="'+esc(a.src)+'" alt="">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>';
+  h+=pendHtml();
   if(dis&&dis.blocked)return '<div class="composer blockedbar"><div class="cin"><span class="bb-t">You cannot send messages to a user you have blocked.</span><button class="btn secondary sm" data-act="unblockUser" data-id="'+dis.blocked+'">Unblock</button></div></div>';
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
   if(Chat.note)h=Chat.note(ctx)+h;
   if(ctx.dm&&Chat.dmNote)h=Chat.dmNote(ctx)+h;
-  return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
+  return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn cgift" data-act="giftHere" data-tip="Send a gift" aria-label="Send a gift">'+icon('gift',22)+'</button><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn capps" data-act="appsMenu" data-tip="Apps" aria-label="Apps">'+icon('grid',22)+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
 }
 /* ---------- top bar / aside ---------- */
 function topDM(ctx){
@@ -7640,13 +7966,13 @@ const chatPage={
        when it failed (one odd profile) your new message was never drawn in server channels until you restarted (DMs,
        which have no member list, were fine) */
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){try{repaint(m,c)}catch(e){console.error('[ich] messages',e);return false}try{Chat.seen(c.id)}catch(_){}}}
-    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){a.innerHTML=h;a.__h=h;a.hidden=!h}}}
+    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,h):a.innerHTML=h;a.__h=h;a.hidden=!h;if(a.scrollTop!==k)a.scrollTop=k}}}
     if(needsFull)try{const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}catch(e){console.error('[ich] page parts',e)}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,ah):a.innerHTML=ah;a.__h=ah;a.hidden=!ah;if(a.scrollTop!==k)a.scrollTop=k}}}catch(e){console.error('[ich] page parts',e)}
     return true;
   }
 };
@@ -7656,9 +7982,11 @@ ICH.pages.dm=Object.assign({},chatPage,{
   aside(R){const c=ctxInfo(R);
     /* v1.19: a group's member list (the owner can remove people) */
     if(c.dm&&c.dm.type==='group'){if(S().pref('groupAside',true)===false)return '';const d=c.dm,me=S().meId(),own=!d.ownerId||d.ownerId===me;
-      return '<div class="members gmembers"><div class="mgroup">Members — '+d.members.length+'</div>'+d.members.map(id=>{const u=S().user(id);if(!u)return '';
-        return '<div class="mrow" data-act="profile" data-id="'+esc(id)+'">'+ui.avatar(u,32,{status:true})+'<div class="mr-t"><span class="mr-n">'+ui.name(u)+(id===d.ownerId?' '+icon('crown',14):'')+'</span></div>'+
-          (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" title="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+'</div>'}
+      const list=d.members.slice().sort((x,y)=>{const px=S().presence(x)==='offline'?1:0,py=S().presence(y)==='offline'?1:0;return px-py||String(S().displayName(x)).localeCompare(String(S().displayName(y)))});
+      return '<div class="members gmembers"><h3 class="gm-h">Members—'+d.members.length+'</h3>'+list.map(id=>{const u=S().user(id);if(!u)return '';const off=S().presence(u)==='offline';let sub='';try{sub=ui.sub?ui.sub(u):''}catch(_){}
+        return '<div class="mrow'+(off?' off':'')+'" data-act="profile" data-id="'+esc(id)+'">'+ui.avatar(u,32,{status:true})+'<div class="mr-t"><span class="mr-n">'+ui.name(u)+(id===d.ownerId?' <span class="gm-own" data-tip="Group Owner">'+icon('crown',14)+'</span>':'')+'</span>'+(sub&&!off?'<span class="mr-s">'+sub+'</span>':'')+'</div>'+
+          (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" data-tip="Remove from Group" aria-label="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+
+        (d.members.length<10?'<button class="btn secondary gm-inv" data-act="addPeople" data-id="'+esc(d.id)+'">'+icon('userplus',16)+'<span>Invite to Group DM</span></button>':'')+'</div>'}
     if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
     return '<div class="dmside">'+ICH.Profile.card(o,{noBubble:true})+'<div class="dmside-foot"><button class="btn secondary w100" data-act="viewFull" data-id="'+o.id+'">View Full Profile</button></div></div>'}
 });
@@ -7725,6 +8053,7 @@ function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scr
   if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
   if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
   else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
+setInterval(()=>{const m=document.getElementById('msgs');if(m&&m.querySelector('.msg.sending'))try{repaint(m,ctxInfo(ICH.route))}catch(_){}},15000);
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
 function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=w.__h=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
@@ -7740,7 +8069,8 @@ function shrinkImage(f){
       cv.toBlob(b=>{if(!b)return done(cv.toDataURL('image/jpeg',.82));const fr=new FileReader();fr.onload=()=>done(fr.result);fr.onerror=rej;fr.readAsDataURL(b)},'image/jpeg',.82)})})}
 function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
-  if(ICH.Safety&&files.some(f=>/^image\//.test(f.type)))try{ICH.Safety.load().catch(()=>{})}catch(_){}/* v1.11: start loading the image checker while you type */
+  /* the picture checker loads once the page is idle, so the attachment shows first */
+  if(ICH.Safety&&files.some(f=>/^image\//.test(f.type))){const idle=window.requestIdleCallback||(fn=>setTimeout(fn,400));idle(()=>{try{ICH.Safety.load().catch(()=>{})}catch(_){}},{timeout:2500})}/* v1.11: start loading the image checker while you type */
   files.slice(0,5).forEach(f=>{
     const mb=S().limit('uploadMB');if(f.size>mb*1048576)return ICH.toast(f.name+' is larger than your '+mb+' MB upload limit'+(mb<500?' (Nitro raises it)':''),'err');
     /* v1.15: GIFs keep their animation, and videos, audio and any other file can be sent (js/db/files.js) */
@@ -7749,10 +8079,13 @@ function addFiles(files){
       if(!FL)return ICH.toast('Files can’t be sent here.','err');
       if(f.size>FL.MAX)return ICH.toast(f.name+' is larger than '+FL.MAX_MB+' MB, the most one file can be.','err');
       if(st.pending.filter(a=>a.up).length>=5)return ICH.toast('You can send up to 5 files in one message.','err');
-      const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);recomposer();
-      if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;recomposer()})}
+      const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);repend();
+      if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;if(st.pending.includes(a))repend()})}
       return}
-    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type))shrinkImage(f).then(a=>{st.pending.push(a);recomposer()},()=>ICH.toast('Could not read '+f.name,'err'))
+    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){if(st.pending.length>=10)return ICH.toast('That’s a lot of attachments. Send these first.','err');
+      const a={type:'image',name:f.name,preview:null,shrinking:null};try{a.preview=URL.createObjectURL(f)}catch(_){}
+      a.shrinking=shrinkImage(f).then(x=>{a.src=x.src;a.w=x.w;a.h=x.h;a.shrinking=null;if(st.pending.includes(a))repend()},()=>{a.shrinking=null;const i=st.pending.indexOf(a);if(i>=0){st.pending.splice(i,1);dropPreview(a);repend()}ICH.toast('Could not read '+f.name,'err')});
+      st.pending.push(a);repend()}
   });
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
@@ -7767,7 +8100,7 @@ A.sendMsg=()=>{
   {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
   /* v1.15: uploaded GIFs and videos are checked like pictures (their first frame), after their details are read */
   {const busy=on=>{const b=document.querySelector('.composer .sendbtn');if(b)b.classList.toggle('busy',on)};
-    const pr=st.pending.filter(a=>a.probing);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>a.probing)).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
+    const pr=st.pending.filter(a=>a.probing||a.shrinking);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>(a.probing||a.shrinking).catch(()=>{}))).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
     const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.thumb&&a.sv===undefined);
     if(vis.length&&ICH.Safety&&!st.mscan){st.mscan=true;busy(true);const ch0=c.id;
       ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,5),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
@@ -7777,16 +8110,19 @@ A.sendMsg=()=>{
     const ch0=c.id;ICH.Safety.scanList(imgs.map(a=>a.src),t.value).then(scan=>{st.scanning=false;if(ctxInfo(ICH.route).id!==ch0){st.scan=undefined;return}st.scan=scan||null;const b2=document.querySelector('.composer .sendbtn');if(b2)b2.classList.remove('busy');A.sendMsg()},()=>{st.scanning=false;st.scan=null;A.sendMsg()});return}
   if(st.scanning)return;
   const scan=st.scan||null;st.scan=undefined;
-  const att=st.pending.map(a=>{if(!a.up)return a;const o=Object.assign({},a);delete o.thumb;delete o.probing;return o});
+  const att=st.pending.filter(a=>!(a.type==='image'&&!a.up&&!a.src)).map(a=>{const o=Object.assign({},a);delete o.thumb;delete o.probing;delete o.preview;delete o.shrinking;return o});
   const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:att,mentionReply:st.replyTo?st.replyMention:undefined,scan});
   if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');
   if(r.ok&&r.message&&ICH.Media&&ICH.MODE!=='online')ICH.Media.commitLocal(r.message);
-  t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
+  st.pending.forEach(dropPreview);t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
   const m=$('#msgs');if(m){m.__pin=true;m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}
   if(r.ok)Chat.simReply(c.id);
 };
 A.attach=()=>{const f=$('#fileIn');f&&f.click()};
-A.rmPending=el=>{st.pending.splice(+el.dataset.id,1);recomposer()};
+/* v1.19.4 Discord's message box: a gift button (Nitro as a gift goes through Suki, like every purchase) and an apps menu */
+A.giftHere=()=>{if(ICH.noPayments)ICH.noPayments('Nitro as a gift');else ICH.go('nitro')};
+A.appsMenu=el=>ICH.menu.openFor(el,[{header:'Apps'},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll&&A.createPoll()},{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'GIFs',icon:'gif',onClick:()=>A.picker(document.querySelector('.composer [data-tab=gif]')||el)},{label:'Stickers',icon:'smile',onClick:()=>A.picker(document.querySelector('.composer [data-tab=sticker]')||el)}],{up:true,align:'right',cls:'plusmenu'});
+A.rmPending=el=>{const a=st.pending.splice(+el.dataset.id,1)[0];dropPreview(a);repend()};
 A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
@@ -8208,7 +8544,7 @@ ICH.pages.server={
   aside(R){const s=S().server(R.a);if(!s||(S().bannedScreen?S().bannedScreen(s.id,S().meId()):S().isBanned(s.id,S().meId()))||!S().isMember(s.id,S().meId()))return '';if(R.b&&R.b[0]==='@')return '';const c=S().channel(R.b);if(c&&c.type==='category')return '';return S().pref('memberAside',true)===false?'':V.memberList(s.id)},
   mount(R,page){const c=S().channel(R.b);if(c&&c.type!=='voice'&&S().isMember(R.a,S().meId())&&!(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))ICH.Chat.channelPage.mount(R,page)},
   update(R,ch){const c=S().channel(R.b);if(!c||c.type==='voice'||(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))return false;const need=['bans','servers'].some(x=>ch.has(x));if(need)return false;
-    const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{a.innerHTML=this.aside(R)}catch(e){console.error('[ich] side panel',e)}}}return r}
+    const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{const h=this.aside(R);if(a.__h!==h){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,h):a.innerHTML=h;a.__h=h;a.hidden=!h;if(a.scrollTop!==k)a.scrollTop=k}}catch(e){console.error('[ich] side panel',e)}}}return r}
 };
 V.memberList=function(sid){
   const me=S().meId(),ms=S().membersOf(sid).map(m=>({m,u:S().user(m.userId)})).filter(x=>x.u);
@@ -8829,8 +9165,8 @@ A.planCancel=async el=>{const me=S().meId(),row=EN().row(me);if(!row)return;
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,IDB=ICH.IDB;
 /* Same groups and names as Discord's settings window */
 const NAV=[[null,[['account','Account','user'],['privacy','Data & Privacy','shield'],['messaging','Messaging Permissions','chat'],['blocked','Blocked Users','ban'],['notifications','Notifications','bell']]],
-  ['Billing',[['nitro','Nitro','nitro'],['boost','Server Boost','boost'],['subscriptions','Subscriptions','sliders'],['gifts','Gift Inventory','gift'],['billing','Billing','shop']]],
-  ['Experience',[['voice','Voice & Video','mic'],['appearance','Appearance','palette'],['accessibility','Accessibility','eye'],['system','System','keyboard'],['language','Language & Time','globe']]],
+  ['Billing',[['nitro','Nitro','nitro'],['boost','Server Boost','boost'],['gifts','Gift Inventory','gift'],['billing','Billing','shop']]],
+  ['Experience',[['voice','Voice & Video','mic'],['appearance','Appearance','palette'],['cursor','Custom Cursor','cursor'],['accessibility','Accessibility','eye'],['system','System','keyboard'],['language','Language & Time','globe']]],
   ['Games & Apps',[['games','Registered Games','gamepad'],['activity','Activity Privacy','user'],['connections','Connected Apps','link']]],
   [null,[['developer','Developer','text']]],
   ['Owner',[['owner','Owner Tools','crown']]]];
@@ -8885,10 +9221,11 @@ subscriptions(){const me=S().meId(),r=EN().row(me),p=r&&EN().PLANS[r.tier],canT=
   return '<h2>Subscriptions</h2>'+(p?'<div class="sub-hero">'+icon('nitro',28)+'<div><b>'+esc(p.name)+' \u2014 $'+p.price+(ICH.MODE==='online'?' one-time':'/month')+'</b><small>Source: '+esc(r.source)+' \u2022 legacy key <code>'+esc(r.legacy)+'</code> \u2022 since '+ICH.dateLong(r.since)+'</small></div></div>':'<p class="muted">You don\u2019t have any subscriptions.</p>')+
   '<h3>Plan mapping (for when this goes online)</h3><div class="map-table"><div><code>vip/{id}</code><span>\u2192</span><b>Nitro Basic</b><i>$10 / month</i></div><div><code>mvp/{id}</code><span>\u2192</span><b>Nitro</b><i>$30 / month</i></div></div>'+
   (canT?'<h3>Preview-only: activate a plan <span class="chip warnchip">PREVIEW ONLY</span></h3><p class="muted">For testing entitlements without payments. This is not a purchase, is clearly labelled on your account, and is only offered to owners / demo data.</p><div class="opts">'+[['','No plan'],['basic','Nitro Basic (VIP)'],['nitro','Nitro (MVP)']].map(([t,l])=>'<button class="opt'+(((r&&r.source==='preview-toggle')?r.tier:'')===t&&(!r||r.source==='preview-toggle')?' sel':'')+'" data-act="previewPlan" data-tier="'+t+'"><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>':'')},
-account(){const me=S().me();return '<h2>My Account</h2><div class="acc-card"><div class="acc-ban" style="'+ICH.Art.bannerCss(me.banner)+'"></div><div class="acc-top">'+ui.avatar(me,80,{status:true})+'<h3>'+ui.name(me)+'</h3><button class="btn primary" data-act="editProfile">Edit User Profile</button></div><div class="acc-body">'+
-  row('Username',esc(me.username),'<button class="btn secondary sm" data-act="editUsername">Edit</button>')+row('Email','<code>\u2022\u2022\u2022\u2022\u2022\u2022@demo.local</code> (demo only)','<button class="btn secondary sm" data-act="demoOnly">Edit</button>')+row('Phone Number','You haven\u2019t added a phone number yet.','<button class="btn secondary sm" data-act="demoOnly">Add</button>')+'</div></div>'+
-  '<div class="hr"></div><h3>Password & Authentication</h3><p class="muted">Authentication is not part of this browser-only preview. Nothing here touches Firebase Auth or any real credential.</p>'+row('Password','Not used in preview','<button class="btn secondary sm" data-act="demoOnly">Change</button>')+row('Multi-Factor Authentication','Simulated','<button class="btn secondary sm" data-act="demoOnly">Enable</button>')+
-  '<div class="hr"></div><h3>Account Removal</h3><p class="muted">Regular accounts can\u2019t delete accounts. Only ICH owners can, from Owner Tools. Server staff can mute, kick and ban only inside their own server.</p>'},
+account(){const me=S().me(),r=(l,v,b)=>'<div class="acc-row"><b>'+l+'</b><span class="v">'+v+'</span>'+(b||'')+'</div>';
+  return '<h2>Account</h2><h3>Account Info</h3><div class="acc-sec">'+r('Username',esc(me.username),'<button class="btn secondary sm" data-act="editUsername">Edit</button>')+r('Display Name',esc(me.display||me.username),'<button class="btn secondary sm" data-act="editProfile">Edit</button>')+
+   r('Email','\u2022\u2022\u2022\u2022\u2022\u2022@demo.local','<button class="btn secondary sm" data-act="demoOnly">Edit</button>')+r('Phone Number','You haven\u2019t added a phone number yet.','<button class="btn secondary sm" data-act="demoOnly">Add</button>')+'</div>'+
+   '<h3>Password &amp; Security</h3><div class="acc-sec">'+r('Password','Not used in the preview','<button class="btn secondary sm" data-act="demoOnly">Edit</button>')+r('Multi-Factor Authentication','Simulated','<button class="btn secondary sm" data-act="demoOnly">Enable</button>')+'</div>'+
+   '<h3>Account Removal</h3><div class="acc-sec"><p class="muted">Only ICH owners can delete accounts, from Owner Tools. Server staff can mute, kick and ban only inside their own server.</p></div>'},
 profiles(){const me=S().me();return '<h2>Profiles</h2><p class="muted">Customize your avatar, banner, decoration, effect, frame, nameplate and widgets.</p><div class="prof-prev">'+ICH.Profile.card(me,{noActions:true,full:true})+'</div><button class="btn primary" data-act="editProfile">Open Profile Editor</button>'},
 privacy(){const dm=S().pref('privacy.dm','everyone'),fr=S().pref('privacy.friendRequests','everyone'),bl=S().blockedList();
   return '<h2>Data & Privacy</h2><h3>Friend Requests</h3><div class="opts">'+radio('privacy.friendRequests','everyone',fr,'Everyone')+radio('privacy.friendRequests','nobody',fr,'Nobody')+'</div><h3>Visibility</h3>'+row('Show activity status','Let friends see what you\u2019re doing.',sw('privacy.activity',true))+row('Show online status to non-friends','',sw('privacy.online',true))+row('Blur sensitive media','Blur images flagged as sensitive.',sw('privacy.blur',true))+
@@ -10154,7 +10491,7 @@ function draw(){const b=bar();if(!b)return;const n=key?names():[];const s=n.join
 function watch(k){if(off){off();off=null}typers={};key=k;sig='\u0002';draw();if(!k)return;
   if(online())off=ICH.Remote.watchTyping(k,v=>{if(key!==k)return;typers=v||{};sig='\u0002';draw()})}
 function stopMine(){if(mine&&online())ICH.Remote.setTyping(mine,false);mine=null;lastPush=0}
-function tick(){const k=curKey();if(k!==key){stopMine();watch(k)}else draw()}
+function tick(){const k=curKey();if(k!==key){stopMine();watch(k)}else if(!ICH.away)draw()}
 document.addEventListener('input',e=>{if(!e.target||e.target.id!=='composer')return;const k=curKey();if(!k)return;
   if(!e.target.value.trim()){stopMine();return}
   const t=Date.now();if(mine===k&&t-lastPush<PUSH)return;if(mine&&mine!==k)stopMine();
@@ -10187,10 +10524,11 @@ const ICH=window.ICH,{$,esc,icon}=ICH,S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions;
 const online=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.IDB===ICH.Remote.api;
 const R=()=>ICH.Remote;
 /* ================= emoji index ================= */
-const CAT_META={recent:['Frequently Used','clock'],people:['People','smile'],nature:['Nature','leaf'],food:['Food & Drink','food'],activities:['Activities','game'],travel:['Travel & Places','car'],objects:['Objects','bulb'],symbols:['Symbols','heart'],flags:['Flags','flag']};
+const CAT_META={fav:['Favorites','star'],recent:['Frequently Used','clock'],people:['People','smile'],nature:['Nature','leaf'],food:['Food & Drink','food'],activities:['Activities','game'],travel:['Travel & Places','car'],objects:['Objects','bulb'],symbols:['Symbols','heart'],flags:['Flags','flag']};
 const ALL=[],BY=new Map(),BYE=new Map();
 (function build(){const D=ICH.EMOJI_DATA;if(!D)return;D.order.forEach(cat=>D.cats[cat].split('\n').forEach(line=>{const [e,n,t]=line.split('|');const names=n.split(',');{const cps=Array.from(e).map(c=>c.codePointAt(0));if(cps.length===2&&cps.every(c=>c>=0x1F1E6&&c<=0x1F1FF)){const cc=cps.map(c=>String.fromCharCode(c-0x1F1E6+97)).join('');if(!names.includes('flag_'+cc))names.push('flag_'+cc)}}const o={e,names,tags:t||'',cat};ALL.push(o);names.forEach(x=>{if(!BY.has(x))BY.set(x,o)});BYE.set(e,o);BYE.set(e.replace(/️/g,''),o)}))})();
-const nameOf=e=>{const o=BYE.get(e)||BYE.get(String(e).replace(/️/g,''));return o?o.names[0]:null};
+const untone=e=>String(e==null?'':e).replace(/[\u{1F3FB}-\u{1F3FF}]/gu,'');
+const nameOf=e=>{const b=untone(e);const o=BYE.get(e)||BYE.get(b)||BYE.get(b.replace(/️/g,''));return o?o.names[0]:null};
 /* ================= custom emoji (server) ================= */
 const LOCAL_KEY='global:srvEmoji';
 function localEmoji(){const r=ICH.IDB.get('settings',LOCAL_KEY);return (r&&r.value)||{}}
@@ -10277,26 +10615,116 @@ const CAT_SVG={clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.6l
   leaf:'<path d="M20 3S6 3 4.5 13.2c-.3 2 .2 3.6 1 4.8L3 20.5 4.5 22l2.6-2.6c1.2.8 2.8 1.2 4.7.9C22 18.8 20 3 20 3Zm-9 13-1.4-1.4C12 12 15 9.5 17 8c-1.5 2-4 5-6 8Z"/>',food:'<path d="M4 11h16a8 8 0 0 1-16 0Zm1-2a7 7 0 0 1 14 0H5Zm3 11h8v2H8z"/>',
   game:'<path d="M7 7h10a5 5 0 0 1 4.9 6l-.6 3a3 3 0 0 1-5 1.5L14.6 16H9.4l-1.7 1.5a3 3 0 0 1-5-1.5l-.6-3A5 5 0 0 1 7 7Zm0 3v1.5H5.5v1.5H7v1.5h1.5V13H10v-1.5H8.5V10H7Zm9.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>',
   car:'<path d="M5 11 6.6 6.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.4L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1v1.5a1.5 1.5 0 0 1-3 0V18H8v1.5a1.5 1.5 0 0 1-3 0V18H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2Zm2.1 0h9.8l-1.2-3.5H8.3L7.1 11ZM6.5 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>',
-  bulb:'<path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2Zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1Z"/>',heart:'<path d="M12 21s-8.5-5.3-9.7-10.5C1.4 6.8 4 4 7 4c2 0 3.6 1.2 5 3 1.4-1.8 3-3 5-3 3 0 5.6 2.8 4.7 6.5C20.5 15.7 12 21 12 21Z"/>',flag:'<path d="M5 2h2v20H5zm3 1h10l-2 4 2 4H8z"/>'};
+  bulb:'<path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2Zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1Z"/>',heart:'<path d="M12 21s-8.5-5.3-9.7-10.5C1.4 6.8 4 4 7 4c2 0 3.6 1.2 5 3 1.4-1.8 3-3 5-3 3 0 5.6 2.8 4.7 6.5C20.5 15.7 12 21 12 21Z"/>',flag:'<path d="M5 2h2v20H5zm3 1h10l-2 4 2 4H8z"/>',star:'<path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',trophy:'<path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V18h3v2H8v-2h3v-3.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1 1.7V7Zm10 0v2.7A2 2 0 0 0 18 8V7h-1Z"/>'};
 const catIc=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">'+CAT_SVG[k]+'</svg>';
-function pickerHtml(){const groups=customGroups();
-  let nav='<button class="ep-nav" data-jump="recent" data-tip="Frequently Used" data-tip-side="right">'+catIc('clock')+'</button>';
+/* v1.19.4: the picker opens fast. It used to draw all ~1,900 emoji every time it opened (and searching showed / hid every
+   one of them). Now only the sections you can see are drawn (the rest fill in as they scroll near), the standard emoji
+   html is built once per visit, and search builds one short results list straight from the emoji data.
+   Favorites (like Discord): right-click (or long-press) any emoji -> Favorite Emoji. They sit at the top of the picker and
+   are saved to your account (pref emojiFavs), so they follow you to every device. */
+const FAV_MAX=150;
+const btn=(v,label,html,lock)=>'<button class="ep-e'+(lock?' locked':'')+'" data-e="'+esc(v)+'" data-n="'+esc(label)+'"'+(lock?' data-lock="1"':'')+'>'+html+'</button>';
+const isPicTok=v=>/^<:/.test(v)||/^:wf[a-z]{2,14}:$/.test(v);
+function tokBtn(v){const pic=isPicTok(v);const n=pic?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,pic?ICH.emojiHtml(v):esc(v))}
+const favList=()=>arrOf(S().pref('emojiFavs',[])).filter(x=>typeof x==='string'&&x&&x.length<=100&&(!ICH.wfUsable||ICH.wfUsable(x)));
+const isFav=v=>arrOf(S().pref('emojiFavs',[])).includes(v);
+function toggleFav(v){const l=arrOf(S().pref('emojiFavs',[])).filter(x=>typeof x==='string'&&x);const on=!l.includes(v);
+  if(on&&l.length>=FAV_MAX){ICH.toast('You can favorite up to '+FAV_MAX+' emoji. Unfavorite one first.','err');return null}
+  S().setPref('emojiFavs',on?l.concat(v):l.filter(x=>x!==v));return on}
+const STD_N={};ALL.forEach(o=>{STD_N[o.cat]=(STD_N[o.cat]||0)+1});
+/* v1.19.4 skin tone (Discord's hand button): saved to your account (pref emojiTone), used for every emoji that has tones */
+const TONES=['','\u{1F3FB}','\u{1F3FC}','\u{1F3FD}','\u{1F3FE}','\u{1F3FF}'];let MODB=null;try{MODB=new RegExp('\\p{Emoji_Modifier_Base}','u')}catch(_){}
+const toneOf=()=>{const t=+S().pref('emojiTone',0)||0;return t>=1&&t<=5?t:0};
+function withTone(e,t){if(!t||!MODB||/[\u{1F3FB}-\u{1F3FF}]/u.test(e))return e;const cps=Array.from(e);if(cps.filter(c=>MODB.test(c)).length!==1)return e;let out='';
+  for(let i=0;i<cps.length;i++){const c=cps[i];if(c==='\uFE0F'&&i>0&&MODB.test(cps[i-1]))continue;out+=c;if(MODB.test(c))out+=TONES[t]}return out}
+const STD_HTML=new Map();
+function stdGrid(cat){const t=toneOf(),k=cat+'|'+t;let h=STD_HTML.get(k);if(h==null){h=ALL.filter(o=>o.cat===cat).map(o=>{const v=withTone(o.e,t);return btn(v,o.names[0],esc(v))}).join('');STD_HTML.set(k,h)}return h}
+const toneBtn=()=>'<button class="ep-tone" id="epTone" type="button" data-tip="Change Skin Tone" aria-label="Change skin tone">'+withTone('\u{1F44F}',toneOf())+'</button>';
+function addEmojiBtn(){const sid=curSid();if(!sid)return '';const me=S().meId(),sv=S().server&&S().server(sid);let ok=false;try{ok=!!sv&&(S().can(sid,me,'manageExpressions')||sv.ownerId===me||S().isOwner(me))}catch(_){}
+  return ok?'<button class="btn secondary sm ep-add" type="button" data-act="go" data-to="serversettings/'+esc(sid)+'/emoji">Add Emoji</button>':''}
+function setTone(root,t){S().setPref('emojiTone',t);const bd=root.querySelector('#epBody');if(bd)bd.querySelectorAll('.ep-grid[data-lz]:not(.ep-lazy)').forEach(g=>{if(!String(g.dataset.lz).startsWith('s_'))g.innerHTML=stdGrid(g.dataset.lz)});
+  const b=root.querySelector('#epTone');if(b)b.textContent=withTone('\u{1F44F}',t);const q=root.querySelector('#emq');if(q&&q.value.trim())search(root,q.value);const f=root.querySelector('#epFoot');if(f)f.__b=null}
+function customGrid(sid){return emojiOf(sid).map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')}
+const lazyGrid=(key,n)=>'<div class="ep-grid ep-lazy" data-lz="'+esc(key)+'" data-n="'+(+n||0)+'"></div>';
+/* v1.19.4 Discord's "Top Emoji in <server>": the server's own emoji used most in its loaded messages and reactions */
+const topCache=new Map();
+function topEmoji(sid){if(!sid)return [];const c=topCache.get(sid);if(c&&Date.now()-c.t<30000)return c.l;let l=[];
+  try{const mine=emojiOf(sid);if(mine.length){const n=new Map(),rx=new RegExp('<:[a-zA-Z0-9_]{2,32}:'+String(sid).replace(/[^A-Za-z0-9_-]/g,'')+':([A-Za-z0-9_-]{1,40})>','g');
+    (S().channels?S().channels(sid):[]).forEach(ch=>{if(!ch||ch.type==='voice'||ch.type==='category')return;S().byChannel(ch.id).forEach(m=>{let x;rx.lastIndex=0;while((x=rx.exec(m.text||'')))n.set(x[1],(n.get(x[1])||0)+1);
+      Object.entries(m.reactions||{}).forEach(([k,u])=>{rx.lastIndex=0;const y=rx.exec(k);if(y)n.set(y[1],(n.get(y[1])||0)+((u&&u.length)||1))})})});
+    l=[...n.entries()].sort((a,b)=>b[1]-a[1]).map(([id])=>mine.find(e=>e.id===id)).filter(Boolean).slice(0,9)}}catch(e){console.warn('[rich] top emoji',e)}
+  topCache.set(sid,{t:Date.now(),l});return l}
+function topSec(){const sid=curSid(),l=topEmoji(sid);if(!l.length)return '';const sv=S().server&&S().server(sid);
+  return '<section class="ep-sec" data-sec="top"><h4>'+catIc('trophy')+'Top Emoji in '+esc(sv?sv.name:'this server')+'</h4><div class="ep-grid">'+l.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'}
+const favNav=()=>'<button class="ep-nav" data-jump="fav" data-tip="Favorites" data-tip-side="right">'+catIc('star')+'</button>';
+function favSec(){const f=favList();if(!f.length)return '';return '<section class="ep-sec" data-sec="fav"><h4>'+catIc('star')+'Favorites</h4><div class="ep-grid">'+f.map(tokBtn).join('')+'</div></section>'}
+function pickerHtml(){const groups=customGroups(),fav=favSec(),top=topSec();
+  let nav=(top?'<button class="ep-nav" data-jump="top" data-tip="Top Emoji" data-tip-side="right">'+catIc('trophy')+'</button>':'')+(fav?favNav():'')+'<button class="ep-nav" data-jump="recent" data-tip="Frequently Used" data-tip-side="right">'+catIc('clock')+'</button>';
   groups.forEach(g=>{nav+='<button class="ep-nav srv" data-jump="s_'+esc(g.s.id)+'" data-tip="'+esc(g.s.name)+'" data-tip-side="right">'+ui.srvIcon(g.s,24)+'</button>'});
   nav+='<span class="ep-navsep"></span>'+CATS.map(k=>'<button class="ep-nav" data-jump="'+k+'" data-tip="'+CAT_META[k][0]+'" data-tip-side="right">'+catIc(CAT_META[k][1])+'</button>').join('');
-  const btn=(v,label,html,lock)=>'<button class="ep-e'+(lock?' locked':'')+'" data-e="'+esc(v)+'" data-n="'+esc(label)+'"'+(lock?' data-lock="1"':'')+'>'+html+'</button>';
-  let body='<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(v=>{const c=/^<:/.test(v),wf=/^:wf[a-z]{2,14}:$/.test(v);const n=c||wf?toText(v).replace(/:/g,''):nameOf(v);return btn(v,n||v,c||wf?ICH.emojiHtml(v):esc(v))}).join('')+'</div></section>';
-  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4><div class="ep-grid">'+g.e.map(e=>btn(insertOf(e),aliasOf(e),imgTag(e),!canUse(e))).join('')+'</div></section>'});
-  CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4><div class="ep-grid">'+ALL.filter(o=>o.cat===k).map(o=>btn(o.e,o.names[0],esc(o.e))).join('')+'</div></section>'});
-  return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div></div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot">'+(f0=>{const pic=/^<:|^:wf[a-z]+:$/.test(f0);return '<span class="ep-big">'+(pic?ICH.emojiHtml(f0):esc(f0))+'</span><b>:'+esc(pic?toText(f0).replace(/:/g,''):(nameOf(f0)||''))+':</b>'})(recentList()[0])+'</div></div>'}
+  let body=top+fav+'<section class="ep-sec" data-sec="recent"><h4>'+catIc('clock')+'Frequently Used</h4><div class="ep-grid">'+recentList().map(tokBtn).join('')+'</div></section>';
+  groups.forEach(g=>{const ok=canUse(g.e[0]);body+='<section class="ep-sec" data-sec="s_'+esc(g.s.id)+'"><h4>'+ui.srvIcon(g.s,16)+esc(g.s.name)+(ok?'':'<span class="ep-nitro">'+icon('nitro',12)+' Nitro</span>')+'</h4>'+lazyGrid('s_'+g.s.id,g.e.length)+'</section>'});
+  CATS.forEach(k=>{body+='<section class="ep-sec" data-sec="'+k+'"><h4>'+catIc(CAT_META[k][1])+CAT_META[k][0]+'</h4>'+lazyGrid(k,STD_N[k])+'</section>'});
+  const f0=(favList()[0])||recentList()[0];
+  return '<div class="ep"><div class="ep-top"><div class="ep-search">'+icon('search',16)+'<input id="emq" placeholder="Find the perfect emoji" autocomplete="off" aria-label="Search emoji"></div>'+toneBtn()+addEmojiBtn()+'</div><div class="ep-main"><nav class="ep-rail">'+nav+'</nav><div class="ep-body" id="epBody">'+body+'<div class="ep-none" hidden>No emoji match that search.</div></div></div><div class="ep-foot" id="epFoot">'+(f0?(()=>{const pic=isPicTok(f0);return '<span class="ep-big">'+(pic?ICH.emojiHtml(f0):esc(f0))+'</span><b>:'+esc(pic?toText(f0).replace(/:/g,''):(nameOf(f0)||''))+':</b>'})():'')+'</div></div>'}
+function fillGrid(g){if(!g||!g.classList.contains('ep-lazy'))return;const k=g.dataset.lz||'';let h='';
+  try{h=k.startsWith('s_')?customGrid(k.slice(2)):stdGrid(k)}catch(e){console.warn('[rich] picker section',e)}
+  g.classList.remove('ep-lazy');g.innerHTML=h;g.style.height=''}
+/* sizes the empty sections (so the rail's jump buttons land in the right place) and fills each one as it scrolls near */
+const COLL=new Set();
+function railOn(root){const bd=root.querySelector('#epBody'),rail=root.querySelector('.ep-rail');if(!bd||!rail||bd.classList.contains('searching'))return;let cur=null;const top=bd.scrollTop+6;
+  for(const sc of bd.querySelectorAll(':scope>.ep-sec:not(.ep-res)')){if(sc.offsetTop-bd.offsetTop<=top)cur=sc.dataset.sec;else break}if(!cur){const f=bd.querySelector(':scope>.ep-sec');cur=f&&f.dataset.sec}
+  rail.querySelectorAll('.ep-nav').forEach(n=>n.classList.toggle('on',n.dataset.jump===cur))}
+function prime(root){const bd=root.querySelector('#epBody');if(!bd||bd.__primed)return;bd.__primed=true;COLL.forEach(k=>{const sc=bd.querySelector(':scope>.ep-sec[data-sec="'+k+'"]');if(sc)sc.classList.add('collapsed')});
+  const lz=[...bd.querySelectorAll('.ep-lazy')];if(!lz.length)return;
+  if(!('IntersectionObserver' in window)){lz.forEach(fillGrid);return}
+  const W=lz[0].clientWidth||Math.max(0,bd.clientWidth-16),cols=Math.max(1,Math.floor((W+2)/42));
+  lz.forEach(g=>{const rows=Math.ceil((+g.dataset.n||0)/cols);g.style.height=Math.max(0,rows*42-2)+'px'});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);fillGrid(e.target)}}),{root:bd,rootMargin:'500px 0px'});
+  lz.forEach(g=>io.observe(g));bd.__io=io}
+function refreshFavs(root){const bd=root.querySelector('#epBody');if(!bd)return;const old=bd.querySelector('.ep-sec[data-sec="fav"]'),h=favSec(),top=bd.scrollTop,before=bd.scrollHeight;
+  if(old){if(h)old.outerHTML=h;else old.remove()}else if(h){const pre=bd.querySelector(':scope>.ep-sec[data-sec="top"]')||bd.querySelector('.ep-res');if(pre)pre.insertAdjacentHTML('afterend',h);else bd.insertAdjacentHTML('afterbegin',h)}
+  if(top>0&&!bd.classList.contains('searching'))bd.scrollTop=top+(bd.scrollHeight-before);
+  const rail=root.querySelector('.ep-rail'),nav=rail&&rail.querySelector('[data-jump="fav"]');if(h&&!nav&&rail){const tn=rail.querySelector('[data-jump="top"]');if(tn)tn.insertAdjacentHTML('afterend',favNav());else rail.insertAdjacentHTML('afterbegin',favNav())}if(!h&&nav)nav.remove()}
+function search(root,raw){const bd=root.querySelector('#epBody');if(!bd)return;const v=String(raw||'').trim().toLowerCase().replace(/:/g,'');let res=bd.querySelector('.ep-res');const no=root.querySelector('.ep-none');
+  if(!v){bd.classList.remove('searching');if(res)res.remove();if(no)no.hidden=true;return}
+  const seen=new Set(),out=[];const add=(val,label,html,lock)=>{if(seen.has(val)||out.length>=300)return;seen.add(val);out.push(btn(val,label,html,lock))};
+  try{customGroups().forEach(g=>g.e.forEach(e=>{const a=String(aliasOf(e));if(a.toLowerCase().includes(v))add(insertOf(e),a,imgTag(e),!canUse(e))}))}catch(_){}
+  bd.querySelectorAll('.ep-sec[data-sec="wf"] .ep-e').forEach(b=>{if(String(b.dataset.n||'').toLowerCase().includes(v))add(b.dataset.e,b.dataset.n,b.innerHTML)});
+  const pre=[],rest=[];for(const o of ALL){if(o.names.some(x=>x.startsWith(v)))pre.push(o);else if(o.names.some(x=>x.includes(v))||o.tags.includes(v))rest.push(o)}
+  {const t=toneOf();pre.concat(rest).forEach(o=>{const e=withTone(o.e,t);add(e,o.names[0],esc(e))})}
+  if(!res){res=document.createElement('section');res.className='ep-sec ep-res';bd.prepend(res)}
+  res.innerHTML=out.length?'<h4>'+icon('search',14)+'Search results</h4><div class="ep-grid">'+out.join('')+'</div>':'';
+  bd.classList.add('searching');if(no)no.hidden=!!out.length;bd.scrollTop=0}
+function copyEmoji(v){const t=isPicTok(v)?(/^<:/.test(v)?toText(v):v):v;
+  const done=()=>ICH.toast('Copied '+(isPicTok(v)?t:'emoji'),'ok'),fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(_){ICH.toast('Couldn’t copy that emoji','err')}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}
 function bindPicker(root,onPick){const body=()=>$('#epBody',root),foot=()=>$('#epFoot',root);
-  root.addEventListener('mouseover',e=>{const b=e.target.closest('.ep-e'),f=foot();if(!b||!f)return;f.innerHTML='<span class="ep-big">'+b.innerHTML+'</span><b>:'+esc(b.dataset.n)+':</b>'+(b.dataset.lock?'<small>'+icon('nitro',12)+' Get Nitro to use this here</small>':'')});
+  prime(root);
+  /* the composer picker redraws its contents when you switch tabs: size and fill the new emoji list too */
+  if('MutationObserver' in window&&!root.__epMo){root.__epMo=new MutationObserver(()=>prime(root));root.__epMo.observe(root,{childList:true,subtree:true})}
+  root.addEventListener('mouseover',e=>{const b=e.target.closest('.ep-e'),f=foot();if(!b||!f||f.__b===b)return;f.__b=b;const o=isPicTok(b.dataset.e)?null:(BYE.get(b.dataset.e)||BYE.get(untone(b.dataset.e))||BYE.get(untone(b.dataset.e).replace(/\uFE0F/g,'')));
+    let from='';{const m=/^<:[^:]+:([^:>]+):/.exec(b.dataset.e);if(m&&m[1]!=='_'){const sv=S().server&&S().server(m[1]);if(sv)from='<small class="ep-from">from <b>'+esc(sv.name)+'</b></small>'}else if(/^:wf[a-z]+:$/.test(b.dataset.e))from='<small class="ep-from">from <b>Winterfest</b></small>'}
+    f.innerHTML='<span class="ep-big">'+b.innerHTML+'</span>'+(isFav(b.dataset.e)?'<span class="ep-fstar" aria-label="Favorite">'+catIc('star')+'</span>':'')+'<span class="ep-fn"><b>'+esc((o?o.names.slice(0,3):[b.dataset.n]).map(x=>':'+x+':').join(' '))+'</b>'+from+'</span>'+(b.closest('.ep-sec[data-sec="top"]')?'<span class="ep-pop">\u{1F525} POPULAR</span>':'')+(b.dataset.lock?'<small>'+icon('nitro',12)+' Get Nitro to use this here</small>':'')});
+  /* the hand button: pick a skin tone */
+  root.addEventListener('click',e=>{const tb=e.target.closest('#epTone');const box=root.querySelector('.ep-tones');
+    if(tb){e.stopPropagation();if(box){box.remove();return}const cur=toneOf();const d=document.createElement('div');d.className='ep-tones';d.setAttribute('role','listbox');
+      d.innerHTML=[0,1,2,3,4,5].map(t=>'<button type="button" class="ep-tn'+(t===cur?' on':'')+'" data-tone="'+t+'" aria-label="'+['Default','Light','Medium-Light','Medium','Medium-Dark','Dark'][t]+' skin tone">'+withTone('\u{1F44F}',t)+'</button>').join('');
+      tb.parentNode.appendChild(d);return}
+    const tn=e.target.closest('.ep-tn');if(tn){e.stopPropagation();setTone(root,+tn.dataset.tone);if(box)box.remove();return}
+    if(box&&!e.target.closest('.ep-tones'))box.remove()},true);
+  /* Discord: click a section's name to fold it; the rail shows which section you're in */
+  root.addEventListener('click',e=>{const h=e.target.closest('.ep-sec:not(.ep-res)>h4');if(!h||!root.contains(h))return;e.stopPropagation();const sc=h.parentNode,k=sc.dataset.sec;sc.classList.toggle('collapsed');if(sc.classList.contains('collapsed'))COLL.add(k);else COLL.delete(k);railOn(root)},true);
+  let rT=0;root.addEventListener('scroll',e=>{if(e.target&&e.target.id==='epBody'){cancelAnimationFrame(rT);rT=requestAnimationFrame(()=>railOn(root))}},true);setTimeout(()=>railOn(root),0);
   root.addEventListener('click',e=>{const j=e.target.closest('[data-jump]'),bd=body();if(j&&bd){const s=bd.querySelector('[data-sec="'+j.dataset.jump+'"]');if(s)bd.scrollTop=s.offsetTop-bd.offsetTop;return}
     const b=e.target.closest('.ep-e');if(!b)return;e.stopPropagation();if(b.dataset.lock)return ICH.toast('Custom emoji and custom reactions are for Nitro and Nitro Basic. You can still add to a custom reaction that’s already on a message.','err');pushRecent(b.dataset.e);onPick(b.dataset.e,e)});
-  root.addEventListener('input',e=>{if(!e.target||e.target.id!=='emq')return;const bd=body();if(!bd)return;const v=e.target.value.trim().toLowerCase().replace(/:/g,'');let any=false;
-    bd.querySelectorAll('.ep-sec').forEach(sec=>{let n=0;sec.querySelectorAll('.ep-e').forEach(b=>{let hit=!v;if(v){const o=BYE.get(b.dataset.e);hit=b.dataset.n.toLowerCase().includes(v)||!!(o&&(o.names.some(x=>x.includes(v))||o.tags.includes(v)))}b.hidden=!hit;if(hit)n++});sec.hidden=!n||(!!v&&sec.dataset.sec==='recent');if(n&&!sec.hidden)any=true});
-    const no=root.querySelector('.ep-none');if(no)no.hidden=any;bd.scrollTop=0});
+  root.addEventListener('contextmenu',e=>{const b=e.target.closest('.ep-e');if(!b||!root.contains(b))return;e.preventDefault();e.stopPropagation();const v=b.dataset.e,on=isFav(v);
+    ICH.menu.open([{label:on?'Unfavorite Emoji':'Favorite Emoji',icon:on?'starf':'star',onClick:()=>{const r=toggleFav(v);if(r==null)return;refreshFavs(root);const f=foot();if(f)f.__b=null}},
+      {label:'Copy Emoji',icon:'copy',onClick:()=>copyEmoji(v)}],e.clientX,e.clientY,'ep-menu')});
+  let qT=0;root.addEventListener('input',e=>{if(!e.target||e.target.id!=='emq')return;const val=e.target.value;cancelAnimationFrame(qT);qT=requestAnimationFrame(()=>search(root,val))});
   setTimeout(()=>{const q=$('#emq',root);q&&q.focus()},30)}
-ICH.EmojiPicker={html:pickerHtml,bind:bindPicker};
+ICH.Emoji.favs=favList;ICH.Emoji.toggleFav=toggleFav;ICH.Emoji.isFav=isFav;
+ICH.EmojiPicker={html:pickerHtml,bind:bindPicker,refreshFavs};
 /* reactions: open the full picker */
 A.reactPick=el=>{const id=el.dataset.id;const p=ICH.popout.open('<div class="expick rpick">'+ICH.EmojiPicker.html()+'</div>',el,{place:'top',cls:'expop rpop'});
   bindPicker(p,v=>{ICH.popout.close();const r=S().toggleReaction(id,v);if(r&&!r.ok)ICH.toast(r.error,'err')})};
@@ -10613,7 +11041,7 @@ function syncHL(t){if(!t||!isBox(t))return;const has=t.value.indexOf(PL)>=0;let 
   d.hidden=false;const cs=getComputedStyle(t);COPY.forEach(k=>{d.style[k]=cs[k]});
   d.style.left=t.offsetLeft+'px';d.style.top=t.offsetTop+'px';d.style.width=t.offsetWidth+'px';d.style.height=t.offsetHeight+'px';
   {const sb=t.offsetWidth-t.clientWidth-(parseFloat(cs.borderLeftWidth)||0)-(parseFloat(cs.borderRightWidth)||0);if(sb>0)d.style.paddingRight=((parseFloat(cs.paddingRight)||0)+sb)+'px'}/* the box's scrollbar takes width: wrap at the same place */
-  const v=t.value;let h='',i=0;pills(v).forEach(([x,y])=>{h+=esc(v.slice(i,x))+'<mark>'+esc(v.slice(x,y))+'</mark>';i=y});h+=esc(v.slice(i))+'\n';d.innerHTML=h;d.scrollTop=t.scrollTop}
+  const v=t.value;let h='',i=0;pills(v).forEach(([x,y])=>{h+=esc(v.slice(i,x))+'<mark>'+esc(v.slice(x,y))+'</mark>';i=y});h+=esc(v.slice(i))+'\n';if(d.__h!==h){d.__h=h;d.innerHTML=h}if(d.scrollTop!==t.scrollTop)d.scrollTop=t.scrollTop}
 let hlT=0;const hlAll=()=>{hlT=0;['composer','editBox'].forEach(id=>{const t=document.getElementById(id);if(t)syncHL(t)})};
 new MutationObserver(()=>{if(!hlT)hlT=requestAnimationFrame(hlAll)}).observe(document.documentElement,{childList:true,subtree:true});
 window.addEventListener('resize',()=>{if(!hlT)hlT=requestAnimationFrame(hlAll)});
@@ -12453,7 +12881,7 @@ if(ICH.ctx&&ICH.ctx.user){const _u=ICH.ctx.user;
 ICH.Xmas.nav=function(){const ph=phase();if(ph==='over')return null;const v=V(),gift=!!(v.gift&&v.gift.now&&!v.gift.open),dot=v.claimable||doorReady(v)||wheelDot(v)||gift,m=ph==='live'?BOOST():1;
   return {chip:ph==='live'?(m>1?'×'+m:'LIVE'):ph==='recap'?'THANKS':'SOON',live:ph==='live',dot:!!dot}};
 function updateNav(){const b=document.querySelector('.xmas-nav');if(!b)return;const n=ICH.Xmas.nav();if(!n){b.remove();return}
-  const c=b.querySelector('.xmas-soon');if(c){c.textContent=n.chip;c.classList.toggle('live',n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
+  const c=b.querySelector('.xmas-soon');if(c){if(c.textContent!==String(n.chip))c.textContent=n.chip;if(c.classList.contains('live')!==!!n.live)c.classList.toggle('live',!!n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
 /* #general: a pinned event card at the top + a thin Snowball Meter under the channel name */
 function pinHtml(){const v=V(),q=(v.quests||[]).filter(x=>!x.done).slice(0,3),t=v.tier;
   return '<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>'+(BOOST()>1?(BOOST()>=15?'Merry Christmas! Everything counts ×'+BOOST()+' today':'Christmas boost: Snowflakes ×'+BOOST()+', Orbs ×'+OBOOST()):'Winterfest is live!')+'</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>'}
@@ -12523,12 +12951,12 @@ if(ICH.md){const _md=ICH.md;ICH.md=function(text,opts){const h=_md.apply(this,ar
   return out}}
 /* site touches, all behind Settings -> Appearance -> Holiday effects: snowfall over the chat, lights on the ICH icon */
 let greeted=false;
-function touches(){const on=fxOn()&&phase()==='live',lite=reduced();document.documentElement.classList.toggle('xm-on',on);
+function touches(){const on=fxOn()&&phase()==='live',lite=reduced();const H=document.documentElement,tg=(c,v)=>{if(H.classList.contains(c)!==!!v)H.classList.toggle(c,!!v)};tg('xm-on',on);
   /* v1.18.6 Christmas Day: golden snow, and a hello once that day */
-  const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;document.documentElement.classList.toggle('xm-xday',xday);
+  const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;tg('xm-xday',xday);
   if(xday&&!greeted&&meId()&&ICH.ready){greeted=true;const k='ich_xday_'+meId()+'_'+X.dayKey(now());let seen=false;try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}
-    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}document.documentElement.classList.toggle('xm-still',on&&lite);
-  if(!on||lite){document.querySelectorAll('.xm-snowlayer').forEach(x=>x.remove());return}
+    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
+  if(!on||lite){const ls=document.querySelectorAll('.xm-snowlayer');if(ls.length)ls.forEach(x=>x.remove());return}
   document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
     d.innerHTML=Array.from({length:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
 let tT=0;new MutationObserver(()=>{if(tT||!ICH.ready)return;tT=requestAnimationFrame(()=>{tT=0;try{touches();updateNav()}catch(e){console.warn('[xmas]',e)}})}).observe(document.documentElement,{childList:true,subtree:true});
@@ -12995,6 +13423,217 @@ function tick(){try{if(!S()||!S().meId||!S().meId())return;const t=now(),P=curre
 setInterval(tick,20000);setTimeout(tick,3000);
 })();
 
+</script>
+<script data-src="js/features/cursors.js">
+/* js/features/cursors.js - v1.19.4 custom cursors (Settings > Custom Cursor).
+ *  - any picture, uploaded or from a link on another site, becomes your mouse cursor (only you see it)
+ *  - the background is removed automatically: the colour(s) around the edge are flood-filled away with soft edges
+ *    (pictures that are already see-through are left alone), then the picture is trimmed and shrunk to 40 px at most
+ *  - two slots: Normal (everywhere) and Pointer (links and buttons; the Normal one is used when it's empty)
+ *  - size 16-40 px (small on purpose), click point at the tip or the centre
+ *  - Fancy Cursor: a small gold dot with a ring that glides after it (the Chauffeur look). Drawn by the page with
+ *    transforms only, and it only moves while your mouse does, so it costs nothing while you're in a game
+ *  - saved to your account: the PNGs go in the same file storage as chat attachments and pref "cursor" keeps their ids,
+ *    so it works with the rules you already have (the v1.19.4 rules.json also checks the setting, Fancy Cursor included);
+ *    this device keeps a copy so it shows instantly
+ * Links whose site doesn't let a page edit its pictures are fetched through wsrv.nl (a free public image proxy). */
+(function(){
+'use strict';
+const ICH=window.ICH,{$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,A=ICH.actions;
+const KEY='cursor',MAXPX=40,MINS=16,MAXS=40,DEF_SIZE=28;
+const CSS_ID='ichCurCss';
+/* ---------------- config: this device's copy + your account (newest wins) ----------------
+   v1.19.4: no database-rule changes needed. The two little cursor PNGs are uploaded with the same file storage chat
+   attachments use (ich2/files), and your account setting (pref "cursor", like your appearance settings) only holds their
+   file ids. This device keeps the pictures themselves, so the cursor shows instantly; another device downloads them once. */
+const meId=()=>{try{return S()&&S().meId&&S().meId()}catch(_){return null}};
+const lsKey=me=>'ich-cursor:'+me;
+const FIDRX=/^[A-Za-z0-9_-]{16,32}$/;
+const okSrc=v=>typeof v==='string'&&/^data:image\/png;base64,/.test(v)&&v.length<=20000;
+function clean(c){c=c&&typeof c==='object'?c:{};const o={on:c.on!==false,size:Math.max(MINS,Math.min(MAXS,Math.round(+c.size||DEF_SIZE))),hot:c.hot==='c'?'c':'tl',t:+c.t||0,n:null,p:null,fancy:c.fancy===true};
+  ['n','p'].forEach(k=>{const v=c[k];if(!v||typeof v!=='object')return;const src=okSrc(v.src)?v.src:null,fid=FIDRX.test(String(v.fid||''))?String(v.fid):null;if(!src&&!fid)return;
+    o[k]={from:v.from==='link'?'link':'file'};if(src)o[k].src=src;if(fid)o[k].fid=fid;if(v.from==='link'&&typeof v.url==='string'&&/^https?:\/\//.test(v.url))o[k].url=v.url.slice(0,500)});return o}
+const readLocal=me=>{try{const v=JSON.parse(localStorage.getItem(lsKey(me))||'null');return v&&typeof v==='object'?clean(v):null}catch(_){return null}};
+const writeLocal=(me,c)=>{try{localStorage.setItem(lsKey(me),JSON.stringify(c))}catch(_){}};
+const readAcct=()=>{try{const v=S().pref(KEY,null);return v&&typeof v==='object'?clean(v):null}catch(_){return null}};
+/* the best copy right now: the newest of the two; pictures this device already has are reused by file id */
+function load(){const me=meId();if(!me)return null;const L=readLocal(me),A=readAcct();if(!A)return L;if(!L||(A.t>L.t)){
+    const c=clean(A);['n','p'].forEach(k=>{if(c[k]&&!c[k].src&&L&&L[k]&&L[k].fid===c[k].fid&&L[k].src)c[k].src=L[k].src});
+    if(['n','p'].some(k=>c[k]&&!c[k].src))fetchMissing(me,c);return c}
+  return L}
+/* another device set it: download the pictures once (they're tiny), keep them here, show them */
+let fetching=null;
+function fetchMissing(me,c){const key=c.t+':'+(c.n&&c.n.fid)+':'+(c.p&&c.p.fid);if(fetching===key||!ICH.Files)return;fetching=key;
+  Promise.all(['n','p'].map(async k=>{if(!c[k]||c[k].src||!c[k].fid)return;try{const u=await ICH.Files.url(c[k].fid);const buf=await (await fetch(u)).arrayBuffer();
+      let bin='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=0x8000)bin+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));const src='data:image/png;base64,'+btoa(bin);if(okSrc(src))c[k].src=src}catch(e){console.warn('[cursor] download',e&&e.message)}}))
+  .then(()=>{fetching=null;if(meId()!==me)return;const A=readAcct();if(A&&A.t!==c.t)return;writeLocal(me,c);apply(c);rerender()})}
+/* save: this device straight away, then your account (pictures uploaded first, the old ones deleted) */
+let pushing=false,pushAgain=false,lastPushTry=0;
+const pngBlob=src=>{const b=atob(src.slice(src.indexOf(',')+1)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/png'})};
+async function push(){const me=meId();if(!me||!ICH.Files)return;if(pushing){pushAgain=true;return}pushing=true;lastPushTry=Date.now();
+  try{let c=readLocal(me);if(!c)return;const A=readAcct();
+    for(const k of ['n','p']){const v=c[k];if(v&&v.src&&!v.fid){v.fid=await ICH.Files.put(pngBlob(v.src),{name:'cursor-'+k+'.png'});const cur=readLocal(me);if(cur&&cur.t===c.t){cur[k]=Object.assign({},cur[k],{fid:v.fid});writeLocal(me,cur)}}}
+    c=readLocal(me)||c;
+    const out={on:c.on,size:c.size,hot:c.hot,t:c.t,fancy:!!c.fancy};['n','p'].forEach(k=>{if(c[k]&&c[k].fid){out[k]={fid:c[k].fid,from:c[k].from};if(c[k].url)out[k].url=c[k].url}});
+    await S().setPref(KEY,out);
+    const now=readAcct();if(!now||now.t!==c.t)throw new Error('not saved');
+    /* pictures the account no longer uses */
+    if(A)['n','p'].forEach(k=>{const old=A[k]&&A[k].fid;if(old&&old!==(out.n&&out.n.fid)&&old!==(out.p&&out.p.fid))try{ICH.Files.del(old)}catch(_){}})}
+  catch(e){console.warn('[cursor] account save',e&&e.message);if(ICH.MODE==='online'&&!warned){warned=true;ICH.toast('Your cursor is saved on this device. It’ll be saved to your account when the connection is back.','err')}}
+  finally{pushing=false;if(pushAgain){pushAgain=false;push()}}}
+let warned=false;
+function save(cfg){const me=meId();if(!me)return;const c=clean(cfg);c.t=Date.now();writeLocal(me,c);apply(c);push()}
+/* ---------------- the picture: load, remove the background, trim, shrink ---------------- */
+function loadImg(src,cors){return new Promise((res,rej)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';im.decoding='async';
+  const t=setTimeout(()=>{im.src='';rej(new Error('timeout'))},15000);im.onload=()=>{clearTimeout(t);res(im)};im.onerror=()=>{clearTimeout(t);rej(new Error('load'))};im.src=src})}
+function readable(im){try{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(im,0,0,1,1);x.getImageData(0,0,1,1);return true}catch(_){return false}}
+async function fromLink(raw){let u=String(raw||'').trim();if(!u)throw new Error('Paste a link to a picture first.');
+  if(/^data:image\/(png|jpe?g|gif|webp|svg\+xml|bmp)[;,]/i.test(u))return loadImg(u,false);
+  if(!/^https?:\/\//i.test(u))u='https://'+u.replace(/^\/+/,'');
+  let ok=false;try{ok=/^https?:$/.test(new URL(u).protocol)}catch(_){}if(!ok)throw new Error('That doesn’t look like a link.');
+  try{const im=await loadImg(u,true);if(readable(im))return im}catch(_){}
+  /* the site doesn't let pages edit its pictures (no CORS): go through a public image proxy that does */
+  try{const im=await loadImg('https://wsrv.nl/?url='+encodeURIComponent(u)+'&w=320&h=320&fit=inside&output=png',true);if(readable(im))return im}catch(_){}
+  throw new Error('That link didn’t give us a picture we can use. Use a direct image link (it usually ends in .png, .jpg, .gif or .webp), or save the picture and upload it.')}
+async function fromFile(f){if(!f)throw new Error('No file picked.');if(!/^image\//.test(f.type||'')&&!/\.(png|jpe?g|gif|webp|svg|bmp|ico|cur)$/i.test(f.name||''))throw new Error('That isn’t a picture.');
+  if(f.size>8*1048576)throw new Error('That picture is over 8 MB. Pick a smaller one.');
+  const u=URL.createObjectURL(f);try{return await loadImg(u,false)}catch(_){throw new Error('Couldn’t read '+(f.name||'that picture')+'.')}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}}
+/* the colours around the edge are the background: flood-fill them away from the edges, with soft (anti-aliased) borders */
+function removeBg(img,w,h){const a=img.data;const border=[];let clear=0;
+  const add=i=>{border.push(i);if(a[i*4+3]<200)clear++};for(let x=0;x<w;x++){add(x);if(h>1)add((h-1)*w+x)}for(let y=1;y<h-1;y++){add(y*w);if(w>1)add(y*w+w-1)}
+  if(clear/border.length>0.25)return 'kept';/* already see-through */
+  const bins=new Map();border.forEach(i=>{const p=i*4,k=((a[p]>>4)<<8)|((a[p+1]>>4)<<4)|(a[p+2]>>4);let b=bins.get(k);if(!b)bins.set(k,b={n:0,r:0,g:0,b:0});b.n++;b.r+=a[p];b.g+=a[p+1];b.b+=a[p+2]});
+  const cands=[...bins.values()].sort((x,y)=>y.n-x.n).slice(0,8).map(b=>[b.r/b.n,b.g/b.n,b.b/b.n]);
+  const T=44,T2=T*T,near=(p,c)=>{const dr=a[p]-c[0],dg=a[p+1]-c[1],db=a[p+2]-c[2];return dr*dr+dg*dg+db*db};
+  const bgs=[];let covered=new Set();
+  for(const c of cands){if(bgs.length>=3)break;if(bgs.some(b=>(b[0]-c[0])**2+(b[1]-c[1])**2+(b[2]-c[2])**2<T2))continue;
+    const got=border.filter(i=>!covered.has(i)&&near(i*4,c)<T2);if(got.length/border.length<(bgs.length?0.12:0.2))continue;bgs.push(c);got.forEach(i=>covered.add(i))}
+  if(!bgs.length||covered.size/border.length<0.45)return 'none';/* no clear background (a photo that fills the frame) */
+  const dmin=p=>{let m=1e9;for(const c of bgs){const d=near(p,c);if(d<m)m=d}return m};
+  const N=w*h,bg=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;
+  border.forEach(i=>{if(!bg[i]&&(a[i*4+3]<20||dmin(i*4)<T2)){bg[i]=1;q[qt++]=i}});
+  while(qh<qt){const i=q[qh++],x=i%w,y=(i-x)/w;const nb=[x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1];
+    for(const j of nb){if(j<0||bg[j])continue;if(a[j*4+3]<20||dmin(j*4)<T2){bg[j]=1;q[qt++]=j}}}
+  for(let i=0;i<N;i++)if(bg[i])a[i*4+3]=0;
+  /* soften the edge: pixels next to the removed area that are close to the background colour fade out */
+  for(let i=0;i<N;i++){if(bg[i])continue;const x=i%w,y=(i-x)/w;if(!((x>0&&bg[i-1])||(x<w-1&&bg[i+1])||(y>0&&bg[i-w])||(y<h-1&&bg[i+w])))continue;
+    const p=i*4,d=Math.sqrt(dmin(p));if(d>=T*2.2)continue;const al=Math.max(0,Math.min(1,(d-T)/(T*1.2)));
+    if(al<1){let best=bgs[0],bd=1e9;for(const c of bgs){const dd=near(p,c);if(dd<bd){bd=dd;best=c}}
+      if(al>0.05)for(let k=0;k<3;k++)a[p+k]=Math.max(0,Math.min(255,Math.round((a[p+k]-best[k]*(1-al))/al)));a[p+3]=Math.round(a[p+3]*al)}}
+  return 'removed'}
+function process(im){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;if(!W||!H)throw new Error('That picture is empty.');
+  const k=Math.min(1,256/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h);const how=removeBg(d,w,h);x.putImageData(d,0,0);
+  let x0=w,y0=h,x1=-1,y1=-1;const a=d.data;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){if(a[(y*w+xx)*4+3]>12){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)throw new Error('Nothing was left after removing the background. Try a picture with a clearer subject.');
+  const tw=x1-x0+1,th=y1-y0+1,s=MAXPX/Math.max(tw,th),o=document.createElement('canvas');o.width=Math.max(1,Math.round(tw*s));o.height=Math.max(1,Math.round(th*s));
+  const ox=o.getContext('2d');ox.imageSmoothingEnabled=!(s>=2&&Math.max(tw,th)<=24);ox.imageSmoothingQuality='high';ox.drawImage(c,x0,y0,tw,th,0,0,o.width,o.height);
+  let src=o.toDataURL('image/png');if(src.length>20000){const o2=document.createElement('canvas');o2.width=Math.max(1,Math.round(o.width*.8));o2.height=Math.max(1,Math.round(o.height*.8));o2.getContext('2d').drawImage(o,0,0,o2.width,o2.height);src=o2.toDataURL('image/png')}
+  if(src.length>20000)throw new Error('That picture is too detailed to use as a cursor. Try a simpler one.');
+  return {src,how}}
+/* ---------------- applying it ---------------- */
+const sized=new Map();/* src|size -> {url,w,h} */
+function atSize(src,size){const k=src.length+':'+src.slice(-40)+'|'+size;if(sized.has(k))return Promise.resolve(sized.get(k));
+  return loadImg(src,false).then(im=>{const W=im.naturalWidth||MAXPX,H=im.naturalHeight||MAXPX,s=size/Math.max(W,H),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*s));c.height=Math.max(1,Math.round(H*s));
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);const v={url:c.toDataURL('image/png'),w:c.width,h:c.height};if(sized.size>20)sized.clear();sized.set(k,v);return v})}
+const KEEP=new Set(['text','vertical-text','not-allowed','no-drop','grab','grabbing','move','ew-resize','ns-resize','col-resize','row-resize','nwse-resize','nesw-resize','e-resize','w-resize','n-resize','s-resize','crosshair','wait','progress']);
+function splitSel(t){const out=[];let d=0,cur='';for(const ch of t){if(ch==='('||ch==='[')d++;else if(ch===')'||ch===']')d--;if(ch===','&&d===0){out.push(cur.trim());cur=''}else cur+=ch}if(cur.trim())out.push(cur.trim());return out}
+const okSel=x=>x&&x.length<300&&!/::|:-webkit-|:-moz-|:-ms-|&/.test(x);
+/* every selector the site's own styles give a hand (or another special) cursor to. They go inside :where() (no weight of
+   their own), and each layer gets a fixed weight: normal < hand < the site's special cursors < text boxes */
+function harvest(){const ptr=['a[href]','button:not(:disabled)','[role="button"]','[role="link"]','[role="tab"]','[role="menuitem"]','[role="option"]','[data-act]','summary','select','label[for]','input[type="checkbox"]','input[type="radio"]','input[type="range"]','input[type="color"]','input[type="file"]','input[type="submit"]','input[type="button"]'],keep={};
+  const walk=rules=>{for(const r of rules){if(r.selectorText!=null&&r.style){const c=String(r.style.cursor||'').trim();if(!c)continue;const sels=splitSel(r.selectorText).filter(okSel);if(!sels.length)continue;
+      if(c==='pointer')ptr.push.apply(ptr,sels);else if(KEEP.has(c))(keep[c]=keep[c]||[]).push.apply(keep[c],sels)}
+    else if(r.cssRules)walk(r.cssRules)}};
+  for(const sh of document.styleSheets){if(sh.ownerNode&&sh.ownerNode.id===CSS_ID)continue;let rs=null;try{rs=sh.cssRules}catch(_){continue}if(rs)try{walk(rs)}catch(_){}}
+  return {ptr:[...new Set(ptr)],keep}}
+/* ---------------- Fancy Cursor (the Chauffeur look: champagne-gold dot + a ring that glides after it) ----------------
+   Lag-free on purpose: two fixed elements moved with transform only (no layout, no paint of the page), a frame loop
+   that runs only while the ring is still catching up, and the hover check is done on mouseover (not every move).
+   Over text boxes and resize handles you get the normal cursor; touch screens and away mode leave it alone. */
+const FANCY_CSS_ID='ichFancyCss';
+const Fancy=(()=>{let on=false,root=null,dot=null,ring=null,x=-99,y=-99,rx=-99,ry=-99,raf=0,shown=false,ptr=false,down=false,native=false,sel=null,selAt=0;
+  const fine=()=>{try{return matchMedia('(pointer:fine)').matches}catch(_){return true}};
+  const TXT='textarea,input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="url"],input[type="number"],input[type="tel"],[contenteditable=""],[contenteditable="true"],[contenteditable="true"] *,iframe,select';
+  function css(){return ':root:root:root:root,:root:root:root:root *{cursor:none!important}\n:root:root:root:root:root :where('+TXT+'){cursor:auto!important}\n:root:root:root:root:root :where(textarea,input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="url"],input[type="number"],input[type="tel"],[contenteditable=""],[contenteditable="true"],[contenteditable="true"] *){cursor:text!important}\n'}
+  function ptrSel(){if(!sel||Date.now()-selAt>30000){try{sel=harvest().ptr.join(',')}catch(_){sel='a[href],button,[role="button"],[data-act]'}selAt=Date.now()}return sel}
+  function build(){root=document.createElement('div');root.id='ichFancy';root.setAttribute('aria-hidden','true');root.innerHTML='<i class="fc-ring"></i><i class="fc-dot"></i>';ring=root.firstChild;dot=root.lastChild;document.body.appendChild(root)}
+  function cls(){if(!root)return;root.classList.toggle('show',shown&&!native);root.classList.toggle('ptr',ptr);root.classList.toggle('down',down)}
+  function frame(){raf=0;rx+=(x-rx)*.22;ry+=(y-ry)*.22;if(Math.abs(x-rx)<.15&&Math.abs(y-ry)<.15){rx=x;ry=y}
+    ring.style.transform='translate3d('+rx+'px,'+ry+'px,0)';if(rx!==x||ry!==y)raf=requestAnimationFrame(frame)}
+  function move(e){if(e.pointerType&&e.pointerType!=='mouse')return;x=e.clientX;y=e.clientY;dot.style.transform='translate3d('+x+'px,'+y+'px,0)';
+    if(!shown){shown=true;rx=x;ry=y;cls()}if(!raf&&!ICH.away)raf=requestAnimationFrame(frame)}
+  function over(e){const t=e.target;if(!(t instanceof Element))return;const n=!!t.closest(TXT),p=!n&&!!t.closest(ptrSel());if(n!==native||p!==ptr){native=n;ptr=p;cls()}}
+  function out(e){const X=e.clientX,Y=e.clientY;if(X>0&&Y>0&&X<innerWidth-1&&Y<innerHeight-1)return;shown=false;cls()}/* only when the mouse really left the window (Chrome also fires this when the page redraws under the mouse) */
+  function dn(){down=true;cls()}function up(){down=false;cls()}
+  function hide(){if(document.hidden){shown=false;cls()}}
+  return {on(){if(on||!fine())return;on=true;if(!root)build();root.hidden=false;
+      let el=document.getElementById(FANCY_CSS_ID);if(!el){el=document.createElement('style');el.id=FANCY_CSS_ID;document.head.appendChild(el)}el.textContent=css();
+      addEventListener('pointermove',move,{passive:true});document.addEventListener('mouseover',over,{passive:true});document.documentElement.addEventListener('mouseleave',out,{passive:true});
+      addEventListener('pointerdown',dn,{passive:true});addEventListener('pointerup',up,{passive:true});addEventListener('blur',up);document.addEventListener('visibilitychange',hide)},
+    off(){if(!on)return;on=false;if(raf)cancelAnimationFrame(raf);raf=0;shown=false;if(root){root.hidden=true;cls()}const el=document.getElementById(FANCY_CSS_ID);if(el)el.remove();
+      removeEventListener('pointermove',move);document.removeEventListener('mouseover',over);document.documentElement.removeEventListener('mouseleave',out);
+      removeEventListener('pointerdown',dn);removeEventListener('pointerup',up);removeEventListener('blur',up);document.removeEventListener('visibilitychange',hide)},
+    get active(){return on}}})();
+let applyN=0;
+function clearCss(){const el=document.getElementById(CSS_ID);if(el)el.remove()}
+function apply(cfg){const n=++applyN;cfg=cfg===undefined?load():cfg;
+  if(cfg&&cfg.fancy){clearCss();Fancy.on();return Promise.resolve()}Fancy.off();
+  if(!cfg||!cfg.on||!((cfg.n&&cfg.n.src)||(cfg.p&&cfg.p.src))){clearCss();return Promise.resolve()}
+  return Promise.all([cfg.n&&cfg.n.src?atSize(cfg.n.src,cfg.size):null,cfg.p&&cfg.p.src?atSize(cfg.p.src,cfg.size):null]).then(([N,P])=>{if(n!==applyN)return;
+    const hot=v=>cfg.hot==='c'?Math.floor(v.w/2)+' '+Math.floor(v.h/2):'0 0',cur=(v,fb)=>'url("'+v.url+'") '+hot(v)+','+fb+'!important';
+    const H=harvest();let css='';
+    if(N)css+=':root,:root *{cursor:'+cur(N,'auto')+'}\n';
+    const pv=P||N;if(pv)css+=':root:root :where('+H.ptr.join(',')+'){cursor:'+cur(pv,'pointer')+'}\n';
+    Object.keys(H.keep).forEach(c=>{css+=':root:root:root :where('+[...new Set(H.keep[c])].join(',')+'){cursor:'+c+'!important}\n'});
+    css+=':root:root:root:root :where(textarea,input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="url"],input[type="number"],input[type="tel"],[contenteditable=""],[contenteditable="true"],[contenteditable="true"] *){cursor:text!important}\n';
+    let el=document.getElementById(CSS_ID);if(!el){el=document.createElement('style');el.id=CSS_ID;document.head.appendChild(el)}if(el.textContent!==css)el.textContent=css}).catch(e=>console.warn('[cursor]',e))}
+/* follow the account: sign in / out, another device changing it */
+let lastSig=null;
+function check(){const me=meId();let v=null;try{v=me?S().pref(KEY,null):null}catch(_){}const sig=(me||'')+'|'+(v&&typeof v==='object'?(+v.t||0):0);
+  if(me&&!pushing&&Date.now()-lastPushTry>60000){const L=readLocal(me),A=readAcct();if(L&&(!A||L.t>A.t)&&ICH.ready)push()}
+  if(sig===lastSig)return;lastSig=sig;apply()}
+try{ICH.IDB&&ICH.IDB.onChange&&ICH.IDB.onChange((s,op,id)=>{if(s==='settings'||s==='meta'||s==='*'||s==='accounts')check()})}catch(_){}
+setInterval(check,3000);setTimeout(check,0);setTimeout(()=>{lastSig=null;check()},6000);/* late styles (event themes) */
+/* ---------------- Settings > Custom Cursor ---------------- */
+let busy=null;
+const draft=()=>load()||clean({});
+function slotHtml(k,cfg,title,desc){const v=cfg[k],sz=cfg.size;
+  return '<div class="cur-slot'+(busy===k||(v&&!v.src)?' busy':'')+'"><div class="cur-prev" aria-label="'+esc(title)+' cursor preview">'+(v&&v.src?'<img src="'+esc(v.src)+'" alt="" style="max-width:'+sz+'px;max-height:'+sz+'px">':'<span>'+icon('image',22)+'</span>')+(busy===k||(v&&!v.src)?'<i class="spin"></i>':'')+'</div>'+
+    '<div class="cur-meta"><b>'+esc(title)+'</b><small>'+esc(desc)+'</small>'+(v&&v.from==='link'&&v.url?'<small class="cur-src" title="'+esc(v.url)+'">From '+esc((()=>{try{return new URL(v.url).hostname}catch(_){return 'a link'}})())+'</small>':'')+
+    '<div class="cur-btns"><label class="btn primary sm">'+icon('upload',14)+' Upload<input type="file" accept="image/*" data-cur-file="'+k+'" hidden></label><button class="btn secondary sm" data-act="curLink" data-id="'+k+'">'+icon('link',14)+' Use a link</button>'+(v?'<button class="btn ghost sm danger" data-act="curClear" data-id="'+k+'">Remove</button>':'')+'</div></div></div>'}
+function sectionHtml(){const c=draft(),has=!!(c.n||c.p);
+  return '<h2>Custom Cursor</h2><p class="muted">Use any picture as your mouse cursor: upload one, or paste a link to a picture on another site. The background is removed for you, and it’s saved to your account so it follows you to other devices. Only you see it.</p>'+
+    '<div class="srow"><div><b>Use my custom cursor</b><small>Turn it off to get the normal cursor back. Your pictures are kept.</small></div><div class="sctl">'+ICH.ui.toggle(c.on&&has,'curToggle','on')+'</div></div>'+
+    '<div class="srow cur-fancy"><div class="cur-fancy-l"><span class="fc-demo" aria-hidden="true"><i class="fc-ring"></i><i class="fc-dot"></i></span><div><b>Fancy Cursor</b><small>A small gold dot with a ring that glides after it and grows over buttons and links. While it’s on, it’s used instead of your pictures.</small></div></div><div class="sctl">'+ICH.ui.toggle(c.fancy,'curFancy','on')+'</div></div>'+
+    '<h3>Pictures</h3><div class="cur-slots">'+slotHtml('n',c,'Normal','Your cursor everywhere.')+slotHtml('p',c,'Pointer','Over links and buttons. Empty = your Normal one.')+'</div>'+
+    '<h3>Size</h3><p class="muted sm">Cursors stay small: '+MINS+' to '+MAXS+' px. Over 32 px, Chrome may show the normal arrow right at the edge of the window.</p>'+
+    '<div class="cur-size"><input type="range" id="curSize" min="'+MINS+'" max="'+MAXS+'" step="2" value="'+c.size+'" aria-label="Cursor size"><b id="curSizeV">'+c.size+' px</b></div>'+
+    '<h3>Click point</h3><div class="opts">'+[['tl','Tip','The top-left corner clicks, like an arrow.'],['c','Centre','The middle clicks, like a crosshair.']].map(([v,l,d])=>'<button class="opt'+(c.hot===v?' sel':'')+'" data-act="curHot" data-v="'+v+'"><span><b>'+l+'</b><small>'+d+'</small></span><i class="radio"></i></button>').join('')+'</div>'+
+    '<h3>Try it</h3><div class="cur-try"><span>Move your mouse around here.</span><button class="btn secondary sm" type="button" data-act="curTry">A button</button><input class="input sm" placeholder="A text box" aria-label="Test text box"></div>'}
+if(ICH.settingsSections)ICH.settingsSections.cursor=sectionHtml;
+function rerender(){if(ICH.route&&ICH.route.page==='settings')ICH.render()}
+const rerender0=()=>{if(ICH.route&&ICH.route.page==='settings')ICH.render()};
+async function useImage(k,get){if(busy)return;busy=k;rerender();
+  try{const im=await get();const r=process(im);const c=draft();c[k]={src:r.src,from:get.from||'file'};if(get.url)c[k].url=get.url;c.on=true;save(c);
+    ICH.toast(r.how==='removed'?'Background removed. Cursor saved.':r.how==='kept'?'Cursor saved (that picture was already see-through).':'Cursor saved. We couldn’t find a plain background to remove in that picture.','ok')}
+  catch(e){ICH.toast((e&&e.message)||'Couldn’t use that picture.','err')}
+  finally{busy=null;rerender()}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.curFile)return;const k=t.dataset.curFile==='p'?'p':'n',f=t.files&&t.files[0];t.value='';try{t.blur()}catch(_){}if(!f)return;
+  const get=()=>fromFile(f);get.from='file';useImage(k,get)});
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='curSize')return;const v=Math.max(MINS,Math.min(MAXS,+t.value||DEF_SIZE)),l=document.getElementById('curSizeV');if(l)l.textContent=v+' px';
+  const c=draft();c.size=v;apply(c);document.querySelectorAll('.cur-prev img').forEach(im=>{im.style.maxWidth=im.style.maxHeight=v+'px'})});
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='curSize')return;const c=draft();c.size=Math.max(MINS,Math.min(MAXS,+t.value||DEF_SIZE));save(c);t.blur()});
+A.curLink=async el=>{const k=el.dataset.id==='p'?'p':'n';const v=await ICH.modal.prompt({title:'Use a picture from a link',label:'Link to a picture (PNG, JPG, GIF, WebP or SVG)',max:500,ok:'Use it'});if(!v)return;
+  const u=String(v).trim(),get=()=>fromLink(u);get.from='link';get.url=/^https?:\/\//i.test(u)?u.slice(0,500):(/^data:/i.test(u)?'':('https://'+u).slice(0,500));if(!get.url){delete get.url}useImage(k,get)};
+A.curClear=el=>{const k=el.dataset.id==='p'?'p':'n',c=draft();c[k]=null;save(c);rerender()};
+A.curToggle=()=>{const c=draft();if(!(c.n||c.p))return ICH.toast('Upload a picture or use a link first.','err');c.on=!c.on;save(c);rerender()};
+A.curFancy=()=>{const c=draft();c.fancy=!c.fancy;save(c);rerender();ICH.toast(c.fancy?'Fancy Cursor on.':'Fancy Cursor off.','ok')};
+A.curHot=el=>{const c=draft();c.hot=el.dataset.v==='c'?'c':'tl';save(c);rerender()};
+A.curTry=()=>ICH.toast('Nice click.','ok');
+ICH.Cursor={apply,load,process,removeBg,fromLink,fromFile,harvest,Fancy};
+})();
 </script>
 <script data-src="js/core/boot.js">
 /* js/core/boot.js - open IndexedDB, seed ONCE, then Log In / Register gate, then the app */

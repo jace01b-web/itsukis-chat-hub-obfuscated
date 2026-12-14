@@ -72,15 +72,18 @@ function msgHtml0(m,prev,i,list,ctx){
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
   const avatar=isSys?'<span class="av sysav" style="--s:40px">'+ICH.APP_ICON+'</span>':'<span data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'" class="avwrap">'+ui.avatar(u,40)+'</span>';
-  out+='<div class="msg'+(grouped?' grouped':'')+(mention?' has-mention':'')+(m.pinned?' pinned':'')+(editing?' editing':'')+(m.failed?' failed':'')+(isSys?' sysnotice':'')+(ICH.xmasMsgCls?ICH.xmasMsgCls(m):'')+(m.__shownHidden?' was-hidden':'')+(st.highlight===m.id?' hl':'')+'" data-mid="'+m.id+'"'+(isSys?'':' data-ctx="msg:'+m.id+'"')+' tabindex="-1">'+reply+
+  out+='<div class="msg'+(grouped?' grouped':'')+(mention?' has-mention':'')+(m.pinned?' pinned':'')+(editing?' editing':'')+(m.failed?' failed':'')+(m.sending?' sending':'')+(isSys?' sysnotice':'')+(ICH.xmasMsgCls?ICH.xmasMsgCls(m):'')+(m.__shownHidden?' was-hidden':'')+(st.highlight===m.id?' hl':'')+'" data-mid="'+m.id+'"'+(isSys?'':' data-ctx="msg:'+m.id+'"')+' tabindex="-1">'+reply+
    '<div class="mgut">'+(grouped?'<time class="ghover">'+ICH.time(m.at).replace(/ [AP]M/,'')+'</time>':avatar)+'</div>'+
    '<div class="mbody">'+(grouped?'':'<div class="mhead"><span class="mname"'+(isSys?'':' data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'"')+' style="'+(topRole?'color:'+topRole.color:'')+'">'+(isSys?'<span class="nm">'+esc(SYS_USER.display)+'</span>':ui.name(u,{nick:nick}))+'</span><time>'+ICH.stamp(m.at)+'</time>'+(m.pinned?'<span class="pinmark sm" data-tip="Pinned">'+icon('pin',12)+'</span>':'')+'</div>')+body+attachList(m)+(Chat.extras?Chat.extras(m,ctx):'')+failed+eph+(rx?'<div class="reacts">'+rx+'<button class="react add" data-act="reactPick" data-id="'+m.id+'" data-tip="Add Reaction" aria-label="Add reaction">'+icon('react',20)+'</button></div>':'')+'</div></div>';
   return out;
 }
 function skeleton(){const w=[62,40,80,30,55,70,45,35,66,50];let h='<div class="skel">';for(let i=0;i<10;i++)h+='<div class="sk-msg"><span class="sk-av"></span><div><span class="sk-l" style="width:'+(90+i*13%60)+'px"></span><span class="sk-l t" style="width:'+w[i]+'%"></span>'+(i%3===0?'<span class="sk-l t" style="width:'+(w[(i+3)%10]-10)+'%"></span>':'')+'</div></div>';return h+'</div><div class="msg-end"></div>'}
 /* blocked / ignored authors collapse into "N blocked messages - Show messages" rows (consecutive runs group) */
+/* v1.19.4: a message still being sent shows the time it will go out at (now), not when you pressed Enter */
+const nowT=()=>Math.round(Date.now()+(ICH.MODE==='online'&&ICH.Remote?(+ICH.Remote.skew||0):0));
+const liveSending=l=>{if(!l.some(m=>m.sending))return l;const t=nowT();return l.map(m=>m.sending&&!(m.at>=t)?Object.assign({},m,{at:t}):m)};
 function listHtml(ctx){
-  const all=S().messages(ctx.id),list=all.slice(-st.limit);st.unreadShown=false;
+  const all=S().messages(ctx.id),list=liveSending(all.slice(-st.limit));st.unreadShown=false;
   let h='';
   const RM=ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.isLoaded?ICH.Remote:null;
   if(RM&&!RM.isLoaded(ctx.id)&&!list.length)return skeleton();
@@ -112,6 +115,7 @@ const tb=(act,id,ic,tip,cls,extra)=>'<button data-act="'+act+'" data-id="'+id+'"
 function toolbarHtml(m,shift){
   const me=S().meId(),mine=m.authorId===me,sid=S().channelServerId(m.chId),canDel=mine||(S().canDeleteMsg?S().canDeleteMsg(m):(sid&&S().can(sid,me,'manageMessages'))),canPin=!sid||S().can(sid,me,'manageMessages');
   if(m.sys)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('dismissNotice',m.id,icon('x',18),'Dismiss')+'</div>';
+  if(m.sending)return '';
   if(m.failed)return '<div class="mtool" role="toolbar" aria-label="Message actions">'+tb('retryMsg',m.id,icon('reply',18),'Retry')+tb('deleteMsg',m.id,icon('trash',18),'Delete','danger')+'</div>';
   let h='<div class="mtool'+(shift?' shift':'')+'" role="toolbar" aria-label="Message actions">';
   if(shift){
@@ -160,18 +164,24 @@ const CI={
  sticker:'<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2H7a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h5.6c.5 0 1-.2 1.4-.6l7.4-7.4c.4-.4.6-.9.6-1.4V7a5 5 0 0 0-5-5h-5Zm1 18v-2.5a4.5 4.5 0 0 1 4.5-4.5H20L13 20ZM8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-8 2.2a1 1 0 0 1 1.3.4c.6.9 1.6 1.4 2.7 1.4a1 1 0 1 1 0 2c-1.8 0-3.5-.9-4.4-2.4a1 1 0 0 1 .4-1.4Z"/></svg>',
  emoji:'<span class="cemo" aria-hidden="true">😀</span>',
  send:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>'};
+/* v1.19.4: pictures show straight away from the file itself (no huge data: text in the page); they're shrunk in the background */
+function pendHtml(){if(!st.pending.length)return '';return '<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend'+(a.shrinking?' busy':'')+'">'+(a.type==='image'?'<img src="'+esc(a.preview||a.src||'')+'" alt="" decoding="async">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>'}
+function repend(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const comp=w.querySelector(':scope>.composer'),cin=comp&&comp.querySelector(':scope>.cin');if(!cin)return recomposer();
+  const nh=pendHtml(),old=comp.querySelector(':scope>.pendbar');if(old){if(nh)old.outerHTML=nh;else old.remove()}else if(nh)cin.insertAdjacentHTML('beforebegin',nh);
+  try{w.__h=composerHtml(c)}catch(_){}}
+const dropPreview=a=>{if(a&&a.preview){const u=a.preview;a.preview=null;setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(_){}},4000)}};
 function composerHtml(ctx){
   const dis=composerState(ctx),ph=ctx.dm?'Message '+(ctx.dm.type==='dm'?'@'+S().displayName(S().dmOther(ctx.dm)):S().dmTitle(ctx.dm)):'Message #'+ctx.ch.name;
   const draft=ICH.IDB.get('drafts',S().meId()+':'+ctx.id);
   let h='';
   if(st.replyTo){const r=ICH.IDB.get('messages',st.replyTo);if(r){const self=r.authorId===S().meId();h+='<div class="replybar"><span>Replying to <b>'+(self?'':'@')+esc(S().displayName(r.authorId))+'</b></span>'+(self?'':'<button class="mtoggle'+(st.replyMention?' on':'')+'" data-act="toggleReplyMention" aria-pressed="'+st.replyMention+'" data-tip="'+(st.replyMention?'Click to disable pinging the original author.':'Click to enable pinging the original author.')+'">'+icon('at',14)+(st.replyMention?'ON':'OFF')+'</button>')+'<span class="rb-sep"></span><button class="rb-x" data-act="cancelReply" aria-label="Cancel reply">'+icon('x',16)+'</button></div>'}}
-  if(st.pending.length)h+='<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend">'+(a.type==='image'?'<img src="'+esc(a.src)+'" alt="">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>';
+  h+=pendHtml();
   if(dis&&dis.blocked)return '<div class="composer blockedbar"><div class="cin"><span class="bb-t">You cannot send messages to a user you have blocked.</span><button class="btn secondary sm" data-act="unblockUser" data-id="'+dis.blocked+'">Unblock</button></div></div>';
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
   if(Chat.note)h=Chat.note(ctx)+h;
   if(ctx.dm&&Chat.dmNote)h=Chat.dmNote(ctx)+h;
-  return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
+  return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn cgift" data-act="giftHere" data-tip="Send a gift" aria-label="Send a gift">'+icon('gift',22)+'</button><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn capps" data-act="appsMenu" data-tip="Apps" aria-label="Apps">'+icon('grid',22)+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
 }
 /* ---------- top bar / aside ---------- */
 function topDM(ctx){
@@ -197,13 +207,13 @@ const chatPage={
        when it failed (one odd profile) your new message was never drawn in server channels until you restarted (DMs,
        which have no member list, were fine) */
     if(ch.has('messages')||ch.has('users')||ch.has('blocks')||ch.has('ignores')||ch.has('emoji')){const m=$('#msgs');if(m){try{repaint(m,c)}catch(e){console.error('[ich] messages',e);return false}try{Chat.seen(c.id)}catch(_){}}}
-    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){a.innerHTML=h;a.__h=h;a.hidden=!h}}}
+    if(ch.has('users')||ch.has('friends')||ch.has('presence')){const a=$('#aside');if(a&&this.aside){let h;try{h=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(h!=null&&a.__h!==h){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,h):a.innerHTML=h;a.__h=h;a.hidden=!h;if(a.scrollTop!==k)a.scrollTop=k}}}
     if(needsFull)try{const w=$('#composerWrap');if(w){const nh=composerHtml(c),t0=$('#composer');
         /* v1.9.5: only rebuild the composer when it actually changes (blocked/muted/permissions) - rebuilding it on every
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){a.innerHTML=ah;a.__h=ah;a.hidden=!ah}}}catch(e){console.error('[ich] page parts',e)}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,ah):a.innerHTML=ah;a.__h=ah;a.hidden=!ah;if(a.scrollTop!==k)a.scrollTop=k}}}catch(e){console.error('[ich] page parts',e)}
     return true;
   }
 };
@@ -213,9 +223,11 @@ ICH.pages.dm=Object.assign({},chatPage,{
   aside(R){const c=ctxInfo(R);
     /* v1.19: a group's member list (the owner can remove people) */
     if(c.dm&&c.dm.type==='group'){if(S().pref('groupAside',true)===false)return '';const d=c.dm,me=S().meId(),own=!d.ownerId||d.ownerId===me;
-      return '<div class="members gmembers"><div class="mgroup">Members — '+d.members.length+'</div>'+d.members.map(id=>{const u=S().user(id);if(!u)return '';
-        return '<div class="mrow" data-act="profile" data-id="'+esc(id)+'">'+ui.avatar(u,32,{status:true})+'<div class="mr-t"><span class="mr-n">'+ui.name(u)+(id===d.ownerId?' '+icon('crown',14):'')+'</span></div>'+
-          (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" title="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+'</div>'}
+      const list=d.members.slice().sort((x,y)=>{const px=S().presence(x)==='offline'?1:0,py=S().presence(y)==='offline'?1:0;return px-py||String(S().displayName(x)).localeCompare(String(S().displayName(y)))});
+      return '<div class="members gmembers"><h3 class="gm-h">Members—'+d.members.length+'</h3>'+list.map(id=>{const u=S().user(id);if(!u)return '';const off=S().presence(u)==='offline';let sub='';try{sub=ui.sub?ui.sub(u):''}catch(_){}
+        return '<div class="mrow'+(off?' off':'')+'" data-act="profile" data-id="'+esc(id)+'">'+ui.avatar(u,32,{status:true})+'<div class="mr-t"><span class="mr-n">'+ui.name(u)+(id===d.ownerId?' <span class="gm-own" data-tip="Group Owner">'+icon('crown',14)+'</span>':'')+'</span>'+(sub&&!off?'<span class="mr-s">'+sub+'</span>':'')+'</div>'+
+          (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" data-tip="Remove from Group" aria-label="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+
+        (d.members.length<10?'<button class="btn secondary gm-inv" data-act="addPeople" data-id="'+esc(d.id)+'">'+icon('userplus',16)+'<span>Invite to Group DM</span></button>':'')+'</div>'}
     if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
     return '<div class="dmside">'+ICH.Profile.card(o,{noBubble:true})+'<div class="dmside-foot"><button class="btn secondary w100" data-act="viewFull" data-id="'+o.id+'">View Full Profile</button></div></div>'}
 });
@@ -282,6 +294,7 @@ function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scr
   if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
   if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
   else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
+setInterval(()=>{const m=document.getElementById('msgs');if(m&&m.querySelector('.msg.sending'))try{repaint(m,ctxInfo(ICH.route))}catch(_){}},15000);
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
 function recomposer(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const v=($('#composer')||{}).value||'';w.innerHTML=w.__h=composerHtml(c);bindComposer($('#page'),c);if($('#composer')){$('#composer').value=v}}
@@ -297,7 +310,8 @@ function shrinkImage(f){
       cv.toBlob(b=>{if(!b)return done(cv.toDataURL('image/jpeg',.82));const fr=new FileReader();fr.onload=()=>done(fr.result);fr.onerror=rej;fr.readAsDataURL(b)},'image/jpeg',.82)})})}
 function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
-  if(ICH.Safety&&files.some(f=>/^image\//.test(f.type)))try{ICH.Safety.load().catch(()=>{})}catch(_){}/* v1.11: start loading the image checker while you type */
+  /* the picture checker loads once the page is idle, so the attachment shows first */
+  if(ICH.Safety&&files.some(f=>/^image\//.test(f.type))){const idle=window.requestIdleCallback||(fn=>setTimeout(fn,400));idle(()=>{try{ICH.Safety.load().catch(()=>{})}catch(_){}},{timeout:2500})}/* v1.11: start loading the image checker while you type */
   files.slice(0,5).forEach(f=>{
     const mb=S().limit('uploadMB');if(f.size>mb*1048576)return ICH.toast(f.name+' is larger than your '+mb+' MB upload limit'+(mb<500?' (Nitro raises it)':''),'err');
     /* v1.15: GIFs keep their animation, and videos, audio and any other file can be sent (js/db/files.js) */
@@ -306,10 +320,13 @@ function addFiles(files){
       if(!FL)return ICH.toast('Files can’t be sent here.','err');
       if(f.size>FL.MAX)return ICH.toast(f.name+' is larger than '+FL.MAX_MB+' MB, the most one file can be.','err');
       if(st.pending.filter(a=>a.up).length>=5)return ICH.toast('You can send up to 5 files in one message.','err');
-      const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);recomposer();
-      if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;recomposer()})}
+      const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);repend();
+      if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;if(st.pending.includes(a))repend()})}
       return}
-    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type))shrinkImage(f).then(a=>{st.pending.push(a);recomposer()},()=>ICH.toast('Could not read '+f.name,'err'))
+    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){if(st.pending.length>=10)return ICH.toast('That’s a lot of attachments. Send these first.','err');
+      const a={type:'image',name:f.name,preview:null,shrinking:null};try{a.preview=URL.createObjectURL(f)}catch(_){}
+      a.shrinking=shrinkImage(f).then(x=>{a.src=x.src;a.w=x.w;a.h=x.h;a.shrinking=null;if(st.pending.includes(a))repend()},()=>{a.shrinking=null;const i=st.pending.indexOf(a);if(i>=0){st.pending.splice(i,1);dropPreview(a);repend()}ICH.toast('Could not read '+f.name,'err')});
+      st.pending.push(a);repend()}
   });
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
@@ -324,7 +341,7 @@ A.sendMsg=()=>{
   {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
   /* v1.15: uploaded GIFs and videos are checked like pictures (their first frame), after their details are read */
   {const busy=on=>{const b=document.querySelector('.composer .sendbtn');if(b)b.classList.toggle('busy',on)};
-    const pr=st.pending.filter(a=>a.probing);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>a.probing)).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
+    const pr=st.pending.filter(a=>a.probing||a.shrinking);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>(a.probing||a.shrinking).catch(()=>{}))).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
     const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.thumb&&a.sv===undefined);
     if(vis.length&&ICH.Safety&&!st.mscan){st.mscan=true;busy(true);const ch0=c.id;
       ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,5),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
@@ -334,16 +351,19 @@ A.sendMsg=()=>{
     const ch0=c.id;ICH.Safety.scanList(imgs.map(a=>a.src),t.value).then(scan=>{st.scanning=false;if(ctxInfo(ICH.route).id!==ch0){st.scan=undefined;return}st.scan=scan||null;const b2=document.querySelector('.composer .sendbtn');if(b2)b2.classList.remove('busy');A.sendMsg()},()=>{st.scanning=false;st.scan=null;A.sendMsg()});return}
   if(st.scanning)return;
   const scan=st.scan||null;st.scan=undefined;
-  const att=st.pending.map(a=>{if(!a.up)return a;const o=Object.assign({},a);delete o.thumb;delete o.probing;return o});
+  const att=st.pending.filter(a=>!(a.type==='image'&&!a.up&&!a.src)).map(a=>{const o=Object.assign({},a);delete o.thumb;delete o.probing;delete o.preview;delete o.shrinking;return o});
   const r=S().sendMessage(c.id,{text:t.value,replyTo:st.replyTo,attach:att,mentionReply:st.replyTo?st.replyMention:undefined,scan});
   if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');
   if(r.ok&&r.message&&ICH.Media&&ICH.MODE!=='online')ICH.Media.commitLocal(r.message);
-  t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
+  st.pending.forEach(dropPreview);t.value='';st.replyTo=null;st.pending=[];ICH.IDB.del('drafts',S().meId()+':'+c.id);recomposer();
   const m=$('#msgs');if(m){m.__pin=true;m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}
   if(r.ok)Chat.simReply(c.id);
 };
 A.attach=()=>{const f=$('#fileIn');f&&f.click()};
-A.rmPending=el=>{st.pending.splice(+el.dataset.id,1);recomposer()};
+/* v1.19.4 Discord's message box: a gift button (Nitro as a gift goes through Suki, like every purchase) and an apps menu */
+A.giftHere=()=>{if(ICH.noPayments)ICH.noPayments('Nitro as a gift');else ICH.go('nitro')};
+A.appsMenu=el=>ICH.menu.openFor(el,[{header:'Apps'},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll&&A.createPoll()},{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'GIFs',icon:'gif',onClick:()=>A.picker(document.querySelector('.composer [data-tab=gif]')||el)},{label:'Stickers',icon:'smile',onClick:()=>A.picker(document.querySelector('.composer [data-tab=sticker]')||el)}],{up:true,align:'right',cls:'plusmenu'});
+A.rmPending=el=>{const a=st.pending.splice(+el.dataset.id,1)[0];dropPreview(a);repend()};
 A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
