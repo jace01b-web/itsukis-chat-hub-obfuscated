@@ -11,23 +11,23 @@ async function dropStaleCaches(){
 ICH.startApp=function(){
   const D=ICH.IDB;D.meta.set('me',D.meta.get('session'));
   document.body.classList.remove('auth-ready');ICH.applyAppearance();ICH.Shell.build();
-  const last=D.meta.get('lastRoute'),h=(location.hash&&location.hash.length>2)?location.hash:(last&&!/^#\/(settings|serversettings)/.test(last)?last:'#/friends/online');
+  /* v1.20.5: start where you were last time (saved per account in this browser); the very first time, on Online friends
+     (on a phone: the Home list with your DMs, like Discord's app) */
+  const meId=D.meta.get('session');let saved=null;try{saved=localStorage.getItem('ich-last:'+meId)}catch(_){}
+  const okLast=x=>x&&x.length>2&&!/^#\/(settings|serversettings|invite)\b/.test(x),metaLast=D.meta.get('lastRoute'),last=okLast(saved)?saved:(okLast(metaLast)?metaLast:null);
+  const hasHash=location.hash&&location.hash.length>2,h=hasHash?location.hash:(last||'#/friends/online');ICH.firstVisit=!hasHash&&!last;
   const parts=h.replace(/^#\/?/,'').split('/').map(decodeURIComponent);ICH.route={page:parts[0]||'friends',a:parts[1]||null,b:parts[2]||null};
   if(!ICH.pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
   if(!/^#\/(settings|serversettings)/.test(h))ICH.lastMain=h;
   ICH.setHash(ICH.route.page==='friends'&&!parts[1]?'#/friends/online':h);
   try{ICH.render(true)}catch(e){console.error('[ich] first draw',e)}document.body.classList.add('ready');ICH.ready=true;
-  startInDms(h);
+  startHere(h);
 };
-/* v1.11.1: every launch opens your most recent DM (Discord-style), unless the address is an invite link.
-   DMs arrive a moment after sign-in, so wait for them, and give up as soon as you go somewhere yourself. */
-function startInDms(h){if(/^#\/invite\//.test(h||''))return;const S=ICH.Store,t0=Date.now();let seen=0;
-  const pick=()=>{const l=(S.dms?S.dms():[]).filter(d=>d&&d.id);if(!l.length)return null;return l.slice().sort((a,b)=>(b.lastAt||0)-(a.lastAt||0))[0]};
-  if(ICH.route.page!=='dm'){ICH.route={page:'friends',a:'online',b:null};ICH.setHash('#/friends/online');try{ICH.render(true)}catch(_){}}
-  const here=location.hash;
-  (function tick(){if(location.hash!==here||!ICH.ready)return;if(ICH.route.page==='dm')return;
-    const d=pick();if(d){if(!seen)seen=Date.now();if(Date.now()-seen>=1200||Date.now()-t0>6000)return ICH.go('dm/'+d.id)}
-    if(Date.now()-t0<8000)setTimeout(tick,250)})()}
+/* v1.20.5 (replaces "every launch opens your most recent DM"): you start where you were. The first time: Online friends,
+   and on a phone the Home list (friends and DMs) slides in, like Discord's app. */
+function startHere(h){if(/^#\/invite\//.test(h||''))return;if(!ICH.firstVisit)return;
+  if(ICH.route.page!=='friends'||ICH.route.a!=='online'){ICH.route={page:'friends',a:'online',b:null};ICH.setHash('#/friends/online');try{ICH.render(true)}catch(_){}}
+  if(innerWidth<=900)setTimeout(()=>{try{ICH.actions.mobHome&&ICH.actions.mobHome()}catch(_){}},350)}
 async function boot(){
   dropStaleCaches();const loading=$('#boot');
   if(ICH.MODE==='online'){ICH.applyAppearance();return ICH.onlineBoot()}

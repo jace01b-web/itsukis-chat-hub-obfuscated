@@ -22,7 +22,9 @@ ICH.on=(root,ev,sel,fn)=>root.addEventListener(ev,e=>{const t=e.target.closest(s
 function parse(){const p=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);return {page:p[0]||'friends',a:p[1]||null,b:p[2]||null}}
 ICH.go=function(path){const h='#/'+path.split('/').map(encodeURIComponent).join('/');if(location.hash===h){ICH.render();return}location.hash=h};
 window.addEventListener('hashchange',()=>{{const l=document.getElementById('layout');if(l)l.classList.remove('members-open')}ICH.route=parse();if(!pages[ICH.route.page])ICH.route={page:'friends',a:'online',b:null};
-  ICH.IDB.meta.set('lastRoute',location.hash);ICH.render(true)});
+  /* v1.20.5: where you were, per account, kept in this browser (the next visit starts there) */
+  if(!/^#\/(invite|settings|serversettings)\b/.test(location.hash)){const me=ICH.Store&&ICH.Store.meId&&ICH.Store.meId();ICH.IDB.meta.set('lastRoute',location.hash);try{if(me)localStorage.setItem('ich-last:'+me,location.hash)}catch(_){}}
+  ICH.render(true)});
 actions.back=()=>history.back();actions.fwd=()=>history.forward();
 actions.go=el=>ICH.go(el.dataset.to);
 /* v1.19.4 panels are updated in place. The server list, sidebar (DMs / channels), user panel and member list used to be

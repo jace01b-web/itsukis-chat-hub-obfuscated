@@ -405,7 +405,13 @@ function reactBlock(msgId){const m=ICH.IDB.get('messages',msgId),me=S().meId();i
   const ich=sid===OFFS(),staff=ich&&((S().isOwner&&S().isOwner(me))||S().can(sid,me,'administrator')||S().can(sid,me,'manageMessages'));if(staff)return null;
   if(S().isMuted&&S().isMuted(sid,me))return ich?'You’re timed out in Itsuki’s Chat Hub, so you can’t react right now.':'You’re timed out in this server, so you can’t react right now.';
   if(S().isBanned&&S().isBanned(sid,me))return 'You’re banned from chatting here, so you can’t react.';
-  if(ich&&ICH.Guardian&&ICH.Guardian.lockWhy)return ICH.Guardian.lockWhy();return null}
+  if(!ich)return null;
+  /* v1.20.5: the same locks as the ICH message box. The browser remembers a suspended / banned / timed-out account that used it
+     (ICH.chatLock), the database has the browser lock and the new-account wait (Guardian.whyNot) */
+  const Rm=ICH.Remote,role=Rm&&Rm.isModId&&(Rm.isOwnerId(me)||Rm.isAdminId(me)||Rm.isModId(me));
+  if(!role&&ICH.chatLock){const l=ICH.chatLock();if(l)return l.k==='net'?'Someone on your network was suspended, banned or timed out in Itsuki’s Chat Hub, so nobody here can react there right now.':(String(l.id)===String(me)?'Your account':'An account used on this browser')+(l.k==='susp'?' is suspended':l.k==='ban'?' is banned from ICH chat':' is timed out')+', so you can’t react in Itsuki’s Chat Hub from this browser.'}
+  const G=ICH.Guardian;if(G&&G.whyNot){const w=G.whyNot();if(w)return w.replace(/can’t chat in ICH/,'can’t chat or react in ICH')}
+  return null}
 ICH.reactBlock=reactBlock;
 let rbT=0;function shakeNo(el,why){if(el){el.classList.remove('rx-no');void el.offsetWidth;el.classList.add('rx-no');setTimeout(()=>el.classList.remove('rx-no'),600)}
   if(why&&Date.now()-rbT>8000){rbT=Date.now();ICH.toast(why,'err')}}

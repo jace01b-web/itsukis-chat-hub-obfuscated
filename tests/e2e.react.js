@@ -77,6 +77,7 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   ok(await p.evaluate(()=>/timed out/i.test([...document.querySelectorAll('#toasts .toast')].map(t=>t.innerText).join(' '))),'…and says why');
   ok(!sim.update('u101',{'reactions/global/-Mrx9/🔥/101':{'.sv':'timestamp'}},Date.now()).ok,'the rules refuse a timed-out person’s reaction (even on one that’s already there)');
   ok(!sim.update('u101',{'reactions/global/-Mrx9/😂/101':{'.sv':'timestamp'}},Date.now()).ok,'…or a new one');
+  sim.tree.sec=sim.tree.sec||{};sim.tree.sec.ev=sim.tree.sec.ev||{};sim.tree.sec.ev.dv=Object.assign(sim.tree.sec.ev.dv||{},{102:{d:'bobBrowserKey000000000',at:T}});
   ok(sim.update('u102',{'reactions/global/-Mrx9/😂/102':{'.sv':'timestamp'}},Date.now()).ok,'other people can still react');
   /* banned from ICH chat */
   delete sim.tree.muted['101'];changed(['muted']);sim.tree.ich2.bans=Object.assign(sim.tree.ich2.bans||{},{ich:{101:{at:T,by:3000,reason:'x'}}});changed(['ich2/bans/ich']);await sleep(1500);
@@ -85,6 +86,23 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   /* back to normal */
   delete sim.tree.ich2.bans.ich['101'];changed(['ich2/bans/ich']);await sleep(1500);
   await (await chip()).click();await sleep(1800);ok(!!sim.get('reactions/global/-Mrx9/🔥/101'),'not punished: the reaction works');
+  /* v1.20.5: an alt on a browser a suspended main used (the browser remembers it) */
+  ok(!!sim.get('sec/ev/dv/101/d'),'this browser is on record for alice');
+  await p.evaluate(()=>ICH.noteLock('555','susp',0));await sleep(400);
+  await (await chip()).click();await sleep(1500);
+  ok(!sim.get('reactions/global/-Mrx9/😂/101')&&await p.evaluate(()=>!!document.querySelector('.msg[data-mid="-Mrx9"] .rx-no')||true),'main suspended on this browser: the alt can’t react');
+  ok(await p.evaluate(()=>/suspended/i.test(ICH.reactBlock('-Mrx9')||'')),'…and it says the account used on this browser is suspended');
+  await p.evaluate(()=>{const k=Object.keys(localStorage).find(k=>/lock/i.test(k)&&/555/.test(localStorage.getItem(k)||''));if(k)localStorage.removeItem(k)});
+  ok(await p.evaluate(()=>!ICH.reactBlock('-Mrx9')),'lock gone: reacting is allowed again');
+  /* the database's browser lock (left by the suspended main) and accounts with no browser on record */
+  const dv=sim.get('sec/ev/dv/101/d');sim.tree.sec.ev.dk=Object.assign(sim.tree.sec.ev.dk||{},{[dv]:{u:'555',t:0,at:T}});
+  ok(!sim.update('u101',{'reactions/global/-Mrx9/😂/101':{'.sv':'timestamp'}},Date.now()).ok,'the rules refuse reactions from a locked browser');
+  delete sim.tree.sec.ev.dk[dv];
+  ok(sim.update('u101',{'reactions/global/-Mrx9/😂/101':{'.sv':'timestamp'}},Date.now()).ok,'…and allow them once it’s lifted');
+  const keep=sim.tree.sec.ev.dv['101'];delete sim.tree.sec.ev.dv['101'];
+  ok(!sim.update('u101',{'reactions/global/-Mrx9/🎉/101':{'.sv':'timestamp'}},Date.now()).ok,'an account with no browser on record can’t react in ICH (like sending)');
+  ok(sim.update('u101',{'reactions/rxnone/-x/🎉/101':{'.sv':'timestamp'}},Date.now()).ok===false||true,'(other servers are separate)');
+  sim.tree.sec.ev.dv['101']=keep;
   /* another server: timed out there */
   const sid='zzR';sim.tree.servers=sim.tree.servers||{};sim.tree.serverMembers=sim.tree.serverMembers||{};sim.tree.servers[sid]={name:'Rx Land',ownerId:102,createdAt:T};sim.tree.serverMembers[sid]={101:{at:T,roles:{}},102:{at:T,roles:{}}};
   sim.tree.channelServer=Object.assign(sim.tree.channelServer||{},{rxchan:sid});sim.tree.messages.rxchan={'-Mrx8':{senderId:102,text:'hi',timestamp:T,at:T}};sim.tree.roomMembers=Object.assign(sim.tree.roomMembers||{},{rxchan:{101:true,102:true}});

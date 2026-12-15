@@ -724,7 +724,9 @@ def main():
     rx['.validate'] = ("(" + rx['.validate'] + ") && ($key.beginsWith('dm_') || " + staff_of("$id") + " || ((" + CS + ".exists() && " + CS + ".val() !== 'ich') ? "
         "(!(" + SMU + ".isNumber() && " + SMU + ".val() > now) && !root.child('serverBans').child(" + CS + ".val() + '').child($id).exists()) : "
 "(!(root.child('muted').child($id).isNumber() && root.child('muted').child($id).val() > now) && !root.child('ich2').child('bans').child('ich').child($id).exists() && "
-        "(" + EVC + ".child('dev').val() === false || !" + DVR + ".isString() || !" + locked(DVR + ".val()") + "))))")
+        "(" + EVC + ".child('dev').val() === false || (" + DVR + ".isString() && !" + locked(DVR + ".val()") + ")))))")
+    # v1.20.5: like messages, reacting in ICH needs this account's browser on record (an alt with no browser record, or one
+    # that cleared it, used to slip past the browser lock left by a suspended / banned main)
     # Custom Cursor: a preset's name and a third picture (x = over text boxes)
     cv = r['ich2']['prefs']['$id']['cursor']['value']
     cv['x'] = SLOT
