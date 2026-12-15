@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.20.3+20261215.205220">
+<meta name="ich-build" content="1.20.4+20261215.221420">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1116,10 +1116,14 @@ pre.code[data-lang]{position:relative}
 .ov-banner{height:140px;max-width:420px;border-radius:10px;background:var(--bg-secondary) center/cover no-repeat;display:grid;place-items:center;border:1px solid var(--border)}
 .ov-banner+.ov-ibtns{justify-content:flex-start}
 /* v1.20 server tags (clan tags) */
-.stag{--tc:#99aab5;display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;margin-left:4px;border-radius:4px;background:color-mix(in srgb,var(--tc) 22%,rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 45%,transparent);color:var(--text-normal,#dbdee1);font-size:11px;font-weight:700;letter-spacing:.03em;vertical-align:middle;line-height:1;white-space:nowrap;text-transform:uppercase;cursor:pointer;user-select:none;transition:filter .12s}
-.stag:hover{filter:brightness(1.18)}.stag:focus-visible{outline:2px solid var(--brand,#5865f2);outline-offset:1px}
-.stag .se{font-size:11px;line-height:1;display:inline-flex}.stag .se img,.stag .se .emoji{width:12px;height:12px}
-.stag.big{height:30px;padding:0 10px;gap:6px;font-size:16px;border-radius:7px;margin:0}.stag.big .se,.stag.big .se img,.stag.big .se .emoji{font-size:17px;width:auto;height:auto;max-height:18px}
+.stag{--tc:#949cf7;display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 6px 0 4px;margin-left:6px;border-radius:5px;vertical-align:1px;
+  background:color-mix(in srgb,var(--tc) 26%,#16171a);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 30%,transparent);
+  color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.03em;line-height:1;white-space:nowrap;text-transform:uppercase;
+  cursor:pointer;user-select:none;transition:background .15s,box-shadow .15s,transform .1s}
+.stag:hover{background:color-mix(in srgb,var(--tc) 36%,#16171a);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 50%,transparent)}
+.stag:active{transform:scale(.95)}.stag:focus-visible{outline:2px solid var(--brand,#5865f2);outline-offset:1px}
+.stag .se{display:inline-grid;place-items:center;width:14px;height:14px;font-size:12px;line-height:1}.stag .se img,.stag .se .emoji{width:14px!important;height:14px!important;margin:0!important;vertical-align:0}
+.stag.big{height:30px;padding:0 11px 0 8px;gap:6px;font-size:15px;border-radius:8px;margin:0}.stag.big .se{width:18px;height:18px;font-size:16px}.stag.big .se img,.stag.big .se .emoji{width:18px!important;height:18px!important}
 /* tag popout (click any tag), Discord style */
 .tag-popout{width:320px;padding:0;overflow:hidden;border-radius:10px}
 .tagpop{--tc:#5865f2;position:relative;display:flex;flex-direction:column;padding:0 16px 16px}
@@ -3060,7 +3064,8 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .si-note{margin:12px 0 0}
 .tz-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tz-row select{flex:1 1 100%;min-width:0}
 .pc-tz b{font-weight:600}
-.ed3-stag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--text-muted);font-size:12px;cursor:pointer}
+.ed3-stag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 4px 2px 6px;border-radius:7px;border:1px dashed rgba(255,255,255,.22);background:rgba(0,0,0,.28);color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer;transition:border-color .12s,background .12s}.ed3-stag:hover{border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.4);color:var(--text-normal,#dbdee1)}
+.ed3-stag.has{border-style:solid;border-color:transparent;padding:2px 3px 2px 2px;background:rgba(0,0,0,.22)}.ed3-stag.has:hover{border-color:rgba(255,255,255,.3)}.ed3-stag-c{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;opacity:.75}
 .ed3-stag i{font-style:italic}.ed3-stag .stag{margin:0}
 /* v1.20.3 editor: the image buttons, and decoration tiles you can actually see */
 .ed-imgrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
@@ -3068,6 +3073,22 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .pick.locked .pick-prev{opacity:1}.pick.locked .pick-prev .av>img,.pick.locked .pick-prev .av>.avi{filter:saturate(.7) brightness(.85)}
 .pick .lk{background:rgba(0,0,0,.7);color:#fff;width:20px;height:20px;top:6px;right:6px}
 .pick{transition:background .12s,border-color .12s}.pick:hover .pick-prev{transform:scale(1.04)}.pick-prev{transition:transform .15s}
+
+/* v1.20.4 the Server Tag picker */
+.stp-pop{width:340px;padding:0;overflow:hidden;border-radius:10px}
+.stp{display:flex;flex-direction:column}
+.stp-h{padding:14px 16px 10px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--border)}.stp-h b{font-size:15px}.stp-h small{color:var(--text-muted);font-size:12px}
+.stp-l{display:flex;flex-direction:column;gap:2px;padding:8px;max-height:min(360px,55vh);overflow-y:auto}
+.stp-o{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left;border:1px solid transparent;background:transparent;color:inherit;transition:background .12s,border-color .12s}
+.stp-o:hover{background:var(--sw-hover,rgba(255,255,255,.06))}.stp-o.sel{background:rgba(88,101,242,.14);border-color:rgba(88,101,242,.55)}
+.stp-o .sicon{flex:none;border-radius:12px}
+.stp-x{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--bg-secondary,#2b2d31);color:var(--text-muted)}
+.stp-n{flex:1;min-width:0;display:flex;flex-direction:column}.stp-n b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stp-n small{color:var(--text-muted);font-size:12px}
+.stp-o .stag{margin:0;flex:none}
+.stp-r{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--text-muted);transition:box-shadow .12s}.stp-o.sel .stp-r{box-shadow:inset 0 0 0 5px var(--brand,#5865f2);background:#fff}
+.stp-e{margin:0;padding:4px 16px 8px;color:var(--text-muted);font-size:13px}
+.stp-f{margin:0;padding:10px 16px 12px;border-top:1px solid var(--border);color:var(--text-muted);font-size:12px;display:flex;gap:6px;align-items:flex-start}.stp-f svg{flex:none;margin-top:1px}
+.stp-pop,.tag-popout{z-index:var(--z-menu,300)!important}
 
 </style>
 <style data-src="css/lite.css">
@@ -3280,12 +3301,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.20.3';
+window.ICH.VERSION='1.20.4';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-15';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.20.3+20261215.205220';
-window.ICH.BUILD_N=20261215205220;
+window.ICH.BUILD_ID='1.20.4+20261215.221420';
+window.ICH.BUILD_N=20261215221420;
 
 </script>
 <script data-src="js/core/config.js">
@@ -7946,7 +7967,7 @@ function card(u,o){
   let h='<div data-uid="'+esc(u.id)+'" class="pcard'+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed?' style="--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+'"':'')+'>'+fx+
    '<div class="pc-banner" style="'+look.banner+'">'+(o.noActions?'':'<div class="pc-acts" data-uid="'+u.id+'">'+(isMe?'<button class="pc-btn" data-act="userMore" data-id="'+u.id+'" data-tip="More" aria-label="More">'+icon('moreh',18)+'</button>':actsHtml(u))+'</div>')+'</div>'+
    '<div class="pc-av" style="--avs:'+avs+'px">'+ui.avatar(u,avs,{status:true,cls:'big',anim:o.preview?'force':true})+((u.customStatus||u.statusEmoji)&&!o.noBubble?'<div class="bubble'+(isMe?' mine':'')+'" '+(isMe?'data-act="editStatus" data-tip="Edit status" ':'')+'><span class="bub-t">'+(u.statusEmoji?'<span class="bub-e">'+(ICH.emojiHtml?ICH.emojiHtml(u.statusEmoji,u.id):esc(u.statusEmoji))+'</span>':'')+esc(u.customStatus||'')+'</span></div>':(isMe&&!o.noBubble&&!o.preview?'<div class="bubble mine empty" data-act="editStatus"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div>':''))+'</div><div class="pc-body">'+
-   '<div class="pc-name">'+ui.name(u)+(u.limited?'<span class="limwarn" tabindex="0" data-tip="Unable to load profile banner, badges, and about me." aria-label="Unable to load profile banner, badges, and about me.">'+icon('alert',16)+'</span>':'')+'</div><div class="pc-user">'+esc(u.username)+(u.pronouns?' • '+esc(u.pronouns):'')+(u.bot?'<span class="botTag">BOT</span>':'')+(o.preview&&o.full?'<button class="ed3-stag" data-ed="stag" type="button">'+(u.stagT?ui.tag(u).replace(/ data-act="[^"]*"/,''):'<i>Server Tag</i>')+ICH.icon('down',12)+'</button>':ui.tag(u))+ui.badges(u)+(isMe?'':S().iBlocked(u.id)?'<span class="chip blockedchip">Blocked</span>':'')+'</div>';
+   '<div class="pc-name">'+ui.name(u)+(u.limited?'<span class="limwarn" tabindex="0" data-tip="Unable to load profile banner, badges, and about me." aria-label="Unable to load profile banner, badges, and about me.">'+icon('alert',16)+'</span>':'')+'</div><div class="pc-user">'+esc(u.username)+(u.pronouns?' • '+esc(u.pronouns):'')+(u.bot?'<span class="botTag">BOT</span>':'')+(o.preview&&o.full?'<button class="ed3-stag'+(u.stagT?' has':'')+'" data-ed="stag" type="button" data-tip="Change your server tag">'+(u.stagT?ui.tag(u).replace(/ data-act="[^"]*"/,''):ICH.icon('plus',12)+'<span>Add Server Tag</span>')+'<span class="ed3-stag-c">'+ICH.icon('down',12)+'</span></button>':ui.tag(u))+ui.badges(u)+(isMe?'':S().iBlocked(u.id)?'<span class="chip blockedchip">Blocked</span>':'')+'</div>';
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio,{emoAuthor:u.id})+'</div></div>';
@@ -8229,8 +8250,19 @@ function bnMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed
     bn.img&&{label:'Remove Banner',danger:true,onClick:()=>{draft.banner=Object.assign({},draft.banner);delete draft.banner.img;touched.banner=true;rerender()}},
     hasFx&&{label:'Remove Profile Effect',danger:true,onClick:()=>{draft.effect='none';rerender()}}].filter(Boolean))}
 /* v1.20 Server Tag: wear the clan tag of a server you're in */
-function stagMenu(el,e){const me=S().meId(),list=S().serversOf().filter(s=>s.tag&&S().isMember(s.id,me));
-  ICH.menu.openFor(el,[{label:'No Server Tag',checked:!draft.stag,onClick:()=>{draft.stag='';draft.stagT='';draft.stagE='';draft.stagC='';rerender()}}].concat(list.length?[{sep:1}].concat(list.map(s=>({label:s.name+'  ['+s.tag+']',checked:draft.stag===s.id,onClick:()=>{draft.stag=s.id;draft.stagT=s.tag;draft.stagE=s.tagE||'';draft.stagC=s.tagC||'';rerender()}}))):[{label:'None of your servers has a tag yet (Level 1 servers can make one)',disabled:true}]),{cls:'ed-menu'})}
+/* v1.20.4 Server Tag picker: each server's icon, name, member count and its tag as it will look next to your name */
+function stagMenu(el,e){const me=S().meId(),list=S().serversOf().filter(s=>s.tag&&S().isMember(s.id,me)),chip=x=>ui.stagChip?ui.stagChip(x):esc(x.t);
+  const cur=draft.stag||'',row=(s)=>{const on=cur===s.id,n=S().membersOf?S().membersOf(s.id).length:0;
+    return '<button class="stp-o'+(on?' sel':'')+'" data-stp="'+esc(s.id)+'" role="option" aria-selected="'+on+'">'+ui.srvIcon(s,36)+
+      '<span class="stp-n"><b>'+esc(s.name)+'</b><small>'+(n?n+' member'+(n===1?'':'s'):'Server')+'</small></span>'+chip({t:s.tag,e:s.tagE,c:s.tagC})+'<i class="stp-r"></i></button>'};
+  const html='<div class="stp"><div class="stp-h"><b>Server Tag</b><small>Shows next to your name in chat, member lists and your profile.</small></div>'+
+    '<div class="stp-l" role="listbox">'+'<button class="stp-o none'+(cur?'':' sel')+'" data-stp="" role="option" aria-selected="'+!cur+'"><span class="stp-x">'+icon('x',18)+'</span><span class="stp-n"><b>No Server Tag</b><small>Don’t show a tag</small></span><i class="stp-r"></i></button>'+
+    (list.length?list.map(row).join(''):'')+'</div>'+
+    (list.length?'':'<p class="stp-e">None of your servers has a tag yet.</p>')+'<p class="stp-f">'+icon('info',13)+' Server tags unlock at Level 1 (2 Boosts). Owners make them in Server Settings → Server Tag.</p></div>';
+  const p=ICH.popout.open(html,el,{cls:'stp-pop'});
+  ICH.on(p,'click','[data-stp]',b=>{const id=b.dataset.stp,s=id?S().server(id):null;
+    if(!s){draft.stag='';draft.stagT='';draft.stagE='';draft.stagC=''}else{draft.stag=s.id;draft.stagT=s.tag;draft.stagE=s.tagE||'';draft.stagC=s.tagC||''}
+    ICH.popout.close();rerender()})}
 /* your recent avatars: ich2/prefs/<id>/recentAv = [{fid, h, at}] (newest first, 6 at most); the pictures are files (ich2/files) */
 const RECENT_MAX=6,recentUrls={};
 const recentList=()=>{const v=S().pref('recentAv',[]);return (Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]).filter(x=>x&&typeof x.fid==='string').slice(0,RECENT_MAX)};
@@ -14848,17 +14880,31 @@ function fitRelay(body){const flat=m=>({role:m.role,content:Array.isArray(m.cont
   return s.slice(0,24000)}
 const hasImg=b=>b.messages.some(m=>Array.isArray(m.content)&&m.content.some(p=>p.type==='image_url'));
 const noImg=b=>Object.assign({},b,{messages:b.messages.map(m=>Array.isArray(m.content)?{role:m.role,content:m.content.map(p=>p.type==='text'?p.text:'[A picture was attached, but no vision model was available to look at it.]').join('\n')}:m)});
-function ladder(model,vision){const c=CFG(),txt=c.models.map(x=>x[0]);return vision?[...new Set(c.vision)]:[...new Set([model].concat(txt))]}
+/* v1.20.4: Groq's free tier gives each MODEL its own daily / per-minute limit, shared by everyone using the Surge key
+   (ICH and the Surge app together). When one model runs out, Surge switches to the next one and remembers until when the
+   used-up one is resting, so nobody waits on it again. */
+const COOLK='ich-ai-cool';
+const cools=()=>{try{const v=JSON.parse(localStorage.getItem(COOLK)||'{}'),t=Date.now(),o={};Object.entries(v).forEach(([k,u])=>{if(+u>t)o[k]=+u});return o}catch(_){return {}}};
+const cooled=m=>!!cools()[m];
+function cool(m,ms){try{const v=cools();v[m]=Date.now()+Math.max(30e3,Math.min(24*36e5,ms||36e5));localStorage.setItem(COOLK,JSON.stringify(v))}catch(_){}}
+const isRate=e=>!!e&&(e.status===429||/rate limit|requests per day|tokens per (minute|day)|\(RPD\)|\(TPD\)|\(TPM\)|\(RPM\)/i.test(e.msg||''));
+function waitOf(msg){const m=/try again in\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:([\d.]+)s)?/i.exec(String(msg||''));if(!m)return /per day|RPD|TPD/i.test(msg||'')?36e5:6e4;return ((+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0))*1e3+5e3}
+const mlabel=m=>((CFG().models.find(x=>x[0]===m)||[])[1])||(/llama-4/.test(m)?'Vision':m);
+function ladder(model,vision){const c=CFG(),txt=c.models.map(x=>x[0]),l=vision?[...new Set(c.vision)]:[...new Set([model].concat(txt))];
+  return l.filter(m=>!cooled(m)).concat(l.filter(cooled))}
 async function once(r,body,a,outer){
   if(r.kind==='surge')return a?viaSurge(r,body,a,outer):viaSurgeOnce(r,body,outer);
   if(r.kind==='vercel')return viaJson(r.base+EP(),{o:'a',model:body.model,messages:body.messages},outer,30000);
   if(r.kind==='gas')return viaJson(r.base,{model:body.model,messages:body.messages},outer,50000);
   if(r.kind==='fb')return viaFirebase(body,outer);throw {status:0,msg:'?'}}
 /* one road, trying the next model when one is switched off / retired; pictures fall back to text if no vision model works */
-async function tryRoad(r,body,a,outer){if(r.kind==='fb')return once(r,body,a,outer);
-  const vis=hasImg(body);let last=null;
-  for(const m of ladder(body.model,vis)){try{return await once(r,Object.assign({},body,{model:m}),a,outer)}catch(e){last=e;if(!isModelErr(e)||(a&&a.t))throw e}}
-  if(vis){const b2=noImg(body);for(const m of ladder(body.model,false)){try{return await once(r,Object.assign({},b2,{model:m}),a,outer)}catch(e){last=e;if(!isModelErr(e)||(a&&a.t))throw e}}}
+async function tryRoad(r,body,a,outer,info){if(r.kind==='fb')return once(r,body,a,outer);
+  const vis=hasImg(body);let last=null,rated=null;info=info||{};
+  const go=async(b,vision)=>{for(const m of ladder(b.model,vision)){try{const t=await once(r,Object.assign({},b,{model:m}),a,outer);info.model=m;return {t}}
+      catch(e){last=e;if(a&&a.t)throw e;if(isRate(e)){cool(m,waitOf(e.msg));rated=e;continue}if(!isModelErr(e))throw e}}return null};
+  let x=await go(body,vis);if(x)return x.t;
+  if(vis){x=await go(noImg(body),false);if(x)return x.t}
+  if(rated)throw Object.assign({},rated,{status:429,allRated:true});
   throw last||{status:0,msg:'no model answered'}}
 /* the messages Surge sees: files are written into the text; pictures go along with the newest message only */
 function bodyFor(l){const hist=l.filter(m=>!m.live&&(m.t||(m.f&&m.f.length))).slice(-16);let chars=0;
@@ -14871,16 +14917,19 @@ function bodyFor(l){const hist=l.filter(m=>!m.live&&(m.t||(m.f&&m.f.length))).sl
 async function ask(text,files){dmDone();const l=msgs();l.push({r:'u',t:text,at:Date.now(),f:files&&files.length?files:undefined});const a={r:'a',t:'',at:Date.now(),live:true};l.push(a);save(l);ST.busy=true;ST.err=null;ST.errWhy='';paint();
   const body=bodyFor(l.slice(0,-1));ST.ctl=new AbortController();const fails=[];let rate=null;
   for(const r of ordered()){if(ST.ctl.signal.aborted)break;ST.via=r.label;paintFoot();
-    try{const t=await tryRoad(r,body,a,ST.ctl.signal);a.t=t||a.t;if(!a.t)throw {status:502,msg:'empty answer'};a.via=r.label;setWhy(r,'ok','answering');try{localStorage.setItem(PREF,r.id)}catch(_){}fails.length=0;break}
+    const info={};try{const t=await tryRoad(r,body,a,ST.ctl.signal,info);a.t=t||a.t;if(!a.t)throw {status:502,msg:'empty answer'};a.via=r.label+(info.model&&info.model!==body.model?' · '+mlabel(info.model)+' (the '+mlabel(body.model)+' model was resting)':'');setWhy(r,'ok','answering');try{localStorage.setItem(PREF,r.id)}catch(_){}fails.length=0;break}
     catch(e){if(ST.ctl.signal.aborted||(e&&e.abort))break;if(a.t)break;/* part of an answer already came: keep it */
       const w=e&&e.relay?{k:'relay',t:e.msg}:reason(r,e);fails.push({r,w,e});if(e&&e.status===429){rate=e;continue}
       if(r.kind!=='fb')setWhy(r,w.k==='origin'?'refused':w.k==='blocked'?'blocked':'off',w.t);
       else if(w.k==='relay')ST.why.fb='the relay tab couldn’t reach Surge either: '+w.t}}
   a.live=false;ST.busy=false;ST.ctl=null;ST.via='';
-  if(!a.t){l.pop();if(fails.length||rate){ST.err=explain(fails,rate);ST.errWhy=fails.map(f=>f.r.label+': '+f.w.t).join(' · ')}}
+  if(!a.t){l.pop();if(fails.length||rate){ST.err=explain(fails,rate);ST.errWhy=fails.map(f=>f.r.label+': '+clean(f.w.t)).join(' · ')}}
   save(l);paint()}
 /* one line people can act on; the details go under it */
-function explain(fails,rate){if(rate)return rate.msg||'Surge is busy. Wait a minute and try again.';const ks=fails.map(f=>f.w.k),sup=String(S().meId())==='3000';
+/* Groq's messages carry the organization id and an upgrade pitch: not for everyone's eyes */
+const clean=t=>String(t||'').replace(/\s*in organization `?org_[A-Za-z0-9]+`?/gi,'').replace(/\s*service tier `?[a-z_]+`?/gi,'').replace(/\s*Need more tokens\?.*$/i,'').replace(/\s*Upgrade to .*$/i,'');
+function explain(fails,rate){if(rate){const ms=Math.min(...Object.values(cools()).map(u=>u-Date.now()).filter(x=>x>0).concat([waitOf(rate.msg)])),mins=Math.max(1,Math.round(ms/6e4));
+    return 'Surge has used up its free limit on every model for now (it’s shared by everyone who uses Surge). Try again in '+(mins>=60?Math.round(mins/60)+' hour'+(Math.round(mins/60)===1?'':'s'):mins+' minute'+(mins===1?'':'s'))+'.'}const ks=fails.map(f=>f.w.k),sup=String(S().meId())==='3000';
   if(ks.includes('origin')&&!ks.some(k=>k==='blocked'))return sup?'Surge Cloud is refusing this copy of ICH. In Cloudflare, set ALLOWED_ORIGINS to * on both Surge projects (see Routes).':'Surge’s server isn’t allowing this copy of ICH yet. Suki needs to change one setting.';
   if(ks.includes('origin'))return sup?'Surge Cloud is refusing this site (ALLOWED_ORIGINS) and the other roads are blocked or not set up. Open Routes for the fix.':'Surge’s server isn’t allowing this copy of ICH yet, and the other roads are blocked on this network. Suki needs to change one setting.';
   if(ks.every(k=>k==='blocked'||k==='notsetup'||k==='nokey'||k==='relay'))return 'Couldn’t reach Surge on this network. Every road is blocked or not set up yet'+(relayLive()?'':' (and no ICH relay is online)')+'. Try again in a bit.';
@@ -14951,7 +15000,7 @@ function paintFoot(){const f=$('#aiFoot');if(f)f.innerHTML=footHtml();const rb=$
 const roadTip=r=>r.kind==='fb'?(relayLive()?'A trusted ICH tab is online to relay'+(ST.why.fb?' ('+ST.why.fb+')':''):'No relay tab is online right now'):r.label+' '+(ST.why[r.id]||(ST.probing?'checking…':'not checked yet'));
 const roadsHtml=()=>routes().map(r=>{const s=r.kind==='fb'?(relayLive()?'ok':'off'):ST.status[r.id]||(ST.probing?'checking':'unknown');return '<span class="ai-road s-'+s+'" data-tip="'+esc(roadTip(r))+'"><i></i>'+esc(r.label)+'</span>'}).join('');
 ICH.pages.ai={watch:[],title:()=>'Surge AI',docTitle:()=>'Surge AI',
-  top:()=>'<div class="tb-left">'+DmExtras.avatar(24)+'<h1>Surge</h1><span class="botTag">AI</span><span class="tb-topic">Groq-powered. Can make mistakes, so check important answers.</span></div><div class="tb-right"><select class="input sm ai-model" id="aiModel" aria-label="Model">'+CFG().models.map(([k,l])=>'<option value="'+esc(k)+'"'+((ST.model||S().pref('aiModel',CFG().models[0][0]))===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'+(String(S().meId())==='3000'||isRelay()?'<button class="ibtn" data-act="aiRoutes" data-tip="AI roads (owner)" aria-label="AI roads">'+icon('cog',18)+'</button>':'')+'<button class="ibtn" data-act="aiClear" data-tip="New chat" aria-label="New chat">'+icon('trash',18)+'</button></div>',
+  top:()=>'<div class="tb-left">'+DmExtras.avatar(24)+'<h1>Surge</h1><span class="botTag">AI</span><span class="tb-topic">Groq-powered. Can make mistakes, so check important answers.</span></div><div class="tb-right"><select class="input sm ai-model" id="aiModel" aria-label="Model">'+CFG().models.map(([k,l])=>'<option value="'+esc(k)+'"'+((ST.model||S().pref('aiModel',CFG().models[0][0]))===k?' selected':'')+'>'+esc(l)+(cooled(k)?' (resting)':'')+'</option>').join('')+'</select>'+(String(S().meId())==='3000'||isRelay()?'<button class="ibtn" data-act="aiRoutes" data-tip="AI roads (owner)" aria-label="AI roads">'+icon('cog',18)+'</button>':'')+'<button class="ibtn" data-act="aiClear" data-tip="New chat" aria-label="New chat">'+icon('trash',18)+'</button></div>',
   main:()=>'<div class="chat ai-chat" id="aiChat"><div class="msgs ai-list" id="aiList">'+listHtml()+'</div><div class="ai-roads" id="aiRoads">'+roadsHtml()+'</div><div id="aiFoot" class="ai-foot">'+footHtml()+'</div>'+
     '<div class="composer ai-comp"><div class="ai-att" id="aiAtt" hidden></div><div class="cin"><button class="cbtn ai-plus" data-act="aiAttach" data-tip="Attach a picture or file" aria-label="Attach a file">'+icon('plus',20)+'</button><input type="file" id="aiFile" multiple hidden><textarea id="aiIn" rows="1" maxlength="4000" placeholder="Message Surge" aria-label="Message Surge" spellcheck="true"></textarea><button class="cbtn ai-send" data-act="aiSend" aria-label="Send">'+icon('right',20)+'</button></div></div>'+
     '<div class="ai-drop" id="aiDrop">'+icon('upload',40)+'<b>Drop it for Surge</b><small>Pictures, PDFs, Word and text / code files</small></div></div>',

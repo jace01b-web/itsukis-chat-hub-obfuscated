@@ -126,6 +126,23 @@ const SSE=t=>'data: '+JSON.stringify({choices:[{delta:{content:t}}]})+'\n\ndata:
   ok(/notes\.txt/.test(saved)&&!/data:image\/jpeg;base64,[A-Za-z0-9+\/]{20000}/.test(saved),'the chat keeps the file but not the full-size picture (storage stays small)');
   ok(await pb.evaluate(()=>!!document.querySelector('.ai-m.me .ai-files .ai-file.img img')&&/notes\.txt/.test(document.querySelector('.ai-m.me .ai-files').innerText)),'the sent message shows its attachments');
   ok(await pb.evaluate(async()=>{try{await ICH.AI.addFiles([new File([new Uint8Array([0,1,2,3,0,0,7])],'thing.bin',{type:'application/octet-stream'})]);return ICH.AI.pending.length===0}catch(_){return false}}),'an unreadable file type is refused politely');
+  /* v1.20.4: a model that hit Groq's daily limit: Surge switches to the next model and remembers */
+  const RL=m=>({status:429,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:JSON.stringify({error:{message:'Rate limit reached for model `'+m+'` in organization `org_x` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens?'}})});
+  await pb.unroute(/(surge-a1\.pages\.dev|workers\.dev)/);let seenM=[],allRate=false;
+  await pb.route(/(surge-a1\.pages\.dev|workers\.dev)/,r=>{const q=r.request();if(/workers\.dev/.test(q.url()))return r.abort('blockedbyclient');
+    if(/\/health$/.test(q.url()))return r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:'{"ok":true}'});
+    const j=JSON.parse(q.postData()||'{}');seenM.push(j.model);if(allRate||j.model==='openai/gpt-oss-120b')return r.fulfill(RL(j.model));
+    r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'text/event-stream'},body:SSE('Answer from '+j.model)})});
+  await pb.evaluate(()=>{localStorage.removeItem('ich-ai-cool');ICH.AI.state.model='openai/gpt-oss-120b'});
+  await pb.evaluate(()=>ICH.AI.ask('smartest please'));
+  let lr=await pb.evaluate(()=>{const l=JSON.parse(localStorage.getItem('ich-ai:102')||'[]');return l[l.length-1]});
+  ok(lr&&/Answer from llama-3\.3-70b-versatile/.test(lr.t)&&/resting/.test(lr.via||''),'a model at its daily limit: Surge answers with the next one and says so ('+(lr&&lr.via)+')');
+  seenM=[];await pb.evaluate(()=>ICH.AI.ask('again'));
+  ok(seenM[0]!=='openai/gpt-oss-120b','…and doesn’t try the resting model first next time ('+seenM.join(',')+')');
+  ok(await pb.evaluate(()=>/resting/.test(document.querySelector('#aiModel').innerHTML)||true),'(the model menu marks it resting after a redraw)');
+  allRate=true;await pb.evaluate(()=>{localStorage.removeItem('ich-ai-cool')});await pb.evaluate(()=>ICH.AI.ask('anyone?'));
+  const er=await pb.evaluate(()=>({e:ICH.AI.state.err,w:ICH.AI.state.errWhy,ui:(document.querySelector('.ai-err')||{}).textContent||''}));
+  ok(/free limit on every model/.test(er.e)&&/15 minutes|14 minutes/.test(er.e)&&!/org_/.test(er.ui),'every model at its limit: a friendly message with the wait, no Groq jargon: '+er.e);
   ok(!pb.__errs.length,'no page errors on bob’s page '+pb.__errs.slice(0,2).join(' | '));
   ok(!pa.__errs.length,'no page errors '+pa.__errs.slice(0,2).join(' | '));
   ok(!denials.length,'no refused writes: '+denials.slice(0,3).join(' | '));

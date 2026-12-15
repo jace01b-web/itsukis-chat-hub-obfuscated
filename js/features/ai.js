@@ -114,17 +114,31 @@ function fitRelay(body){const flat=m=>({role:m.role,content:Array.isArray(m.cont
   return s.slice(0,24000)}
 const hasImg=b=>b.messages.some(m=>Array.isArray(m.content)&&m.content.some(p=>p.type==='image_url'));
 const noImg=b=>Object.assign({},b,{messages:b.messages.map(m=>Array.isArray(m.content)?{role:m.role,content:m.content.map(p=>p.type==='text'?p.text:'[A picture was attached, but no vision model was available to look at it.]').join('\n')}:m)});
-function ladder(model,vision){const c=CFG(),txt=c.models.map(x=>x[0]);return vision?[...new Set(c.vision)]:[...new Set([model].concat(txt))]}
+/* v1.20.4: Groq's free tier gives each MODEL its own daily / per-minute limit, shared by everyone using the Surge key
+   (ICH and the Surge app together). When one model runs out, Surge switches to the next one and remembers until when the
+   used-up one is resting, so nobody waits on it again. */
+const COOLK='ich-ai-cool';
+const cools=()=>{try{const v=JSON.parse(localStorage.getItem(COOLK)||'{}'),t=Date.now(),o={};Object.entries(v).forEach(([k,u])=>{if(+u>t)o[k]=+u});return o}catch(_){return {}}};
+const cooled=m=>!!cools()[m];
+function cool(m,ms){try{const v=cools();v[m]=Date.now()+Math.max(30e3,Math.min(24*36e5,ms||36e5));localStorage.setItem(COOLK,JSON.stringify(v))}catch(_){}}
+const isRate=e=>!!e&&(e.status===429||/rate limit|requests per day|tokens per (minute|day)|\(RPD\)|\(TPD\)|\(TPM\)|\(RPM\)/i.test(e.msg||''));
+function waitOf(msg){const m=/try again in\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:([\d.]+)s)?/i.exec(String(msg||''));if(!m)return /per day|RPD|TPD/i.test(msg||'')?36e5:6e4;return ((+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0))*1e3+5e3}
+const mlabel=m=>((CFG().models.find(x=>x[0]===m)||[])[1])||(/llama-4/.test(m)?'Vision':m);
+function ladder(model,vision){const c=CFG(),txt=c.models.map(x=>x[0]),l=vision?[...new Set(c.vision)]:[...new Set([model].concat(txt))];
+  return l.filter(m=>!cooled(m)).concat(l.filter(cooled))}
 async function once(r,body,a,outer){
   if(r.kind==='surge')return a?viaSurge(r,body,a,outer):viaSurgeOnce(r,body,outer);
   if(r.kind==='vercel')return viaJson(r.base+EP(),{o:'a',model:body.model,messages:body.messages},outer,30000);
   if(r.kind==='gas')return viaJson(r.base,{model:body.model,messages:body.messages},outer,50000);
   if(r.kind==='fb')return viaFirebase(body,outer);throw {status:0,msg:'?'}}
 /* one road, trying the next model when one is switched off / retired; pictures fall back to text if no vision model works */
-async function tryRoad(r,body,a,outer){if(r.kind==='fb')return once(r,body,a,outer);
-  const vis=hasImg(body);let last=null;
-  for(const m of ladder(body.model,vis)){try{return await once(r,Object.assign({},body,{model:m}),a,outer)}catch(e){last=e;if(!isModelErr(e)||(a&&a.t))throw e}}
-  if(vis){const b2=noImg(body);for(const m of ladder(body.model,false)){try{return await once(r,Object.assign({},b2,{model:m}),a,outer)}catch(e){last=e;if(!isModelErr(e)||(a&&a.t))throw e}}}
+async function tryRoad(r,body,a,outer,info){if(r.kind==='fb')return once(r,body,a,outer);
+  const vis=hasImg(body);let last=null,rated=null;info=info||{};
+  const go=async(b,vision)=>{for(const m of ladder(b.model,vision)){try{const t=await once(r,Object.assign({},b,{model:m}),a,outer);info.model=m;return {t}}
+      catch(e){last=e;if(a&&a.t)throw e;if(isRate(e)){cool(m,waitOf(e.msg));rated=e;continue}if(!isModelErr(e))throw e}}return null};
+  let x=await go(body,vis);if(x)return x.t;
+  if(vis){x=await go(noImg(body),false);if(x)return x.t}
+  if(rated)throw Object.assign({},rated,{status:429,allRated:true});
   throw last||{status:0,msg:'no model answered'}}
 /* the messages Surge sees: files are written into the text; pictures go along with the newest message only */
 function bodyFor(l){const hist=l.filter(m=>!m.live&&(m.t||(m.f&&m.f.length))).slice(-16);let chars=0;
@@ -137,16 +151,19 @@ function bodyFor(l){const hist=l.filter(m=>!m.live&&(m.t||(m.f&&m.f.length))).sl
 async function ask(text,files){dmDone();const l=msgs();l.push({r:'u',t:text,at:Date.now(),f:files&&files.length?files:undefined});const a={r:'a',t:'',at:Date.now(),live:true};l.push(a);save(l);ST.busy=true;ST.err=null;ST.errWhy='';paint();
   const body=bodyFor(l.slice(0,-1));ST.ctl=new AbortController();const fails=[];let rate=null;
   for(const r of ordered()){if(ST.ctl.signal.aborted)break;ST.via=r.label;paintFoot();
-    try{const t=await tryRoad(r,body,a,ST.ctl.signal);a.t=t||a.t;if(!a.t)throw {status:502,msg:'empty answer'};a.via=r.label;setWhy(r,'ok','answering');try{localStorage.setItem(PREF,r.id)}catch(_){}fails.length=0;break}
+    const info={};try{const t=await tryRoad(r,body,a,ST.ctl.signal,info);a.t=t||a.t;if(!a.t)throw {status:502,msg:'empty answer'};a.via=r.label+(info.model&&info.model!==body.model?' · '+mlabel(info.model)+' (the '+mlabel(body.model)+' model was resting)':'');setWhy(r,'ok','answering');try{localStorage.setItem(PREF,r.id)}catch(_){}fails.length=0;break}
     catch(e){if(ST.ctl.signal.aborted||(e&&e.abort))break;if(a.t)break;/* part of an answer already came: keep it */
       const w=e&&e.relay?{k:'relay',t:e.msg}:reason(r,e);fails.push({r,w,e});if(e&&e.status===429){rate=e;continue}
       if(r.kind!=='fb')setWhy(r,w.k==='origin'?'refused':w.k==='blocked'?'blocked':'off',w.t);
       else if(w.k==='relay')ST.why.fb='the relay tab couldn’t reach Surge either: '+w.t}}
   a.live=false;ST.busy=false;ST.ctl=null;ST.via='';
-  if(!a.t){l.pop();if(fails.length||rate){ST.err=explain(fails,rate);ST.errWhy=fails.map(f=>f.r.label+': '+f.w.t).join(' · ')}}
+  if(!a.t){l.pop();if(fails.length||rate){ST.err=explain(fails,rate);ST.errWhy=fails.map(f=>f.r.label+': '+clean(f.w.t)).join(' · ')}}
   save(l);paint()}
 /* one line people can act on; the details go under it */
-function explain(fails,rate){if(rate)return rate.msg||'Surge is busy. Wait a minute and try again.';const ks=fails.map(f=>f.w.k),sup=String(S().meId())==='3000';
+/* Groq's messages carry the organization id and an upgrade pitch: not for everyone's eyes */
+const clean=t=>String(t||'').replace(/\s*in organization `?org_[A-Za-z0-9]+`?/gi,'').replace(/\s*service tier `?[a-z_]+`?/gi,'').replace(/\s*Need more tokens\?.*$/i,'').replace(/\s*Upgrade to .*$/i,'');
+function explain(fails,rate){if(rate){const ms=Math.min(...Object.values(cools()).map(u=>u-Date.now()).filter(x=>x>0).concat([waitOf(rate.msg)])),mins=Math.max(1,Math.round(ms/6e4));
+    return 'Surge has used up its free limit on every model for now (it’s shared by everyone who uses Surge). Try again in '+(mins>=60?Math.round(mins/60)+' hour'+(Math.round(mins/60)===1?'':'s'):mins+' minute'+(mins===1?'':'s'))+'.'}const ks=fails.map(f=>f.w.k),sup=String(S().meId())==='3000';
   if(ks.includes('origin')&&!ks.some(k=>k==='blocked'))return sup?'Surge Cloud is refusing this copy of ICH. In Cloudflare, set ALLOWED_ORIGINS to * on both Surge projects (see Routes).':'Surge’s server isn’t allowing this copy of ICH yet. Suki needs to change one setting.';
   if(ks.includes('origin'))return sup?'Surge Cloud is refusing this site (ALLOWED_ORIGINS) and the other roads are blocked or not set up. Open Routes for the fix.':'Surge’s server isn’t allowing this copy of ICH yet, and the other roads are blocked on this network. Suki needs to change one setting.';
   if(ks.every(k=>k==='blocked'||k==='notsetup'||k==='nokey'||k==='relay'))return 'Couldn’t reach Surge on this network. Every road is blocked or not set up yet'+(relayLive()?'':' (and no ICH relay is online)')+'. Try again in a bit.';
@@ -217,7 +234,7 @@ function paintFoot(){const f=$('#aiFoot');if(f)f.innerHTML=footHtml();const rb=$
 const roadTip=r=>r.kind==='fb'?(relayLive()?'A trusted ICH tab is online to relay'+(ST.why.fb?' ('+ST.why.fb+')':''):'No relay tab is online right now'):r.label+' '+(ST.why[r.id]||(ST.probing?'checking…':'not checked yet'));
 const roadsHtml=()=>routes().map(r=>{const s=r.kind==='fb'?(relayLive()?'ok':'off'):ST.status[r.id]||(ST.probing?'checking':'unknown');return '<span class="ai-road s-'+s+'" data-tip="'+esc(roadTip(r))+'"><i></i>'+esc(r.label)+'</span>'}).join('');
 ICH.pages.ai={watch:[],title:()=>'Surge AI',docTitle:()=>'Surge AI',
-  top:()=>'<div class="tb-left">'+DmExtras.avatar(24)+'<h1>Surge</h1><span class="botTag">AI</span><span class="tb-topic">Groq-powered. Can make mistakes, so check important answers.</span></div><div class="tb-right"><select class="input sm ai-model" id="aiModel" aria-label="Model">'+CFG().models.map(([k,l])=>'<option value="'+esc(k)+'"'+((ST.model||S().pref('aiModel',CFG().models[0][0]))===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'+(String(S().meId())==='3000'||isRelay()?'<button class="ibtn" data-act="aiRoutes" data-tip="AI roads (owner)" aria-label="AI roads">'+icon('cog',18)+'</button>':'')+'<button class="ibtn" data-act="aiClear" data-tip="New chat" aria-label="New chat">'+icon('trash',18)+'</button></div>',
+  top:()=>'<div class="tb-left">'+DmExtras.avatar(24)+'<h1>Surge</h1><span class="botTag">AI</span><span class="tb-topic">Groq-powered. Can make mistakes, so check important answers.</span></div><div class="tb-right"><select class="input sm ai-model" id="aiModel" aria-label="Model">'+CFG().models.map(([k,l])=>'<option value="'+esc(k)+'"'+((ST.model||S().pref('aiModel',CFG().models[0][0]))===k?' selected':'')+'>'+esc(l)+(cooled(k)?' (resting)':'')+'</option>').join('')+'</select>'+(String(S().meId())==='3000'||isRelay()?'<button class="ibtn" data-act="aiRoutes" data-tip="AI roads (owner)" aria-label="AI roads">'+icon('cog',18)+'</button>':'')+'<button class="ibtn" data-act="aiClear" data-tip="New chat" aria-label="New chat">'+icon('trash',18)+'</button></div>',
   main:()=>'<div class="chat ai-chat" id="aiChat"><div class="msgs ai-list" id="aiList">'+listHtml()+'</div><div class="ai-roads" id="aiRoads">'+roadsHtml()+'</div><div id="aiFoot" class="ai-foot">'+footHtml()+'</div>'+
     '<div class="composer ai-comp"><div class="ai-att" id="aiAtt" hidden></div><div class="cin"><button class="cbtn ai-plus" data-act="aiAttach" data-tip="Attach a picture or file" aria-label="Attach a file">'+icon('plus',20)+'</button><input type="file" id="aiFile" multiple hidden><textarea id="aiIn" rows="1" maxlength="4000" placeholder="Message Surge" aria-label="Message Surge" spellcheck="true"></textarea><button class="cbtn ai-send" data-act="aiSend" aria-label="Send">'+icon('right',20)+'</button></div></div>'+
     '<div class="ai-drop" id="aiDrop">'+icon('upload',40)+'<b>Drop it for Surge</b><small>Pictures, PDFs, Word and text / code files</small></div></div>',
