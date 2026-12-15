@@ -117,3 +117,23 @@
 .st3 .st3-prev .pcard{width:300px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 @media (max-width:900px){.editor.ed2.ed3{flex-direction:column;overflow-y:auto}.ed3-side{width:100%;border-right:0;border-bottom:1px solid var(--border)}.ed3-side .ed2-scroll{padding-bottom:16px;max-height:none}.ed3-main{overflow:visible;padding-top:24px}}
 .ed2-inline{font:inherit;color:inherit;background:rgba(0,0,0,.35);border:0;border-radius:6px;outline:2px solid var(--brand,#5865f2);padding:0 6px;margin:-1px 0;width:min(100%,16ch);min-width:6ch}
+/* v1.20 Select an Image (avatar / banner), Discord-style */
+.modal.selimg{width:min(560px,94vw)}
+.si-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.si-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:200px;border-radius:12px;background:var(--bg-secondary,#2b2d31);border:0;color:var(--text-normal);cursor:pointer;overflow:hidden;transition:background .15s}
+.si-tile:hover{background:var(--bg-mod-hover,#35373c)}
+.si-tile b{font-size:14px}
+.si-gifbg{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;opacity:.45}
+.si-gifbg i{background:linear-gradient(135deg,#5865f2,#eb459e)}.si-gifbg i:nth-child(2){background:linear-gradient(135deg,#23a55a,#00b0f4)}.si-gifbg i:nth-child(3){background:linear-gradient(135deg,#f0b232,#ed4245)}.si-gifbg i:nth-child(4){background:linear-gradient(135deg,#9b59b6,#3498db)}
+.si-gifl{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.si-gifb{font-size:11px;font-weight:800;padding:1px 6px;border-radius:4px;background:#fff;color:#000;text-shadow:none}
+.si-rec{margin-top:16px}.si-rec b{display:block;font-size:15px}.si-rec small{color:var(--text-muted)}
+.si-recl{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.si-ra{width:56px;height:56px;border-radius:50%;border:0;padding:0;overflow:hidden;background:var(--bg-secondary);cursor:pointer;display:grid;place-items:center;transition:transform .12s,box-shadow .12s}
+.si-ra:hover{transform:scale(1.06);box-shadow:0 0 0 2px var(--brand,#5865f2)}
+.si-ra img{width:100%;height:100%;object-fit:cover;display:block}
+.si-note{margin:12px 0 0}
+.tz-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tz-row select{flex:1 1 100%;min-width:0}
+.pc-tz b{font-weight:600}
+.ed3-stag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--text-muted);font-size:12px;cursor:pointer}
+.ed3-stag i{font-style:italic}.ed3-stag .stag{margin:0}

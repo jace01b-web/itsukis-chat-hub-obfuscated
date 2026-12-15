@@ -94,3 +94,6 @@
   .yb-n{width:44px;height:44px;display:grid;place-items:center;color:var(--text-2);position:relative;border-radius:50%}.yb-n:active{background:var(--bg-hover)}
   #userArea{display:none}
 }
+.ok-t{color:var(--green,#23a55a);font-size:13px;margin:6px 0 0;min-height:0}
+.ok-t:empty,.err-t:empty{display:none}
+.pin3-in{margin:10px 0 0;width:100%}

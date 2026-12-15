@@ -54,9 +54,12 @@ const ICH_CHANNELS=[
   {id:'suggestions',cid:'suggestions',name:'suggestions',cat:'community',type:'text',pos:3,topic:'Ideas to make ICH better. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One idea per message, with enough detail that the owners can act on it.'},
   /* v1.12: #winter-chat while Winterfest runs (read and written like #general; the rules and the auto-mod know it too) */
   {id:'winter',cid:'winter-chat',name:'winter-chat',cat:'community',type:'text',pos:2,topic:'❄ Winterfest chat. Same rules as #general. Messages here earn Snowflakes too.',event:true},
+  /* v1.20: two more community channels (the rules know these keys too) */
+  {id:'music',cid:'music-suggestions',name:'music-suggestions',cat:'community',type:'text',pos:3.5,topic:'Share songs, albums and playlists. Links get a player when the site allows it.',music:true},
+  {id:'art',cid:'art',name:'art',cat:'community',type:'text',pos:3.6,topic:'Post your art, edits and creations. Drawings, pixel art, builds, photos: show what you made.',art:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter','music','art'];
 const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
@@ -79,7 +82,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -108,7 +111,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',
     deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
-    badges:arr(x.badges),connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
   const roles=ichRolesOf(id);
@@ -147,13 +150,14 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else
   /* v1.18: winter roles won on the Christmas Wheel (xmas/role/<id>/<role> = true) */
   const xr=raw.xroles[id];if(isObj(xr))WINTER().forEach(([k])=>{if(xr[k]===true)out.push('ich_wr_'+k)});
   /* v1.19 Supporter (supporters/<id>, set by 3000 only) */if(isObj(raw.supp[id]))out.push('ich_supporter');
+  /* v1.20 Contributor (contributors/<id>, set by 3000 only) */if(isObj(raw.contrib[id]))out.push('ich_contributor');
   return out}
 const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
 function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -163,6 +167,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
+    {id:'ich_contributor',serverId:sid,name:'Contributor',color:'#3fd0c9',pos:945,hoist:true,perms:{},contributor:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
     WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:600-i,hoist:true,perms:{},winter:true})),
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
@@ -177,7 +182,9 @@ function boostsChanged(sid){if(sid===OFFICIAL){buildOfficial();return}if(raw.srv
 /* ---------- servers ---------- */
 function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.assign({text:typeof s.icon==='string'&&s.icon&&!/^data:/.test(s.icon)?s.icon:nm.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},colors(nm));
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
-  return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:(d&&d.desc)||s.desc||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome}}
+  return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:s.desc||(d&&d.desc)||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome,
+    /* v1.20: banner, default notifications, the server tag (clan tag) */
+    banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):''}}
 /* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
  * serverChannels/ich that copies a builtin's name (optionally with -N) or points at a builtin's history.
  * Builtin override records (cid = builtin id) are hidden too: they are settings for a builtin, not channels. */
@@ -368,8 +375,8 @@ const MAP={
         if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
         else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
           .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
-      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null};
-      const px=p&&{nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null};
+      const px=p&&{tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
       return out}},
   friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
@@ -427,7 +434,13 @@ const MAP={
       return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
       if(r.name!==p.name)out['servers/'+r.id+'/name']=String(r.name).slice(0,40);
-      const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
+      const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;
+      /* v1.20: these were only kept in your own browser before (the description never reached anyone else) */
+      if((r.desc||'')!==(p.desc||''))out['servers/'+r.id+'/desc']=String(r.desc||'').slice(0,300)||null;
+      if((r.banner||'')!==(p.banner||''))out['servers/'+r.id+'/banner']=r.banner||null;
+      if((r.defNotif||'all')!==(p.defNotif||'all'))out['servers/'+r.id+'/defNotif']=r.defNotif==='mentions'?'mentions':null;
+      if((r.tag||'')!==(p.tag||''))out['servers/'+r.id+'/tag']=r.tag||null;
+      if((r.tagE||'')!==(p.tagE||''))out['servers/'+r.id+'/tagE']=r.tagE||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
       if(!!r.community!==!!p.community||(r.community&&((r.desc||'')!==(p.desc||'')||r.name!==p.name))){out['serverDiscovery/'+r.id]=r.community?{name:String(r.name).slice(0,40),desc:String(r.desc||'').slice(0,200),icon:String(ri.text||'').slice(0,8),at:Date.now(),members:Object.values(Object.fromEntries([...cache.members].filter(([k])=>k.startsWith(r.id+':')))).length}:null}
       return out},
     del(r){return r.id===OFFICIAL?null:{['servers/'+r.id]:null,['serverDiscovery/'+r.id]:null}}},
@@ -662,6 +675,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
   /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
+  /* v1.20 Contributor role (+ badge) */listenRaw('contributors',(v,err)=>{if(err)return;const was=raw.contrib;raw.contrib=isObj(v)?v:{};buildOfficial();new Set(Object.keys(was||{}).concat(Object.keys(raw.contrib))).forEach(id=>{if(raw.users[id])refreshUser(id)})});
   /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
@@ -744,6 +758,11 @@ R.supporters=()=>Object.assign({},raw.supp);
 R.setSupporter=(id,note)=>{id=String(id);const prev=raw.supp[id],v=note===null?null:{at:Math.round(Date.now()+SKEW),note:String(note||'').slice(0,80)};
   raw.supp=Object.assign({},raw.supp);if(v)raw.supp[id]=v;else delete raw.supp[id];buildOfficial();
   return R.update({['supporters/'+id]:v}).catch(e=>{raw.supp=Object.assign({},raw.supp);if(prev)raw.supp[id]=prev;else delete raw.supp[id];buildOfficial();throw e})};
+/* v1.20: the Contributor role (and its badge). Only the site owner (3000) can change it. */
+R.contributors=()=>Object.assign({},raw.contrib);
+R.setContributor=(id,note)=>{id=String(id);const prev=raw.contrib[id],v=note===null?null:{at:Math.round(Date.now()+SKEW),note:String(note||'').slice(0,80)};
+  raw.contrib=Object.assign({},raw.contrib);if(v)raw.contrib[id]=v;else delete raw.contrib[id];buildOfficial();if(raw.users[id])refreshUser(id);
+  return R.update({['contributors/'+id]:v}).catch(e=>{raw.contrib=Object.assign({},raw.contrib);if(prev)raw.contrib[id]=prev;else delete raw.contrib[id];buildOfficial();throw e})};
 /* v1.19: leave a group chat. The owner hands it to the next member first; the last one out deletes it. */
 R.leaveGroup=async function(k){const rm=raw.rooms[k],mem=Object.keys(raw.rmem[k]||{}).filter(i=>(raw.rmem[k]||{})[i]===true);
   const out={['roomMembers/'+k+'/'+ME]:null,['userRooms/'+ME+'/'+k]:null};

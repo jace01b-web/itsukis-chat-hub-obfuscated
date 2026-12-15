@@ -36,7 +36,7 @@ const withSum = u => { u.sf = SUMK.reduce((a, k) => a + (u[k] || 0), 0); return 
 /* write my whole state (plus extra paths) the way the page does */
 function put(id, u, extra, at) { const up = Object.assign({ ['xmas/u/' + id]: withSum(u) }, extra || {}); return sim.update('u' + id, up, at || now) }
 function send(id, chan, text, at) { at = at || now; const key = '-M' + crypto.randomBytes(6).toString('hex'); const r = sim.update('u' + id, { ['rate/' + id + '/' + (at - 300)]: at - 300, ['lastSend/' + id]: { '.sv': 'timestamp' }, ['messages/' + chan + '/' + key]: { senderId: id, at: at - 300, text } }, at); return r.ok ? chan + '/' + key : null }
-function chat(id, ref, at) { at = at || now; const u = U(id), d = dayNum(at); u.sc += 2; u.ca = at; u.cn = u.cd === d ? u.cn + 2 : 2; u.cd = d; u.xw = weekNum(at); u.cm = ref; return put(id, u, null, at) }
+function chat(id, ref, at) { at = at || now; const u = U(id), d = dayNum(at); u.sc += E.chat.perMsg; u.ca = at; u.cn = u.cd === d ? u.cn + E.chat.perMsg : E.chat.perMsg; u.cd = d; u.xw = weekNum(at); u.cm = ref; return put(id, u, null, at) }
 
 console.log('Firebase-only rules (simulated)');
 /* ---------- plain chat no longer needs a backend session ---------- */
@@ -65,7 +65,7 @@ ref = send(101, 'winter', 'building a big snowman now'); { const r = chat(101, r
 /* daily cap */
 { const s3 = makeSim(RULES, sim.tree); let t = now, okN = 0; const save = sim.tree; sim.tree = s3.tree;
   for (let i = 0; i < 25; i++) { t += 31e3; const r = send(101, 'global', 'chatting away message number ' + i, t); if (chat(101, r, t).ok) okN++ }
-  ok(U(101).cn <= E.chat.dailyCap && okN === (E.chat.dailyCap - 4) / 2, 'daily cap: stops at ' + E.chat.dailyCap + ' (' + okN + ' more counted)'); sim.tree = save; }
+  ok(U(101).cn <= E.chat.dailyCap && okN === Math.floor((E.chat.dailyCap - 2 * E.chat.perMsg) / E.chat.perMsg), 'daily cap: stops at ' + E.chat.dailyCap + ' (' + okN + ' more counted)'); sim.tree = save; }
 /* ---------- the counters can't be reset ---------- */
 { const u = U(101); u.cn = 0; ok(!put(101, u).ok, 'can’t reset today’s chat count'); }
 { const u = U(101); delete u.cn; ok(!put(101, u).ok, 'can’t delete a counter'); }
@@ -75,10 +75,10 @@ ref = send(101, 'winter', 'building a big snowman now'); { const r = chat(101, r
 { ok(!sim.update('u102', { 'xmas/u/101/sg': 9999 }, now).ok, 'nobody else can write my state'); }
 
 /* ---------- quests / weekly ---------- */
-for (let i = 1; i <= E.quests.perDay; i++) { const u = U(101); u.sq += 25; u.qn = u.qd === dayNum(now) ? u.qn + 1 : 1; u.qd = dayNum(now); ok(put(101, u).ok, 'quest ' + i + ': +25') }
-{ const u = U(101); u.sq += 25; u.qn = E.quests.perDay + 1; ok(!put(101, u).ok, 'one quest too many a day is refused') }
-for (let i = 1; i <= E.quests.weeklyPerWeek; i++) { const u = U(101); u.sw += 150; u.wn = u.wk === weekNum(now) ? u.wn + 1 : 1; u.wk = weekNum(now); ok(put(101, u).ok, 'weekly ' + i + ': +150') }
-{ const u = U(101); u.sw += 150; u.wn = E.quests.weeklyPerWeek + 1; ok(!put(101, u).ok, 'one weekly too many is refused') }
+for (let i = 1; i <= E.quests.perDay; i++) { const u = U(101); u.sq += E.quests.sf; u.qn = u.qd === dayNum(now) ? u.qn + 1 : 1; u.qd = dayNum(now); ok(put(101, u).ok, 'quest ' + i + ': +' + E.quests.sf) }
+{ const u = U(101); u.sq += E.quests.sf; u.qn = E.quests.perDay + 1; ok(!put(101, u).ok, 'one quest too many a day is refused') }
+for (let i = 1; i <= E.quests.weeklyPerWeek; i++) { const u = U(101); u.sw += E.quests.weeklySf; u.wn = u.wk === weekNum(now) ? u.wn + 1 : 1; u.wk = weekNum(now); ok(put(101, u).ok, 'weekly ' + i + ': +' + E.quests.weeklySf) }
+{ const u = U(101); u.sw += E.quests.weeklySf; u.wn = E.quests.weeklyPerWeek + 1; ok(!put(101, u).ok, 'one weekly too many is refused') }
 /* ---------- the hourly gift ---------- */
 { const hr = (at) => { const u = U(101), d = dayNum(at); u.sh += E.hourly.sf; u.hn = u.hd === d ? u.hn + 1 : 1; u.hd = d; u.ha = at; return put(101, u, null, at) };
   ok(hr(now).ok, 'hourly gift: +' + E.hourly.sf);

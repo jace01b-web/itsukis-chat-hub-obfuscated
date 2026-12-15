@@ -2,11 +2,12 @@
  *   s session   r register (sign-up ticket)   m moderation network blocks   o owner tools (3000)   p extra password
  *   i network fingerprint (no sign-in needed)   x Winterfest / Christmas Pass (v1.12, _xmas.js)
  *   g GIF search fallback (v1.12, _gif.js); GET ?g=<id> is the GIF image fallback
+ *   a Surge AI relay (v1.20, _ai.js; needs GROQ_API_KEY)
  * GET runs the auto-mod + clean-up pass (the daily Vercel cron calls it). The handlers live in the _*.js files next to this
  * one, which Vercel never serves on their own. */
 'use strict';
 const L = require('./_lib');
-const OPS = { s: './_session', r: './_register', m: './_mod', o: './_owner', p: './_pin', i: './_ipcheck', x: './_xmas', g: './_gif' };
+const OPS = { s: './_session', r: './_register', m: './_mod', o: './_owner', p: './_pin', i: './_ipcheck', x: './_xmas', g: './_gif', a: './_ai' };
 module.exports = async (req, res) => {
   L.cors(res);
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }

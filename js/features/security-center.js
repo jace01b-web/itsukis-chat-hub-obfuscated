@@ -143,6 +143,5 @@ async function purge(call,label){
 A.secPurgeNames=()=>purge(dry=>ICH.Guard.owner('purgeNames',{dryRun:dry}),'Slur usernames');
 A.secPurgeNet=el=>purge(dry=>ICH.Guard.owner('purgeNetwork',{h:el.dataset.h,sinceMs:864e5,dryRun:dry}),'Accounts made from this network in 24 h');
 
-const _op=ICH.ownerPage;
-ICH.ownerPage=function(){return panel()+_op.apply(this,arguments)};
+(ICH.ownerParts=ICH.ownerParts||{}).security={label:'Security',icon:'lock',order:3,html:()=>panel()+(ICH.ownerParts.__guard?ICH.ownerParts.__guard():'')};
 })();

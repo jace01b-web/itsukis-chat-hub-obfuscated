@@ -41,7 +41,7 @@ function dmRow(d,act,o2){
   const sub=d.type==='group'?d.members.length+' Members':(o&&o.activity&&S().presence(o)!=='offline'?ui.sub(o):(o&&o.customStatus&&S().presence(o)!=='offline'?esc(o.customStatus):''));
   const np=o&&o.nameplate&&o.nameplate!=='none'?' np np-'+o.nameplate:'';
   return '<div class="dmrow'+(act?' active':'')+(un?' unread':'')+(dmut?' muted':'')+(sub?' has-sub':'')+np+'" data-act="openDm" data-id="'+d.id+'"'+(o2&&o2.fav?' data-fav="1"':'')+' data-ctx="dm:'+d.id+'" role="button" tabindex="0">'+(np?ui.nameplateBg(o.nameplate):'')+
-    (d.type==='group'?'<span class="av" style="--s:32px"><span class="gicon" style="background:'+ui.groupColor(d.id)+'">'+icon('friends',18)+'</span></span>':ui.avatar(o,32,{status:true}))+
+    (d.type==='group'?'<span class="av" style="--s:32px"><span class="gicon" style="background:'+ui.groupColor(d.id)+'">'+icon('friends',18)+'</span></span>':ui.avatar(o,32,{status:true,lite:true}))+
     '<span class="dmtext"><span class="dmname">'+(o?ui.name(o):esc(S().dmTitle(d)))+(o?ui.tagChip(o):'')+'</span>'+(sub?'<span class="dmsub">'+sub+'</span>':'')+'</span>'+
     (men?'<span class="nbadge inline">'+men+'</span>':'')+(d.pinned&&!(o2&&o2.fav)?'<span class="pinmark" data-tip="Pinned">'+icon('pin',16)+'</span>':'')+'<button class="xbtn" data-act="closeDm" data-id="'+d.id+'" data-tip="Close DM" aria-label="Close DM">'+icon('x',16)+'</button></div>';
 }
@@ -53,7 +53,7 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+(ICH.pages.ai?nav('ai','sparkle','Surge AI','ai','<span class="chip new-chip">AI</span>'):'')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
     (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
@@ -86,7 +86,7 @@ function serverSidebar(){
   const R=ICH.route,sid=R.a,s=S().server(sid),me=S().meId();
   if(!s)return '';
   const member=S().isMember(sid,me)&&!S().isBanned(sid,me);
-  let h='<div class="srv-head"><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
+  let h='<div class="srv-head'+(s.banner?' has-bn':'')+'"'+(s.banner?' style="--sbn:url('+esc(s.banner)+')"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
   const evN=S().events(sid).filter(e=>e.at>Date.now()).length;
@@ -97,12 +97,12 @@ function serverSidebar(){
   const collapsed=S().pref('collapsed',{}),hidden=S().hiddenChannels(),hideM=!!S().pref('hideMuted',{})[sid],chs=S().channels(sid).filter(c=>!hidden.includes(c.id)&&!(hideM&&c.type!=='category'&&S().notifMuted(c.id)&&R.b!==c.id));
   const chRow=c=>{
     const cm=S().notifMuted(c.id),un=cm?0:S().unreadCount(c.id),men=S().notifLevel(c.id,sid)==='nothing'?0:S().mentionCount(c.id),act=R.b===c.id,ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
-    const occ=c.type==='voice'&&voice.channel===c.id?[me].concat(ICH.simVoice&&ICH.simVoice(c.id)||[]):[];
+    const occ=c.type!=='voice'?[]:ICH.voiceOcc?ICH.voiceOcc(c.id):voice.channel===c.id?[me].concat(ICH.simVoice&&ICH.simVoice(c.id)||[]):[];
     let row='<div class="chrow'+(act?' active':'')+(un&&c.type!=='voice'?' unread':'')+(cm?' muted':'')+'" data-act="openChannel" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span>'+(men?'<span class="nbadge inline">'+men+'</span>':'')+
       '<span class="ch-acts">'+(S().can(sid,me,'createInvite')?'<button class="ibtn sm hov" data-act="invite" data-id="'+sid+'" data-tip="Create Invite" aria-label="Create invite">'+icon('userplus',16)+'</button>':'')+
       (S().can(sid,me,'manageChannels')?'<button class="ibtn sm hov" data-act="editChannel" data-id="'+c.id+'" data-tip="Edit Channel" aria-label="Edit channel">'+icon('settings',16)+'</button>':'')+'</span>'+
       (c.type==='voice'&&c.limit?'<span class="vpill" data-tip="'+occ.length+' of '+c.limit+' connected"><b>'+String(occ.length).padStart(2,'0')+'</b><i>'+String(c.limit).padStart(2,'0')+'</i></span>':'')+'</div>';
-    if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u);return '<div class="vmem">'+ui.avatar(U,24)+'<span>'+esc(S().displayName(u))+'</span>'+(u===me&&voice.mute?'<i>'+icon('micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
+    if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u),vm=ICH.Voice&&ICH.Voice.memberOf?ICH.Voice.memberOf(u):null,mu=u===me?(voice.mute||voice.deaf):!!(vm&&vm.muted),de=u===me?voice.deaf:!!(vm&&vm.deaf);return '<div class="vmem" data-vu="'+esc(u)+'">'+ui.avatar(U,24,{deco:false})+'<span>'+esc(S().displayName(u))+'</span>'+(de?'<i>'+icon('deaf',12)+'</i>':mu?'<i>'+icon('micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
     return row;
   };
   chs.filter(c=>!c.parent&&c.type!=='category').forEach(c=>h+=chRow(c));
@@ -123,7 +123,7 @@ function userArea(){
   let h='';
   if(me.activity&&me.activity.type==='playing'&&S().presence(me)!=='offline')h+='<div class="act-card"><span class="act-ic" style="background:'+ui.gameColor(me.activity.name)+'">'+esc(me.activity.name[0])+'</span><div class="act-t"><b>'+esc(me.activity.name)+'</b><small><kbd>ALT</kbd><kbd>C</kbd> to clip</small></div>'+
     '<button class="ibtn sm" data-act="actNA" data-what="Inviting friends to your game" data-tip="Invite to Activity" aria-label="Invite to activity">'+icon('userplus',18)+'</button><button class="ibtn sm" data-act="actNA" data-what="Clips" data-tip="Clips" aria-label="Clips">'+icon('clip',18)+'</button><button class="ibtn sm" data-act="actNA" data-what="Streaming your game" data-tip="Stream '+esc(me.activity.name)+'" aria-label="Go Live">'+icon('screen',18)+'</button></div>';
-  if(voice.channel){const c=S().channel(voice.channel);h+='<div class="vc-card"><div class="vc-top"><span class="vc-ok">'+icon('speaker',16)+' Voice Connected <em>(simulated)</em></span><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',16)+'</button></div><small>'+esc(c?c.name:'')+'</small></div>'}
+  if(voice.channel){const c=S().channel(voice.channel);h+='<div class="vc-card"><div class="vc-top"><span class="vc-ok">'+icon('speaker',16)+' Voice Connected'+(ICH.MODE==='online'?'':' <em>(simulated)</em>')+'</span><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',16)+'</button></div><small>'+esc(c?c.name:'')+'</small></div>'}
   const line=me.activity&&S().presence(me)!=='offline'?'<span class="up-act">'+icon(me.activity.type==='listening'?'music':'gamepad',13)+esc(me.activity.name)+' •</span>':esc(me.customStatus||me.username);
   const np=me.nameplate&&me.nameplate!=='none';
   h+='<div class="userpanel'+(np?' np np-'+me.nameplate:'')+'">'+(np?ui.nameplateBg(me.nameplate):'')+'<button class="up-id" data-act="accountPop" aria-label="Open account menu">'+ui.avatar(me,32,{status:true})+'<span class="up-t"><b>'+ui.name(me)+'</b><small>'+line+'</small></span></button>'+
@@ -134,7 +134,10 @@ function userArea(){
 }
 function renderYouBar(){
   const yb=$('#youbar'),me=S().me();if(!yb||!me)return;
-  const h='<button class="yb-av" data-act="youAv" aria-label="Open settings (long press) / profile">'+ui.avatar(me,40,{status:true})+'</button><button class="yb-id" data-act="accountPop" aria-label="Profile and account"><b>'+ui.name(me)+'</b><small>'+esc(me.customStatus||ui.statusText(me))+'</small></button><button class="yb-n" data-act="go" data-to="friends/pending" aria-label="Notifications">'+icon('bell',22)+(S().unreadNotifs()?'<i class="dotbadge"></i>':'')+'</button><button class="yb-n" data-act="go" data-to="settings/account" aria-label="Settings">'+icon('settings',22)+'</button>';
+  /* v1.20: Discord mobile's bottom tabs: Home (servers + messages), Notifications, You */
+  const R=ICH.route||{},home=R.page!=='settings'&&R.page!=='notifs',men=(()=>{try{let n=0;S().serversOf().forEach(s=>{n+=S().serverUnread(s.id).men});return n}catch(_){return 0}})()+((S().incoming&&S().incoming().length)||0);
+  const tab=(act,ic,label,on,badge,extra)=>'<button class="yb-tab'+(on?' on':'')+'" data-act="'+act+'"'+(extra||'')+' aria-label="'+label+'">'+ic+'<span>'+label+'</span>'+(badge?'<i class="nbadge yb-badge">'+(badge>99?'99+':badge)+'</i>':'')+'</button>';
+  const h=tab('mobHome',icon('chat',24),'Home',home,0)+tab('mobNotifs',icon('bell',24),'Notifications',R.page==='notifs',men)+tab('mobYou','<span class="yb-av">'+ui.avatar(me,26,{status:true,deco:false})+'</span>','You',R.page==='settings',0);
   if(yb.__h!==h){yb.innerHTML=h;yb.__h=h}
 }
 const Shell=ICH.Shell={
@@ -158,13 +161,29 @@ const Shell=ICH.Shell={
 };
 const A=ICH.actions;
 A.drawer=()=>$('#layout').classList.toggle('drawer-open');
+/* v1.20 Discord-style mobile: bottom tabs, swipe right for servers + channels, swipe left for the member list */
+const isMob=()=>matchMedia('(max-width:900px)').matches;
+A.mobHome=()=>{const l=$('#layout');if(!l)return;l.classList.remove('members-open');l.classList.add('drawer-open');document.body.classList.add('mob-home')};
+A.mobNotifs=()=>{$('#layout')&&$('#layout').classList.remove('drawer-open');ICH.actions.inbox&&ICH.actions.inbox($('#inboxBtn')||document.body)};
+A.mobYou=()=>{$('#layout')&&$('#layout').classList.remove('drawer-open');const me=S().me();if(!me)return;
+  ICH.modal.open({cls:'mob-sheet you-sheet',raw:true,html:'<div class="ys">'+(ICH.Profile&&ICH.Profile.card?ICH.Profile.card(me,{noActions:true,noBubble:false}):'')+'<div class="ys-btns"><button class="btn secondary" data-close data-act="editProfile">'+icon('edit',16)+' Edit Profile</button><button class="btn secondary" data-close data-act="editStatus">'+icon('moon',16)+' Set Status</button><button class="btn secondary" data-close data-act="go" data-to="settings/account">'+icon('settings',16)+' Settings</button><button class="btn secondary" data-close data-act="go" data-to="friends/online">'+icon('friends',16)+' Friends</button></div></div>'})};
+(function(){let x0=0,y0=0,t0=0,on=false,lock=null;
+  const skip=t=>t.closest&&t.closest('input,textarea,select,[contenteditable="true"],.xm-track,[data-hscroll],.emoji-picker,.picker,.modal,.menu,.cur-pres,.ot-online,.rowscroll,.v-grid');
+  document.addEventListener('touchstart',e=>{if(!isMob()||e.touches.length!==1||skip(e.target)){on=false;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();on=true;lock=null},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(lock===null&&(Math.abs(dx)>12||Math.abs(dy)>12))lock=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y'},{passive:true});
+  document.addEventListener('touchend',e=>{if(!on||lock!=='x')return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,fast=Date.now()-t0<450,l=$('#layout');if(!l)return;
+    if(Math.abs(dx)<(fast?45:90))return;const open=l.classList.contains('drawer-open'),mem=l.classList.contains('members-open');
+    if(dx>0){if(mem)l.classList.remove('members-open');else if(!open)l.classList.add('drawer-open')}
+    else{if(open){l.classList.remove('drawer-open');document.body.classList.remove('mob-home')}else if(ICH.route&&ICH.route.page==='server'&&document.querySelector('#aside .members'))l.classList.add('members-open')}},{passive:true});
+  /* opening a channel / DM from the drawer goes straight to the chat, like Discord */
+  window.addEventListener('hashchange',()=>{document.body.classList.remove('mob-home')})})();
 A.search=()=>ICH.Search.open();
-A.settings=el=>ICH.go('settings/'+(el&&el.dataset.sec||'account'));
+A.settings=el=>ICH.go(el&&el.dataset.sec?'settings/'+el.dataset.sec:(innerWidth<=900?'settings':'settings/account'));
 A.openServer=el=>{const sid=el.dataset.id,last=S().pref('lastCh',{})[sid],c=(last&&S().channel(last))||S().firstChannel(sid);ICH.go('server/'+sid+(c?'/'+c.id:''))};
 A.openDm=(el,e)=>{if(e.target.closest('[data-act="closeDm"]'))return;ICH.go((el.dataset.fav?'favorites/':'dm/')+el.dataset.id)};
 A.openFav=el=>ICH.go('favorites/'+el.dataset.id);
 A.actNA=el=>ICH.toast((el.dataset.what||'That')+' isn\u2019t available in the preview.');
-A.devMenu=el=>ICH.menu.openFor(el,[{header:el.dataset.k==='input'?'Input Device':'Output Device'},{label:'Default (simulated)',checked:true,onClick:()=>{}},{sep:1},{label:'Voice Settings',icon:'settings',onClick:()=>ICH.go('settings/voice')}],{up:true});
+A.devMenu=el=>ICH.menu.openFor(el,[{header:el.dataset.k==='input'?'Input Device':'Output Device'},{label:ICH.MODE==='online'?'Default':'Default (simulated)',checked:true,onClick:()=>{}},{sep:1},{label:'Voice Settings',icon:'settings',onClick:()=>ICH.go('settings/voice')}],{up:true});
 A.favAdd=el=>{const items=[{header:'Add to Favorites'}];S().dms().slice(0,8).filter(d=>!S().isFavorite(d.id)).forEach(d=>items.push({label:S().dmTitle(d),icon:'chat',onClick:()=>S().toggleFavorite('dm',d.id)}));if(items.length===1)items.push({label:'Right-click any DM or channel to add it',disabled:true});ICH.menu.openFor(el,items,{align:'right'})};
 A.closeDm=(el,e)=>{e.stopPropagation();if(el.closest('[data-fav]')){S().toggleFavorite('dm',el.dataset.id);return}S().hideDm(el.dataset.id);if(ICH.route.page==='dm'&&ICH.route.a===el.dataset.id)ICH.go('friends/'+S().pref('friendsTab','online'))};
 A.openChannel=(el,e)=>{if(e.target.closest('.ibtn'))return;const c=S().channel(el.dataset.id);if(!c)return;

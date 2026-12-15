@@ -6,7 +6,17 @@ const FREE={deco:['none','ice','vines'],fr:['none','glass'],fx:['none','snow'],n
 const owned=(t,id)=>(FREE[t]||[]).includes(id)||S().owns(t+'_'+id);
 const P=ICH.Profile={owned,FREE};
 const GIF_MAX=2*1048576;/* animated avatars (Nitro); the rules allow a bit more for the base64 text */
-const bannerStyle=u=>ICH.Art.bannerCss(u.banner);
+
+/* v1.20: time zone on profiles (ich2/users/<id>/tz, an IANA name like America/Chicago): shows their local time */
+const tzOk=z=>{try{new Intl.DateTimeFormat('en-US',{timeZone:z});return true}catch(_){return false}};
+function tzNow(z){try{const d=new Date();const t=d.toLocaleTimeString([],{timeZone:z,hour:'numeric',minute:'2-digit'});
+  const ab=(new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'short'}).formatToParts(d).find(p=>p.type==='timeZoneName')||{}).value||'';
+  const mine=new Date(d.toLocaleString('en-US',{timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone})),theirs=new Date(d.toLocaleString('en-US',{timeZone:z})),diff=Math.round((theirs-mine)/36e5);
+  return {t,ab,diff}}catch(_){return null}}
+function tzSec(z){if(!z||!tzOk(z))return '';const n=tzNow(z);if(!n)return '';const city=z.split('/').pop().replace(/_/g,' ');
+  return '<div class="pc-sec pc-tz"><div class="pc-lbl">Local Time</div><div>'+ICH.icon('clock',14)+' <b>'+esc(n.t)+'</b> <span class="muted">'+esc(n.ab||city)+(n.diff?' · '+(n.diff>0?n.diff+'h ahead of you':(-n.diff)+'h behind you'):' · same as you')+'</span></div></div>'}
+const TZS=['Pacific/Honolulu','America/Anchorage','America/Los_Angeles','America/Phoenix','America/Denver','America/Chicago','America/New_York','America/Puerto_Rico','America/Halifax','America/St_Johns','America/Mexico_City','America/Bogota','America/Sao_Paulo','America/Argentina/Buenos_Aires','Atlantic/Azores','Europe/London','Europe/Dublin','Europe/Lisbon','Europe/Paris','Europe/Berlin','Europe/Madrid','Europe/Rome','Europe/Amsterdam','Europe/Stockholm','Europe/Warsaw','Europe/Athens','Europe/Helsinki','Europe/Istanbul','Europe/Moscow','Africa/Lagos','Africa/Cairo','Africa/Johannesburg','Africa/Nairobi','Asia/Dubai','Asia/Karachi','Asia/Kolkata','Asia/Dhaka','Asia/Bangkok','Asia/Jakarta','Asia/Manila','Asia/Singapore','Asia/Shanghai','Asia/Hong_Kong','Asia/Seoul','Asia/Tokyo','Australia/Perth','Australia/Brisbane','Australia/Sydney','Pacific/Auckland'];
+const myTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){return ''}};const bannerStyle=u=>ICH.Art.bannerCss(u.banner);
 /* the card: used by popout, DM sidebar, full profile and the editor preview */
 /* friend-state button for cards (updates live when requests change) */
 function friendState(uid){const me=S().meId();if(uid===me)return 'self';if(S().iBlocked(uid))return 'blocked';if(S().isFriend(me,uid))return 'friends';
@@ -26,11 +36,12 @@ function card(u,o){
   let h='<div data-uid="'+esc(u.id)+'" class="pcard'+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed?' style="--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+'"':'')+'>'+fx+
    '<div class="pc-banner" style="'+look.banner+'">'+(o.noActions?'':'<div class="pc-acts" data-uid="'+u.id+'">'+(isMe?'<button class="pc-btn" data-act="userMore" data-id="'+u.id+'" data-tip="More" aria-label="More">'+icon('moreh',18)+'</button>':actsHtml(u))+'</div>')+'</div>'+
    '<div class="pc-av" style="--avs:'+avs+'px">'+ui.avatar(u,avs,{status:true,cls:'big',anim:o.preview?'force':true})+((u.customStatus||u.statusEmoji)&&!o.noBubble?'<div class="bubble'+(isMe?' mine':'')+'" '+(isMe?'data-act="editStatus" data-tip="Edit status" ':'')+'><span class="bub-t">'+(u.statusEmoji?'<span class="bub-e">'+(ICH.emojiHtml?ICH.emojiHtml(u.statusEmoji,u.id):esc(u.statusEmoji))+'</span>':'')+esc(u.customStatus||'')+'</span></div>':(isMe&&!o.noBubble&&!o.preview?'<div class="bubble mine empty" data-act="editStatus"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div>':''))+'</div><div class="pc-body">'+
-   '<div class="pc-name">'+ui.name(u)+(u.limited?'<span class="limwarn" tabindex="0" data-tip="Unable to load profile banner, badges, and about me." aria-label="Unable to load profile banner, badges, and about me.">'+icon('alert',16)+'</span>':'')+'</div><div class="pc-user">'+esc(u.username)+(u.pronouns?' • '+esc(u.pronouns):'')+(u.bot?'<span class="botTag">BOT</span>':'')+ui.badges(u)+(isMe?'':S().iBlocked(u.id)?'<span class="chip blockedchip">Blocked</span>':'')+'</div>';
+   '<div class="pc-name">'+ui.name(u)+(u.limited?'<span class="limwarn" tabindex="0" data-tip="Unable to load profile banner, badges, and about me." aria-label="Unable to load profile banner, badges, and about me.">'+icon('alert',16)+'</span>':'')+'</div><div class="pc-user">'+esc(u.username)+(u.pronouns?' • '+esc(u.pronouns):'')+(u.bot?'<span class="botTag">BOT</span>':'')+(o.preview&&o.full?'<button class="ed3-stag" data-ed="stag" type="button">'+(u.stagT?ui.tag(u).replace(/ data-act="[^"]*"/,''):'<i>Server Tag</i>')+ICH.icon('down',12)+'</button>':ui.tag(u))+ui.badges(u)+(isMe?'':S().iBlocked(u.id)?'<span class="chip blockedchip">Blocked</span>':'')+'</div>';
   if(!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
   if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
   if(u.bio)h+='<div class="pc-sec"><div class="pc-bio">'+ICH.md(u.bio,{emoAuthor:u.id})+'</div></div>';
   if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0&&!o.noSince)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
+  if(u.tz&&!o.full)h+=tzSec(u.tz);
   if(u.activity&&S().presence(u)!=='offline'&&!o.noActivity){const a=u.activity;h+='<div class="pc-act"><div class="pc-lbl">'+(a.type==='listening'?'Listening to':'Playing')+'</div><div class="pa-row"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.detail||'')+'</small><small class="g">'+icon('gamepad',12)+' '+Math.floor((Date.now()-a.since)/6e4)+'m</small></div></div></div>'}
   return h+'</div>'+(fr&&!o.frameOuter?ui.frameLayer(fr):'')+'</div>';
 }
@@ -45,7 +56,7 @@ P.fpActs=fpActs;
 function fullInfo(u,o){
   const me=S().meId(),f=S().friendRow(me,u.id);
   /* v1.11: dates the database doesn't have (old accounts, friendships made on the old site) are left out instead of showing 1970 */
-  let h=u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'';
+  let h=(u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'')+(u.tz?tzSec(u.tz):'');
   if(f&&u.id!==me&&f.since>0)h+='<div class="pc-sec"><div class="pc-lbl">Friends Since</div><div>'+ICH.dateLong(f.since)+'</div></div>';
   /* v1.15.2: Connections are hidden for now */
   if(!(o&&o.preview))h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
@@ -167,10 +178,11 @@ function editorLeft(){
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
   if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique. You can also click your name in the preview.</small></div>'+
     '<div class="ed2-field"><label class="lbl">Username</label><div class="ed2-un"><span>@'+esc(S().me().username)+'</span><button class="btn secondary sm" data-act="editUsername">'+icon('edit',14)+' Change</button></div><small class="ed-hint">Unique, used to sign in and to ping you. Change it here.</small></div>'+
-    '<label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'"><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
+    '<label class="lbl">Pronouns</label><input class="input" id="ePro" maxlength="40" value="'+esc(draft.pronouns||'')+'">'+
+    '<label class="lbl" for="eTz">Time zone</label><div class="tz-row"><select class="input" id="eTz"><option value="">Don’t show</option>'+[...new Set(TZS.concat(draft.tz?[draft.tz]:[],myTz()?[myTz()]:[]))].filter(tzOk).sort().map(z=>'<option value="'+esc(z)+'"'+(draft.tz===z?' selected':'')+'>'+esc(z.replace(/_/g,' '))+'</option>').join('')+'</select>'+(myTz()&&draft.tz!==myTz()?'<button class="btn secondary sm" data-act="tzMine">Use mine ('+esc(myTz().split('/').pop().replace(/_/g,' '))+')</button>':'')+'</div><small class="ed-hint">Shows your local time on your profile, so people in other time zones know when you’re around.</small><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
-function baseDraft0(){const me=S().me();return {nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft0(){const me=S().me();return {tz:me.tz||'',stag:me.stag||'',stagT:me.stagT||'',stagE:me.stagE||'',nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function baseDraft(){return baseDraft0()}
 function isDirty(){syncLazy();return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
@@ -207,6 +219,7 @@ function bindInputs(){
         let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;touched.avatar=true;
         if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');rerender()};
       im.onerror=()=>ICH.toast('Not a valid image','err');im.src=gif};fr.readAsDataURL(f)}}}read('bnUp',d=>{draft.banner=Object.assign({},draft.banner,{img:d});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')},680,240);
+  {const z=g('eTz');if(z)z.onchange=()=>{draft.tz=z.value||'';prevAll();updSave()}}
   ['nfC1','nfC2'].forEach((id,i)=>{const c=g(id);if(c)c.oninput=()=>{const l=(draft.nameColors||[]).slice();l[i]=c.value;if(!l[0])l[0]=c.value;draft.nameColors=l;prevAll();updSave()}});
   const bc=g('bnColor');if(bc)bc.oninput=()=>{draft.banner=Object.assign({},draft.banner,{color:bc.value});delete draft.banner.grad;prevAll();updSave()};
 }
@@ -283,17 +296,66 @@ P.openEditor=function(){
     '<div class="ed-save" id="eSave"><span>Careful — you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
     mount:el=>{eroot=el;rerender();
       el.addEventListener('click',e=>{const m=e.target.closest('.ed3-main');if(!m||e.target.closest('.ed2-inline'))return;
-        const pen=e.target.closest('.ed3-pen');if(pen){e.preventDefault();e.stopPropagation();openSec(pen.dataset.ed,pen.dataset.scroll);return}
+        const stg=e.target.closest('.ed3-stag');if(stg){e.preventDefault();e.stopPropagation();return stagMenu(stg,e)}
+        const pen=e.target.closest('.ed3-pen');if(pen){e.preventDefault();e.stopPropagation();if(pen.dataset.ed==='avatar')return avMenu(pen,e);if(pen.dataset.ed==='theme')return bnMenu(pen,e);openSec(pen.dataset.ed,pen.dataset.scroll);return}
         const bub=e.target.closest('.pc-av .bubble');if(bub){e.preventDefault();e.stopPropagation();
           statusModal(previewUser(),{text:draft.customStatus||'',emoji:draft.statusEmoji||'',noClear:true},r=>{draft.customStatus=r.text;draft.statusEmoji=r.emoji;const f=$('#eCs',eroot);if(f)f.value=r.text;prevAll();updSave();if(sec==='about')rerender()});return}
         const n=e.target.closest('.pc-name');if(n){e.stopPropagation();return inlineName(n)}
         const pu=e.target.closest('.pc-user');if(pu){e.stopPropagation();return inlineEdit(pu,'pronouns',{max:40,label:'Pronouns',field:'ePro',ph:'Add your pronouns'})}
         const b=e.target.closest('.pc-bio');if(b){e.stopPropagation();return inlineEdit(b,'bio',{max:190,label:'About me',field:'eBio',multi:true,ph:'Tell everyone about you'})}
-        const av=e.target.closest('.pc-av .av');if(av){e.stopPropagation();openSec('avatar')}},true)},onClose:()=>{eroot=null;clearTimeout(typeT)}});
+        const av=e.target.closest('.pc-av .av');if(av){e.stopPropagation();avMenu(av,e)}},true)},onClose:()=>{eroot=null;clearTimeout(typeT)}});
 };
+/* ---------- v1.20: Discord-style avatar / banner menus, "Select an Image" with your 6 most recent avatars ---------- */
+function avMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed-menu'});const u=previewUser(),hasImg=!!(draft.avatarImg||draft.avatarGif),hasDeco=draft.deco&&draft.deco!=='none';
+  at([{label:'Change Avatar',onClick:()=>selectImage('avatar')},{label:'Change Avatar Decoration',onClick:()=>openSec('avatar','Avatar Decoration')},
+    hasImg&&{label:'Remove Avatar',danger:true,onClick:()=>{draft.avatarImg=null;draft.avatarGif=null;touched.avatar=true;rerender()}},
+    hasDeco&&{label:'Remove Avatar Decoration',danger:true,onClick:()=>{draft.deco='none';rerender()}}].filter(Boolean))}
+function bnMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed-menu',align:'right'});const bn=draft.banner||{},hasFx=draft.effect&&draft.effect!=='none';
+  at([{label:'Change Banner',onClick:()=>selectImage('banner')},{label:'Change Profile Effect',onClick:()=>openSec('fxfr','Profile Effect')},{label:'Change Profile Frame',onClick:()=>openSec('fxfr','Profile Frame')},{label:'Change Theme & Banner Color',onClick:()=>openSec('theme')},
+    bn.img&&{label:'Remove Banner',danger:true,onClick:()=>{draft.banner=Object.assign({},draft.banner);delete draft.banner.img;touched.banner=true;rerender()}},
+    hasFx&&{label:'Remove Profile Effect',danger:true,onClick:()=>{draft.effect='none';rerender()}}].filter(Boolean))}
+/* v1.20 Server Tag: wear the clan tag of a server you're in */
+function stagMenu(el,e){const me=S().meId(),list=S().serversOf().filter(s=>s.tag&&S().isMember(s.id,me));
+  ICH.menu.openFor(el,[{label:'No Server Tag',checked:!draft.stag,onClick:()=>{draft.stag='';draft.stagT='';draft.stagE='';rerender()}}].concat(list.length?[{sep:1}].concat(list.map(s=>({label:s.name+'  ['+s.tag+']',checked:draft.stag===s.id,onClick:()=>{draft.stag=s.id;draft.stagT=s.tag;draft.stagE=s.tagE||'';rerender()}}))):[{label:'None of your servers has a tag yet (Level 1 servers can make one)',disabled:true}]),{cls:'ed-menu'})}
+/* your recent avatars: ich2/prefs/<id>/recentAv = [{fid, h, at}] (newest first, 6 at most); the pictures are files (ich2/files) */
+const RECENT_MAX=6,recentUrls={};
+const recentList=()=>{const v=S().pref('recentAv',[]);return (Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]).filter(x=>x&&typeof x.fid==='string').slice(0,RECENT_MAX)};
+async function recentUrl(fid){if(recentUrls[fid])return recentUrls[fid];if(!ICH.Files)throw new Error('no files');const u=await ICH.Files.url(fid);recentUrls[fid]=u;return u}
+const toDataUrl=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
+const dataBlob=d=>{const i=d.indexOf(','),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:(/^data:([^;,]+)/.exec(d)||[])[1]||'image/jpeg'})};
+/* after saving a new avatar: keep it (and the one it replaced) in your recent avatars, so you can switch back */
+async function rememberAvatar(newImg,oldImg){if(ICH.MODE!=='online'||!ICH.Files)return;try{let l=recentList();const add=async img=>{if(!img||!/^data:image\//.test(img))return;const h=String(ICH.hash(img));if(l.some(x=>x.h===h))return;
+    const fid=await ICH.Files.put(dataBlob(img),{name:'avatar.jpg'});l=[{fid,h,at:Date.now()}].concat(l)};
+  await add(oldImg);await add(newImg);
+  if(newImg){const h=String(ICH.hash(newImg)),i=l.findIndex(x=>x.h===h);if(i>0){const [x]=l.splice(i,1);l.unshift(x)}}
+  const drop=l.slice(RECENT_MAX);l=l.slice(0,RECENT_MAX);await S().setPref('recentAv',l);drop.forEach(x=>{try{ICH.Files.del(x.fid)}catch(_){}})}catch(e){console.warn('[profile] recent avatars',e&&e.message)}}
+function selectImage(kind){const av=kind==='avatar',rec=av?recentList():[],nitroGif=av?S().hasPerk('animatedAvatar'):S().hasPerk('profileBanner');
+  ICH.modal.open({title:'Select an Image',cls:'sm selimg',html:'<div class="si-tiles"><label class="si-tile si-up">'+icon('image',28)+'<b>Upload Image</b><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="siFile" hidden></label>'+
+      '<button class="si-tile si-gif" data-act="siGif" data-k="'+kind+'"><span class="si-gifbg" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="si-gifl"><span class="si-gifb">GIF</span><b>'+(nitroGif?'':icon('nitro',14)+' ')+'Choose GIF</b></span></button></div>'+
+      (av?'<div class="si-rec"><b>Recent Avatars</b><small>Access your '+RECENT_MAX+' most recent avatar uploads.</small><div class="si-recl" id="siRec">'+(rec.length?rec.map(x=>'<button class="si-ra" data-act="siRecent" data-fid="'+esc(x.fid)+'" aria-label="Use this avatar"><span class="spin sm"></span></button>').join(''):'<span class="muted sm">Avatars you upload from now on show up here.</span>')+'</div></div>'
+        :'<p class="muted sm si-note">Upload a PNG, JPG, or GIF under 10MB. Images should be at least 680x240.'+(nitroGif?'':' Banner images are a Nitro perk: you can preview one, but it won’t be saved.')+'</p>'),
+    mount:(el,close)=>{const f=$('#siFile',el);f.onchange=()=>{const file=f.files[0];if(!file)return;close();useImageFile(kind,file)};
+      if(av)rec.forEach(x=>{recentUrl(x.fid).then(u=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b)b.innerHTML='<img src="'+u+'" alt="">'}).catch(()=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b){b.disabled=true;b.innerHTML=icon('x',14)}})})}})}
+A.siRecent=async el=>{const fid=el.dataset.fid;try{const u=await recentUrl(fid),blob=await (await fetch(u)).blob(),d=await toDataUrl(blob);draft.avatarImg=d;draft.avatarGif=null;touched.avatar=true;closeTop();rerender()}catch(e){ICH.toast('Couldn’t load that avatar.','err')}};
+const closeTop=()=>{const x=[...document.querySelectorAll('.modal.selimg [data-close]')].pop();if(x)x.click()};
+A.siGif=async el=>{const kind=el.dataset.k,favs=(ICH.GifFavs&&ICH.GifFavs.list?ICH.GifFavs.list():[])||[];
+  const v=await ICH.modal.prompt({title:'Choose a GIF',label:'Paste a GIF link (Tenor, Giphy, any .gif)'+(favs.length?' or pick one of your GIF favorites below':''),max:600,ok:'Use it'});if(!v)return;
+  try{let u=String(v).trim();if(!/^https?:\/\//.test(u))throw new Error('That isn’t a link.');
+    let blob=null;try{blob=await (await fetch(u,{mode:'cors'})).blob()}catch(_){blob=await (await fetch('https://wsrv.nl/?url='+encodeURIComponent(u)+'&output=gif&n=-1',{mode:'cors'})).blob()}
+    if(!/^image\//.test(blob.type||''))throw new Error('That link isn’t a picture.');closeTop();useImageFile(kind,new File([blob],'pick.gif',{type:blob.type}))}catch(e){ICH.toast((e&&e.message)||'Couldn’t use that GIF.','err')}};
+/* an image file for the avatar or banner (same handling as the upload buttons in the side panels) */
+function useImageFile(kind,f){if(!f)return;if(f.size>10e6)return ICH.toast('Image too large (10MB max)','err');
+  const isGif=f.type==='image/gif'||/\.gif$/i.test(f.name||''),w=kind==='avatar'?256:680,h=kind==='avatar'?256:240;
+  const fr=new FileReader();fr.onload=()=>{const src=String(fr.result),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
+      let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);
+      if(kind==='avatar'){draft.avatarImg=out;draft.avatarGif=null;touched.avatar=true;
+        if(isGif){if(f.size>GIF_MAX)ICH.toast('That GIF is too big to animate ('+(GIF_MAX/1048576)+' MB at most): its first frame is used.','err');else{draft.avatarGif=src.replace(/^data:[^;,]*/,'data:image/gif');if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}}}
+      else{draft.banner=Object.assign({},draft.banner,{img:out});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')}
+      rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=src};fr.readAsDataURL(f)}
 function openSec(id,scroll){sec=id||'home';rerender();const sc=eroot&&$('#eSecBody',eroot);if(!sc)return;sc.scrollTop=0;
   if(scroll){const h=[...sc.querySelectorAll('.sub-h')].find(x=>x.textContent.trim().toLowerCase().startsWith(String(scroll).toLowerCase()));if(h)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8)}}
 A.eHome=()=>{sec='home';rerender()};
+A.tzMine=()=>{draft.tz=myTz();rerender()};
 A.editProfile=()=>P.openEditor();
 A.nfFont=el=>{draft.nameFont=el.dataset.v||null;rerender()};
 A.nfEffect=el=>{draft.nameEffect=el.dataset.v==='solid'?null:el.dataset.v;if(!draft.nameColors||!draft.nameColors.length)draft.nameColors=['#ffffff','#5865f2'];rerender()};
@@ -331,7 +393,9 @@ A.editorSave=()=>{const rejected=[];
   const oldT=meNow.themeColors||(oldB.grad?oldB.grad.slice(0,2):null);
   if(JSON.stringify(draft.themeColors||null)!==JSON.stringify(oldT)&&draft.themeColors&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors)){rejected.push('profile theme (Nitro)');draft.themeColors=oldT}
   if(draft.avatarGif&&draft.avatarGif!==meNow.avatarGif&&!S().hasPerk('animatedAvatar')){rejected.push('animation (Nitro): your avatar is the GIF’s first frame');draft.avatarGif=null}
+  const avChanged=(draft.avatarImg||null)!==(meNow.avatarImg||null)&&draft.avatarImg;
   S().updateMe(Object.assign({},draft,{display:draft.display.trim()}));S().track('profile');
+  if(avChanged)rememberAvatar(draft.avatarImg,meNow.avatarImg||null);
   ICH.toast(rejected.length?'Saved. Locked items were not applied: '+rejected.join(', '):'Profile saved',rejected.length?'':'ok');const m=ICH.modal;m.closeAll()};
 A.editorClose=async()=>{const dirty=isDirty();
   if(!dirty||await ICH.modal.confirm({title:'Discard changes?',text:'Your unsaved profile changes will be lost.',ok:'Discard',danger:true}))ICH.modal.closeAll()};

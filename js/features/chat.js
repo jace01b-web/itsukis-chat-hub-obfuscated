@@ -53,6 +53,9 @@ function msgHtml(m,prev,i,list,ctx){try{return msgHtml0(m,prev,i,list,ctx)}catch
   let who='Unknown';try{who=S().displayName(m.authorId)}catch(_){}
   let txt='';try{txt=esc(ICH.wf(m.text||''))}catch(_){}
   return '<div class="msg msg-safe" data-mid="'+esc(m&&m.id||'')+'" tabindex="-1"><div class="mgut"></div><div class="mbody"><div class="mhead"><span class="mname">'+esc(ICH.wf(who))+'</span><time>'+(m&&m.at?ICH.stamp(m.at):'')+'</time></div>'+(txt?'<div class="mtext">'+txt+'</div>':'')+'</div></div>'}}
+/* v1.20: a message's formatted text is made once and reused (cleared when names, emoji or settings change) */
+let mdCache=new Map();Chat.mdClear=()=>{mdCache=new Map()};
+function mdc(text,a,sid){const k=a+'\u0001'+(sid||'')+'\u0001'+text;let v=mdCache.get(k);if(v!==undefined)return v;v=ICH.md(text,{emoAuthor:a,emoSid:sid});if(mdCache.size>800)mdCache=new Map();mdCache.set(k,v);return v}
 function msgHtml0(m,prev,i,list,ctx){
   const me=S().meId(),isSys=m.sys==='notice',u=isSys?SYS_USER:S().user(m.authorId),sid=ctx.ch&&ctx.ch.serverId;
   const nick=!isSys&&sid&&S().member(sid,m.authorId)&&S().member(sid,m.authorId).nick;
@@ -66,15 +69,15 @@ function msgHtml0(m,prev,i,list,ctx){
   const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+((!S().everyoneOk||S().everyoneOk(S().channelServerId(m.chId),m.authorId))?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
-  const body=editing?'<textarea class="input editbox" id="editBox" rows="2">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
-    (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+ICH.md(m.text,{emoAuthor:m.authorId,emoSid:S().channelServerId(m.chId)})+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
+  const body=editing?'<textarea class="input editbox" id="editBox" rows="2" spellcheck="true" autocorrect="on" autocapitalize="sentences">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
+    (m.text&&!(Chat.hidesText&&Chat.hidesText(m))?'<div class="mtext">'+mdc(m.text,m.authorId,S().channelServerId(m.chId))+(m.editedAt?'<span class="edited" data-tip="'+ICH.stamp(m.editedAt)+'">(edited)</span>':'')+'</div>':'');
   const rx=Object.entries(m.reactions||{}).map(([e,l])=>'<button class="react'+(l.includes(me)?' me':'')+'" data-act="react" data-id="'+m.id+'" data-e="'+esc(e)+'" aria-label="'+esc(emoName(e))+' '+l.length+(l.includes(me)?', you reacted':'')+'" aria-pressed="'+l.includes(me)+'">'+(ICH.emojiHtml?ICH.emojiHtml(e):esc(e))+'<span>'+l.length+'</span></button>').join('');
   const failed=m.failed?'<div class="failrow" data-act="failMenu" data-id="'+m.id+'" role="button" tabindex="0">'+icon('alert',16)+'<span>Failed to send message. Hold for options.</span></div>':'';
   const eph=m.ephemeral?'<div class="ephem">'+icon('eye',14)+'<span>Only you can see this</span> • <a data-act="dismissNotice" data-id="'+m.id+'">Dismiss message</a></div>':'';
-  const avatar=isSys?'<span class="av sysav" style="--s:40px">'+ICH.APP_ICON+'</span>':'<span data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'" class="avwrap">'+ui.avatar(u,40)+'</span>';
+  const avatar=isSys?'<span class="av sysav" style="--s:40px">'+ICH.APP_ICON+'</span>':'<span data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'" class="avwrap">'+ui.avatar(u,40,{lite:true})+'</span>';
   out+='<div class="msg'+(grouped?' grouped':'')+(mention?' has-mention':'')+(m.pinned?' pinned':'')+(editing?' editing':'')+(m.failed?' failed':'')+(m.sending?' sending':'')+(isSys?' sysnotice':'')+(ICH.xmasMsgCls?ICH.xmasMsgCls(m):'')+(m.__shownHidden?' was-hidden':'')+(st.highlight===m.id?' hl':'')+'" data-mid="'+m.id+'"'+(isSys?'':' data-ctx="msg:'+m.id+'"')+' tabindex="-1">'+reply+
    '<div class="mgut">'+(grouped?'<time class="ghover">'+ICH.time(m.at).replace(/ [AP]M/,'')+'</time>':avatar)+'</div>'+
-   '<div class="mbody">'+(grouped?'':'<div class="mhead"><span class="mname"'+(isSys?'':' data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'"')+' style="'+(topRole?'color:'+topRole.color:'')+'">'+(isSys?'<span class="nm">'+esc(SYS_USER.display)+'</span>':ui.name(u,{nick:nick}))+'</span><time>'+ICH.stamp(m.at)+'</time>'+(m.pinned?'<span class="pinmark sm" data-tip="Pinned">'+icon('pin',12)+'</span>':'')+'</div>')+body+attachList(m)+(Chat.extras?Chat.extras(m,ctx):'')+failed+eph+(rx?'<div class="reacts">'+rx+'<button class="react add" data-act="reactPick" data-id="'+m.id+'" data-tip="Add Reaction" aria-label="Add reaction">'+icon('react',20)+'</button></div>':'')+'</div></div>';
+   '<div class="mbody">'+(grouped?'':'<div class="mhead"><span class="mname"'+(isSys?'':' data-act="profile" data-id="'+m.authorId+'" data-sid="'+(sid||'')+'"')+' style="'+(topRole?'color:'+topRole.color:'')+'">'+(isSys?'<span class="nm">'+esc(SYS_USER.display)+'</span>':ui.name(u,{nick:nick}))+'</span>'+(isSys?'':ui.tag(u))+'<time>'+ICH.stamp(m.at)+'</time>'+(m.pinned?'<span class="pinmark sm" data-tip="Pinned">'+icon('pin',12)+'</span>':'')+'</div>')+body+attachList(m)+(Chat.extras?Chat.extras(m,ctx):'')+failed+eph+(rx?'<div class="reacts">'+rx+'<button class="react add" data-act="reactPick" data-id="'+m.id+'" data-tip="Add Reaction" aria-label="Add reaction">'+icon('react',20)+'</button></div>':'')+'</div></div>';
   return out;
 }
 function skeleton(){const w=[62,40,80,30,55,70,45,35,66,50];let h='<div class="skel">';for(let i=0;i<10;i++)h+='<div class="sk-msg"><span class="sk-av"></span><div><span class="sk-l" style="width:'+(90+i*13%60)+'px"></span><span class="sk-l t" style="width:'+w[i]+'%"></span>'+(i%3===0?'<span class="sk-l t" style="width:'+(w[(i+3)%10]-10)+'%"></span>':'')+'</div></div>';return h+'</div><div class="msg-end"></div>'}
@@ -197,9 +200,11 @@ const chatPage={
   main(R){const c=ctxInfo(R);if(!c.dm&&!c.ch)return ui.empty('chat','Conversation not found','It may have been closed or deleted.');
     if(st.ch!==c.id){st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
     Chat.seen(c.id);
-    return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+listHtml(c)+'</div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
-  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){stampRows(m);stick(m)}{const w=$('#composerWrap',page);if(w)w.__h=composerHtml(c)}bindComposer(page,c);bindSearch(c);},
+    const lh=listHtml(c);st.firstHtml=lh;
+    return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
+  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){if(st.firstHtml!=null){m.__html=st.firstHtml;stampRows(m,st.firstHtml);st.firstHtml=null}else stampRows(m);stick(m)}{const w=$('#composerWrap',page);if(w)w.__h=composerHtml(c)}bindComposer(page,c);bindSearch(c);},
   update(R,ch){
+    if(['*','users','emoji','settings','inventory','servers','members','roles','channels'].some(x=>ch.has(x)))Chat.mdClear();
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
     if(ch.has('*')||ch.has('dms')&&!ch.has('messages')&&false)return false;
     const needsFull=['roles','channels','members','blocks','mutes','bans','dms'].some(s=>ch.has(s))&&!ch.has('messages');
@@ -249,14 +254,16 @@ function bindComposer(page,c){
 /* the list sticks to the bottom like Discord: late-loading images and new messages keep you at the newest message;
    if you scrolled up, older messages arriving above keep your place */
 function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scrollTop=m.scrollHeight};bottom();
+  /* v1.20: one scroll fix per frame (every change inside the list used to force a layout straight away) */
+  let bq=0;const bottomSoon=()=>{if(!bq)bq=requestAnimationFrame(()=>{bq=0;bottom()})};
   /* only YOUR scrolling can unpin the list: layout shifts (images decoding, embeds, polls, the cached copy being
      swapped for the live one) fire scroll events too, and those used to leave you stranded above the newest message */
   const mark=()=>{touched=Date.now()};['wheel','touchmove','pointerdown','keydown'].forEach(ev=>m.addEventListener(ev,mark,{passive:true}));
   m.addEventListener('scroll',()=>{const near=m.scrollHeight-m.scrollTop-m.clientHeight<80;if(near)m.__pin=true;else if(Date.now()-touched<1200||m.__jump)m.__pin=false;
     if(m.scrollTop<300&&!m.__busy&&!m.__pin){const lm=m.querySelector('.loadmore.auto');if(lm){m.__busy=true;A.loadOlder();setTimeout(()=>m.__busy=false,1200)}}},{passive:true});
   m.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')bottom()},true);
-  if(window.ResizeObserver){const ro=new ResizeObserver(bottom);ro.observe(m);m.__ro=ro}
-  if(window.MutationObserver){const mo=new MutationObserver(()=>{bottom();requestAnimationFrame(bottom);if(!m.__busy&&m.scrollHeight<=m.clientHeight+40&&m.querySelector('.loadmore.auto')&&!m.querySelector('.skel')){m.__busy=true;setTimeout(()=>{A.loadOlder();setTimeout(()=>m.__busy=false,1200)},50)}});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
+  if(window.ResizeObserver){const ro=new ResizeObserver(bottomSoon);ro.observe(m);m.__ro=ro}
+  if(window.MutationObserver){const mo=new MutationObserver(()=>{bottomSoon();if(!m.__busy&&m.scrollHeight<=m.clientHeight+40&&m.querySelector('.loadmore.auto')&&!m.querySelector('.skel')){m.__busy=true;setTimeout(()=>{A.loadOlder();setTimeout(()=>m.__busy=false,1200)},50)}});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
   requestAnimationFrame(bottom);setTimeout(bottom,250);setTimeout(bottom,900)}
 /* v1.9.5: the list is patched, not rebuilt. Every top-level row has a key (message id, date, ...) and keeps its DOM node
    while its html is unchanged, so pictures are never re-decoded (that collapsed them to 0px for a moment and threw you
@@ -265,7 +272,14 @@ function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scro
 function rowKey(n,i){if(n.nodeType!==1)return '#'+i;const d=n.dataset||{};if(d.mid)return 'm:'+d.mid;const c=n.className||'';
   if(/\bdsep\b/.test(c))return 'd:'+n.textContent;if(/\bhidden-row\b/.test(c)){const b=n.querySelector('[data-id]');return 'h:'+(b?b.dataset.id:i)}
   const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
-function stampRows(m){[...m.children].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
+/* v1.20: each row remembers the html it was made from (its "piece"), so an unchanged row is recognised without parsing
+   or serialising anything */
+function rowKeyStr(p,i){const t=p.st||'',mid=/\sdata-mid="([^"]*)"/.exec(t);if(mid)return 'm:'+mid[1];const c=(/\sclass="([^"]*)"/.exec(t)||[])[1]||'';
+  if(/\bdsep\b/.test(c))return 'd:'+String(p.inner||'').replace(/<[^>]*>/g,'');if(/\bhidden-row\b/.test(c)){const b=/data-id="([^"]*)"/.exec(p.inner||'');return 'h:'+(b?b[1]:i)}
+  const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
+function stampRows(m,html){const kids=m.children;
+  if(html!=null&&ICH.splitTop){const ps=(ICH.splitTop(html)||[]).filter(p=>p.el);if(ps.length===kids.length){for(let i=0;i<kids.length;i++){kids[i].__sig=ps[i].s;kids[i].__rk=rowKeyStr(ps[i],i)}return}}
+  [...kids].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
 function anchorOf(m){const top=m.getBoundingClientRect().top;for(const n of m.children){if(!n.dataset||!n.dataset.mid)continue;const r=n.getBoundingClientRect();if(r.bottom>top+1)return {n,off:r.top-top}}return null}
 /* v1.17: a row with a video playing in an embed (js/features/embeds.js) is updated in place instead of replaced, so a
    reaction, an edit or the timestamp updating doesn't restart the video (an iframe reloads whenever it is moved or replaced) */
@@ -280,7 +294,16 @@ function morph(a,b){if(!sameNode(a,b))return false;if(a.nodeType!==1){if(a.nodeV
     for(let k=oi;k<j;k++)olds[k].remove();const o=olds[j];oi=j+1;
     if(o.nodeType===1&&o.outerHTML===nn.outerHTML)continue;if(!morph(o,nn))a.replaceChild(nn,o)}
   for(let k=oi;k<olds.length;k++)olds[k].remove();return true}
-function patchList(m,html){const t=document.createElement('template');t.innerHTML=html;const olds=new Map();[...m.children].forEach((n,i)=>{const k=rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
+function patchList(m,html){const ps=ICH.splitTop&&ICH.splitTop(html);if(!ps)return patchListFull(m,html);
+  const olds=new Map();[...m.children].forEach((n,i)=>{const k=n.__rk||rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
+  const keep=new Set(),made=[];let ref=m.firstChild,ei=0;
+  for(const p of ps){if(!p.el)continue;const i=ei++,k=rowKeyStr(p,i),sig=p.s,o=olds.get(k);let use;
+    if(o&&o.__sig===sig&&!keep.has(o))use=o;
+    else{const nn=ICH.htmlNode(sig);if(!nn||nn.nodeType!==1){made.forEach(x=>x.remove());return patchListFull(m,html)}nn.__sig=sig;nn.__rk=k;made.push(nn);
+      if(o&&!keep.has(o)&&o.querySelector&&o.querySelector('.emb-live')&&morph(o,nn)){use=o;use.__sig=sig;use.__rk=k;if(o===hoverMsg)setTimeout(()=>ensureToolbar(o),0)}else use=nn}
+    keep.add(use);if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling}
+  [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
+function patchListFull(m,html){const t=document.createElement('template');t.innerHTML=html;const olds=new Map();[...m.children].forEach((n,i)=>{const k=rowKey(n,i);if(!olds.has(k))olds.set(k,n);else n.remove()});
   const keep=new Set();let ref=m.firstChild;
   [...t.content.childNodes].forEach((nn,i)=>{if(nn.nodeType!==1){return}const k=rowKey(nn,i),sig=nn.outerHTML,o=olds.get(k);let use;
     if(o&&o.__sig===sig&&!keep.has(o))use=o;
@@ -290,7 +313,7 @@ function patchList(m,html){const t=document.createElement('template');t.innerHTM
   [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
 function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
   const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
-  if(!m.children.length||m.querySelector(':scope>.skel'))m.innerHTML=html;else patchList(m,html);stampRows(m);
+  if(!m.children.length||m.querySelector(':scope>.skel')){m.innerHTML=html;stampRows(m,html)}else{patchList(m,html);stampRows(m)}
   if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
   if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
   else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
@@ -442,7 +465,7 @@ A.toggleMembers=()=>{
   if(window.matchMedia&&matchMedia('(max-width:900px)').matches){const l=$('#layout');if(!l)return;const on=!l.classList.contains('members-open');
     if(on&&S().pref('memberAside',true)===false)S().setPref('memberAside',true);l.classList.toggle('members-open',on);ICH.render();return}
   S().setPref('memberAside',!(S().pref('memberAside',true)!==false));ICH.render()};
-A.startCall=A.startVideo=el=>ICH.modal.open({title:'Simulated call',cls:'sm',html:'<p class="muted">Calls aren\u2019t wired up in the browser-only preview, so nothing was started and nobody was rung. The real voice stack (Agora) is untouched.</p>',footer:'<button class="btn primary" data-close>OK</button>'});
+A.startCall=A.startVideo=el=>ICH.modal.open({title:'Calls in DMs',cls:'sm',html:'<p class="muted">'+(ICH.MODE==='online'?'Direct calls aren\u2019t here yet. Voice chat works in voice channels: hop into <b>General Voice</b> in Itsuki\u2019s Chat Hub, or a voice channel in one of your servers, together.':'Calls aren\u2019t wired up in the offline preview.')+'</p>',footer:(ICH.MODE==='online'?'<button class="btn secondary" data-close data-act="go" data-to="server/ich/ich_voice">Open General Voice</button>':'')+'<button class="btn primary" data-close>OK</button>'});
 A.addPeople=el=>{const d=S().dm?S().dm(el.dataset.id):null;
   /* v1.19: in a group, add to THIS group; in a DM, start a group with that person plus whoever you pick */
   if(d&&d.type==='group')return ICH.Social.newDmPicker(el,true,{addTo:d.id});

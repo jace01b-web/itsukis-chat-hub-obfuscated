@@ -90,9 +90,14 @@ async function say(p,text){await p.fill('#composer',text);await p.press('#compos
   await ps.evaluate(()=>ICH.ownerLookup('101'));await sleep(3500);
   await ps.evaluate(()=>{const e=[...document.querySelectorAll('.ot-note')].find(x=>/Same browser/.test(x.textContent));if(e)e.scrollIntoView({block:'center'})});await sleep(300);await ps.screenshot({path:path.join(OUT,'guard-card.png')}).catch(()=>{});
   await ps.evaluate(()=>{const e=[...document.querySelectorAll('h4')].find(x=>/Ban evasion/.test(x.textContent));if(e)e.scrollIntoView({block:'start'})});await sleep(300);await ps.screenshot({path:path.join(OUT,'guard-panel.png')}).catch(()=>{});
-  ok(await ps.evaluate(()=>/Ban evasion/.test(document.body.innerText)),'Owner Tools: “Ban evasion & raids” card');
   ok(await ps.evaluate(()=>/Same browser:[\s\S]*bob/.test(document.body.innerText)),'Owner Tools: alice’s card shows bob uses the same browser');
-  ok(await ps.evaluate(()=>/Locked browsers[\s\S]*alice/.test(document.body.innerText)),'Owner Tools: the locked list shows it');
+  /* v1.20: Owner Tools are tabs; the ban-evasion panel is under Security */
+  await ps.evaluate(()=>{const t=document.querySelector('[data-act="otTab"][data-k="security"]');t&&t.click()});await sleep(2500);
+  ok(await ps.evaluate(()=>/Ban evasion/.test(document.body.innerText)),'Owner Tools: “Ban evasion & raids” card');
+  {let seen=false;for(let i=0;i<16&&!seen;i++){seen=await ps.evaluate(()=>{const l=[...document.querySelectorAll('.ot-card .ot-list')].pop();if(l)l.scrollIntoView({block:'center'});return /Locked browsers[\s\S]*alice/.test(document.body.innerText)});if(!seen)await sleep(500)}
+    if(!seen)console.log('   DEBUG',await ps.evaluate(()=>{const l=[...document.querySelectorAll('.ot-card .ot-list')].pop();if(!l)return 'nolist';const cs=getComputedStyle(l),r=l.getBoundingClientRect(),li=l.firstElementChild,c2=li&&getComputedStyle(li);return JSON.stringify({d:cs.display,v:cs.visibility,h:r.height,cv:cs.contentVisibility,lid:c2&&c2.display,lih:li&&li.getBoundingClientRect().height,it:l.innerText.slice(0,60),tc:l.textContent.slice(0,60)})}));
+    ok(seen,'Owner Tools: the locked list shows it')}
+  await ps.evaluate(()=>{const t=document.querySelector('[data-act="otTab"][data-k="members"]');t&&t.click()});await sleep(800);
   /* unban lifts it */
   await ps.evaluate(()=>ICH.Store.unbanMember('ich','101'));await sleep(5000);
   ok(!sim.get('sec/ev/dk/'+keyA),'unbanning alice lifts the browser lock');

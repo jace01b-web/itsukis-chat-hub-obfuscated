@@ -129,6 +129,8 @@ function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
   if(c.gamenight)return ICH.GameNight?ICH.GameNight.card():'';
+  if(c.art)return '<div class="cnote">'+icon('palette',14)+' Your own work only, and credit anyone who helped. Same rules as #general: no NSFW. Press + to attach a picture.</div>';
+  if(c.music)return '<div class="cnote">'+icon('music',14)+' One song or playlist per message, with what you like about it. Same rules as #general.</div>';
   if(c.spam)return '<div class="cnote">'+icon('sparkle',14)+' Spam channel: post as much as you like, e.g. to unlock the Christmas Wheel. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   return ''}
@@ -215,13 +217,20 @@ function bindBoxes(root,onFull){const ins=[...root.querySelectorAll('input')];co
     inp.onpaste=e=>{const t=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!t)return;e.preventDefault();t.split('').forEach((c,j)=>{if(ins[j])ins[j].value=c});(ins[t.length]||ins[5]).focus();if(t.length===6&&onFull)onFull(t)}});
   setTimeout(()=>ins[0]&&ins[0].focus(),40);return {val,clear(){ins.forEach(i=>i.value='');ins[0]&&ins[0].focus()}}}
 /* the sign-in gate: shown after the password, before the app opens */
-ICH.pinGate=function(){return new Promise(res=>{
-  $('#app').innerHTML='<div class="auth" id="authRoot"><main class="auth-card mode-register pin-card"><div class="pin-ic">'+icon('lock',34)+'</div><h1>Enter your extra password</h1><p class="sub">This account has a 6-digit extra password. Type it to finish signing in.</p>'+pinBoxes('pinIn')+'<p class="err-t" id="pinErr"></p><button class="btn primary w100 big" id="pinGo">Continue</button><p class="au-switch"><a href="#" id="pinOut">Log out</a></p></main></div>';
-  document.body.classList.add('auth-ready');const b=bindBoxes($('#pinIn'),v=>go(v));let busy=false;
-  const go=async v=>{v=v||b.val();if(busy)return;if(!/^\d{6}$/.test(v)){$('#pinErr').textContent='Type all 6 digits.';return}busy=true;$('#pinGo').disabled=true;$('#pinErr').textContent='';
-    const j=await pinCall('verify',{pin:v});busy=false;$('#pinGo').disabled=false;
+/* v1.20 the third password: a second secret (letters and numbers, 8+), asked for together with the 6-digit code. Nothing
+   new in the database: sec/pin2 then holds sha256("<id>:<code>|<third password>"), so the code alone no longer opens the
+   account. ich2/prefs/<id>/pin3 only tells the sign-in screen to ask for it. */
+const comb=(pin,third)=>third?String(pin)+'|'+String(third):String(pin);
+async function hasThird(){try{const w=await who();if(!w)return false;const v=await RM().getT('ich2/prefs/'+w.id+'/pin3',8000);return !!(v&&v.value===true)}catch(_){return false}}
+PIN.third=null;
+ICH.pinGate=function(){return new Promise(async res=>{const third=await hasThird();PIN.third=third;
+  $('#app').innerHTML='<div class="auth" id="authRoot"><main class="auth-card mode-register pin-card"><div class="pin-ic">'+icon('lock',34)+'</div><h1>Enter your extra password'+(third?'s':'')+'</h1><p class="sub">This account has a 6-digit extra password'+(third?' and a third password':'')+'. Type '+(third?'both':'it')+' to finish signing in.</p>'+pinBoxes('pinIn')+(third?'<input class="input pin3-in" id="pin3In" type="password" autocomplete="off" placeholder="Third password" aria-label="Third password">':'')+'<p class="err-t" id="pinErr"></p><button class="btn primary w100 big" id="pinGo">Continue</button><p class="au-switch"><a href="#" id="pinOut">Log out</a></p></main></div>';
+  document.body.classList.add('auth-ready');const b=bindBoxes($('#pinIn'),v=>{if(third){const t=$('#pin3In');if(t&&!t.value)return t.focus()}go(v)});let busy=false;
+  if(third)$('#pin3In').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+  const go=async v=>{v=v||b.val();if(busy)return;if(!/^\d{6}$/.test(v)){$('#pinErr').textContent='Type all 6 digits.';return}const t3=third?($('#pin3In').value||''):'';if(third&&!t3){$('#pinErr').textContent='Type your third password too.';return}busy=true;$('#pinGo').disabled=true;$('#pinErr').textContent='';
+    const j=await pinCall('verify',{pin:comb(v,t3)});busy=false;$('#pinGo').disabled=false;
     if(j&&j.ok){PIN.ok=true;document.body.classList.remove('auth-ready');res(true);return}
-    $('#pinErr').textContent=j&&j.reason==='locked'?'Too many tries. Wait '+(j.retryMin||15)+' minutes and try again.':j&&j.reason==='wrong'?'That code is wrong.'+(j.left!=null?' '+j.left+' tries left this hour.':''):j&&j.offline?'Couldn’t reach the database. Check your connection and try again.':'Couldn’t check the code ('+((j&&j.reason)||'error')+').';b.clear()};
+    $('#pinErr').textContent=j&&j.reason==='locked'?'Too many tries. Wait '+(j.retryMin||15)+' minutes and try again.':j&&j.reason==='wrong'?(third?'The code or the third password is wrong.':'That code is wrong.')+(j.left!=null?' '+j.left+' tries left this hour.':''):j&&j.offline?'Couldn’t reach the database. Check your connection and try again.':'Couldn’t check the code ('+((j&&j.reason)||'error')+').';b.clear();if(third)$('#pin3In').value=''};
   $('#pinGo').onclick=()=>go();$('#pinOut').onclick=e=>{e.preventDefault();res(false);ICH.Auth.logout()}})};
 /* Settings > Account > Extra Password */
 function pinModal(mode){/* mode: set | change | off */
@@ -240,11 +249,26 @@ function pinModal(mode){/* mode: set | change | off */
         if(j&&j.ok){PIN.on=mode!=='off';PIN.ok=true;close();ICH.toast(mode==='off'?'Extra password turned off':'Extra password saved. You’ll need it next time you sign in.','ok');ICH.render();return}
         i=0;Object.keys(vals).forEach(k=>delete vals[k]);$('#pmLbl',el).textContent=steps[0][1];box.clear();
         err(j&&j.reason==='wrong'?'Your current code is wrong.':j&&j.reason==='locked'?'Too many tries. Wait '+(j.retryMin||15)+' minutes.':j&&j.offline?'Couldn’t reach the database right now.':j&&j.reason==='denied'?'The database refused it. Make sure the latest rules are published.':'Couldn’t save it ('+((j&&j.reason)||'error')+').')}}})}
-A.pinSet=()=>pinModal('set');A.pinChange=()=>pinModal('change');A.pinOff=()=>pinModal('off');
+A.pinSet=()=>pinModal('set');A.pinChange=()=>PIN.third?ICH.toast('Remove your third password first, then change the code.','err'):pinModal('change');A.pinOff=()=>PIN.third?ICH.toast('Remove your third password first.','err'):pinModal('off');
+/* the third password: set (needs the code) / remove (needs both) */
+function thirdModal(mode){ICH.modal.open({title:mode==='off'?'Remove third password':'Add a third password',cls:'sm pin-modal',
+  html:'<p class="muted">'+(mode==='off'?'Type your 6-digit code and your third password.':'A second secret, asked for together with your 6-digit code at every sign-in. Letters and numbers, at least 8 characters. Don’t reuse your normal password.')+'</p><label class="lbl">Your 6-digit code</label>'+pinBoxes('t3Box')+
+    '<label class="lbl">'+(mode==='off'?'Your third password':'Third password')+'</label><input class="input" id="t3A" type="password" autocomplete="new-password" maxlength="64">'+(mode==='off'?'':'<label class="lbl">Type it again</label><input class="input" id="t3B" type="password" autocomplete="new-password" maxlength="64">')+'<p class="err-t" id="t3Err"></p>',
+  footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-ok>'+(mode==='off'?'Remove':'Save')+'</button>',
+  mount:(el,close)=>{const box=bindBoxes($('#t3Box',el),()=>{$('#t3A',el).focus()});const err=t=>{$('#t3Err',el).textContent=t};
+    $('[data-ok]',el).onclick=async()=>{const code=box.val(),a=$('#t3A',el).value;if(!/^\d{6}$/.test(code))return err('Type all 6 digits of your code.');
+      if(mode!=='off'){if(a.length<8||!/[a-zA-Z]/.test(a)||!/[0-9]/.test(a))return err('Use at least 8 characters, with letters and numbers.');if(a!==$('#t3B',el).value)return err('The two don’t match.');if(/\|/.test(a))return err('Don’t use the | character.')}
+      else if(!a)return err('Type your third password.');
+      const btn=$('[data-ok]',el);btn.disabled=true;
+      const j=mode==='off'?await pinCall('set',{old:comb(code,a),pin:code}):await pinCall('set',{old:code,pin:comb(code,a)});btn.disabled=false;
+      if(!j||!j.ok)return err(j&&j.reason==='wrong'?'That isn’t right.':j&&j.reason==='locked'?'Too many tries. Wait '+(j.retryMin||15)+' minutes.':j&&j.offline?'Couldn’t reach the database right now.':'Couldn’t save it ('+((j&&j.reason)||'error')+').');
+      try{await S().setPref('pin3',mode!=='off')}catch(_){}PIN.third=mode!=='off';close();ICH.toast(mode==='off'?'Third password removed.':'Third password saved. You’ll need it with your code next time you sign in.','ok');ICH.render()}}})}
+A.pin3Set=()=>thirdModal('set');A.pin3Off=()=>thirdModal('off');
 if(ONLINE&&ICH.settingsSections){const SP=ICH.settingsSections,_acc=SP.account;
   SP.account=function(){let h=_acc.apply(this,arguments);if(PIN.on===null&&!PIN.asking){PIN.asking=true;pinCall('status').then(j=>{PIN.asking=false;if(j&&j.ok){PIN.on=!!j.on;PIN.ok=!!j.verified}else PIN.on=false;if(ICH.route.page==='settings')ICH.render()})}
     const row='<div class="acc-row"><b>Extra Password</b><span class="v">'+(PIN.on===null?'Checking…':PIN.on?'<span class="chip ok">'+icon('lock',12)+' On</span> A 6-digit code is asked for at every sign-in.':'Off. Add a 6-digit code that’s asked for every time someone signs in, so a stolen password isn’t enough.')+'</span>'+
-      (PIN.on===null?'':PIN.on?'<button class="btn secondary sm" data-act="pinChange">Change</button><button class="btn ghost sm danger-t" data-act="pinOff">Turn off</button>':'<button class="btn primary sm" data-act="pinSet">Set up</button>')+'</div>';
+      (PIN.on===null?'':PIN.on?'<button class="btn secondary sm" data-act="pinChange">Change</button><button class="btn ghost sm danger-t" data-act="pinOff">Turn off</button>':'<button class="btn primary sm" data-act="pinSet">Set up</button>')+'</div>'+
+      (PIN.on?'<div class="acc-row"><b>Third Password</b><span class="v">'+(PIN.third===null?(hasThird().then(v=>{PIN.third=v;if(ICH.route.page==='settings')ICH.render()}),PIN.third=false,'Checking…'):PIN.third?'<span class="chip ok">'+icon('lock',12)+' On</span> Asked for together with your code at every sign-in.':'Off. A second secret on top of your code, for even more safety.')+'</span>'+(PIN.third?'<button class="btn ghost sm danger-t" data-act="pin3Off">Remove</button>':'<button class="btn secondary sm" data-act="pin3Set">Add</button>')+'</div>':'');
     return h.replace(/(<h3>Password &amp; Security<\/h3><div class="acc-sec">)/,'$1'+row)}}
 
 /* =============================== Server Boosts (Nitro includes 2) =============================== */

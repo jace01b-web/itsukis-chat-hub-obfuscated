@@ -20,10 +20,10 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   await go(p,'#/christmas');
   ok(await p.$('.xm-hero')!=null,'event page: hero');
   ok(await p.$('.xm-meter')!=null,'event page: Snowball Meter');
-  ok((await p.$$('.xm-tab')).length===8,'eight tabs (Today first, then the new Wheel tab)');
+  ok((await p.$$('.xm-tab')).length===9,'nine tabs (Today first, the Wheel, and the v1.20 Shop)');
   ok(await p.evaluate(()=>/How Winterfest works/.test(document.body.innerText)),'Today tab opens first');
   await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await p.waitForTimeout(500);
-  ok((await p.$$('.xm-col')).length===60,'60 tiers on the track (50 + 10 bonus)');
+  ok((await p.$$('.xm-col')).length===80,'80 tiers on the track (50 + 30 bonus)');
   ok(await p.evaluate(()=>/Get Gold/.test(document.querySelector('.xm-gold').innerText)),'Get Gold card');
   /* chat earns (local stand-in uses the same rules) */
   const sf0=await p.evaluate(()=>ICH.Xmas.view().sf);
@@ -31,7 +31,7 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   ok(!!ch,'local #general exists');
   await p.evaluate(c=>{const S=ICH.Store;S.sendMessage(c,{text:'hello there everyone this is fun'});S.sendMessage(c,{text:'hi'});S.sendMessage(c,{text:'too soon after the first one'})},ch);
   await p.waitForTimeout(300);
-  ok(await p.evaluate(()=>ICH.Xmas.view().sf)===sf0+2,'one counted message: +2 (short and too-soon ones skipped)');
+  ok(await p.evaluate(()=>ICH.Xmas.view().sf)===sf0+3,'one counted message: +3 (short and too-soon ones skipped)');
   /* level up: give the demo account enough to reach tier 12 */
   await p.evaluate(()=>{const L=ICH.Xmas.Local,s=L.state();s.u.sf=1000;L.save(s)});await p.waitForTimeout(600);
   ok(await p.evaluate(()=>[...document.querySelectorAll('.toast,.toasts *')].some(t=>/Tier \d+ reached/.test(t.innerText))),'level-up toast');

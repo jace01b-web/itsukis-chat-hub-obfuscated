@@ -39,6 +39,7 @@ Auth.login=async function(username,password){
     [alias,server,em]=await Promise.all([rd('usernameLogin/'+key+'/alias'),rd('usernameLogin/'+key+'/server'),rd('usernameLogin/'+key+'/email')]);
     if(typeof alias==='string'&&alias)email=alias.toLowerCase()+C().ALIAS_DOMAIN;
     else if(typeof em==='string'&&/@itsuki\.local$/i.test(em))email=em.toLowerCase();
+    else if(remembered(key))email=remembered(key);
     else{if(timedOut)return {ok:false,errors:{form:await dbTrouble()}};
       try{taken=await R.getT('usernames/'+key,12000)}catch(_){}
       if(taken==null)return {ok:false,errors:{form:'Login or password is invalid.'}};
@@ -47,8 +48,16 @@ Auth.login=async function(username,password){
       try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}
       catch(err){const c=String(err&&(err.code||err.message)||'');if(/timeout|network/i.test(c))return {ok:false,errors:{form:authMsg(err)}};
         return {ok:false,errors:{form:'Login or password is invalid. (If this is an old account that signs in with a real email address, type that email instead.)'}}}}}
-  try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();return {ok:true,id:'pending'}}catch(err){return {ok:false,errors:{form:authMsg(err)}}}
+  try{await R.within(FB.signInWithEmailAndPassword(R.auth,email,password),25000,'auth-timeout');Auth.watchdog();rememberLogin(username,email);return {ok:true,id:'pending'}}catch(err){
+    /* v1.20: an account that moved to a recovery email signs in with that email (this device remembers it after once) */
+    if(!username.includes('@')&&/invalid|wrong|not-found/i.test(String(err&&(err.code||err.message)||''))){let re=null;try{re=await R.getT('usernameLogin/'+username.toLowerCase()+'/re',8000)}catch(_){}
+      if(re===true)return {ok:false,errors:{form:'This account signs in with its recovery email now. Type your email address instead of your username (with the same password).'}}}
+    return {ok:false,errors:{form:authMsg(err)}}}
 };
+/* v1.20: after you sign in with a recovery email once, this device lets you use your username again */
+function rememberLogin(typed,email){try{if(!/@/.test(typed)||/@itsuki\.local$/i.test(email))return;const k='ich-login-map',m=JSON.parse(localStorage.getItem(k)||'{}');
+  setTimeout(()=>{try{const me=St.me&&St.me();if(me&&me.username){m[String(me.username).toLowerCase()]=String(email).toLowerCase();localStorage.setItem(k,JSON.stringify(m))}}catch(_){}},6000)}catch(_){}}
+function remembered(key){try{return JSON.parse(localStorage.getItem('ich-login-map')||'{}')[key]||null}catch(_){return null}}
 Auth.register=async function({username,display,password,dob}){
   username=String(username||'').trim();const e={};
   if(display&&display.length>32)e.display='Must be 32 or fewer in length';
@@ -206,19 +215,29 @@ St.ownerDeleteAccount=function(actor,target){if(!St.isOwner(actor))return fail('
 const LEGACY_EVERYONE={view:true,send:true,files:true,react:true,history:true,changeNick:true,invite:true,voiceJoin:true,voiceSpeak:true};
 const chanKey=(sid,cid)=>'c'+String(sid).replace(/[^A-Za-z0-9]/g,'').slice(-12)+'_'+String(cid).replace(/[^A-Za-z0-9]/g,'').slice(0,10)+'_'+Math.random().toString(36).slice(2,6);
 const bad=(e,msg)=>{console.warn(e);ICH.toast(msg||((e&&/permission/i.test(e.message))?'The database refused that.':'Something went wrong. Try again.'),'err')};
-St.createServer=function({name,icon}){name=String(name||'').trim().slice(0,40);if(name.length<2)return fail('Server names need at least 2 characters.');
+St.createServer=function({name,icon,template}){name=String(name||'').trim().slice(0,40);if(name.length<2)return fail('Server names need at least 2 characters.');
   const me=St.meId(),sid=R.pushId(),now=Math.round(Date.now()+R.skew),gen=chanKey(sid,'general'),genv=chanKey(sid,'voice');
+  /* v1.20: the template you pick (Gaming, Study Group, School Club, Artists & Creators) is used online too. Before, every
+     new server got only #general and one voice channel, whatever you picked. */
+  const T=template&&template!=='scratch'&&St.TEMPLATES&&St.TEMPLATES[template];
+  const tpl=T?(()=>{const cats={},chans={},keys=[],used=new Set();let first=null;T.cats.forEach(([cat,list],ci)=>{const cid='c'+ci;cats[cid]={name:String(cat).slice(0,40),pos:ci};
+      list.forEach(([n,ty],i)=>{let c=String(n).toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,20)||('ch'+i);while(used.has(c))c=c.slice(0,17)+'-'+i;used.add(c);
+        const key=chanKey(sid,c),type=ty==='voice'?'voice':ty==='announce'?'announce':'text';chans[c]={name:String(n).slice(0,40),key,cat:cid,type,pos:i,topic:''};keys.push(key);if(!first&&type!=='voice')first=key})});return {cats,chans,keys,first}})():null;
   const ic=icon&&icon.text?String(icon.text).slice(0,8):name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase();
   (async()=>{try{
     await R.update({['servers/'+sid]:{name,icon:ic,ownerId:+me,createdAt:now}});
     await R.update({['serverMembers/'+sid+'/'+me]:{at:now,roles:{}},['userServers/'+me+'/'+sid]:true});
-    await R.update({['serverCats/'+sid+'/text']:{name:'Text Channels',pos:0},['serverCats/'+sid+'/voice']:{name:'Voice Channels',pos:1},
+    if(tpl){const up={['serverRoles/'+sid+'/everyone']:{name:'@everyone',color:'',pos:0,perms:LEGACY_EVERYONE,hoist:false,mentionable:false}};
+      Object.entries(tpl.cats).forEach(([k,v])=>up['serverCats/'+sid+'/'+k]=v);Object.entries(tpl.chans).forEach(([k,v])=>{up['serverChannels/'+sid+'/'+k]=v;up['channelServer/'+v.key]=sid});
+      await R.update(up);const rm={};tpl.keys.forEach(k=>rm['roomMembers/'+k+'/'+me]=true);await R.update(rm)}
+    else{await R.update({['serverCats/'+sid+'/text']:{name:'Text Channels',pos:0},['serverCats/'+sid+'/voice']:{name:'Voice Channels',pos:1},
       ['serverChannels/'+sid+'/general']:{name:'general',key:gen,cat:'text',type:'text',pos:0,topic:''},['serverChannels/'+sid+'/voice']:{name:'General',key:genv,cat:'voice',type:'voice',pos:0,topic:''},
       ['serverRoles/'+sid+'/everyone']:{name:'@everyone',color:'',pos:0,perms:LEGACY_EVERYONE,hoist:false,mentionable:false},['channelServer/'+gen]:sid,['channelServer/'+genv]:sid});
-    await R.update({['roomMembers/'+gen+'/'+me]:true,['roomMembers/'+genv+'/'+me]:true});
-    setTimeout(()=>{R.syncPerms(sid,[me]);if(ICH.route&&ICH.route.page==='server'&&ICH.route.a===sid)ICH.go('server/'+sid+'/'+gen)},600);
+    await R.update({['roomMembers/'+gen+'/'+me]:true,['roomMembers/'+genv+'/'+me]:true})}
+    const go1=tpl&&tpl.first||gen;
+    setTimeout(()=>{R.syncPerms(sid,[me]);if(ICH.route&&ICH.route.page==='server'&&ICH.route.a===sid)ICH.go('server/'+sid+'/'+go1)},600);
   }catch(e){bad(e,'The database refused to create that server.');R.update({['servers/'+sid]:null,['serverMembers/'+sid]:null,['userServers/'+me+'/'+sid]:null,['serverCats/'+sid]:null,['serverChannels/'+sid]:null,['serverRoles/'+sid]:null}).catch(()=>{})}})();
-  St.track&&St.track('serverCreate');return okr({server:{id:sid,name,ownerId:me,icon:{text:ic}},firstChannel:gen})};
+  St.track&&St.track('serverCreate');return okr({server:{id:sid,name,ownerId:me,icon:{text:ic}},firstChannel:tpl&&tpl.first||gen})};
 St.deleteServer=function(sid){const s=St.server(sid),me=St.meId();if(!s||s.ownerId!==me)return fail('Only the server owner can delete a server.');
   const p={['servers/'+sid]:null,['serverMembers/'+sid]:null,['serverChannels/'+sid]:null,['serverCats/'+sid]:null,['serverRoles/'+sid]:null,['serverBans/'+sid]:null,['serverMutes/'+sid]:null,['invites/'+sid]:null,['serverDiscovery/'+sid]:null,['userServers/'+me+'/'+sid]:null};
   St.channels(sid).forEach(c=>{if(c.type!=='category')p['channelServer/'+c.id]=null});R.update(p).catch(e=>bad(e));R.unwatchServer(sid);return okr()};
@@ -281,16 +300,56 @@ if(SP){SP.account=function(){const me=St.me(),dob=R._dob,age=dob?Math.floor((Dat
   const r=(l,v,b)=>'<div class="acc-row"><b>'+l+'</b><span class="v">'+v+'</span>'+(b||'')+'</div>';
   return '<h2>Account</h2>'+
    '<h3>Account Info</h3><div class="acc-sec">'+r('Username',esc(me.username),'<button class="btn secondary sm" data-act="editUsername">Edit</button>')+r('Display Name',esc(me.display||me.username),'<button class="btn secondary sm" data-act="editProfile">Edit</button>')+r('User ID','<code>'+esc(me.id)+'</code>')+r('Member Since',esc(new Date(me.memberSince||Date.now()).toLocaleDateString()))+'</div>'+
-   '<h3>Password &amp; Security</h3><div class="acc-sec">'+r('Password','\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022','<button class="btn secondary sm" data-act="changePw">Edit</button>')+r('Log Out','Sign out on this device','<button class="btn danger sm" data-act="logout">Log Out</button>')+'</div>'+
+   '<h3>Password &amp; Security</h3><div class="acc-sec">'+r('Password','\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'+(realEmail()?' <small class="muted">changes are confirmed by email</small>':''),'<button class="btn secondary sm" data-act="changePw">Edit</button>')+r('Recovery Email',realEmail()?esc(maskEmail(realEmail())):'<span class="muted">None. Add one so you can reset a forgotten password.</span>','<button class="btn '+(realEmail()?'secondary':'primary')+' sm" data-act="recoveryEmail">'+(realEmail()?'Change':'Add')+'</button>')+r('Log Out','Sign out on this device','<button class="btn danger sm" data-act="logout">Log Out</button>')+'</div>'+
    '<h3>Account Status</h3><div class="acc-sec"><div class="acc-stat"><span class="si">'+icon('user',22)+'</span><div><b>Age Group</b><small>'+(age==null?'Loading\u2026':age>=18?'You\u2019re in the adult age group (18+).':'You\u2019re in the teen age group (13\u201317).')+'</small></div><span class="v">'+(age==null?'':age>=18?'Adult':'Teen')+'</span></div>'+
    '<div class="acc-stat"><span class="si">'+icon('shield',22)+'</span><div><b>Account Standing</b><small>'+(offBan?'You can\u2019t chat in the Itsuki\u2019s Chat Hub server right now'+(offBan.reason?' ('+esc(offBan.reason)+')':'')+'.':'You\u2019re in good standing. Thanks for following the rules.')+'</small></div><span class="v">'+(offBan?'Limited':'All good')+'</span></div></div>'+
    '<h3>Account Removal</h3><div class="acc-sec"><p class="muted">Only ICH owners can delete accounts. Server staff can mute, kick and ban only inside their own server.</p></div>'};}
 ICH.IDB.onChange(()=>{if(!R._dob&&!R._dobAsk&&ICH.ready&&St.meId()){R._dobAsk=1;R.get('ich2/private/'+St.meId()+'/dob').then(v=>{if(v&&!R._dob){R._dob=v;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}).catch(()=>{})}});
 A.logout=()=>Auth.logout();
-A.changePw=()=>{ICH.modal.open({title:'Update your password',cls:'sm',html:'<p class="muted">Enter your current password and a new password.</p><label class="lbl">Current password</label><input class="input" type="password" id="pwOld" autocomplete="current-password"><label class="lbl">New password</label><input class="input" type="password" id="pwNew" autocomplete="new-password"><label class="lbl">Confirm new password</label><input class="input" type="password" id="pwNew2" autocomplete="new-password"><p class="err-t" id="pwErr"></p>',
+/* ---------------- v1.20 recovery email, forgot password, email-confirmed password changes ----------------
+   Accounts made with a username sign in with a made-up address (<name>@itsuki.local), so there was nowhere to send a reset
+   link. Now you can add a real email (Settings > Account > Recovery Email): Firebase emails you a link to confirm it, and from
+   then on "Forgot your password?" can email you a reset link, and changing your password is confirmed by email too. The
+   emails come from Firebase itself (noreply@itsuki-chat.firebaseapp.com) and their links open Firebase's own page, so they
+   work whatever address the site is opened from. */
+const realEmail=()=>{const u=R.auth&&R.auth.currentUser,e=(u&&u.email)||'';return /@itsuki\.local$/i.test(e)?'':e};
+const maskEmail=e=>{const [a,d]=String(e||'').split('@');if(!d)return '';return (a.length<=2?a.slice(0,1)+'*':a.slice(0,2)+'•••')+'@'+d};
+const fbErr=x=>{const c=String(x&&(x.code||x.message)||'');return /wrong-password|invalid-credential/.test(c)?'Your password is wrong.':/invalid-email/.test(c)?'That email address doesn’t look right.':/email-already-in-use/.test(c)?'That email is already used by another account.':/too-many-requests/.test(c)?'Too many tries. Wait a few minutes.':/requires-recent-login/.test(c)?'Sign out and in again, then try once more.':/operation-not-allowed/.test(c)?'Email changes are switched off in the Firebase console (Authentication > Settings > User actions).':authMsg(x)};
+function confirmPw(text){return new Promise(res=>{let done=false;ICH.modal.open({title:'Confirm it’s you',cls:'sm',html:'<p class="muted">'+esc(text)+'</p><label class="lbl">Password</label><input class="input" type="password" id="cfPw" autocomplete="current-password"><p class="err-t" id="cfErr"></p>',
+  footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-cfok>Confirm</button>',onClose:()=>{if(!done)res(false)},
+  mount:(el,close)=>{const b=el.querySelector('[data-cfok]'),go=async()=>{const pw=$('#cfPw',el).value;if(!pw)return;b.disabled=true;
+      try{const FB=R.FB,u=R.auth.currentUser;await FB.reauthenticateWithCredential(u,FB.EmailAuthProvider.credential(u.email,pw));done=true;close();res(true)}catch(x){b.disabled=false;$('#cfErr',el).textContent=fbErr(x)}};
+    b.onclick=go;$('#cfPw',el).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};setTimeout(()=>$('#cfPw',el).focus(),50)}})})}
+A.recoveryEmail=()=>{const cur=realEmail();ICH.modal.open({title:cur?'Change recovery email':'Add a recovery email',cls:'sm',
+  html:'<p class="muted">'+(cur?'Your recovery email is <b>'+esc(maskEmail(cur))+'</b>. ':'')+'We’ll email you a link to confirm it. Once you click it you can reset a forgotten password by email, and password changes are confirmed by email. You then sign in with your email (this device remembers your username after once).</p>'+
+    '<label class="lbl">Email</label><input class="input" type="email" id="reMail" autocomplete="email" maxlength="254"><label class="lbl">Your password</label><input class="input" type="password" id="rePw" autocomplete="current-password"><p class="err-t" id="reErr"></p>',
+  footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-reok>Send link</button>',
+  mount:(el,close)=>{const b=el.querySelector('[data-reok]');b.onclick=async()=>{const m=$('#reMail',el).value.trim(),pw=$('#rePw',el).value,er=$('#reErr',el);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m))return er.textContent='Type a real email address.';if(/@itsuki\.local$/i.test(m))return er.textContent='Use a real email address.';if(!pw)return er.textContent='Type your password.';
+    b.disabled=true;er.textContent='';
+    try{const FB=R.FB,u=R.auth.currentUser;await FB.reauthenticateWithCredential(u,FB.EmailAuthProvider.credential(u.email,pw));
+      if(!FB.verifyBeforeUpdateEmail)throw new Error('This browser’s Firebase can’t do that.');await FB.verifyBeforeUpdateEmail(u,m);
+      const me=St.me();if(me&&me.username)R.update({['usernameLogin/'+String(me.username).toLowerCase()+'/re']:true}).catch(()=>{});
+      close();ICH.modal.open({title:'Check your email',cls:'sm',html:'<p>We sent a link to <b>'+esc(m)+'</b> (from noreply@itsuki-chat.firebaseapp.com, check spam too). Click it to confirm.</p><p class="muted">After that you’ll be signed out everywhere. Sign in with <b>'+esc(m)+'</b> and your same password.</p>',footer:'<button class="btn primary" data-close>OK</button>'})}
+    catch(x){b.disabled=false;er.textContent=fbErr(x)}}}})};
+A.changePw=()=>{const em=realEmail();if(em)return ICH.modal.open({title:'Change your password',cls:'sm',html:'<p>To keep your account safe, password changes are confirmed by email. We’ll send a link to <b>'+esc(maskEmail(em))+'</b>; click it and choose your new password there.</p><p class="muted">The email comes from noreply@itsuki-chat.firebaseapp.com. Nothing changes until you use the link.</p><p class="err-t" id="cpErr"></p>',
+    footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-cpok>Email me the link</button>',
+    mount:(el,close)=>{const b=el.querySelector('[data-cpok]');b.onclick=async()=>{b.disabled=true;try{await R.FB.sendPasswordResetEmail(R.auth,em);close();ICH.toast('Link sent to '+maskEmail(em)+'. Check your inbox (and spam).','ok')}catch(x){b.disabled=false;$('#cpErr',el).textContent=fbErr(x)}}}});
+  return changePwOld()};
+const changePwOld=()=>{ICH.modal.open({title:'Update your password',cls:'sm',html:'<p class="muted">Enter your current password and a new password.</p><label class="lbl">Current password</label><input class="input" type="password" id="pwOld" autocomplete="current-password"><label class="lbl">New password</label><input class="input" type="password" id="pwNew" autocomplete="new-password"><label class="lbl">Confirm new password</label><input class="input" type="password" id="pwNew2" autocomplete="new-password"><p class="err-t" id="pwErr"></p>',
   footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-pwok>Done</button>',mount:(el,close)=>{el.querySelector('[data-pwok]').onclick=async()=>{const o=$('#pwOld',el).value,n=$('#pwNew',el).value,n2=$('#pwNew2',el).value,er=$('#pwErr',el);
     const e=Auth.validatePassword(n);if(e)return er.textContent='New password: '+e;if(n!==n2)return er.textContent='Passwords don\u2019t match.';
     try{const FB=R.FB,u=R.auth.currentUser;await FB.reauthenticateWithCredential(u,FB.EmailAuthProvider.credential(u.email,o));await FB.updatePassword(u,n);close();ICH.toast('Password updated','ok')}catch(x){er.textContent=/wrong-password|invalid-credential/.test(x.code||x.message)?'Current password is wrong.':authMsg(x)}}}})};
+ICH.actions.forgotPw=()=>ICH.modal.open({title:'Reset your password',cls:'sm fp-modal',
+  html:'<p class="muted">Type the <b>recovery email</b> on your account and we’ll email you a link to choose a new password. (Accounts get a recovery email in Settings > Account.)</p><label class="lbl">Email or username</label><input class="input" id="fpMail" autocomplete="email" maxlength="254" value="'+esc((($('#auUser')||{}).value)||'')+'"><p class="err-t" id="fpErr"></p><p class="ok-t" id="fpOk"></p>',
+  footer:'<button class="btn ghost" data-close>Close</button><button class="btn primary" data-fpok>Send reset link</button>',
+  mount:(el)=>{const b=el.querySelector('[data-fpok]'),er=$('#fpErr',el),okT=$('#fpOk',el);b.onclick=async()=>{const v=$('#fpMail',el).value.trim();er.textContent='';okT.textContent='';if(!v)return er.textContent='Type your recovery email.';
+    if(!v.includes('@')){let re=null,there=null;try{await R.within(R.loadSdk(),20000,'sdk-timeout');re=await R.getT('usernameLogin/'+v.toLowerCase()+'/re',8000);there=await R.getT('usernames/'+v.toLowerCase(),8000)}catch(_){}
+      if(there==null)return er.textContent='There’s no account called '+v+'.';
+      if(re===true)return er.textContent='That account has a recovery email. Type the email (not the username) to get the link.';
+      return er.textContent='That account has no recovery email, so there’s nowhere to send a reset link. If you get back in, add one in Settings > Account. Otherwise you’ll need a new account.'}
+    if(/@itsuki\.local$/i.test(v))return er.textContent='Type a real email address.';
+    b.disabled=true;try{await R.within(R.loadSdk(),20000,'sdk-timeout');await R.FB.sendPasswordResetEmail(R.auth,v);okT.textContent='If an account uses '+v+', a reset link is on its way (from noreply@itsuki-chat.firebaseapp.com). Check spam too.'}catch(x){const c=String(x&&(x.code||x.message)||'');if(/user-not-found/.test(c))okT.textContent='If an account uses '+v+', a reset link is on its way. Check spam too.';else er.textContent=fbErr(x)}finally{b.disabled=false}}}});
 /* ---------------- friends with people who haven't opened the new site yet ---------------- */
 const _sendReq=A.sendReq;
 A.sendReq=async function(){const el=$('#addName'),v=el&&el.value.trim().replace(/^@/,'');if(v&&!St.userByName(v)){el.disabled=true;await R.findLegacyName(v);el.disabled=false}return _sendReq.apply(this,arguments)};
@@ -334,18 +393,43 @@ function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card mute
       '<section><h4>'+icon('gift',16)+' Give a cosmetic</h4><div class="ot-row"><select class="input" id="ogItem">'+items.map(i=>'<option value="'+i.id+'">'+esc(i.label+': '+i.name)+(St.owns&&false?'':'')+'</option>').join('')+'</select><button class="btn primary" data-act="ownGrant">Give</button><button class="btn ghost" data-act="ownRevoke">Take back</button></div></section>'+
       '<section><h4>'+ui.orb(null,16)+' Orbs</h4><div class="ot-row"><input class="input" id="ogOrbs" type="number" placeholder="Amount (minus takes away)"><button class="btn primary" data-act="ownOrbs">Give Orbs</button></div></section>')+
     '</div>')+'</div>'}
+/* v1.20: Owner Tools are tabs, with the member search always at the top (it used to be under the Security Center,
+   ban-evasion and Supporters panels, and every list was one long scroll). Other files add their parts to ICH.ownerParts. */
+const OP=ICH.ownerParts=ICH.ownerParts||{};
+const otRow=(id,inner)=>{const u=St.user(id)||{};return '<div class="ot-li" data-s="'+esc((String(u.username||'')+' '+String(u.display||'')+' '+id).toLowerCase())+'">'+inner+'</div>'};
+const otFilter=(k,n)=>n>6?'<div class="ot-filter">'+icon('search',14)+'<input class="input sm" data-otf="'+k+'" placeholder="Filter these '+n+'…" autocomplete="off"></div>':'';
+OP.members={label:'Members',icon:'friends',order:0,html(){const users=St.users().filter(u=>!u.deleted);
+  return (OT.uid?userCard(OT.uid):'<p class="muted">'+(St.meId()===SUPER?'Look someone up to time them out, ban them from ICH chat, suspend them, change their staff role or plan, or give them items and Orbs.':'Look someone up to time them out, ban them from ICH chat, suspend or delete their account. (You can also right-click anyone, or use the ⋯ on their profile.)')+'</p>')+
+    '<h3>Online now ('+((R.online&&R.online.size)||0)+')</h3><div class="ot-online">'+[...(R.online||[])].slice(0,60).map(id=>{const u=St.user(id);return u?'<button class="ot-chip" data-act="otPick" data-id="'+esc(id)+'">'+ui.avatar(u,20,{deco:false})+'<span>'+esc(St.displayName(id))+'</span></button>':''}).join('')+((R.online&&R.online.size>60)?'<span class="muted sm">and '+(R.online.size-60)+' more…</span>':'')+'</div>'+
+    (St.meId()===SUPER?'<h3>Give Orbs to everyone online</h3><div class="ot-gift"><p class="muted">Everyone online right now except you ('+Math.max(0,((R.online&&R.online.size)||0)-(R.online&&R.online.has(SUPER)?1:0))+' people) gets this many Orbs. They see a “You got Orbs” message.</p><div class="ot-find">'+icon('nitro',18)+'<input class="input" id="otGiftN" type="number" min="1" max="100000" step="1" placeholder="Amount, e.g. 500"><button class="btn primary" data-act="otGiftOnline">Give Orbs</button></div></div>':'')}};
+OP.mod={label:'Moderation',icon:'shield',order:1,html(){const L=OT.lists;
+  const list=(k,rows,empty,fn)=>rows&&rows.length?otFilter(k,rows.length)+'<div class="ot-list" data-otl="'+k+'">'+rows.map(fn).join('')+'</div>':'<p class="muted pad">'+(rows?empty:'Loading…')+'</p>';
+  return '<h3>Suspended accounts <button class="lnk" data-act="otReload">Refresh</button></h3>'+list('susp',L&&L.susp,'Nobody is suspended.',x=>otRow(x.id,who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+' · '+(x.until?left(x.until-Date.now())+' left':'permanent')+'</span><button class="btn secondary sm" data-act="otUnsuspend" data-id="'+esc(x.id)+'">Unsuspend</button>'))+
+    '<h3>Banned from chatting in ICH</h3>'+list('bans',L&&L.bans,'Nobody is banned.',x=>otRow(x.id,who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+(x.by?' · by '+esc(St.displayName(String(x.by))):'')+'</span><button class="btn secondary sm" data-act="otUnban" data-id="'+esc(x.id)+'">Unban</button>'))+
+    '<h3>Timed out in ICH</h3>'+list('mutes',L&&L.mutes,'Nobody is timed out.',x=>otRow(x.id,who(x.id)+'<span class="ot-meta">'+left(x.until-Date.now()-(+R.skew||0))+' left</span><button class="btn secondary sm" data-act="otUnmute" data-id="'+esc(x.id)+'">Remove</button>'))}};
+OP.danger={label:'Clean-up',icon:'trash',order:9,only:()=>St.meId()===SUPER,html(){return '<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>'}};
+OT.tab=OT.tab||'members';
 ICH.ownerPage=function(){if(!OT.lists||Date.now()-(OT.at||0)>15000){OT.at=Date.now();loadLists()}const L=OT.lists,users=St.users().filter(u=>!u.deleted);
-  const stat=(n,l,ic)=>'<div class="ot-stat">'+icon(ic,18)+'<b>'+n+'</b><small>'+l+'</small></div>';
-  const list=(rows,empty,fn)=>rows&&rows.length?'<div class="ot-list">'+rows.map(fn).join('')+'</div>':'<p class="muted pad">'+(rows?empty:'Loading…')+'</p>';
-  return '<h2>Owner Tools</h2><div class="ot-stats">'+stat(Object.keys(users).length,'accounts loaded','friends')+stat((R.online&&R.online.size)||0,'online now','compass')+
-      stat(L?L.susp.length:'…','suspended','lock')+stat(L?L.bans.length:'…','banned from ICH chat','shield')+stat(L?L.mutes.length:'…','timed out','clock')+'</div>'+
-    '<h3>Find a member</h3><div class="ot-find">'+icon('search',18)+'<input class="input" id="ogName" placeholder="Username, e.g. bob" value="'+esc(OT.q)+'" list="ogUsers" autocomplete="off"><datalist id="ogUsers">'+users.slice(0,400).map(u=>'<option value="'+esc(u.username)+'">').join('')+'</datalist><button class="btn primary" data-act="otFind">Look up</button></div>'+
-    (OT.uid?userCard(OT.uid):'<p class="muted">'+(St.meId()===SUPER?'Look someone up to time them out, ban them from ICH chat, suspend them, change their staff role or plan, or give them items and Orbs.':'Look someone up to time them out, ban them from ICH chat, suspend or delete their account. (You can also right-click anyone, or use the ⋯ on their profile.)')+'</p>')+
-    '<h3>Suspended accounts <button class="lnk" data-act="otReload">Refresh</button></h3>'+list(L&&L.susp,'Nobody is suspended.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+' · '+(x.until?left(x.until-Date.now())+' left':'permanent')+'</span><button class="btn secondary sm" data-act="otUnsuspend" data-id="'+esc(x.id)+'">Unsuspend</button></div>')+
-    '<h3>Banned from chatting in ICH</h3>'+list(L&&L.bans,'Nobody is banned.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+esc(x.reason||'No reason')+(x.by?' · by '+esc(St.displayName(String(x.by))):'')+'</span><button class="btn secondary sm" data-act="otUnban" data-id="'+esc(x.id)+'">Unban</button></div>')+
-    '<h3>Timed out in ICH</h3>'+list(L&&L.mutes,'Nobody is timed out.',x=>'<div class="ot-li">'+who(x.id)+'<span class="ot-meta">'+left(x.until-Date.now()-(+R.skew||0))+' left</span><button class="btn secondary sm" data-act="otUnmute" data-id="'+esc(x.id)+'">Remove</button></div>')+
-    (St.meId()===SUPER?'<h3>Give Orbs to everyone online</h3><div class="ot-gift"><p class="muted">Everyone online right now except you ('+Math.max(0,((R.online&&R.online.size)||0)-(R.online&&R.online.has(SUPER)?1:0))+' people) gets this many Orbs. They see a “You got Orbs” message.</p><div class="ot-find">'+icon('nitro',18)+'<input class="input" id="otGiftN" type="number" min="1" max="100000" step="1" placeholder="Amount, e.g. 500"><button class="btn primary" data-act="otGiftOnline">Give Orbs</button></div></div>':'')+
-    (St.meId()===SUPER?'<div class="ot-danger"><h3>Danger zone</h3><p class="muted">Deletes the retired v54 IP bans, IP logs and old rules/TOS logs. Suspensions, accounts, messages and servers are not touched.</p><button class="btn danger" data-act="ownCleanup">Delete retired data</button></div>':'')};
+  const stat=(n,l,ic,tab)=>'<button class="ot-stat" data-act="otTab" data-k="'+tab+'">'+icon(ic,18)+'<b>'+n+'</b><small>'+l+'</small></button>';
+  const tabs=Object.entries(OP).filter(([k,t])=>k.slice(0,2)!=='__'&&t&&t.html&&(!t.only||t.only())).sort((a,b)=>(a[1].order||0)-(b[1].order||0));if(!tabs.some(([k])=>k===OT.tab))OT.tab='members';
+  let body='';try{body=OP[OT.tab].html()}catch(e){body=ICH.renderError?ICH.renderError(OP[OT.tab].label,e):''}
+  return '<h2>Owner Tools</h2>'+
+    '<div class="ot-find ot-top">'+icon('search',18)+'<input class="input" id="ogName" placeholder="Find a member: username, display name or account number" value="'+esc(OT.q)+'" autocomplete="off" aria-label="Find a member"><button class="btn primary" data-act="otFind">Look up</button><div class="ot-sugg" id="ogSugg" hidden></div></div>'+
+    '<div class="ot-stats">'+stat(Object.keys(users).length,'accounts loaded','friends','members')+stat((R.online&&R.online.size)||0,'online now','compass','members')+
+      stat(L?L.susp.length:'…','suspended','lock','mod')+stat(L?L.bans.length:'…','banned from ICH chat','shield','mod')+stat(L?L.mutes.length:'…','timed out','clock','mod')+'</div>'+
+    '<div class="ot-tabs" role="tablist">'+tabs.map(([k,t])=>'<button class="ot-tab'+(OT.tab===k?' on':'')+'" role="tab" aria-selected="'+(OT.tab===k)+'" data-act="otTab" data-k="'+k+'">'+icon(t.icon||'cog',16)+'<span>'+esc(t.label)+'</span></button>').join('')+'</div>'+
+    '<div class="ot-body">'+body+'</div>'};
+A.otTab=el=>{OT.tab=el.dataset.k;ICH.render()};
+A.otPick=async el=>{const id=String(el.dataset.id);OT.tab='members';R.wantUser(id);OT.uid=id;const sg=$('#ogSugg');if(sg)sg.hidden=true;const u=St.user(id);if(u){OT.q=u.username||'';}OT.susp=await St.suspensionOf(id);ICH.render();await waitFor(()=>St.user(id),3000);ICH.render()};
+/* the search box suggests people as you type (from everyone this page has loaded, plus an exact username / number) */
+document.addEventListener('input',e=>{const t=e.target;if(!t)return;
+  if(t.dataset&&t.dataset.otf){const q=t.value.trim().toLowerCase(),box=document.querySelector('[data-otl="'+t.dataset.otf+'"]');if(box)box.querySelectorAll('.ot-li,.mmrow').forEach(r=>{r.hidden=!!q&&!(r.dataset.s||'').includes(q)});return}
+  if(t.id!=='ogName')return;const q=t.value.trim().replace(/^@/,'').toLowerCase(),sg=$('#ogSugg');if(!sg)return;if(!q){sg.hidden=true;return}
+  const hits=[];for(const u of St.users()){if(u.deleted)continue;const un=String(u.username||'').toLowerCase(),dn=String(u.display||'').toLowerCase();
+    const sc=un===q||String(u.id)===q?0:un.startsWith(q)?1:dn.startsWith(q)?2:un.includes(q)||dn.includes(q)?3:9;if(sc<9)hits.push([sc,u]);if(hits.length>400)break}
+  hits.sort((a,b)=>a[0]-b[0]||String(a[1].username).localeCompare(String(b[1].username)));
+  sg.innerHTML=hits.slice(0,8).map(([,u])=>'<button class="ot-sg" data-act="otPick" data-id="'+esc(u.id)+'">'+ui.avatar(u,24,{deco:false})+'<b>'+esc(St.displayName(u.id))+'</b><small>@'+esc(u.username||'')+' · #'+esc(u.id)+(R.online&&R.online.has(String(u.id))?' · online':'')+'</small></button>').join('')||'<div class="ot-sg muted">No one loaded matches. Press Enter to look up “'+esc(q)+'”.</div>';sg.hidden=false});
+document.addEventListener('click',e=>{const sg=$('#ogSugg');if(sg&&!sg.hidden&&!(e.target.closest&&e.target.closest('.ot-top')))sg.hidden=true});
 ICH.ownerExtra=null;
 /* v1.15.2: 3000 gives everyone online some Orbs (ich2/orbs/<id>; only 3000's account can write other people's) */
 A.otGiftOnline=async()=>{if(!superOnly())return;const amt=Math.round(+(($('#otGiftN')||{}).value||0));if(!(amt>=1&&amt<=100000))return ICH.toast('Type an amount from 1 to 100,000.','err');
@@ -365,7 +449,7 @@ const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
 const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};
 const otDone=(msg)=>{ICH.toast(msg,'ok');OT.lists=null;if(OT.uid)St.suspensionOf(OT.uid).then(x=>{OT.susp=x;ICH.render()});ICH.render()};
 const otFail=e=>ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that. Publish the latest rules.':(e&&e.message)||'Couldn’t do that','err');
-A.otFind=async()=>{OT.at=0;const q=($('#ogName').value||'').trim().replace(/^@/,'');OT.q=q;if(!q)return ICH.toast('Type a username.','err');const id=await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');
+A.otFind=async()=>{OT.at=0;OT.tab='members';const q=($('#ogName').value||'').trim().replace(/^@/,'');OT.q=q;if(!q)return ICH.toast('Type a username.','err');const id=/^[0-9]{1,9}$/.test(q)&&St.user(q)?q:await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');
   R.wantUser(id);OT.uid=String(id);OT.susp=await St.suspensionOf(OT.uid);ICH.render();await waitFor(()=>St.user(OT.uid),3000);ICH.render()};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ogName'){e.preventDefault();A.otFind()}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ogName')OT.q=e.target.value});
@@ -430,6 +514,8 @@ A.editUsername=async()=>{
   const v=await ICH.modal.prompt({title:'Change username',label:'New username (you can change it once every 7 days)',value:me.username,max:20,ok:'Change'});
   if(!v)return;const nu=String(v).trim();if(nu===me.username)return;
   const bad=Auth.validateUsername(nu);if(bad)return ICH.toast(bad,'err');
+  /* v1.20: changing your username needs your password (someone using your open laptop can't take your name) */
+  if(!(await confirmPw('Changing your username to '+nu+'. Type your password to confirm.')))return;
   const oldKey=String(me.username).toLowerCase(),key=nu.toLowerCase();
   try{
     if(key!==oldKey&&(await R.get('usernames/'+key)!=null||await R.get('usernameLogin/'+key+'/alias')))return ICH.toast('That username is taken.','err');

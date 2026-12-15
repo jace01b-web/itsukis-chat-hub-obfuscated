@@ -47,6 +47,9 @@ function table(){const rw={};const conv=(r,need)=>{if(!r)return null;const o={ne
 FB.table=table;
 async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const t=table();let v=null;try{v=await R().getT('xmas/rw/v',8000)}catch(_){}
   if(v!==t.v){try{await R().update({'xmas/rw':t})}catch(e){console.warn('[xmas] reward table',e)}}
+  /* v1.20: the Snowflake Shop's prices (the rules read them from xmas/sp) */
+  try{const cur=(await R().getT('xmas/sp',8000))||{},want=X.SHOP||{},up={};Object.keys(want).forEach(k=>{if(cur[k]!==want[k])up['xmas/sp/'+k]=want[k]});Object.keys(cur).forEach(k=>{if(!(k in want))up['xmas/sp/'+k]=null});
+    if(Object.keys(up).length)await R().update(up)}catch(e){console.warn('[xmas] shop prices',e)}
   /* v1.14: the site owner has every Winterfest item in their inventory (their Pass level is left as it is) */
   try{const me=meId(),inv=(await R().getT('ich2/inventory/'+me,10000))||{},up={};
     Object.entries(X.ITEMS).forEach(([id,it])=>{if(!inv[id])up['ich2/inventory/'+me+'/'+id]={at:Date.now(),type:it.type,ev:E.id,src:'owner'}});
@@ -203,6 +206,23 @@ async function buyLevel(){if(!isLive())return {ok:false,reason:live().paused?'pa
   u.sp=num(u.sp)+amt;ev(u,amt,'bought');const ov={n:num(o.n)-price,last:'xmas_lvl'};if(o.spinAt!=null)ov.spinAt=o.spinAt;
   try{await commit(u,{['ich2/orbs/'+me]:ov})}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(ov);later(settle);return {ok:true,bought:{sf:amt,orbs:price,tier:X.tierOf(u.sf)}}}
+/* v1.20 the Snowflake Shop: spend Snowflakes on winter roles and Winterfest items. Spending never costs tiers: the Pass
+   counts every Snowflake you earned (sf); the shop spends from what's left (sf - sx). The rules check the price (xmas/sp,
+   written by 3000's page) and that the role / item comes in the same write. */
+const shopPrice=k=>num((X.SHOP||{})[k]);
+const shopLeft=u=>{u=u||base();return Math.max(0,num(sum(u))-num(u.sx))};
+FB.shopLeft=()=>{try{return {left:shopLeft(),spent:num(base().sx)}}catch(_){return null}};
+async function shopBuy(k){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const price=shopPrice(k);if(!price)return {ok:false,msg:'That isn’t in the Snowflake Shop.'};
+  const sp=X.ROLES&&X.ROLES.special;if(k==='r_special'&&sp&&sp.until&&now()>=sp.until)return {ok:false,msg:'The Special Snowflake role was only until Christmas.'};
+  const me=meId(),t=now(),u=roll(base(),t),left=num(sum(u))-num(u.sx);
+  if(left<price)return {ok:false,reason:'sf',msg:'That costs '+price.toLocaleString()+' Snowflakes and you have '+Math.max(0,left).toLocaleString()+' to spend.'};
+  let have=false;try{have=await owned(k.startsWith('r_')?{r:k.slice(2),shop:1}:{i:k})}catch(_){return {ok:false,reason:'offline',offline:true}}
+  if(have)return {ok:false,msg:'You already have that.'};
+  u.sx=num(u.sx)+price;u.sxi=k;const extra={};
+  if(k.startsWith('r_'))extra['xmas/role/'+me+'/'+k.slice(2)]=true;
+  else{const it=X.ITEMS[k]||{};extra['ich2/inventory/'+me+'/'+k]={at:Date.now(),type:it.type||'event',ev:E.id,src:'shop'}}
+  try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e),msg:denied(e)?'The shop couldn’t sell that. The site owner may need to open Winterfest once to put the prices up, or publish the latest rules.':null}}
+  later(settle);return {ok:true,bought:{k,price,left:left-price}}}
 /* the hourly gift */
 async function hourly(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),d=dayN(t),n=u.hd===d?u.hn:0;
   if(n>=E.hourly.perDay)return {ok:false,reason:'hcap',msg:'That’s all '+E.hourly.perDay+' hourly gifts for today. More tomorrow!'};
@@ -290,6 +310,8 @@ async function wheelSpin(){const W=E.wheel;if(!W)return {ok:false,reason:'action
   const v=base();if(!v.kt||v.kt<h*X.HOUR)return {ok:false,reason:'offline'};
   const c=await wheelClaim();return Object.assign({spun:true,kt:v.kt,slot:X.wheelSlot(v.kt),prizeId:X.WHEEL_SLOTS[X.wheelSlot(v.kt)]},c)}
 async function owned(p){const me=meId(),g=async q=>{try{return await R().getT(q,8000)}catch(_){return undefined}};
+  /* v1.20: the Special Snowflake role can't be had after Christmas Day: landing on it then pays the duplicate Orbs */
+  if(p.r==='special'&&!p.shop&&X.ROLES.special&&X.ROLES.special.until&&now()>=X.ROLES.special.until)return true;
   if(p.r){const v=await g('xmas/role/'+me+'/'+p.r);if(v===undefined)throw new Error('offline');return v===true}
   if(p.i){const v=await g('ich2/inventory/'+me+'/'+p.i);if(v===undefined)throw new Error('offline');return v!=null}return false}
 /* claim the last spin's prize: Orbs / Snowflakes / a role / an item or badge, all in one write with kc = kt */
@@ -375,7 +397,7 @@ async function finalize(){if(meId()!==String(ICH.SUPER_ID||'3000')||phase()!=='r
 function view(extra){const r=rich(),t=now(),w=weekN(t),gold=goldHere();
   return Object.assign({ok:true,now:t,phase:phase(),live:live(),sf:r.sf,gold,goldVia:meId()===String(ICH.SUPER_ID||'3000')?'owner':FB.gold?'bought':gold?'nitro':null,
     claimable:claimable().length,meter:{w,n:Math.round(meterTotal()),goal:E.meter.goal},santa:FB.santa||null,
-    boost:BX(),orbBoost:OBX(),gift:E.gift?{now:X.giftNow(t),open:base().cls.includes(','+E.gift.key+',')}:null},extra||{})}
+    shop:{left:shopLeft(),spent:num(base().sx)},boost:BX(),orbBoost:OBX(),gift:E.gift?{now:X.giftNow(t),open:base().cls.includes(','+E.gift.key+',')}:null},extra||{})}
 FB.view=view;
 FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
   if(/^o[A-Z]/.test(a))return owner(a,b);
@@ -386,6 +408,7 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
         {const u=base();if(u.kt&&u.kc!==u.kt)await wheelClaim().catch(()=>{})}await claimBadges().catch(()=>{});return view()}
       if(a==='wheelSpin')return Object.assign(view(),await wheelSpin());
       if(a==='buyLevel')return Object.assign(view(),await buyLevel());
+      if(a==='shopBuy')return Object.assign(view(),await shopBuy(String(b.k||'')));
       if(a==='wheelClaim')return Object.assign(view(),await wheelClaim());
       if(a==='claim'){const k=(b.track==='g'?'g':'f')+(+b.tier);const j=await claimOne(k);return Object.assign(view(),j)}
       if(a==='claimAll'||a==='buyGold'){if(a==='buyGold')FB.gold=true;const got=[],want=()=>claimable().filter(k=>a==='claimAll'||k[0]==='g');

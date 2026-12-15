@@ -106,3 +106,12 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 .cur-try .input{max-width:180px}
 .a11y-prev .msg{padding:6px 0!important;margin:0!important}.a11y-prev .mgut{position:static!important;width:40px;left:auto!important}
 .settings-shell .snav{flex-basis:276px}
+
+/* v1.20 mobile settings like Discord's app: the list first, a page opens full screen with a back arrow */
+.shead-back{display:none;width:36px;height:36px;place-items:center;border-radius:8px;color:var(--text-2);margin-right:4px}
+@media (max-width:900px){
+  .us-shell[data-root="1"] .sbody-wrap,.us-shell[data-root="1"] .snav-sub{display:none}
+  body[data-page="settings"] .us-shell[data-root="1"] .snav{max-height:none;flex:1 1 auto;min-height:0;border-bottom:0;overflow-y:auto}
+  body[data-page="settings"] .us-shell[data-root="0"] .snav{display:none}
+  .us-shell .shead-back{display:grid}.us-shell .shead{justify-content:flex-start}.us-shell .shead b{flex:1}
+}

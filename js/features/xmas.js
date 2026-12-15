@@ -151,7 +151,7 @@ function ring(v){const t=v.tier||tierInfo(0),span=t.need!=null?t.need-t.from:1,i
     '<div class="xm-ring-next">'+(t.need!=null?'<b>'+fmtN(t.need-v.sf)+'</b> '+SF+' to tier '+(t.tier+1):'All 60 tiers done!')+'</div>'}
 
 /* ======================= the page ======================= */
-const TABS=[['today','Today','sun'],['wheel','Wheel','starf'],['pass','Pass','star'],['quests','Quests','quest'],['advent','Advent','gift'],['lb','Leaderboard','trophy'],['santa','Secret Santa','gift'],['snow','Snowballs','sparkle']];
+const TABS=[['today','Today','sun'],['wheel','Wheel','starf'],['pass','Pass','star'],['shop','Shop','shop'],['quests','Quests','quest'],['advent','Advent','gift'],['lb','Leaderboard','trophy'],['santa','Secret Santa','gift'],['snow','Snowballs','sparkle']];
 function hero(v,ph){const t=now(),xm=E.christmas,end=(XS.live&&XS.live.end)||E.end;
   let lights='';for(let i=0;i<16;i++)lights+='<span style="--i:'+i+'"></span>';
   return '<div class="xm-hero">'+(fxOn()&&!reduced()?'<div class="xmas-snow" aria-hidden="true">'+Array.from({length:ICH.isLite&&ICH.isLite()?10:26},(_,i)=>'<i style="--x:'+((i*37)%100)+'%;--d:'+(7+(i*13)%9)+'s;--l:'+(-(i*7)%11)+'s;--s:'+(3+(i*5)%5)+'px"></i>').join('')+'</div>':'')+
@@ -372,7 +372,7 @@ ICH.pages.christmas={get watch(){return XS.wheelSpinning?[]:['inventory','users'
     const T=XS.tab;
     return '<div class="xm">'+banner()+hero(v,ph)+
       '<div class="xm-tabs" role="tablist">'+TABS.map(([k,l,ic])=>'<button class="xm-tab'+(T===k?' on':'')+'" role="tab" aria-selected="'+(T===k)+'" data-act="xmTab" data-k="'+k+'">'+icon(ic,16)+'<span>'+l+'</span>'+(k==='pass'&&v.claimable?'<i class="xm-dot"></i>':k==='wheel'&&wheelDot(v)?'<i class="xm-dot"></i>':k==='advent'&&doorReady(v)?'<i class="xm-dot"></i>':'')+'</button>').join('')+'</div>'+
-      '<div class="xm-panel">'+(T==='today'?todayTab(v):T==='wheel'?wheelTab(v):T==='pass'?passTab(v):T==='quests'?questsTab(v):T==='advent'?adventTab(v):T==='lb'?lbTab():T==='santa'?santaTab():snowTab(v))+'</div></div>'},
+      '<div class="xm-panel">'+(T==='today'?todayTab(v):T==='wheel'?wheelTab(v):T==='pass'?passTab(v):T==='quests'?questsTab(v):T==='advent'?adventTab(v):T==='lb'?lbTab():T==='santa'?santaTab():T==='shop'?shopTab(v):snowTab(v))+'</div></div>'},
   /* v1.14: the Pass track centres on your tier once when you open it, not on every redraw (that was the scroll jumping back) */
   mount(){if(XS.tab==='pass'){const tr=$('#xmTrack'),cur=tr&&tr.querySelector('.xm-col.next')||tr&&tr.querySelector('.xm-col.got:last-of-type');if(tr&&cur&&!XS.centred){XS.centred=1;tr.scrollLeft=Math.max(0,cur.offsetLeft-tr.clientWidth/2)}}
     const r=$('#xmGiftAmt'),o=$('#xmGiftOut');if(r&&o)r.oninput=()=>{o.textContent=r.value};
@@ -397,6 +397,25 @@ let rT=0,lastHtml='';function refresh(){if(rT)return;rT=requestAnimationFrame(()
 function patchChat(R0){const bar=document.querySelector('#topbar .xm-topmeter i');if(bar){const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter&&XS.v.meter.n);bar.style.width=Math.min(100,m/E.meter.goal*100).toFixed(1)+'%'}
   const pin=document.querySelector('#page .xm-pin');if(pin&&isGeneral(R0)){const html=pinHtml();if(pin.outerHTML!==html)pin.outerHTML=html}}
 
+/* ======================= v1.20 the Snowflake Shop ======================= */
+const TYPE_NAMES={deco:'Avatar decoration',np:'Nameplate',fx:'Profile effect',ns:'Name style',th:'Profile theme',bb:'Chat bubble',fr:'Profile frame',em:'Winterfest emoji',bd:'Badge'};
+function shopTab(v){const sh=(ICH.XmasFB&&ICH.XmasFB.shopLeft&&ICH.XmasFB.started&&ICH.XmasFB.shopLeft())||v.shop||null,roles=v.roles||{},live=phase()==='live',left=sh?num(sh.left):0;
+  if(!ONLINE)return '<p class="muted pad">The Snowflake Shop is on the live site.</p>';
+  const card=([k,price])=>{const isR=k.startsWith('r_'),r=isR?X.ROLES[k.slice(2)]:null,it=isR?null:X.ITEMS[k];if(!r&&!it)return '';
+    const own=isR?!!roles[k.slice(2)]:!!(S().owns&&S().owns(k)),gone=isR&&r.until&&now()>=r.until,can=left>=price&&live&&!own&&!gone;
+    const pv=isR?'<div class="xs-role" style="--c:'+r.color+'"><span class="xs-rdot"></span><span>'+esc(r.name)+'</span></div>':rewardIcon({i:k},54);
+    return '<div class="xs-it'+(own?' own':'')+(isR?' role':'')+'"'+(isR?'':' data-act="xmPreview" data-item="'+k+'" role="button" tabindex="0"')+'><div class="xs-pv">'+pv+'</div><b class="xs-n">'+esc(isR?r.name:it.name)+'</b><small>'+(isR?(r.until?'Role · only until Christmas':'Winter role · shown in the member list'):esc(TYPE_NAMES[it.type]||'Winterfest item'))+'</small>'+
+      (own?'<span class="xs-own">'+icon('check',14)+' Owned</span>':gone?'<span class="xs-own">Gone for this year</span>':'<button class="btn '+(can?'primary':'secondary')+' sm xs-buy" data-act="xmShopBuy" data-k="'+esc(k)+'"'+(can?'':' disabled')+'>'+SF+' '+fmtN(price)+'</button>')+'</div>'};
+  const all=Object.entries(X.SHOP||{}),grp=f=>all.filter(([k])=>f(k)).map(card).join('');
+  return '<div class="xs"><div class="xs-head"><div><h3>Snowflake Shop</h3><p class="muted">Spend your Snowflakes on winter roles and Winterfest items. Shopping never costs you Pass tiers or leaderboard spots: those count every Snowflake you’ve earned.</p></div>'+
+    '<div class="xs-wallet"><small>To spend</small><b>'+SF+' '+fmtN(left)+'</b>'+(sh&&sh.spent?'<small>'+fmtN(sh.spent)+' spent</small>':'')+'</div></div>'+
+    '<h4 class="xs-h">Roles</h4><div class="xs-grid">'+grp(k=>k.startsWith('r_'))+'</div>'+
+    '<h4 class="xs-h">Cosmetics</h4><div class="xs-grid">'+grp(k=>!k.startsWith('r_')&&!k.startsWith('em_'))+'</div>'+
+    '<h4 class="xs-h">Winterfest emoji</h4><div class="xs-grid">'+grp(k=>k.startsWith('em_'))+'</div></div>'}
+A.xmShopBuy=async el=>{const k=el.dataset.k,price=num((X.SHOP||{})[k]);if(!price)return;const isR=k.startsWith('r_'),nm=isR?X.ROLES[k.slice(2)].name+' role':(X.ITEMS[k]||{}).name||k;
+  if(!(await ICH.modal.confirm({title:'Buy '+nm+'?',text:'This spends '+fmtN(price)+' Snowflakes. Your Pass tier and leaderboard spot don’t change.',ok:'Buy – '+fmtN(price)+' Snowflakes'})))return;
+  const j=await act('shopBuy',{k},()=>isR?'You’re now a '+nm.replace(/ role$/,'')+' in Itsuki’s Chat Hub!':nm+' is yours!');
+  if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#8fd8ff']})};
 /* ======================= actions ======================= */
 A.xmTab=el=>{XS.tab=el.dataset.k;XS.centred=0;if(XS.tab==='lb')loadTop();if(XS.tab==='santa'&&!XS.santa)status(true);ICH.render()};
 A.xmLb=el=>{XS.lb=el.dataset.k;ICH.render()};
@@ -529,7 +548,7 @@ ICH.IDB.onChange&&ICH.IDB.onChange(st=>{if(st==='inventory')setTimeout(wfeSync,8
 setInterval(()=>{if(ICH.ready)wfeSync()},60e3);setTimeout(()=>wfeSync(),6000);
 /* reacting with one you don't own: refused here (and by the rules); taking your own reaction off always works */
 if(S()&&S().toggleReaction){const _tr=S().toggleReaction;S().toggleReaction=function(id,e){const m=/^:(wf[a-z]{2,14}):$/.exec(String(e||''));
-  if(m&&!mine(m[1])){const msg=ICH.IDB.get('messages',id),had=msg&&msg.reactions&&(msg.reactions[e]||[]).includes(meId());if(!had)return {ok:false,error:'You haven’t unlocked :'+m[1]+': yet. Winterfest emoji come from the Christmas Pass, Advent doors and the Christmas Wheel.'}}
+  if(m&&!mine(m[1])){const msg=ICH.IDB.get('messages',id),l=msg&&msg.reactions&&msg.reactions[e]||[],had=l.includes(meId());/* v1.20: anyone can add to one that's already on the message */if(!had&&!l.length)return {ok:false,error:'You haven’t unlocked :'+m[1]+': yet. Winterfest emoji come from the Christmas Pass, Advent doors and the Christmas Wheel.'}}
   return _tr.apply(this,arguments)}}
 /* v1.18.6: reactions, the quick-react bar, status emoji... draw :wfxxx: as the picture. (xmas-art2.js tried this too, but it
    loads before rich.js defines ICH.emojiHtml, so it never took.) */
@@ -597,7 +616,7 @@ function ownerPanel(){const st=XS.ownerStats,sup=meId()===String(ICH.SUPER_ID||'
   if(st.removed&&st.removed.length)h+='<div class="ot-card"><h4>Removed</h4><div class="ot-list">'+st.removed.map(x=>'<div class="ot-li"><span class="ot-who"><b>'+esc(S().user(x.id)?S().displayName(x.id):'#'+x.id)+'</b><small>'+(x.event?'whole event':'leaderboards')+(x.why?' · '+esc(x.why):'')+'</small></span><button class="btn secondary sm" data-act="xmORestore" data-id="'+esc(x.id)+'">Restore</button></div>').join('')+'</div></div>';
   h+='<div class="ot-card"><h4>Log</h4>'+(st.log&&st.log.length?'<div class="ot-list">'+st.log.map(e=>'<div class="ot-li"><span class="ot-who"><b>'+esc(e.act)+(e.target?' · '+esc(S().user(String(e.target))?S().displayName(String(e.target)):'#'+e.target):'')+(e.n?' · '+e.n+' '+SF:'')+'</b><small>by '+esc(S().user(String(e.by))?S().displayName(String(e.by)):'#'+e.by)+(e.why?' · '+esc(e.why):'')+'</small></span><span class="ot-meta">'+f(e.at)+'</span></div>').join('')+'</div>':'<p class="muted">Nothing yet.</p>')+'</div>';
   return h+'<p class="muted sm">'+(FBM()?'Every Snowflake, Orb and item is checked by the database rules: chat only counts real messages (30 s apart, 40 a day), one login reward a day, fixed amounts and daily limits for quests, doors and snowballs, and tier rewards only once reached.':'Anti-cheat signals (cap streaks, many accounts on one network, repeated text) go to the Security Center auto-mod log as “Winterfest”.')+'</p></section>'}
-if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){const h=_op.apply(this,arguments);return phase()==='over'?h:h+ownerPanel()}}
+(ICH.ownerParts=ICH.ownerParts||{}).event={label:'Winterfest',icon:'gift',order:4,only:()=>phase()!=='over',html:()=>ownerPanel()};
 
 /* ======================= ?mode=local: a stand-in for the backend ======================= */
 const Local={

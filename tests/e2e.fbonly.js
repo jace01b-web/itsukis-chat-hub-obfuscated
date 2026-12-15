@@ -70,10 +70,10 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   ok(await p.evaluate(()=>{const c=document.getElementById('composer');return c&&(c.value||c.innerText||'').includes('half typed message')}),'typing isn’t wiped by event updates');
   await p.evaluate(()=>{const c=document.getElementById('composer');if(c){if('value' in c)c.value='';else c.innerText=''}});
   await p.evaluate(()=>ICH.Store.sendMessage('global',{text:'merry christmas everyone in here'}));await sleep(2500);
-  ok((sim.get('xmas/u/101')||{}).sc===2,'a real message: +2 Snowflakes');
-  ok(sim.get('xmas/mt/'+X.weekKey(Date.now())+'/101')===2,'…and it pushes the Snowball Meter');
+  ok((sim.get('xmas/u/101')||{}).sc===X.EVENT.chat.perMsg,'a real message: +'+X.EVENT.chat.perMsg+' Snowflakes');
+  ok(sim.get('xmas/mt/'+X.weekKey(Date.now())+'/101')===X.EVENT.chat.perMsg,'…and it pushes the Snowball Meter');
   await p.evaluate(()=>ICH.Store.sendMessage('winter',{text:'snow day plans for everyone'}));await sleep(2000);
-  ok((sim.get('xmas/u/101')||{}).sc===2,'30-second gap: the next one isn’t counted');
+  ok((sim.get('xmas/u/101')||{}).sc===X.EVENT.chat.perMsg,'30-second gap: the next one isn’t counted');
   ok((sim.get('xmas/u/101').x.c||{}).win===1,'…but #winter-chat quest progress is');
   ok(!(await toasts(p)).includes('could not be sent'),'chat works with no backend');
   /* 3000 grants Snowflakes from Owner Tools (rule: only 3000) */
@@ -108,7 +108,7 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   /* a daily quest, finished and paid (+25, rule-checked) */
   { const ids=await p.evaluate(()=>{const u=ICH.XmasFB.rich();return (u.q&&u.q.ids)||[]});const k={spin:['spin',1],poll:['poll',1],promote:['promote',1],otherhi:['other',1],react5:['rx',5]};
     const id=ids.find(i=>k[i]);if(id){const sq0=(sim.get('xmas/u/101')||{}).sq||0;await p.evaluate(([key,n])=>ICH.XmasFB.bump(key,n),k[id]);await sleep(3000);
-      ok(((sim.get('xmas/u/101')||{}).sq||0)===sq0+25,'quest “'+id+'” done: +25')}else console.log('  (today’s quests: '+ids.join(', ')+' – none can be finished instantly here)')}
+      ok(((sim.get('xmas/u/101')||{}).sq||0)===sq0+X.EVENT.quests.sf,'quest “'+id+'” done: +'+X.EVENT.quests.sf)}else console.log('  (today’s quests: '+ids.join(', ')+' – none can be finished instantly here)')}
   /* Advent */
   const n=X.adventToday(Date.now());
   if(n){r=await p.evaluate(k=>ICH.XmasFB.call('openDoor',{door:k}),n);ok(r.ok&&sim.get('xmas/u/101').drs.includes(','+n+','),'today’s Advent door opens ('+JSON.stringify(r.prize||r)+')');
@@ -218,12 +218,13 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   /* 3000: unlimited snowballs */
   { let n=0;for(let i=0;i<12;i++){const r2=await ps.evaluate(t=>ICH.XmasFB.call('throw',{target:t}),i%2?'101':'102');if(r2&&r2.ok)n++;else{console.log('    3000 throw',i,JSON.stringify(r2));break}await sleep(150)}
     ok(n===12&&(sim.get('xmas/u/3000')||{}).sbn>=12,'3000: 12 snowballs in a row, more than the daily 10'); }
-  await go(pc,'#/settings/owner');await sleep(3000);
+  await go(pc,'#/settings/owner');await sleep(1500);await pc.evaluate(()=>{const t=document.querySelector('[data-act="otTab"][data-k="event"]');t&&t.click()});await sleep(2500);/* v1.20: Owner Tools are tabs */
   ok(await pc.evaluate(()=>/Event: Winterfest 2026/.test(document.body.innerText)&&/participants/.test(document.body.innerText)),'Owner Tools → Event shows stats');
   ok(await pc.evaluate(()=>!document.querySelector('[data-act="xmOGrant"]')),'other owners get no grant buttons');
   r=await pc.evaluate(()=>ICH.XmasFB.call('oGrant',{target:'101',sf:10}));ok(!r.ok,'…and can’t grant');
   r=await pc.evaluate(()=>ICH.XmasFB.call('oPause',{paused:true}));ok(r.ok&&sim.get('xmas/cfgo/paused')===true,'an owner can pause earning');
   await pc.evaluate(()=>ICH.XmasFB.call('oPause',{paused:false}));
+  await pc.evaluate(()=>{const t=document.querySelector('[data-act="otTab"][data-k="security"]');t&&t.click()});await sleep(1500);
   ok(await pc.evaluate(()=>/Running on Firebase only/.test(document.body.innerText)),'Security Center: Firebase-only mode');
   /* v1.15: uploads. Alice sends a GIF, a sound and a 1.4 MB file (3 pieces); Bob gets them through the rules-checked database */
   { const gif=Buffer.from('R0lGODlhAgACAPABAP8AAP///yH5BAAKAAAAIf8LTkVUU0NBUEUyLjADAQAAACwAAAAAAgACAAACAoRRADs=','base64');

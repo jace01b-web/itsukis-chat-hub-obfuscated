@@ -226,7 +226,7 @@ A.gdLift=async el=>{const u=el.dataset.u;const n=await unlockFor(u);ICH.toast(n?
 A.gdUnlock=A.gdLift;
 A.gdLock=async el=>{const u=el.dataset.u;if(!await ICH.modal.confirm({title:'Lock '+S().displayName(u)+'’s browsers?',text:'Every account on the browsers this account used can’t chat in ICH until you lift it. DMs and other servers keep working.',ok:'Lock',danger:true}))return;
   const n=await lockFor(u,0);ICH.toast(n?'Locked '+n+' browser'+(n>1?'s':''):'Couldn’t lock (no browsers on record, or the database refused).',n?'ok':'err');P.link.delete(u);P.at=0;rerender()};
-if(ICH.ownerPage){const _op=ICH.ownerPage;ICH.ownerPage=function(){return panelHtml()+_op.apply(this,arguments)}}
+if(ICH.ownerPage){const OP=ICH.ownerParts=ICH.ownerParts||{};if(OP.security){OP.__guard=panelHtml}else OP.security={label:'Security',icon:'lock',order:3,html:panelHtml}}
 
 /* anti-hack: the classic "paste this in the console" account theft (it can hand over your sign-in) */
 setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-serif;-webkit-text-stroke:1px #000');

@@ -37,20 +37,20 @@ const EVENT = {
   /* ---- Snowflakes from chatting in the ICH server (counted by the backend from messages/<key>) ---- */
   chat: {
     channels: ['global', 'chill', 'polls', 'promote', 'winter', 'announcements', 'shitpost'],
-    perMsg: 2, dailyCap: 40, gapMs: 30e3, minWords: 3, repeatOf: 5,
+    perMsg: 3, dailyCap: 60, gapMs: 30e3,   /* v1.20: more Snowflakes (was 2 a message, 40 a day) */ minWords: 3, repeatOf: 5,
     lagMs: 25e3,                    // only messages at least this old are counted (the rules let a message be stamped up to 20 s late)
     takebackHours: 48,              // a counted message that disappears (deleted) within this long is taken back
   },
   /* ---- daily login streak: +10, plus +5 for every day of streak after the first, bonus capped at +40 ---- */
   login: { base: 10, perDay: 5, bonusCap: 40 },
   /* ---- quests: 3 random dailies (+25 each), 2 weekly challenges (+150 each) ---- */
-  quests: { perDay: 4, sf: 25, weeklyPerWeek: 3, weeklySf: 150 },
+  quests: { perDay: 4, sf: 30, weeklyPerWeek: 3, weeklySf: 175 },   /* v1.20: was 25 / 150 */
   /* v1.14: a gift of Snowflakes to collect every hour (up to perDay a day) */
-  hourly: { sf: 15, perDay: 8, gapMs: HOUR },
+  hourly: { sf: 20, perDay: 10, gapMs: HOUR },   /* v1.20: was 15 x 8 a day */
   /* ---- the Snowball Meter: every counted message from anyone fills it; resets every Monday ---- */
   meter: { goal: 12000, steps: [[25, 50], [50, 75], [75, 100], [100, 200]], minWeekSf: 50 },
   /* ---- snowball fights ---- */
-  snow: { sf: 1, perDay: 10, sameTargetMs: HOUR, recent: 8 },
+  snow: { sf: 2, perDay: 15, sameTargetMs: HOUR, recent: 8 },   /* v1.20: was 1 x 10 a day */
   /* ---- Secret Santa ---- */
   santa: { signupEnd: ct(2026, 12, 18, 23, 59) + 59e3, pairAt: ct(2026, 12, 19, 0, 0), openAt: ct(2026, 12, 25, 0, 0), min: 100, max: 500, sf: 100 },
   /* ---- the Daily Spin pays this many times more while Winterfest runs (the rules allow up to 25 x spinX) ---- */
@@ -75,7 +75,7 @@ const EVENT = {
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
   /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 10, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 30, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.20: 30 bonus tiers (51-80), was 10 */
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
@@ -181,6 +181,11 @@ const FREE = {
   /* bonus tiers 51-60 */
   51: { o: 100 }, 52: { i: 'em_wfglobe' }, 53: { o: 100 }, 54: { i: 'em_wfmistletoe' }, 55: { o: 100 }, 56: { i: 'em_wfreindeer' },
   57: { o: 100 }, 58: { i: 'em_wfsantahat' }, 59: { o: 100 }, 60: { i: 'deco_wfsnowfall' },
+  /* v1.20 bonus tiers 61-80 (everyone): bigger Orb drops and a few things you could only get on the Gold track or the wheel */
+  61: { o: 150 }, 62: { i: 'em_wfpopper' }, 63: { o: 150 }, 64: { i: 'fr_wfornament' }, 65: { o: 150 }, 66: { i: 'np_wfgarland' },
+  67: { o: 200 }, 68: { i: 'em_wffirework' }, 69: { o: 200 }, 70: { i: 'deco_wfxstar' }, 71: { o: 200 }, 72: { i: 'fx_wfcandle' },
+  73: { o: 250 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 300 }, 78: { i: 'np_wfstarry' },
+  79: { o: 300 }, 80: { i: 'deco_wfstarhalo' },
 };
 const GOLD = {
   1: { o: 100 }, 2: { i: 'em_wfpopper' }, 3: { o: 50 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 75 },
@@ -232,7 +237,7 @@ const WEEKLY_ROTA = [['days5', 'hourly20', 'rx20'], ['streak7', 'snow15', 'claim
 /* ================= "active most days" estimate (shown in Owner Tools; the tests check a regular player finishes) ================= */
 const ESTIMATE = {
   activeDays: 22, of: 27,                       // Dec 5 - Dec 31, active on 22 of the 27 days
-  perActiveDay: { chat: 40, login: 30, quests: 75, advent: 16, snowballs: 5 },   // login: ~10 + an average streak bonus
+  perActiveDay: { chat: 60, login: 30, quests: 90, advent: 16, snowballs: 15 },   // login: ~10 + an average streak bonus
   weeklyChallenges: 8,                          // 2 a week over ~4 weeks
   meterPerWeek: 125, weeks: 4,                  // the community usually gets the meter to 50% (50 + 75)
   santa: 100,
@@ -251,7 +256,8 @@ const MAX_TIER = EVENT.pass.tiers + EVENT.pass.bonusTiers;
 const CUM = [0]; for (let n = 1; n <= MAX_TIER; n++) CUM[n] = CUM[n - 1] + tierCost(n);
 const needFor = n => CUM[Math.max(0, Math.min(MAX_TIER, n))];
 const tierOf = sf => { let n = 0; while (n < MAX_TIER && CUM[n + 1] <= sf) n++; return n };
-const rewardOf = (track, n) => track === 'g' ? (n <= EVENT.pass.tiers ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? { o: EVENT.pass.bonusOrbs } : null));
+/* v1.20: bonus tiers give what FREE lists for them (51-60 always gave 100 Orbs, so their emoji / decoration never came) */
+const rewardOf = (track, n) => track === 'g' ? (n <= EVENT.pass.tiers ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
 const loginSf = streak => EVENT.login.base + Math.min(EVENT.login.bonusCap, EVENT.login.perDay * Math.max(0, streak - 1));
 const meterBonus = (pct) => EVENT.meter.steps.filter(([p]) => pct >= p);
 const weeklyFor = w => (WEEKLY_ROTA[((w % WEEKLY_ROTA.length) + WEEKLY_ROTA.length) % WEEKLY_ROTA.length] || []).map(id => WEEKLY.find(q => q.id === id)).filter(Boolean);
@@ -275,17 +281,19 @@ const ROLES = {
   sugarplum: { name: 'Sugarplum Fairy', color: '#ff7eb6' },
   frost:     { name: 'Jack Frost', color: '#5fb3ff' },
   northstar: { name: 'North Star', color: '#ffd54a' },
+  /* v1.20: light blue, only until the end of Christmas Day (wheel 4%, the Snowflake Shop, or given by 3000) */
+  special:   { name: 'Special Snowflake', color: '#8fd8ff', until: ct(2026, 12, 26, 0, 0) },
 };
 /* prizes: o = Orbs, s = Snowflakes, r = a winter role, i = an item (b = the badge key when the item is a badge) */
 const WHEEL_PRIZES = {
   o25: { o: 25 }, o50: { o: 50 }, o100: { o: 100 }, o250: { o: 250 },
   s30: { s: 30 }, s60: { s: 60 }, s120: { s: 120 },
-  rsnowangel: { r: 'snowangel' }, rjollyelf: { r: 'jollyelf' }, rreindeer: { r: 'reindeer' }, rsugarplum: { r: 'sugarplum' }, rfrost: { r: 'frost' }, rnorthstar: { r: 'northstar' },
+  rspecial: { r: 'special' }, rsnowangel: { r: 'snowangel' }, rjollyelf: { r: 'jollyelf' }, rreindeer: { r: 'reindeer' }, rsugarplum: { r: 'sugarplum' }, rfrost: { r: 'frost' }, rnorthstar: { r: 'northstar' },
   blucky: { i: 'bd_wf26lucky', b: 'wf26lucky' }, bbell: { i: 'bd_wf26bell', b: 'wf26bell' }, belf: { i: 'bd_wf26elf', b: 'wf26elf' },
   ewheel: { i: 'em_wfwheel' }, eelf: { i: 'em_wfelf' },
 };
 /* the wheel, clockwise from the top: [prize, slots]. 50 slots of 2% each; a prize's chance = its slots x 2%. */
-const WHEEL = [['o25', 4], ['rsnowangel', 2], ['s30', 4], ['o50', 3], ['bbell', 2], ['s60', 3], ['o100', 2],
+const WHEEL = [['o25', 2], ['rspecial', 2], ['rsnowangel', 2], ['s30', 4], ['o50', 3], ['bbell', 2], ['s60', 3], ['o100', 2],
   ['rjollyelf', 2], ['o25', 4], ['ewheel', 1], ['s30', 4], ['rnorthstar', 1], ['o50', 3], ['blucky', 1],
   ['s60', 2], ['rreindeer', 2], ['o250', 1], ['s120', 2], ['belf', 2], ['o100', 1], ['rsugarplum', 2], ['eelf', 1], ['rfrost', 1]];
 const WHEEL_SLOTS = []; WHEEL.forEach(([p, n]) => { for (let i = 0; i < n; i++) WHEEL_SLOTS.push(p) });
@@ -306,7 +314,17 @@ const wheelTable = () => { const out = { bx: {} }; WHEEL_SLOTS.forEach((p, i) =>
   Object.entries(EVENT.dateBadges).forEach(([k, w]) => { out.bx[k] = { a: w[0], b: w[1] } });
   EVENT.wheel.spinBadges.forEach(([n, k]) => { out.bx[k] = { k: n } }); return out };
 
-const XMAS = { EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
+/* ================= v1.20 the Snowflake Shop =================
+   Spend Snowflakes on winter roles and Winterfest items. Spending never costs Pass tiers: the Pass counts every Snowflake
+   you EARNED (sf); the shop spends from what's left (sf - sx). 3000's page writes the prices to xmas/sp (the rules read
+   them there). key: 'r_<role>' for a role, else an item id. Prices are in Snowflakes. */
+const SHOP = {
+  r_special: 1200, r_snowangel: 1500, r_jollyelf: 1500, r_reindeer: 1800, r_sugarplum: 1800, r_frost: 2200, r_northstar: 3000,
+  em_wfbell: 250, em_wfmitten: 250, em_wfcane: 250, em_wfsock: 250, em_wfsled: 300, em_wfmoon: 300, em_wfwheel: 400, em_wfelf: 400,
+  em_wfglobe: 300, em_wfmistletoe: 300, em_wfreindeer: 300, em_wfsantahat: 300,
+  deco_wfsnowfall: 1600, deco_wfwreath: 2200, deco_wfsleigh: 2600, np_wfgarland: 2000, fx_wffireworks: 2400, fr_wfornament: 1400, bb_wfgold: 1200,
+};
+const XMAS = { SHOP, EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
   dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
 if (typeof module !== 'undefined' && module.exports) module.exports = XMAS;
 else { root.ICH = root.ICH || {}; root.ICH.XMAS = XMAS }

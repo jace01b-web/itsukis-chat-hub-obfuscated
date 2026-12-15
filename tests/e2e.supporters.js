@@ -61,7 +61,8 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   await p.waitForFunction(()=>window.ICH&&ICH.ready&&ICH.Store.meId(),null,{timeout:25000});await sleep(1500);return p}
 (async()=>{const b=await chromium.launch();console.log('Supporter role e2e');
   const ps=await open(b,'suki',3000),pb=await open(b,'bob',102);
-  await ps.evaluate(()=>location.hash='#/settings/owner');await sleep(2500);
+  await ps.evaluate(()=>location.hash='#/settings/owner');await sleep(1500);
+  await ps.evaluate(()=>{const t=document.querySelector('[data-act="otTab"][data-k="roles"]');t&&t.click()});await sleep(1500);/* v1.20: Owner Tools tabs */
   ok(await ps.evaluate(()=>/Supporters \(0\)/.test(document.body.innerText)),'3000 sees the Supporters panel in Owner Tools');
   await ps.fill('#suppName','alice');await ps.fill('#suppNote','bought 3400 vbucks');await ps.evaluate(()=>document.querySelector('[data-act="suppAdd"]').click());await sleep(2000);
   ok(sim.get('supporters/101')&&sim.get('supporters/101').note==='bought 3400 vbucks','3000 adds Alice with a note');

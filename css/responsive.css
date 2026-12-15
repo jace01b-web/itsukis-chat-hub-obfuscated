@@ -48,3 +48,41 @@
   #topbar .tsearch,.tb-sub,.tb-topic,#topbar .tb-left .dotsep{display:none}
   #topbar .tb-right .ibtn{width:30px}
 }
+/* ---- v1.20 Discord mobile: bottom tabs (Home / Notifications / You), swipes, bottom-sheet menus ---- */
+@media (max-width:900px){
+  #youbar{display:flex!important;align-items:stretch;justify-content:space-around;gap:0;height:58px;padding:0 0 env(safe-area-inset-bottom,0px);background:var(--bg-rail,#1e1f22);border-top:1px solid var(--border)}
+  .yb-tab{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--text-muted);font-size:11px;font-weight:600;cursor:pointer}
+  .yb-tab.on{color:var(--text-normal)}
+  .yb-tab .yb-av{display:grid;place-items:center}
+  .yb-tab.on .yb-av .av img{box-shadow:0 0 0 2px var(--text-normal)}
+  .yb-badge{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;height:16px;font-size:10px;line-height:16px;padding:0 4px}
+  /* inside a chat the tabs step aside (Discord hides them in a channel); they come back on the Home drawer */
+  body[data-page="server"]:not(.mob-home) #youbar,body[data-page="dm"]:not(.mob-home) #youbar,body[data-page="ai"]:not(.mob-home) #youbar{display:none!important}
+  .drawer-open~#youbar,body.mob-home #youbar{display:flex!important}
+  #rail,#sidebar{transition:transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s!important}
+  .drawer-open #rail,.drawer-open #sidebar{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}
+  #layout.members-open #aside:has(.members){animation:mob-in .2s ease-out}
+  @keyframes mob-in{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+  /* friends header fits a phone */
+  .page-friends .ftabs,.ftabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  /* menus and long-press menus become bottom sheets */
+  .menu{max-width:none}
+}
+@media (max-width:600px){
+  .menu:not(.sub){position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-height:70vh;overflow-y:auto;border-radius:16px!important;padding:8px!important;animation:sheet-up .18s ease-out}
+  .menu button,.menu [role=menuitem]{min-height:44px;font-size:15px}
+  @keyframes sheet-up{from{transform:translateY(24px);opacity:.3}to{transform:none;opacity:1}}
+  .modal.mob-sheet{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;max-width:none;border-radius:18px 18px 0 0;max-height:88vh;overflow-y:auto;animation:sheet-up .2s ease-out}
+  .ys{padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+  .ys-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .ys-btns .btn{justify-content:center;gap:6px;min-height:44px}
+  .composer .cin{border-radius:22px}
+  .msg{padding-top:2px;padding-bottom:2px}
+}
+@media (max-width:600px){
+  .page-friends~*,#topbar:has(.tabs) h1{display:none}
+  #topbar .tabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;min-width:0}
+  #topbar .tabs .tab{white-space:nowrap;flex:none}
+  #topbar .tabs .tab.addf,#topbar .tabs [data-id="add"]{padding:4px 8px}
+  #topbar .tb-left{min-width:0;flex:1}
+}

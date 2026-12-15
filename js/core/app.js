@@ -11,6 +11,9 @@ document.addEventListener('click',e=>{
   if(t&&!t.disabled&&t.getAttribute('aria-disabled')!=='true'){const f=actions[t.dataset.act];if(f){if(t.tagName==='A')e.preventDefault();try{f(t,e)}catch(err){console.error('action '+t.dataset.act,err)}}}
 });
 document.addEventListener('contextmenu',e=>{
+  /* v1.20: right-click in a text box (editing a message, the message box...) is the browser's own menu, so spelling
+     suggestions work; it used to open the message's menu instead */
+  if(e.target.closest&&e.target.closest('textarea,input,[contenteditable="true"],[contenteditable=""]'))return;
   const t=e.target.closest('[data-ctx]');if(!t)return;const [type,...rest]=t.dataset.ctx.split(':');
   if(ctx[type]){e.preventDefault();ICH.menu.close();ctx[type](rest.join(':'),e,t)}
 });
@@ -28,19 +31,56 @@ actions.go=el=>ICH.go(el.dataset.to);
    people online and the longer the tab was open, the slower it got. Now a row whose html didn't change keeps its node;
    only rows that changed are swapped, and a row with the same outer tag is updated inside. Events are all delegated, so
    kept nodes need nothing re-bound. */
+/* v1.20: the patcher works on the html TEXT. v1.19.4 parsed the whole new html (every row of a 150-person member list, with
+   their avatars and decorations) and serialised every new node again to compare it, on every update: on a busy site that
+   was a 70-150 ms freeze every few seconds on a fast PC (300-600 ms on a Chromebook), the "lag every minute". Now the html
+   is cut into its top-level pieces as text, a piece that's the same as before keeps its node without being parsed, an
+   element whose opening tag didn't change is updated inside (same thing, one level down), and only pieces that really
+   changed are parsed. Same result in the page; far less work. */
 (function(){
-  const attrKey=n=>{let s=n.tagName;for(const a of n.attributes)s+=' '+a.name+'="'+a.value+'"';return s};
-  const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?'#t'+n.nodeValue:'#o';
-  function sync(a,b){const olds=[...a.childNodes],pool=new Map(),used=new Set();
+  const VOID=/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i,RAW=/^(textarea|script|style|title)$/i;
+  /* the end of the tag that starts at i (skips quoted attribute values) */
+  const TE=/"[^"]*"|'[^']*'|>/g,NM=/<\/?([a-zA-Z][a-zA-Z0-9-]*)/y;
+  function tagEnd(h,i){TE.lastIndex=i+1;let m;while((m=TE.exec(h))){if(m[0]==='>')return m.index}return -1}
+  /* top-level pieces of an html string: [{s, el, st, inner}] (st = the opening tag, inner = what's inside). null if it isn't
+     tidy html (then the caller parses it the old way) */
+  function splitTop(h){const out=[];let i=0,depth=0,start=0,elStart=-1,stTag='',inStart=0;const n=h.length;
+    while(i<n){const lt=h.indexOf('<',i);if(lt<0)break;
+      if(depth===0&&lt>start){out.push({s:h.slice(start,lt),el:false});start=lt}
+      if(h.startsWith('<!--',lt)){const e=h.indexOf('-->',lt+4);i=e<0?n:e+3;if(depth===0){out.push({s:h.slice(start,i),el:false,c:true});start=i}continue}
+      const gt=tagEnd(h,lt);if(gt<0)return null;const close=h.charCodeAt(lt+1)===47;
+      NM.lastIndex=lt;const nmm=NM.exec(h),name=nmm&&nmm[1];if(!name){i=lt+1;continue}
+      if(close){depth--;if(depth<0)return null;i=gt+1;if(depth===0){out.push({s:h.slice(start,i),el:true,st:stTag,inner:h.slice(inStart,lt)});start=i}continue}
+      const self=h.charCodeAt(gt-1)===47||VOID.test(name);
+      if(depth===0){elStart=lt;stTag=h.slice(lt,gt+1);inStart=gt+1}
+      if(self){i=gt+1;if(depth===0){out.push({s:h.slice(start,i),el:true,st:stTag,inner:null});start=i}continue}
+      depth++;i=gt+1;
+      if(RAW.test(name)){const e=h.toLowerCase().indexOf('</'+name.toLowerCase(),i);if(e<0)return null;i=e}}
+    if(depth!==0)return null;if(start<n)out.push({s:h.slice(start),el:false});return out}
+  ICH.splitTop=splitTop;
+  const tpl=document.createElement('template');
+  /* one piece of html -> its node (null if it doesn't make exactly one) */
+  function one(s){tpl.innerHTML=s;const c=tpl.content;if(c.childNodes.length!==1)return null;const nd=c.firstChild;c.removeChild(nd);return nd}
+  const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?n.nodeValue:'#o';
+  function stamp(el,pieces,d){/* after a plain innerHTML: remember each child's piece (a few levels down) */const kids=el.childNodes;if(kids.length!==pieces.length)return;d=d||0;
+    for(let i=0;i<kids.length;i++){const k=kids[i],p=pieces[i];if(k.nodeType===1&&p.el){k.__sig=p.s;k.__st=p.st;k.__in=p.inner;if(d<3&&p.inner&&k.firstChild){const sub=splitTop(p.inner);if(sub)stamp(k,sub,d+1)}}}}
+  function syncStr(a,pieces){const olds=[...a.childNodes],pool=new Map(),used=new Set();
     olds.forEach(n=>{const k=sigOf(n);let l=pool.get(k);if(!l)pool.set(k,l=[]);l.push(n)});
     let ref=a.firstChild;
-    for(const nn of [...b.childNodes]){if(nn.nodeType===1)nn.__sig=nn.outerHTML;const k=nn.nodeType===1?nn.__sig:nn.nodeType===3?'#t'+nn.nodeValue:'#o';
-      let use=null;const l=pool.get(k);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
-      if(!use&&nn.nodeType===1&&nn.firstElementChild){const ak=attrKey(nn);for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.firstElementChild&&o.tagName===nn.tagName&&attrKey(o)===ak){sync(o,nn);o.__sig=nn.__sig;use=o;break}}}
-      if(!use)use=nn;used.add(use);
-      if(use!==ref)a.insertBefore(use,ref);ref=use.nextSibling}
-    olds.forEach(n=>{if(!used.has(n)&&n.parentNode===a)n.remove()})}
-  ICH.patchHTML=function(el,html){if(!el)return;if(!el.firstChild||html===''){el.innerHTML=html;return}const t=document.createElement('template');t.innerHTML=html;sync(el,t.content)};
+    for(const p of pieces){let use=null;const key=p.el?p.s:p.c?'#o':p.s;
+      const l=pool.get(key);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
+      if(!use&&p.el&&p.inner){/* same opening tag: update inside */for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.__st===p.st&&o.__in!=null){const sub=splitTop(p.inner);if(!sub)break;syncStr(o,sub);o.__sig=p.s;o.__in=p.inner;use=o;break}}}
+      if(!use){if(p.el){use=one(p.s);if(!use)return false;use.__sig=p.s;use.__st=p.st;use.__in=p.inner;if(use.nodeType===1&&p.inner&&use.childNodes.length){const sub=splitTop(p.inner);if(sub)stamp(use,sub)}}
+        else if(p.c)use=document.createComment('');else if(p.s.indexOf('&')<0)use=document.createTextNode(p.s);else{use=one(p.s);if(!use)return false}}
+      used.add(use);if(use!==ref)a.insertBefore(use,ref);ref=use.nextSibling}
+    olds.forEach(n=>{if(!used.has(n)&&n.parentNode===a)n.remove()});return true}
+  ICH.patchPieces=syncStr;ICH.stampPieces=stamp;ICH.htmlNode=one;
+  ICH.patchHTML=function(el,html){if(!el)return;if(el.__ph===html&&el.firstChild)return;const pieces=html?splitTop(html):null;
+    if(!el.firstChild||html===''||!pieces){el.innerHTML=html;el.__ph=html;if(pieces)stamp(el,pieces);return}
+    /* drawn with innerHTML by someone else (a full render keeps its html in __h): learn its pieces once */
+    if(el.__ph==null&&typeof el.__h==='string'&&el.__h){const op=splitTop(el.__h);if(op)stamp(el,op)}
+    /* entities in text pieces: decoded above; anything odd -> the old full parse */
+    if(!syncStr(el,pieces))el.innerHTML=html;el.__ph=html};
 })();
 /* ---- render orchestration ---- */
 let scheduled=null,changed=new Set(),fullNext=false,lastRun=0;
@@ -57,6 +97,7 @@ ICH.render=function(full){
      torn down and rebuilt whenever anyone's presence, a read marker or a preference changed - every few seconds on a busy
      site - which reset sliders, dropped what you were typing and made the page look like it kept reloading. */
   if(!full&&pg.soft&&pg.soft(R))return;
+  if(ICH.Chat&&ICH.Chat.mdClear)ICH.Chat.mdClear();
   ICH.Shell.renderChrome();
   const page=$('#page');
   page.className='page page-'+R.page;page.dataset.page=R.page;
@@ -68,7 +109,8 @@ ICH.render=function(full){
   $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
   document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
   if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null);
-  ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
+  /* v1.20: only going somewhere closes the mobile drawer (a redraw because someone came online used to snap it shut) */
+  if(full)ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
 };
 /* v1.19.4 away mode. With ICH open next to a game, the page kept redrawing and animating at full speed and the game
    lost frames. When the window isn't focused (you clicked into a game or another app) or the tab is hidden:

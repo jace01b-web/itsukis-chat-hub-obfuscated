@@ -30,13 +30,13 @@ for (const [at, m, om] of [[D19, 1, 1], [D21, 10, 3], [D25, 15, 15]]) {
   run(at, ({ sim, U, put }) => {
     /* chat */
     const ref = send(sim, at, 'merry christmas to everyone here'); ok(!!ref, 'message sent' + tag);
-    const c = (amt) => { const u = U(), d = dayNum(at); u.sc += amt; u.ca = at; u.cn = 2; u.cd = d; u.xw = weekNum(at); u.cm = ref; return put(u) };
-    if (m !== 1) ok(!c(2).ok, 'chat: the plain +2 is refused' + tag);
-    ok(c(2 * m).ok, 'chat: +' + 2 * m + tag);
+    const c = (amt) => { const u = U(), d = dayNum(at); u.sc += amt; u.ca = at; u.cn = E.chat.perMsg; u.cd = d; u.xw = weekNum(at); u.cm = ref; return put(u) };
+    if (m !== 1) ok(!c(E.chat.perMsg).ok, 'chat: the plain +' + E.chat.perMsg + ' is refused' + tag);
+    ok(c(E.chat.perMsg * m).ok, 'chat: +' + E.chat.perMsg * m + tag);
     /* login */
     { const u = U(); u.ld = dayNum(at); u.st = 1; u.sl = 10 * m; ok(put(u).ok, 'login: +' + 10 * m + tag) }
     /* quest */
-    { const u = U(); u.sq += 25 * m; u.qn = 1; u.qd = dayNum(at); ok(put(u).ok, 'quest: +' + 25 * m + tag) }
+    { const u = U(); u.sq += E.quests.sf * m; u.qn = 1; u.qd = dayNum(at); ok(put(u).ok, 'quest: +' + E.quests.sf * m + tag) }
     /* hourly */
     { const u = U(); u.sh += E.hourly.sf * m; u.hn = 1; u.hd = dayNum(at); u.ha = at; ok(put(u).ok, 'hourly: +' + E.hourly.sf * m + tag) }
     /* claim tier 1: Orbs x m */

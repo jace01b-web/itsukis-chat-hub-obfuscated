@@ -5,6 +5,10 @@ const path = require('path');
 const { makeDb, fakeAuth } = require('./fakedb');
 const API = path.join(__dirname, '..', 'api');
 const X = require(path.join(API, '_xmas_config.js'));
+/* v1.20: this tests the old v1.11 backend (api/_xmas.js, unused since v1.13), with the v1.19 amounts it was written for.
+   The live amounts (the database rules) are tested in rules.fbonly / rules.boost. */
+Object.assign(X.EVENT.chat, { perMsg: 2, dailyCap: 40 }); Object.assign(X.EVENT.quests, { sf: 25, weeklySf: 150 });
+Object.assign(X.EVENT.snow, { sf: 1, perDay: 10 }); Object.assign(X.EVENT.hourly, { sf: 15, perDay: 8 });
 const L = require(path.join(API, '_lib.js'));
 let pass = 0, fail = 0; const fails = [];
 const ok = (c, name) => { if (c) pass++; else { fail++; fails.push(name); console.log('  ✗ ' + name) } };
@@ -56,7 +60,7 @@ const score = async () => { T += 20e3; const r = await XM.score({ force: true, b
   ok(X.tierCost(1) < X.tierCost(50), 'tiers get more expensive');
   ok(Object.keys(X.ITEMS).every(k => k.includes('_wf')), 'every event item id contains _wf (the rules keep them out of the shop)');
   ok([X.FREE, X.GOLD].every(tb => Object.values(tb).every(r => !r.i || X.ITEMS[r.i])), 'every Pass reward item exists');
-  eq([1, 5, 50, 51, 60, 61].map(n => !!X.rewardOf('f', n)), [true, true, true, true, true, false], 'free track + bonus tiers 51-60');
+  eq([1, 5, 50, 51, X.MAX_TIER, X.MAX_TIER + 1].map(n => !!X.rewardOf('f', n)), [true, true, true, true, true, false], 'free track + bonus tiers 51-' + X.MAX_TIER);
   ok(Object.values(X.GOLD).reduce((a, r) => a + (r.o || 0), 0) >= 1000, 'Gold gives at least 1,000 Orbs back');
   ok(['wfginger', 'wfglobe', 'wfantlers', 'wfwreath', 'wfsleigh'].every(k => Object.values(X.GOLD).some(r => r.i === 'deco_' + k)), 'all 5 Gold decorations are on the Gold track');
   eq(X.rewardOf('f', 50).i, 'deco_wfholly', 'Holly Crown is the free tier-50 reward');
@@ -179,8 +183,8 @@ const score = async () => { T += 20e3; const r = await XM.score({ force: true, b
   await call(3000, { a: 'oGrant', target: '109', sf: 5000 }); await call(3000, { a: 'oGrant', target: '109', sf: 2000 });
   c = await call(109, { a: 'claimAll' });
   ok(db.read('ich2/inventory/109/deco_wfholly') && !db.read('ich2/inventory/109/deco_wfsleigh'), 'tier 50 free = Holly Crown; no Gold = no Sleigh');
-  eq(orbs(109), 50 + 2050, 'free Orbs incl. bonus tiers 51-60 (+100 each)');
-  eq(st(109).st.fz, 3, '3 Streak Freezes on the free track');
+  { const tf = X.tierOf(st(109).sf); let o = 0, fz = 0; for (let n = 1; n <= tf; n++) { const r = X.rewardOf('f', n); if (r && r.o) o += r.o; if (r && r.fz) fz++ }
+    eq(orbs(109), 50 + o, 'free Orbs incl. the bonus tiers (to tier ' + tf + ')'); eq(st(109).st.fz, fz, fz + ' Streak Freezes on the free track') }
 
   /* ---------- advent ---------- */
   reset(); T = at(14, 12);

@@ -405,3 +405,23 @@ html.reduce-motion .av .ldeco{animation:none!important}
 .gifimg.gif-dead img{display:none}.gifimg.gif-dead::before{content:'GIF blocked on this network';color:var(--text-muted);font-size:13px}
 /* v1.14: shown on the login screen when this network can't reach the database at all */
 .ich-dbwarn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.45);color:#ffd2d3;font-size:14px;line-height:1.4}
+/* v1.20 Owner Tools: search on top, tabs, suggestions, filters */
+.ot-top{position:relative;position:sticky;top:0;z-index:5}
+.ot-sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;padding:6px;border-radius:10px;background:var(--bg-float,#111214);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px var(--border)}
+.ot-sugg[hidden]{display:none}
+.ot-sg{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;text-align:left;color:var(--text-normal);background:none;border:0;cursor:pointer}
+.ot-sg:hover,.ot-sg:focus{background:var(--bg-mod-hover,rgba(255,255,255,.06))}
+.ot-sg small{color:var(--text-muted);margin-left:auto;font-size:12px}
+button.ot-stat{border:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
+button.ot-stat:hover{box-shadow:inset 0 0 0 1px var(--border-strong,rgba(255,255,255,.14))}
+.ot-tabs{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);margin:0 0 14px}
+.ot-tab{display:inline-flex;flex:none;white-space:nowrap;align-items:center;gap:6px;padding:9px 10px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-muted);font-weight:600;cursor:pointer}
+.ot-tab:hover{color:var(--text-normal)}
+.ot-tab.on{color:var(--text-normal);border-bottom-color:var(--brand,#5865f2)}
+.ot-filter{display:flex;align-items:center;gap:6px;margin:4px 0 8px;color:var(--text-muted)}
+.ot-filter .input{flex:1;max-width:340px}
+.ot-online{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.ot-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-normal);cursor:pointer;font-size:13px}
+.ot-chip:hover{border-color:var(--text-muted)}
+.ot-li[hidden],.mmrow[hidden]{display:none!important}
+.xr-dot{width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}

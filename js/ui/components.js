@@ -6,10 +6,24 @@ const ui=ICH.ui={};
 /* avatar with optional decoration + status dot. size in px. */
 ui.avatar=(u,size,o)=>{o=o||{};if(!u)return '<span class="av" style="--s:'+(size||40)+'px"></span>';
   const st=o.status?'<span class="st st-'+ICH.Store.presence(u)+'" aria-label="'+ICH.Store.presence(u)+'">'+ICH.statusSvg(ICH.Store.presence(u))+'</span>':'';
-  const dsvg=(o.deco!==false&&u.deco&&u.deco!=='none'&&ICH.Decos)?ICH.Decos.svg(u.deco):'';const deco=dsvg?'<span class="deco svgd deco-'+u.deco+'">'+dsvg+'</span>':'';
+  const dk=(o.deco!==false&&u.deco&&u.deco!=='none'&&ICH.Decos)?u.deco:'';
+  /* v1.20: in lists (messages, member list, DMs, friends) a decoration is ONE picture instead of ~60 svg pieces: a busy
+     channel had 5,000+ of them, all restyled on every update. Hovering the row swaps the live, animated one in (like
+     Discord, they only move on hover there anyway). */
+  const deco=!dk?'':o.lite&&ui.decoUri(dk)?'<span class="deco svgd deco-'+dk+'" data-dk="'+esc(dk)+'"><img class="deco-i" src="'+ui.decoUri(dk)+'" alt="" draggable="false"></span>':(d=>d?'<span class="deco svgd deco-'+dk+'">'+d+'</span>':'')(ICH.Decos.svg(dk));
   /* v1.15: a Nitro animated avatar plays only where the caller asks (profile cards); everywhere else shows its first frame */
   const gif=o.anim&&typeof u.avatarGif==='string'&&/^data:image\/gif;base64,/.test(u.avatarGif)&&(o.anim==='force'||(ICH.Entitlements&&ICH.Entitlements.has(u.id,'animatedAvatar')))?u.avatarGif:'';
   return '<span class="av'+(o.cls?' '+o.cls:'')+(gif?' av-anim':'')+'" style="--s:'+(size||40)+'px"><img src="'+(gif||ICH.Art.avatarUri(u))+'" alt="" draggable="false">'+deco+st+'</span>'};
+const decoUris={};
+ui.decoUri=id=>{if(id in decoUris)return decoUris[id];const sv=ICH.Decos&&ICH.Decos.svg(id);let u='';
+  /* a short blob: address (made once per decoration) keeps the page's html small; data: as a fallback */
+  try{if(sv){const x=sv.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');try{u=URL.createObjectURL(new Blob([x],{type:'image/svg+xml'}))}catch(_){u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)}}}catch(_){u=''}return decoUris[id]=u};
+/* hover a row: its decorations come alive (inline svg); leave it: back to the picture */
+(function(){const ROW='.msg,.mrow,.dmrow,.frow,.userpanel,.chrow,.fr,.dmi,.av';let cur=null;
+  const live=r=>{r.querySelectorAll('.deco[data-dk]>img.deco-i').forEach(i=>{const sp=i.parentNode,sv=ICH.Decos&&ICH.Decos.svg(sp.dataset.dk);if(sv){sp.innerHTML=sv;sp.__live=1}})};
+  const rest=r=>{r.querySelectorAll('.deco[data-dk]').forEach(sp=>{if(!sp.__live)return;sp.__live=0;const u=ui.decoUri(sp.dataset.dk);if(u)sp.innerHTML='<img class="deco-i" src="'+u+'" alt="" draggable="false">'})};
+  document.addEventListener('mouseover',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(ROW);if(r===cur)return;if(cur&&!(r&&cur.contains(r)))rest(cur);cur=r;if(r&&!ICH.away&&r.querySelector('.deco[data-dk]'))live(r)},{passive:true});
+  document.addEventListener('mouseleave',()=>{if(cur){rest(cur);cur=null}});})();
 /* v1.15 Profile Frames: a layer drawn just inside the edge of whatever wraps the profile (css/frames.css) */
 ui.frameId=u=>{const f=u&&u.frame;return f&&f!=='none'&&/^[a-z0-9]{1,24}$/.test(f)?f:''};
 ui.frameLayer=id=>id?'<i class="pfr pf-'+id+'" aria-hidden="true"></i>':'';
@@ -31,6 +45,8 @@ const NFX=ICH.NameFX={
       else st+='color:'+c1+';'}
     return st}};
 ui.name=(u,o)=>{o=o||{};if(!u)return '';const fx=NFX.css(u),ns=!fx&&u.nameStyle&&u.nameStyle!=='default'?' ns-'+u.nameStyle:'';return '<span class="nm'+ns+(fx?' ns-styled':'')+'"'+(fx?' style="'+esc(fx)+'"':'')+'>'+esc(o.nick||(u.__preview?(u.display||u.username):ICH.Store.displayName(u.id)))+'</span>'};   /* v1.18.6: the profile editor's previews show the name you're typing */
+/* v1.20 server tags (clan tags): the 2-4 letter tag of a server someone chose to wear, next to their name */
+ui.tag=u=>{if(!u||!u.stagT)return '';const s=ICH.Store.server&&u.stag?ICH.Store.server(u.stag):null;return '<span class="stag" data-act="'+(s?'openServer':'')+'" data-id="'+esc(u.stag||'')+'" data-tip="'+esc((s?s.name:'Server')+' tag')+'">'+(u.stagE?'<span class="se">'+(ICH.emojiInline?ICH.emojiInline(u.stagE):esc(u.stagE))+'</span>':'')+esc(u.stagT)+'</span>'};
 ui.badge=(k)=>{const b=ICH.Catalog.BADGES[k];return b?'<span class="bdg" data-tip="'+esc(b.name)+'" style="color:'+b.color+'">'+(b.svg||ICH.icon(b.icon,14))+'</span>':''};
 ui.planBadge=u=>{const E=ICH.Entitlements,p=u&&E&&E.plan(u.id);if(!p||!E.has(u.id,'badge'))return '';const r=E.row(u.id),since=r&&r.since?' since '+(ICH.dateLong?ICH.dateLong(r.since):ICH.dateShort(r.since)):'';
   return '<span class="bdg plan-bdg plan-'+p.tier+'" data-tip="'+esc((p.tier==='nitro'?'Subscriber':p.name+' subscriber')+since+(r&&r.source==='orbs'?' (3 days with Orbs)':''))+'" style="color:'+p.color+'">'+ICH.icon('nitro',14)+'</span>'};

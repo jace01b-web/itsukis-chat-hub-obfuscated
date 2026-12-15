@@ -28,6 +28,14 @@ ICH.CONFIG={
     reader:'https://r.jina.ai/{raw}',
     pageProxies:['https://api.allorigins.win/get?url={u}'],
     microlink:'https://api.microlink.io/?url={u}',noembed:'https://noembed.com/embed?url={u}'},
+  /* v1.20 voice chat: audio goes straight between people's devices (WebRTC); Firebase only passes the tiny "how to reach
+     me" notes, which are deleted straight away (nothing is recorded or stored). STUN = free public servers that tell each
+     device its own address. On networks that block direct calls (some schools), a TURN relay is needed: add one here, e.g.
+     {urls:'turn:your.relay:443?transport=tcp',username:'...',credential:'...'} (Metered / Cloudflare have free tiers). */
+  VOICE:{max:10,ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],turn:[]},
+  /* v1.20 Surge AI (sidebar > Surge AI): the Surge Cloud servers, tried in order (Pages first: school filters that block
+     *.workers.dev let it through). Their ALLOWED_ORIGINS must allow this site (* is simplest; "null" covers the launcher). */
+  AI:{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['openai/gpt-oss-120b','Smartest'],['llama-3.1-8b-instant','Fast']]},
   /* The official server. Bans there only stop chatting (no kick, no IP ban). */
   OFFICIAL_SERVER:'ich',
   /* Auth alias for username-only accounts (unchanged from v54 so every existing account signs in). */

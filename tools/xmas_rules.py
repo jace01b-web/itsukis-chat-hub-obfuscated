@@ -54,6 +54,13 @@ What it changes (nothing else is touched):
      size 16-40, click point tl / c, and the two pictures only as file ids (from file / link, link <= 500 characters).
 14. v1.18.9: #spam is an ICH channel like #general; messages there count for the Christmas Wheel (KCHAN_RE) but not
      for chat Snowflakes or the meter.
+16. v1.20: announcement channels (serverChannels type 'announce'); Winterfest emoji reactions anyone can add to once
+     they're on a message; the cursor setting's preset name and Text picture (x); contributors/ (like supporters/);
+     ich2/users tz (time zone) and stag / stagT / stagE (the server tag someone wears, checked against the server);
+     servers tag / tagE; usernameLogin/<name>/re (has a recovery email); #music-suggestions (music) and #art (art) as
+     ICH channels; the Snowflake Shop (xmas/sp prices, xmas/u sx = spent <= sf, sxi = the purchase, the role / item in
+     the same write); the Special Snowflake role only until the end of Christmas Day (then the wheel pays dupOrbs);
+     vsig/<to>/<from>/<key>: voice connection notes between two people who are both in voice.
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, re, os, re, subprocess, sys
@@ -291,9 +298,18 @@ OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN +
 # v1.18: the wheel's Orbs (or, for a role / badge / emoji you already have, dupOrbs instead)
 DUP = ("((" + KSLOT + ".child('r').isString() && root.child('xmas').child('role').child($id).child(" + KSLOT + ".child('r').val()).exists()) || ("
        + KSLOT + ".child('i').isString() && root.child('ich2').child('inventory').child($id).child(" + KSLOT + ".child('i').val()).exists()))")
+# v1.20: the Special Snowflake role can be won / bought until the end of Christmas Day; after that it pays dupOrbs
+SPECIAL_END = CFG['bd1']
+DUP = DUP[:-1] + " || (" + KSLOT + ".child('r').val() === 'special' && now >= " + str(SPECIAL_END) + "))"
 OL_WHEEL = ("(newData.child('k').val() === 'w' && " + KC_CH + " && (" + OLN + " === " + mo(KSLOT + ".child('o').val()") + " || (" + OLN + " === " + mo(CFG['wdup']) + " && " + DUP + ")))")
 U_FIELDS['ol']['.validate'] = ("(data.exists() && newData.child('at').val() === data.child('at').val()) || (newData.child('at').val() === now && newData.child('n').isNumber() && "
                                + OLN + " > 0 && (" + OL_CLAIM + " || " + OL_DOOR + " || " + OL_SANTA + " || " + OL_WHEEL + "))")
+# v1.20 the Snowflake Shop: sx = Snowflakes spent (never more than sf, the total earned; the Pass still counts sf, so
+# shopping never costs tiers), sxi = what the last purchase was. sx may only grow by that thing's price (xmas/sp/<key>,
+# written by 3000's page from SHOP in api/_xmas_config.js); the role / item itself is given in the same write (rules below).
+SX_GREW = "(" + n('sx') + " > " + o('sx') + ")"
+U_FIELDS['sx'] = {".validate": NUM + "(" + UNCH + " || (" + P + ".child('sxi').isString() && newData.val() === " + OD + " + " + X + ".child('sp').child(" + P + ".child('sxi').val()).val() && newData.val() <= " + n('sf') + "))"}
+U_FIELDS['sxi'] = {".validate": "newData.isString() && newData.val().length <= 40 && (newData.val() === data.val() || " + SX_GREW + ")"}
 U_HAS = "newData.hasChildren(['" + "','".join(NUMS + STRS) + "'])"
 # v1.18: the wheel's counters can't be deleted once there (that would allow a second spin or claim)
 U_HAS += "".join(" && (!data.child('" + k + "').exists() || newData.child('" + k + "').exists())" for k in ['ka', 'kt', 'kc'])
@@ -326,6 +342,8 @@ XMAS_U_SP = {".validate": keep_or(LVL_BUY)}
 
 def lb_entry(expr):
     return {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.isNumber() && newData.val() === " + expr}
+def SHOP_GOT(xu, key):   # v1.20: this write is the Snowflake Shop purchase of `key`
+    return ("(" + xu + ".child('sxi').val() === " + key + " && " + xu + ".child('sx').val() > (root.child('xmas').child('u').child($id).child('sx').isNumber() ? root.child('xmas').child('u').child($id).child('sx').val() : 0))")
 XU2 = "newData.parent().parent().child('u').child($id)"
 XU3 = "newData.parent().parent().parent().child('u').child($id)"
 XMAS = {
@@ -350,8 +368,8 @@ XMAS = {
             ".validate": "newData.isNumber() && " + XU3 + ".child('ww').val() + '' === $w && newData.val() === " + XU3 + ".child('sf').val() - " + XU3 + ".child('wb').val()"}}},
     "lbh": {".read": SIGNED_IN, "$id": {".write": SIGNED_IN + " && $id === " + ME, ".validate": "newData.isBoolean()"}},
     # v1.18: winter roles won on the wheel (xmas/role/<id>/<role> = true), shown in the ICH member list
-    "role": {".read": SIGNED_IN, "$id": {"$r": {".write": SIGNED_IN + " && $id === " + ME + " && !data.exists() && " + kw_now("newData.parent().parent().parent().child('u').child($id)")
-                                                  + " && " + kw_slot("newData.parent().parent().parent().child('u').child($id)") + ".child('r').val() === $r",
+    "role": {".read": SIGNED_IN, "$id": {"$r": {".write": SIGNED_IN + " && $id === " + ME + " && !data.exists() && ($r !== 'special' || now < " + str(CFG['bd1']) + ") && ((" + kw_now("newData.parent().parent().parent().child('u').child($id)")
+                                                  + " && " + kw_slot("newData.parent().parent().parent().child('u').child($id)") + ".child('r').val() === $r) || " + SHOP_GOT("newData.parent().parent().parent().child('u').child($id)", "'r_' + $r") + ")",
                                                   ".validate": "newData.val() === true"}}},
     "santa": {".write": OWNER,
               "in": {".read": OWNER, "$id": {".read": SELF, ".write": SIGNED_IN + " && $id === " + ME + " && now <= " + str(CFG['signupEnd']),
@@ -380,7 +398,7 @@ def door_now(xu):
 WF_ITEM = " && ".join(["$item.contains('_wf')", SIGNED_IN, "$id === " + ME, "!data.exists()", "newData.exists()",
     "((" + claim_now(XU_INV) + " && root.child('xmas').child('rw').child(" + XU_INV + ".child('ck').val() + '').child('i').val() === $item) || ("
     + door_now(XU_INV) + " && " + XU_INV + ".child('dk').val() === 'i' && " + XU_INV + ".child('dv').val() === $item) || ("
-    + kw_now(XU_INV) + " && " + kw_slot(XU_INV) + ".child('i').val() === $item) || ($item.beginsWith('bd_') && " + bx("$item.replace('bd_', '')") + "))"])
+    + kw_now(XU_INV) + " && " + kw_slot(XU_INV) + ".child('i').val() === $item) || ($item.beginsWith('bd_') && " + bx("$item.replace('bd_', '')") + ") || " + SHOP_GOT(XU_INV, "$item") + ")"])
 XU_B = "newData.parent().parent().parent().parent().parent().child('xmas').child('u').child($id)"
 BADGE_WF = ("($i === 'wf26' && newData.val() === 'wf26' && " + claim_now(XU_B) + " && "
             "root.child('xmas').child('rw').child(" + XU_B + ".child('ck').val() + '').child('b').val() === 'wf26') || "
@@ -569,7 +587,7 @@ def main():
         t = s
         if "$key === 'chill'" in t:
             # v1.18.9: + #spam, an ICH channel like #general (anyone posts; the wheel counts it)
-            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam' || $key === 'gamenight'")
+            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam' || $key === 'gamenight' || $key === 'music' || $key === 'art'")
         # v1.14.7: #suggestions is an ICH channel (read / presence / typing / reactions / protections like #promote-your-server)
         t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' ||")
         t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions')")
@@ -687,6 +705,60 @@ def main():
         'hot': {'.validate': "newData.val() === 'tl' || newData.val() === 'c'"},
         't': {'.validate': 'newData.isNumber()'},
         'n': SLOT, 'p': SLOT, '$x': {'.validate': 'false'}}, '$x': {'.validate': 'false'}}
+
+    # ---------------- v1.20 ----------------
+    # server channels: Announcement channels could never be made ("no permission", even for the owner): only text / voice passed
+    sct = r['serverChannels']['$sid']['$cid']['type']
+    assert sct['.validate'] == "newData.val() === 'text' || newData.val() === 'voice'", sct['.validate']
+    sct['.validate'] = "newData.val() === 'text' || newData.val() === 'voice' || newData.val() === 'announce'"
+    # Winterfest emoji reactions: anyone can add to one that's already on the message (like other servers' emoji)
+    rx = r['reactions']['$key']['$msg']['$emoji']['$id']
+    WFR = "(!$emoji.matches(/^wf[a-z]{2,14}$/) || root.child('ich2').child('wfe').child($id).child($emoji).val() === true)"
+    assert WFR in rx['.validate']
+    rx['.validate'] = rx['.validate'].replace(WFR, WFR[:-1] + " || data.parent().exists())")
+    # Custom Cursor: a preset's name and a third picture (x = over text boxes)
+    cv = r['ich2']['prefs']['$id']['cursor']['value']
+    cv['x'] = SLOT
+    cv['preset'] = {'.validate': "newData.isString() && newData.val().matches(/^[a-z0-9-]{0,20}$/)"}
+    # Contributor role + badge (like Supporters: everyone reads it, only 3000 writes it, through the root rule)
+    r['contributors'] = json.loads(json.dumps(r['supporters']))
+    # profiles: time zone (an IANA name like America/Chicago) and the server tag someone wears (a server they're in that has a tag)
+    u = r['ich2']['users']['$id']
+    u['tz'] = {'.validate': "newData.isString() && newData.val().length <= 40 && newData.val().matches(/^[A-Za-z_]+(\\/[A-Za-z0-9_+-]+){0,2}$/)"}
+    u['stag'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/) && root.child('serverMembers/'+newData.val()+'/'+$id).exists() && root.child('servers/'+newData.val()+'/tag').isString()"}
+    u['stagT'] = {'.validate': "newData.isString() && newData.val() === root.child('servers/'+newData.parent().child('stag').val()+'/tag').val()"}
+    u['stagE'] = {'.validate': "newData.isString() && newData.val() === root.child('servers/'+newData.parent().child('stag').val()+'/tagE').val()"}
+    # server tags (clan tags): 2-4 letters / numbers and a badge emoji
+    sv = r['servers']['$sid']
+    sv['tag'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{2,4}$/)"}
+    sv['tagE'] = {'.validate': "newData.isString() && newData.val().length <= 16"}
+    # recovery email: usernameLogin/<name>/re = true tells the login page this account signs in with its (private) email now
+    r['usernameLogin']['$name']['re'] = {'.validate': 'newData.isBoolean()', '.read': True}
+    # v1.20 voice: vsig/<to>/<from>/<key> = {t: 'o' offer | 'a' answer, d: the connection note, s: session}. Only between two
+    # people who are both in voice right now; the receiver reads and deletes them (nothing is kept).
+    IDU = lambda v: "root.child('idToUid/'+" + v + ").val() === auth.uid"
+    r['vsig'] = {'$to': {'.read': "auth != null && " + IDU('$to'), '.write': "auth != null && !newData.exists() && " + IDU('$to'),
+        '$from': {'$k': {'.write': "auth != null && ((newData.exists() && " + IDU('$from') + " && root.child('voice/members/'+$from).exists() && root.child('voice/members/'+$to).exists()) || (!newData.exists() && (" + IDU('$to') + " || " + IDU('$from') + ")))",
+            '.validate': "newData.hasChildren(['t','d','s']) && newData.child('t').isString() && newData.child('t').val().matches(/^[oa]$/) && newData.child('d').isString() && newData.child('d').val().length <= 12000 && newData.child('s').isString() && newData.child('s').val().length <= 40"}}}}
+    # v1.20 Surge AI for school Chromebooks. ai/cfg: extra AI addresses 3000 sets live (root rule). The last-resort road is a
+    # relay through trusted people's open ICH tabs (3000, or accounts 3000 puts in ai/relays) whose network reaches the AI:
+    # ai/q/<id>/<r> = a question (only its asker writes it, once; relays read and delete it), ai/c/<id>/<r> = the relay that
+    # took it (first one wins), ai/a/<id>/<r> = the answer (only a relay writes it; only the asker reads and deletes it).
+    RELAY_ME = "(auth != null && (" + ME + " === '3000' || root.child('ai/relays/'+" + ME + ").val() === true))"
+    r['ai'] = {
+        'cfg': {'.read': SIGNED_IN, 'relay': {'.validate': "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')"},
+                'extra': {'.validate': "newData.isString() && newData.val().length <= 600"}, '$x': {'.validate': False}},
+        'relays': {'.read': SIGNED_IN, '$id': {'.validate': 'newData.val() === true'}},
+        'live': {'.read': SIGNED_IN, '$id': {'.write': RELAY_ME + " && $id === " + ME, '.validate': 'newData.val() === now'}},
+        'q': {'.read': RELAY_ME, '$id': {'.read': SELF, '$r': {
+            '.write': "(" + SELF + " && (!data.exists() || !newData.exists())) || (" + RELAY_ME + " && !newData.exists())",
+            '.validate': "newData.hasChildren(['m','at']) && newData.child('m').isString() && newData.child('m').val().length <= 24000 && newData.child('at').val() === now && $r.matches(/^[A-Za-z0-9_-]{6,24}$/)"}}},
+        'c': {'.read': RELAY_ME, '$id': {'$r': {'.write': RELAY_ME + " && ((!data.exists() && newData.val() === " + ME + ") || !newData.exists())", '.validate': 'newData.isString()'}}},
+        'a': {'$id': {'.read': SELF, '$r': {
+            '.write': "(" + RELAY_ME + " && newData.exists() && root.child('ai/c/'+$id+'/'+$r).val() === " + ME + ") || (" + SELF + " && !newData.exists())",
+            '.validate': "newData.hasChildren(['t']) && newData.child('t').isString() && newData.child('t').val().length <= 24000"}}}}
+    # the Snowflake Shop's price list (3000's page writes it from SHOP; root rule)
+    r['xmas']['sp'] = {'.read': SIGNED_IN, '$k': {'.validate': 'newData.isNumber() && newData.val() > 0'}}
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

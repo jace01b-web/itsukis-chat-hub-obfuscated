@@ -244,3 +244,5 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 .pc2-buy{position:absolute;left:12px;right:12px;bottom:10px;width:auto!important;margin:0!important;min-height:34px!important}
 /* v1.18.6: an emoji picker opened from a window (custom status, Edit Profile) shows above that window, not behind it */
 .popout.expop{z-index:calc(var(--z-modal) + 20)}
+/* v1.20: decorations in lists are one picture (js/ui/components.js); hovering the row swaps the animated one in */
+.av .deco.svgd>img.deco-i{display:block;width:100%;height:100%;border-radius:0;object-fit:contain;background:none!important;position:static;pointer-events:none}

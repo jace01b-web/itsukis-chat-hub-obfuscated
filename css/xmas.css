@@ -394,3 +394,21 @@
 html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-shadow:0 0 6px rgba(255,229,138,.8)}
 .lite .xm-boost.on .xm-boost-x,.reduce-motion .xm-boost.on .xm-boost-x,.lite .xm-gift .xm-gift-box,.reduce-motion .xm-gift .xm-gift-box{animation:none!important}
 .ep-big .wfemo{width:28px;height:28px;margin:0}
+/* v1.20 the Snowflake Shop */
+.xs-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.xs-head h3{margin:0 0 4px}.xs-head p{margin:0;max-width:560px}
+.xs-wallet{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(143,216,255,.16),rgba(143,216,255,.04));border:1px solid rgba(143,216,255,.3);white-space:nowrap}
+.xs-wallet b{font-size:20px}
+.xs-h{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.xs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.xs-it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 10px;border-radius:12px;background:var(--bg-card,var(--bg-secondary));border:1px solid var(--border);text-align:center;cursor:pointer;transition:transform .15s,border-color .15s}
+.xs-it.role{cursor:default}
+.xs-it:hover{transform:translateY(-2px);border-color:rgba(143,216,255,.45)}
+.xs-it.own{opacity:.75}
+.xs-pv{height:64px;display:flex;align-items:center;justify-content:center}
+.xs-n{font-size:13.5px;line-height:1.2}.xs-it small{color:var(--text-muted);font-size:11.5px;min-height:14px}
+.xs-buy{margin-top:6px;min-width:96px}
+.xs-own{margin-top:6px;font-size:12px;font-weight:600;color:var(--green,#23a55a);display:inline-flex;gap:4px;align-items:center}
+.xs-role{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--c);font-weight:700;font-size:13px}
+.xs-rdot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+@media (max-width:640px){.xs-head{flex-direction:column}.xs-wallet{align-items:flex-start}}

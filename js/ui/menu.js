@@ -46,5 +46,7 @@ function openFor(el,items,o){o=o||{};const r=el.getBoundingClientRect();
   const m=open(items,0,0,o.cls);const w=m.offsetWidth,h=m.offsetHeight;
   let x=o.side==='right'?r.right+6:(o.align==='right'?r.right-w:r.left),y=o.side==='right'?r.top:(o.up?r.top-h-6:r.bottom+6);
   m.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';return m}
+/* v1.20: going somewhere closes any open menu (on phones it is a bottom sheet that used to stay up) */
+window.addEventListener('hashchange',()=>{if(root)close()});
 ICH.menu={open,openFor,close,isOpen:()=>!!root};
 })();
