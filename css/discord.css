@@ -425,3 +425,14 @@ button.ot-stat:hover{box-shadow:inset 0 0 0 1px var(--border-strong,rgba(255,255
 .ot-chip:hover{border-color:var(--text-muted)}
 .ot-li[hidden],.mmrow[hidden]{display:none!important}
 .xr-dot{width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
+
+/* v1.20.3 dragging servers in the rail */
+#rail .rail-item.srv{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.rail-item.rail-lifted{opacity:.25}.rail-item.rail-lifted .pill{opacity:0}
+.rail-ghost{position:fixed;z-index:9999;pointer-events:none;margin:0;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));transition:transform .02s linear}
+.rail-ghost .pill,.rail-ghost .nbadge{display:none}.rail-ghost .sicon{border-radius:16px}
+.rail-dropline{position:fixed;z-index:9998;height:4px;border-radius:2px;background:var(--accent,#5865f2);box-shadow:0 0 8px var(--accent,#5865f2);pointer-events:none;display:none}
+body.rail-dragging,body.rail-dragging *{cursor:grabbing!important}
+/* v1.20.3 Owner Tools: IP record (3000 only) */
+.ot-ip{display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--bg-secondary,#2b2d31);font-size:13px;color:var(--text-muted)}
+.ot-ip>span{display:flex;flex-direction:column;gap:3px}.ot-ipr b{color:var(--text-normal,#dbdee1);font-weight:600}.ot-ipr code{user-select:all}

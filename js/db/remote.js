@@ -111,7 +111,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',
     deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
-    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
   const roles=ichRolesOf(id);
@@ -154,7 +154,9 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else
   return out}
 const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
 function buildOfficial(){const sid=OFFICIAL;
-  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
+  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined,
+    /* v1.20.1: ICH's own tag is [SUKI] with a blossom until an owner changes it */
+    tag:raw.ichTag&&typeof raw.ichTag.t==='string'&&/^[A-Za-z0-9]{2,4}$/.test(raw.ichTag.t)?raw.ichTag.t.toUpperCase():(raw.ichTag&&raw.ichTag.t===''?'':'SUKI'),tagE:raw.ichTag&&typeof raw.ichTag.e==='string'?ICH.cut(raw.ichTag.e,16):(raw.ichTag&&raw.ichTag.t?'':'🌸'),tagC:raw.ichTag&&typeof raw.ichTag.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(raw.ichTag.c)?raw.ichTag.c:(raw.ichTag&&raw.ichTag.t?'':'#ff8fc8')}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
   ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music})});
@@ -169,7 +171,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
     {id:'ich_contributor',serverId:sid,name:'Contributor',color:'#3fd0c9',pos:945,hoist:true,perms:{},contributor:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
-    WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:600-i,hoist:true,perms:{},winter:true})),
+    WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:k==='special'?610:600-i,hoist:true,perms:{},winter:true}))/* v1.20.1: Special Snowflake is the top Christmas role */,
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
   Object.keys(raw.users).forEach(refreshUser)}
 /* ---------- v1.11 server boosts: Nitro includes 2. ich2/boostSlots/<me>/<0|1> = server, ich2/boosts/<server>/<me>_<slot> = true.
@@ -184,7 +186,7 @@ function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.ass
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
   return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:s.desc||(d&&d.desc)||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome,
     /* v1.20: banner, default notifications, the server tag (clan tag) */
-    banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):''}}
+    priv:s.priv===true,banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):'',tagC:typeof s.tagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.tagC)?s.tagC:''}}
 /* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
  * serverChannels/ich that copies a builtin's name (optionally with -N) or points at a builtin's history.
  * Builtin override records (cid = builtin id) are hidden too: they are settings for a builtin, not channels. */
@@ -375,8 +377,8 @@ const MAP={
         if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
         else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
           .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
-      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null};
-      const px=p&&{tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null,stagC:r.stag&&r.stagC||null};
+      const px=p&&{tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,stagC:p.stag&&p.stagC||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
       return out}},
   friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
@@ -432,15 +434,18 @@ const MAP={
     del(r){mine.delete(r.id);{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&!a.re&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
       return {['messages/'+r.chId+'/'+r.id]:null}}},
-  servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
+  servers:{write(r,p){if(!p)return null;if(r.id===OFFICIAL){/* v1.20.1: the official server's tag is saved online too (it was only kept in the owner's browser) */
+      const o={};if((r.tag||'')!==(p.tag||''))o['ich2/ichTag/t']=r.tag||null;if((r.tagE||'')!==(p.tagE||''))o['ich2/ichTag/e']=r.tagE||null;if((r.tagC||'')!==(p.tagC||''))o['ich2/ichTag/c']=r.tagC||null;return Object.keys(o).length?o:null}
+      const out={};
       if(r.name!==p.name)out['servers/'+r.id+'/name']=String(r.name).slice(0,40);
       const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;
       /* v1.20: these were only kept in your own browser before (the description never reached anyone else) */
       if((r.desc||'')!==(p.desc||''))out['servers/'+r.id+'/desc']=String(r.desc||'').slice(0,300)||null;
       if((r.banner||'')!==(p.banner||''))out['servers/'+r.id+'/banner']=r.banner||null;
+      if(!!r.priv!==!!p.priv)out['servers/'+r.id+'/priv']=r.priv?true:null;
       if((r.defNotif||'all')!==(p.defNotif||'all'))out['servers/'+r.id+'/defNotif']=r.defNotif==='mentions'?'mentions':null;
       if((r.tag||'')!==(p.tag||''))out['servers/'+r.id+'/tag']=r.tag||null;
-      if((r.tagE||'')!==(p.tagE||''))out['servers/'+r.id+'/tagE']=r.tagE||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
+      if((r.tagE||'')!==(p.tagE||''))out['servers/'+r.id+'/tagE']=r.tagE||null;if((r.tagC||'')!==(p.tagC||''))out['servers/'+r.id+'/tagC']=r.tagC||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
       if(!!r.community!==!!p.community||(r.community&&((r.desc||'')!==(p.desc||'')||r.name!==p.name))){out['serverDiscovery/'+r.id]=r.community?{name:String(r.name).slice(0,40),desc:String(r.desc||'').slice(0,200),icon:String(ri.text||'').slice(0,8),at:Date.now(),members:Object.values(Object.fromEntries([...cache.members].filter(([k])=>k.startsWith(r.id+':')))).length}:null}
       return out},
     del(r){return r.id===OFFICIAL?null:{['servers/'+r.id]:null,['serverDiscovery/'+r.id]:null}}},
@@ -528,19 +533,38 @@ async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken(
   let res;try{res=await fetch(url,Object.assign({cache:'no-store',signal:ctl&&ctl.signal},opt||{}))}catch(e){throw Object.assign(new Error('network'),{code:'rest-network'})}finally{if(t)clearTimeout(t)}
   let j=null;try{j=await res.json()}catch(_){}
   if(!res.ok)throw Object.assign(new Error((j&&j.error)||('HTTP '+res.status)),{code:res.status===401||res.status===403?'PERMISSION_DENIED':'rest-'+res.status});return j}
-async function writeAny(patch,ms){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms});return}
+async function writeAny(patch,ms,msg){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms});return}
     catch(e){if(denied(e))throw e;console.warn('[remote] REST write failed, using the live connection',e&&e.message)}}
-  await FB.update(FB.ref(db),prep(patch))}
+  /* v1.20.1: a message on a live connection that has quietly died (a Chromebook waking up, Wi-Fi changing, the about:blank tab
+     frozen in the background) used to wait forever, and every message after it waited behind it until you refreshed.
+     Now after 7 s the same write goes out over HTTPS (same rules), and the live connection is restarted. */
+  const live=FB.update(FB.ref(db),prep(patch));if(!msg||!restOk()){await live;return}
+  let done=false;const lv=live.then(()=>{done=true});lv.catch(()=>{});
+  const first=await Promise.race([lv.then(()=>'ok',e=>{throw e}),sleep(7000).then(()=>'slow')]);if(first==='ok')return;
+  ownNote(msg.id+' live write stuck for 7 s: sending over HTTPS');kick('a message write hung');
+  try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms:12000});return}
+  catch(e){if(done)return;if(denied(e)){/* the live write may have landed in the meantime */if(await landed(msg))return;throw e}
+    await lv}}
+async function landed(msg){try{const x=await restCall('messages/'+msg.key+'/'+msg.id,{ms:8000});return isObj(x)&&String(x.senderId)===String(ME)}catch(_){return false}}
+/* restart the live connection (at most every 20 s): goOffline + goOnline opens a fresh socket and re-sends what's queued */
+let kickAt=0;function kick(why){if(!FB||!db||!FB.goOffline||!FB.goOnline||Date.now()-kickAt<20000)return;kickAt=Date.now();ownNote('reconnecting: '+why);try{FB.goOffline(db);setTimeout(()=>{try{FB.goOnline(db)}catch(_){}},250)}catch(_){}}
+
+/* back from sleep / a frozen background tab / the network coming back: make sure the connection is fresh */
+(function(){let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}if(hidAt&&Date.now()-hidAt>120e3&&ME&&!CONNECTED)kick('back after '+Math.round((Date.now()-hidAt)/1000)+' s away');hidAt=0});
+  window.addEventListener('online',()=>{if(ME)setTimeout(()=>{if(!CONNECTED)kick('network came back')},1500)})})();
 function buildSend(r,key,m,slowK,mode){const mm=Object.assign({},m),me=String(r.authorId),out={};
   if(mode==='sv')mm.at={'.sv':'timestamp'};else{const at=Math.round(Date.now()+SKEW-1000);mm.at=at;out['rate/'+me+'/'+at]=at}
   out['lastSend/'+me]={'.sv':'timestamp'};out['messages/'+key+'/'+r.id]=mm;if(slowK)out[slowK]={'.sv':'timestamp'};if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;return out}
-async function sendRetry(build){let err;const waits=[0,1700,4300];
+/* v1.20.1: the rules refuse a message sent within 1.5 s of your last one. Sending it anyway made it appear, vanish when it was
+   refused, then come back on the retry. Now the next message simply waits until it's allowed (owners have no limit). */
+let lastSendAt=0;async function pace(){if(isOwnerId(ME))return;const w=1650-(Date.now()-lastSendAt);if(w>0)await sleep(w)}
+async function sendRetry(build,msg){let err;const waits=[0,1700,4300];
   for(let i=0;i<waits.length;i++){if(waits[i])await sleep(waits[i]);
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
-    for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
+    for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});lastSendAt=Date.now();await writeAny(build(mode),undefined,msg);sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
 function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});setSending(id,true);
-  inflight=inflight.then(()=>ready).then(m=>{const t=Math.round(Date.now()+SKEW);sentAt.set(id,t);setSending(id,true);return sendRetry(mode=>buildSend(r,key,m,slowK,mode))}).then(()=>{pending--;pendingMsgs.delete(id);setSending(id,false);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+  inflight=inflight.then(()=>ready).then(m=>{const t=Math.round(Date.now()+SKEW);sentAt.set(id,t);setSending(id,true);return pace().then(()=>{sentAt.set(id,Math.round(Date.now()+SKEW));return sendRetry(mode=>buildSend(r,key,m,slowK,mode),{key,id})})}).then(()=>{pending--;pendingMsgs.delete(id);setSending(id,false);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
     if(err&&err.file&&!denied(err))return ICH.toast&&ICH.toast((err.message&&!/^(network|timeout|HTTP)/i.test(err.message)?err.message+' ':'Your file couldn’t be uploaded. ')+'Press Retry on it.','err');
@@ -675,6 +699,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
   /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
+  /* v1.20.1 the official server's tag */listenRaw('ich2/ichTag',(v,err)=>{if(err)return;raw.ichTag=isObj(v)?v:null;buildOfficial()});
   /* v1.20 Contributor role (+ badge) */listenRaw('contributors',(v,err)=>{if(err)return;const was=raw.contrib;raw.contrib=isObj(v)?v:{};buildOfficial();new Set(Object.keys(was||{}).concat(Object.keys(raw.contrib))).forEach(id=>{if(raw.users[id])refreshUser(id)})});
   /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
@@ -837,5 +862,7 @@ R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setT
    holds (only the newest messages), so a message outside that showed as missing; the REST API always asks the database. */
 R.getFresh=async(p,ms,good)=>{const ok=good||(v=>v!=null);let v=null;try{v=await R.getT(p,ms)}catch(_){}if(ok(v))return v;if(restOk()){try{const w=await restCall(p,{ms:ms||8000});if(ok(w))return w}catch(_){}}return null};
 R.okAt=v=>okAt(v);
+R.segLoaded=p=>!!segs[p];
+R.kick=kick;
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();

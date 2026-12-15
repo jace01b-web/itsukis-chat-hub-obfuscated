@@ -35,7 +35,7 @@ const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
 /* ---------------- the reward table (written once by 3000's page; the rules read it) ---------------- */
 function table(){const rw={};const conv=(r,need)=>{if(!r)return null;const o={need};if(r.o)o.o=r.o;if(r.fz)o.fz=r.fz;if(r.i){o.i=r.i;if(r.i==='bd_wf26')o.b='wf26'}return o};
   for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('f',n),X.needFor(n));if(c)rw['f'+n]=c}
-  for(let n=1;n<=E.pass.tiers;n++){const c=conv(X.rewardOf('g',n),X.needFor(n));if(c)rw['g'+n]=c}
+  for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('g',n),X.needFor(n));if(c)rw['g'+n]=c}
   for(let d=1;d<=E.advent.doors;d++)rw['d'+d]=Object.assign({at:X.ct(2026,12,d,0,0)},d>=E.advent.specialFrom?{orn:true}:{});
   /* the event themes, so the rules let their owners wear them without Nitro */
   rw.thc={};Object.entries(X.ITEMS).forEach(([id,it])=>{if(it.type==='th'&&it.grad)rw.thc[it.grad.slice(0,2).join(',').replace(/#/g,'').replace(',','_')]=id});
@@ -194,9 +194,12 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
   if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);
-  if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
+  /* v1.20.1: an item you already own (3000 owns every item; Gold players own some of the newer free tiers' items) is NOT written
+     again: the rules refuse overwriting an inventory item, which refused the whole claim and stopped Claim All right there */
+  let have=false;if(rw.i){try{have=await owned({i:rw.i})}catch(_){have=false}}
+  if(rw.i&&!have){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();if(have)brw.owned=true;return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
 /* v1.19: buy one tier's worth of Snowflakes (the next tier's cost) for pass.levelOrbs Orbs. They count everywhere Snowflakes
    do: the pass, the leaderboards, the weekly board. The rules check the Orbs go down by at least that much in the same write. */
 async function buyLevel(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),me=meId(),price=num(E.pass.levelOrbs)||350;
@@ -237,7 +240,8 @@ async function giftOpen(){const t=now(),k=E.gift&&E.gift.key;if(!k)return {ok:fa
   const u=roll(base(),t),me=meId();if(u.cls.includes(','+k+','))return {ok:false,reason:'giftopen'};
   const it=X.ITEMS[E.gift.i]||{},extra={};
   u.cls+=k+',';u.ck=k;u.ct=SV;const orbs=await payOrbs(u,extra,E.gift.o*OBX(),k);
-  extra['ich2/inventory/'+me+'/'+E.gift.i]={at:Date.now(),type:it.type||'deco',ev:E.id,src:'gift'};
+  let have=false;try{have=await owned({i:E.gift.i})}catch(_){}
+  if(!have)extra['ich2/inventory/'+me+'/'+E.gift.i]={at:Date.now(),type:it.type||'deco',ev:E.id,src:'gift'};
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);return {ok:true,gift:{o:orbs,i:E.gift.i}}}
 FB.giftOpen=giftOpen;
@@ -250,6 +254,8 @@ async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'p
   else if(r<.4){k='o';v=E.advent.orbs[0]+Math.floor(Math.random()*(E.advent.orbs[1]-E.advent.orbs[0]+1))}
   else if(r<.8){k='s';v=E.advent.sf[0]+Math.floor(Math.random()*(E.advent.sf[1]-E.advent.sf[0]+1))}
   else if(r<.9){k='f';v=1}else{k='i';v='em_'+X.ADVENT_EMOJI[n%X.ADVENT_EMOJI.length]}
+  /* v1.20.1: an item you already own becomes the most Snowflakes a door can give (writing it again would be refused) */
+  if(k==='i'){let have=false;try{have=await owned({i:v})}catch(_){}if(have){k='s';v=E.advent.sf[1]}}
   u.drs+=n+',';u.dl=String(n);u.dk=k;u.dv=v;u.dt=SV;u.x.wq.doors++;const extra={},prize={};
   const dm=BX();if(k==='s'){u.sd+=v*dm;prize.sf=v*dm;ev(u,v*dm,'door')}if(k==='f'){u.fz++;prize.fz=1}
   if(k==='o')prize.o=await payOrbs(u,extra,v*OBX(),'d'+n);

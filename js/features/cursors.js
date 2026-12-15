@@ -57,6 +57,9 @@ function drawPreset(id,kind,size){const P=PRESETS[id];if(!P)return null;const o=
   else{body(x,pathArrow,size,o);if(P.flake)flake(x,size*.72,size*.22,size*.17,Math.max(1,size*.04),P.flake)}
   return {url:c.toDataURL('image/png'),w:W,h:W,hx:Math.round(hx),hy:Math.round(hy)}}
 const presetCache=new Map();
+/* v1.20.1: presets are drawn at the size of the normal cursor (the default slider spot = the same size as Chrome's own arrow);
+   before, they came out about a third bigger. The slider still makes them bigger or smaller from there. */
+const presetPx=v=>Math.max(14,Math.round(Math.max(MINS,Math.min(MAXS,+v||DEF_SIZE))*.75));
 function presetImg(id,kind,size){const k=id+kind+size;if(!presetCache.has(k))presetCache.set(k,drawPreset(id,kind,size));return presetCache.get(k)}
 
 /* ---------------- config: this device's copy + your account (newest wins) ----------------
@@ -193,7 +196,7 @@ function cssFor(N,P,X,cfg){const hot=v=>v.hx!=null?v.hx+' '+v.hy:cfg.hot==='c'?M
   css+=':root:root:root:root :where('+TEXT_SEL+'){cursor:'+(X?cur(X,'text'):'text!important')+'}\n';return css}
 function apply(cfg){const n=++applyN;cfg=cfg===undefined?load():cfg;
   if(cfg&&cfg.fancy){clearCss();Fancy.on();return Promise.resolve()}Fancy.off();
-  if(cfg&&cfg.preset&&PRESETS[cfg.preset]){try{const sz=Math.max(MINS,Math.min(MAXS,cfg.size||DEF_SIZE)),N=presetImg(cfg.preset,'n',sz),P=presetImg(cfg.preset,'p',sz),X=presetImg(cfg.preset,'t',Math.max(MINS,Math.round(sz*.8)));writeCss(cssFor(N,P,X,cfg))}catch(e){console.warn('[cursor] preset',e)}return Promise.resolve()}
+  if(cfg&&cfg.preset&&PRESETS[cfg.preset]){try{const sz=presetPx(cfg.size),N=presetImg(cfg.preset,'n',sz),P=presetImg(cfg.preset,'p',sz),X=presetImg(cfg.preset,'t',Math.max(14,Math.round(sz*.9)));writeCss(cssFor(N,P,X,cfg))}catch(e){console.warn('[cursor] preset',e)}return Promise.resolve()}
   if(!cfg||!cfg.on||!SLOTS.some(k=>cfg[k]&&cfg[k].src)){clearCss();return Promise.resolve()}
   return Promise.all(SLOTS.map(k=>cfg[k]&&cfg[k].src?atSize(cfg[k].src,cfg.size):null)).then(([N,P,X])=>{if(n!==applyN)return;writeCss(cssFor(N,P,X,cfg))}).catch(e=>console.warn('[cursor]',e))}
 /* follow the account: sign in / out, another device changing it */
@@ -218,7 +221,7 @@ function sectionHtml(){const c=draft(),has=SLOTS.some(k=>c[k]),mode=c.fancy?'fan
     '<h3>Presets</h3><div class="cur-pres">'+'<button class="cur-pre'+(mode==='none'?' sel':'')+'" data-act="curPreset" data-v="" aria-pressed="'+(mode==='none')+'"><span class="cp-imgs cp-none">'+icon('x',20)+'</span><b>Default</b></button>'+Object.keys(PRESETS).map(id=>presetTile(id,c)).join('')+'</div>'+
     '<h3>Your pictures</h3><div class="srow"><div><b>Use my pictures</b><small>Upload a picture or paste a link. For a see-through cursor use a PNG (or GIF / WebP) with a transparent background.</small></div><div class="sctl">'+ICH.ui.toggle(mode==='pics','curToggle','on')+'</div></div>'+
     '<div class="cur-slots">'+slotHtml('n',c,'Normal','Your cursor everywhere.')+slotHtml('p',c,'Pointer','Over links and buttons. Empty = your Normal one.')+slotHtml('x',c,'Text','Over text boxes, where you type. Empty = the normal text cursor.')+'</div>'+
-    '<h3>Size</h3><p class="muted sm">Cursors stay small: '+MINS+' to '+MAXS+' px (presets and pictures). Over 32 px, Chrome may show the normal arrow right at the edge of the window.</p>'+
+    '<h3>Size</h3><p class="muted sm">Cursors stay small: '+MINS+' to '+MAXS+' px. Presets at the default ('+DEF_SIZE+') are the same size as the normal cursor. Over 32 px, Chrome may show the normal arrow right at the edge of the window.</p>'+
     '<div class="cur-size"><input type="range" id="curSize" min="'+MINS+'" max="'+MAXS+'" step="2" value="'+c.size+'" aria-label="Cursor size"><b id="curSizeV">'+c.size+' px</b></div>'+
     '<h3>Click point (your pictures)</h3><div class="opts">'+[['tl','Tip','The top-left corner clicks, like an arrow.'],['c','Centre','The middle clicks, like a crosshair.']].map(([v,l,d])=>'<button class="opt'+(c.hot===v?' sel':'')+'" data-act="curHot" data-v="'+v+'"><span><b>'+l+'</b><small>'+d+'</small></span><i class="radio"></i></button>').join('')+'</div>'+
     '<h3>Try it</h3><div class="cur-try"><span>Move your mouse around here.</span><button class="btn secondary sm" type="button" data-act="curTry">A button</button><input class="input sm" placeholder="A text box" aria-label="Test text box"></div>'}

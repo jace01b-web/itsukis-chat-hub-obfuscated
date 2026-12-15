@@ -21,21 +21,26 @@ function railHtml(){
   h+='<div class="rail-item'+(isHome()?' active':'')+'"><span class="pill"></span><button class="rbtn home" data-act="go" data-to="'+homeTarget(R)+'" data-tip="Direct Messages" data-tip-side="right" aria-label="Direct Messages">'+HOME_SVG+'</button></div>';
   /* unread DMs sit under the home button as avatars, like Discord */
   dmU.forEach(({d,n})=>{const o=d.type==='dm'?S().user(S().dmOther(d)):null,nm=o?S().displayName(o.id):S().dmTitle(d);
-    h+='<div class="rail-item dmu unread" data-ctx="dm:'+d.id+'"><span class="pill"></span><button class="rbtn dmu-b" data-act="go" data-to="dm/'+d.id+'" data-tip="'+esc(nm)+'" data-tip-side="right" aria-label="'+esc(nm)+', '+n+' unread">'+(o?ui.avatar(o,40,{deco:false}):'<span class="gicon">'+icon('friends',20)+'</span>')+'</button><span class="nbadge">'+Math.min(99,n)+'</span></div>'});
+    h+='<div class="rail-item dmu unread" data-ctx="dm:'+d.id+'"><span class="pill"></span><button class="rbtn dmu-b" data-act="go" data-to="dm/'+d.id+'" data-tip="'+esc(nm)+'" data-tip-side="right" aria-label="'+esc(nm)+', '+n+' unread">'+(o?ui.avatar(o,40,{deco:false}):'<span class="gicon">'+icon('friends',20)+'</span>')+'</button><span class="nbadge">'+ui.cnt(n)+'</span></div>'});
   /* the star is FAVORITES (favorited DMs + channels), not Quests */
   const fu=S().favoritesUnread();
-  h+='<div class="rail-item rfav'+(R.page==='favorites'?' active':'')+(fu&&R.page!=='favorites'?' unread':'')+'"><span class="pill"></span><button class="rbtn favbtn" data-act="go" data-to="favorites" data-tip="Favorites" data-tip-side="right" aria-label="Favorites">'+icon('starf',22)+'</button>'+(fu?'<span class="nbadge" id="favBadge">'+Math.min(99,fu)+'</span>':'')+'</div>';
+  h+='<div class="rail-item rfav'+(R.page==='favorites'?' active':'')+(fu&&R.page!=='favorites'?' unread':'')+'"><span class="pill"></span><button class="rbtn favbtn" data-act="go" data-to="favorites" data-tip="Favorites" data-tip-side="right" aria-label="Favorites">'+icon('starf',22)+'</button>'+(fu?'<span class="nbadge" id="favBadge">'+ui.cnt(fu)+'</span>':'')+'</div>';
   h+='<div class="rail-sep"></div>';
   srv.forEach(s=>{
     const {un,men}=S().serverUnread(s.id),mut=S().notifMuted(s.id);
     const act=R.page==='server'&&R.a===s.id;
-    h+='<div class="rail-item srv'+(act?' active':'')+(un&&!act?' unread':'')+(mut?' muted':'')+'" draggable="true" data-sid="'+s.id+'" data-ctx="server:'+s.id+'"><span class="pill"></span><button class="rbtn" data-act="openServer" data-id="'+s.id+'" data-tip="'+esc(s.name)+'" data-tip-side="right" aria-label="'+esc(s.name)+'">'+ui.srvIcon(s,40)+'</button>'+(men?'<span class="nbadge">'+men+'</span>':'')+'</div>';
+    h+='<div class="rail-item srv'+(act?' active':'')+(un&&!act?' unread':'')+(mut?' muted':'')+'" data-sid="'+s.id+'" data-ctx="server:'+s.id+'"><span class="pill"></span><button class="rbtn" data-act="openServer" data-id="'+s.id+'" data-tip="'+esc(s.name)+'" data-tip-side="right" aria-label="'+esc(s.name)+'">'+ui.srvIcon(s,40)+'</button>'+(men?'<span class="nbadge">'+ui.cnt(men)+'</span>':'')+'</div>';
   });
   h+='<div class="rail-item"><button class="rbtn add" data-act="createServer" data-tip="Add a Server" data-tip-side="right" aria-label="Add a Server">'+icon('railadd',22)+'</button></div>';
   h+='<div class="rail-item'+(R.page==='discover'?' active':'')+'"><span class="pill"></span><button class="rbtn add disc" data-act="go" data-to="discover" data-tip="Discover" data-tip-side="right" aria-label="Discover">'+icon('raildisc',22)+'</button></div>';
   return h+'</div>';
 }
 /* one DM row (shared by Home and Favorites) */
+function aiRow(act){const a=ICH.DmExtras.ai();
+  return '<div class="dmrow ai-dm has-sub'+(act?' active':'')+(a.top&&!act?' fresh':'')+'" data-act="go" data-to="ai" role="button" tabindex="0">'+ICH.DmExtras.avatar(32)+
+    '<span class="dmtext"><span class="dmname">Surge <span class="botTag">AI</span></span><span class="dmsub">'+esc(a.sub)+'</span></span></div>'}
+function friendRow(u){return '<div class="dmrow new-friend" data-act="dmFriend" data-id="'+esc(u.id)+'" role="button" tabindex="0">'+ui.avatar(u,32,{status:true,lite:true})+
+    '<span class="dmtext"><span class="dmname">'+ui.name(u)+'</span><span class="dmsub">New friend · say hi!</span></span></div>'}
 function dmRow(d,act,o2){
   const o=d.type==='dm'?S().user(S().dmOther(d)):null,dmut=S().notifMuted(d.id),un=dmut?0:S().unreadCount(d.id),men=dmut?0:S().mentionCount(d.id);
   const sub=d.type==='group'?d.members.length+' Members':(o&&o.activity&&S().presence(o)!=='offline'?ui.sub(o):(o&&o.customStatus&&S().presence(o)!=='offline'?esc(o.customStatus):''));
@@ -43,7 +48,7 @@ function dmRow(d,act,o2){
   return '<div class="dmrow'+(act?' active':'')+(un?' unread':'')+(dmut?' muted':'')+(sub?' has-sub':'')+np+'" data-act="openDm" data-id="'+d.id+'"'+(o2&&o2.fav?' data-fav="1"':'')+' data-ctx="dm:'+d.id+'" role="button" tabindex="0">'+(np?ui.nameplateBg(o.nameplate):'')+
     (d.type==='group'?'<span class="av" style="--s:32px"><span class="gicon" style="background:'+ui.groupColor(d.id)+'">'+icon('friends',18)+'</span></span>':ui.avatar(o,32,{status:true,lite:true}))+
     '<span class="dmtext"><span class="dmname">'+(o?ui.name(o):esc(S().dmTitle(d)))+(o?ui.tagChip(o):'')+'</span>'+(sub?'<span class="dmsub">'+sub+'</span>':'')+'</span>'+
-    (men?'<span class="nbadge inline">'+men+'</span>':'')+(d.pinned&&!(o2&&o2.fav)?'<span class="pinmark" data-tip="Pinned">'+icon('pin',16)+'</span>':'')+'<button class="xbtn" data-act="closeDm" data-id="'+d.id+'" data-tip="Close DM" aria-label="Close DM">'+icon('x',16)+'</button></div>';
+    (men?'<span class="nbadge inline">'+ui.cnt(men)+'</span>':'')+(d.pinned&&!(o2&&o2.fav)?'<span class="pinmark" data-tip="Pinned">'+icon('pin',16)+'</span>':'')+'<button class="xbtn" data-act="closeDm" data-id="'+d.id+'" data-tip="Close DM" aria-label="Close DM">'+icon('x',16)+'</button></div>';
 }
 /* ---------- discover sidebar (like Discord's) ---------- */
 function discSidebar(){return '<div class="disc-head"><h2>Discover</h2></div><div class="sb-nav"><button class="navrow active">'+icon('compass',20)+'<span class="nv-l">Servers</span></button><button class="navrow" data-act="go" data-to="quests/all">'+icon('quest',20)+'<span class="nv-l">Quests</span></button></div>'}
@@ -53,17 +58,23 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+(ICH.pages.ai?nav('ai','sparkle','Surge AI','ai','<span class="chip new-chip">AI</span>'):'')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+ui.cnt(pend)+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
-    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
+    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
     (()=>{const n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'};if(!n)return '';
       return '<button class="navrow xmas-nav'+(pg==='christmas'?' active':'')+'" data-act="go" data-to="christmas"><span class="xmas-ic">'+(ICH.TREE_SVG||icon('gift',20))+'</span><span class="nv-l">Christmas</span><span class="chip xmas-soon'+(n.live?' live':'')+'">'+n.chip+'</span>'+(n.dot?'<i class="xm-navdot" aria-label="Rewards to claim"></i>':'')+'</button>'})();
   h+='</div><div class="sb-sep"></div><div class="sb-head"><span>Direct Messages</span><button class="ibtn sm" data-act="newDm" data-tip="Create DM" aria-label="Create DM">'+icon('plus',16)+'</button></div><div class="dm-list">';
-  const dms=S().dms();
-  dms.forEach(d=>{try{h+=dmRow(d,pg==='dm'&&R.a===d.id)}catch(e){console.error('[ich] DM row',d&&d.id,e)}});
-  if(!dms.length)h+='<div class="muted pad">No conversations yet. Find a friend and say hi.</div>';
+  /* v1.20.3: Surge (the AI) is a DM: at the very top until you DM someone or message Surge, then in order like any DM;
+     friends you add jump to the top too (a row appears for them even before you've messaged) */
+  const dms=S().dms(),me=S().meId(),bump=ICH.DmExtras?ICH.DmExtras.bumps():{},rows=[];
+  dms.forEach(d=>{const o=d.type==='dm'?S().dmOther(d):null;rows.push({d,at:Math.max(+d.lastAt||0,o!=null&&bump[o]||0),pin:!!d.pinned})});
+  Object.entries(bump).forEach(([uid,at])=>{if(rows.some(r=>r.d.type==='dm'&&String(S().dmOther(r.d))===String(uid)))return;const u=S().user(uid);if(u&&S().isFriend&&S().isFriend(me,uid))rows.push({friend:u,at,pin:false})});
+  const ai=ICH.DmExtras&&ICH.pages.ai?ICH.DmExtras.ai():null;if(ai)rows.push({ai:true,at:ai.top?Infinity:ai.at,pin:ai.top});
+  rows.sort((a,b)=>(b.ai&&b.pin?1:0)-(a.ai&&a.pin?1:0)||(b.pin-a.pin)||(b.at-a.at));
+  rows.forEach(r=>{try{h+=r.ai?aiRow(pg==='ai'):r.friend?friendRow(r.friend):dmRow(r.d,pg==='dm'&&R.a===r.d.id)}catch(e){console.error('[ich] DM row',e)}});
+  if(!rows.length)h+='<div class="muted pad">No conversations yet. Find a friend and say hi.</div>';
   return h+'</div>';
 }
 /* ---------- favorites sidebar (the rail star) ---------- */
@@ -98,7 +109,7 @@ function serverSidebar(){
   const chRow=c=>{
     const cm=S().notifMuted(c.id),un=cm?0:S().unreadCount(c.id),men=S().notifLevel(c.id,sid)==='nothing'?0:S().mentionCount(c.id),act=R.b===c.id,ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
     const occ=c.type!=='voice'?[]:ICH.voiceOcc?ICH.voiceOcc(c.id):voice.channel===c.id?[me].concat(ICH.simVoice&&ICH.simVoice(c.id)||[]):[];
-    let row='<div class="chrow'+(act?' active':'')+(un&&c.type!=='voice'?' unread':'')+(cm?' muted':'')+'" data-act="openChannel" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span>'+(men?'<span class="nbadge inline">'+men+'</span>':'')+
+    let row='<div class="chrow'+(act?' active':'')+(un&&c.type!=='voice'?' unread':'')+(cm?' muted':'')+'" data-act="openChannel" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span>'+(men?'<span class="nbadge inline">'+ui.cnt(men)+'</span>':'')+
       '<span class="ch-acts">'+(S().can(sid,me,'createInvite')?'<button class="ibtn sm hov" data-act="invite" data-id="'+sid+'" data-tip="Create Invite" aria-label="Create invite">'+icon('userplus',16)+'</button>':'')+
       (S().can(sid,me,'manageChannels')?'<button class="ibtn sm hov" data-act="editChannel" data-id="'+c.id+'" data-tip="Edit Channel" aria-label="Edit channel">'+icon('settings',16)+'</button>':'')+'</span>'+
       (c.type==='voice'&&c.limit?'<span class="vpill" data-tip="'+occ.length+' of '+c.limit+' connected"><b>'+String(occ.length).padStart(2,'0')+'</b><i>'+String(c.limit).padStart(2,'0')+'</i></span>':'')+'</div>';
@@ -149,7 +160,7 @@ const Shell=ICH.Shell={
     const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;if(ICH.patchHTML)ICH.patchHTML(el,h);else el.innerHTML=h;el.__h=h;if(el.scrollTop!==k)el.scrollTop=k;return true};
     /* v1.11.1: each part is drawn on its own, so one broken row can never blank the whole app again; the error is shown */
     const safe=(what,fn)=>{try{return fn()}catch(e){return ICH.renderError(what,e)}};
-    put($('#rail'),safe('server list',railHtml));
+    if(!ICH.railDragging)put($('#rail'),safe('server list',railHtml));
     const sb=$('#sbBody'),pg=ICH.route.page;
     put(sb,safe('sidebar',()=>pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar()));
     if(pg==='discover'||pg==='server')ICH.Store.pref('lastHome');
@@ -180,6 +191,7 @@ A.mobYou=()=>{$('#layout')&&$('#layout').classList.remove('drawer-open');const m
 A.search=()=>ICH.Search.open();
 A.settings=el=>ICH.go(el&&el.dataset.sec?'settings/'+el.dataset.sec:(innerWidth<=900?'settings':'settings/account'));
 A.openServer=el=>{const sid=el.dataset.id,last=S().pref('lastCh',{})[sid],c=(last&&S().channel(last))||S().firstChannel(sid);ICH.go('server/'+sid+(c?'/'+c.id:''))};
+A.dmFriend=el=>{const r=S().openDm(el.dataset.id);if(r&&r.ok)ICH.go('dm/'+r.dm.id);else ICH.toast((r&&r.error)||'Couldn’t open the DM','err')};
 A.openDm=(el,e)=>{if(e.target.closest('[data-act="closeDm"]'))return;ICH.go((el.dataset.fav?'favorites/':'dm/')+el.dataset.id)};
 A.openFav=el=>ICH.go('favorites/'+el.dataset.id);
 A.actNA=el=>ICH.toast((el.dataset.what||'That')+' isn\u2019t available in the preview.');
@@ -211,13 +223,42 @@ ICH.ctx.channel=(id,e)=>{const c=S().channel(id),me=S().meId();if(!c)return;cons
   ICH.menu.open([c.type!=='category'&&{label:'Mark As Read',icon:'check',onClick:()=>S().markRead(id)},c.type!=='category'&&{label:S().isFavorite(id)?'Remove from Favorites':'Add to Favorites',icon:'star',onClick:()=>{const r=S().toggleFavorite('channel',id);ICH.toast(r.on?'Added to Favorites':'Removed from Favorites','ok')}},c.type!=='category'&&{label:'Mute Channel',icon:'belloff',sub:[{label:'For 1 hour',onClick:()=>ICH.toast('Muted for 1 hour (local preference)')},{label:'Until I turn it back on',onClick:()=>ICH.toast('Muted (local preference)')}]},{sep:1},
    {label:'Edit Channel',icon:'settings',disabled:!mg,onClick:()=>ICH.Servers.editChannel(id)},{label:'Move Up',icon:'up',disabled:!mg,onClick:()=>S().moveChannel(id,-1)},{label:'Move Down',icon:'down',disabled:!mg,onClick:()=>S().moveChannel(id,1)},
    {label:'Delete Channel',icon:'trash',danger:true,disabled:!mg,onClick:async()=>{if(await ICH.modal.confirm({title:'Delete #'+c.name+'?',text:'This cannot be undone.',ok:'Delete',danger:true})){const r=S().deleteChannel(id);if(!r.ok)ICH.toast(r.error,'err');else if(ICH.route.b===id)ICH.go('server/'+sid)}}},{sep:1},{label:'Copy Channel ID',icon:'id',onClick:()=>ICH.copy(id)}],e.clientX,e.clientY)};
-/* ---- server rail drag & drop ordering ---- */
-let dragId=null;
-document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.rail-item.srv');if(t){dragId=t.dataset.sid;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)}});
-document.addEventListener('dragover',e=>{if(dragId&&e.target.closest&&e.target.closest('.rail-item.srv'))e.preventDefault()});
-document.addEventListener('drop',e=>{const t=e.target.closest&&e.target.closest('.rail-item.srv');if(!dragId||!t)return;e.preventDefault();
-  const l=S().serversOf().map(s=>s.id),from=l.indexOf(dragId),to=l.indexOf(t.dataset.sid);if(from>=0&&to>=0&&from!==to){l.splice(to,0,l.splice(from,1)[0]);S().setPref('serverOrder',l)}dragId=null});
-document.addEventListener('dragend',()=>{dragId=null});
+/* ---- server rail drag & drop ordering ----
+   v1.20.3: the browser's own drag-and-drop broke whenever the rail redrew mid-drag (someone came online, a new message) and
+   doesn't work with touch at all. Now: press and move (mouse) or press and hold (touch), the server lifts and follows you,
+   a line shows where it will land, the rail doesn't redraw underneath you, and Esc cancels. */
+(function(){let D=null;
+  const items=()=>[...document.querySelectorAll('#rail .rail-item.srv')];
+  function start(e,it){const r=it.getBoundingClientRect(),g=it.cloneNode(true);g.classList.add('rail-ghost');g.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+    g.querySelectorAll('[data-act],[data-ctx]').forEach(x=>{x.removeAttribute('data-act');x.removeAttribute('data-ctx')});document.body.appendChild(g);
+    const line=document.createElement('div');line.className='rail-dropline';document.body.appendChild(line);
+    it.classList.add('rail-lifted');ICH.railDragging=true;document.body.classList.add('rail-dragging');D.on=true;D.g=g;D.line=line;D.dy=e.clientY-r.top;D.dx=e.clientX-r.left;move(e);try{navigator.vibrate&&D.touch&&navigator.vibrate(12)}catch(_){}}
+  function slot(y){const l=items().filter(x=>x!==D.it);let i=l.length;for(let k=0;k<l.length;k++){const r=l[k].getBoundingClientRect();if(y<r.top+r.height/2){i=k;break}}return {i,l}}
+  function move(e){if(!D||!D.on)return;D.g.style.transform='translate('+(e.clientX-D.dx-parseFloat(D.g.style.left))+'px,'+(e.clientY-D.dy-parseFloat(D.g.style.top))+'px) scale(1.06)';
+    const {i,l}=slot(e.clientY),rail=document.getElementById('rail'),rr=rail.getBoundingClientRect();D.at=i;
+    const ref=l[i]||l[l.length-1];if(!ref){D.line.style.display='none';return}const r=ref.getBoundingClientRect(),y=l[i]?r.top-4:r.bottom+4;
+    D.line.style.cssText='display:block;left:'+(rr.left+12)+'px;width:'+(rr.width-24)+'px;top:'+(y-2)+'px';
+    /* near the top / bottom edge: scroll the rail */
+    if(e.clientY<rr.top+40)rail.scrollTop-=8;else if(e.clientY>rr.bottom-40)rail.scrollTop+=8}
+  function end(save){if(!D)return;const d=D;D=null;clearTimeout(d.hold);if(!d.on)return;
+    d.g.remove();d.line.remove();d.it.classList.remove('rail-lifted');document.body.classList.remove('rail-dragging');ICH.railDragging=false;
+    if(save&&d.at!=null){const order=items().map(x=>x.dataset.sid),from=order.indexOf(d.sid);if(from>=0){order.splice(from,1);order.splice(Math.min(d.at,order.length),0,d.sid);
+      const was=S().serversOf().map(s=>s.id);if(order.join()!==was.join())S().setPref('serverOrder',order)}}
+    /* a drag isn't a click (only the click that ends this drag) */const eat=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',eat,true);setTimeout(()=>document.removeEventListener('click',eat,true),60);setTimeout(()=>ICH.refresh&&ICH.refresh(['servers']),0)}
+  document.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const it=e.target.closest&&e.target.closest('#rail .rail-item.srv');if(!it)return;
+    D={it,sid:it.dataset.sid,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse',id:e.pointerId};
+    if(D.touch)D.hold=setTimeout(()=>{if(D&&!D.on){start({clientX:D.x,clientY:D.y},it)}},380)});
+  document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;if(D.on){e.preventDefault();move(e);return}
+    const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);if(D.touch){if(far>10){clearTimeout(D.hold);D=null}return}if(far>6)start(e,D.it)},{passive:false});
+  document.addEventListener('touchmove',e=>{if(D&&D.on)e.preventDefault()},{passive:false});
+  document.addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id)end(true)});
+  document.addEventListener('pointercancel',()=>end(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D&&D.on){D.at=null;end(false)}});
+  document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#rail .rail-item.srv'))e.preventDefault()});
+  window.addEventListener('blur',()=>end(false));
+  /* the context menu on touch is a long press too: a lifted server shouldn't also open it */
+  document.addEventListener('contextmenu',e=>{if(ICH.railDragging)e.preventDefault()},true);
+})();
 })();
 /* mobile You Bar: tap = profile/account menu, long-press avatar = Settings */
 (function(){const ICH=window.ICH;let t=null,fired=false;

@@ -412,3 +412,9 @@ html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-sh
 .xs-role{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--c);font-weight:700;font-size:13px}
 .xs-rdot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 @media (max-width:640px){.xs-head{flex-direction:column}.xs-wallet{align-items:flex-start}}
+
+/* v1.20.1 Gold bonus-tier chat bubbles */
+.msg.bb-wfrose{--bb-bg:linear-gradient(90deg,rgba(255,111,159,.16),rgba(255,111,159,.05) 60%,transparent 92%);--bb-bar:#ff6f9f;--bb-bar2:#ffd6e4}
+.msg.bb-wfaurora{--bb-bg:linear-gradient(90deg,rgba(77,255,181,.13),rgba(138,125,255,.08) 60%,transparent 92%);--bb-bar:#4dffb5;--bb-bar2:#8a7dff}
+.xm-pv-bb.bbp-wfrose i{background:linear-gradient(90deg,rgba(255,111,159,.38),rgba(255,111,159,.08));box-shadow:inset 3px 0 0 #ff6f9f}
+.xm-pv-bb.bbp-wfaurora i{background:linear-gradient(90deg,rgba(77,255,181,.32),rgba(138,125,255,.1));box-shadow:inset 3px 0 0 #4dffb5}

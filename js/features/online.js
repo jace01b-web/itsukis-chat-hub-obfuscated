@@ -121,7 +121,7 @@ ICH.onlineBoot=async function(){
       const me=S().user(id);
       if(me&&me.deleted)return suspended(me);
       {const sp=await R.within(checkSusp(id),15000,'db-timeout');if(sp)return suspended(me||{username:''},sp)}
-      const dob=R.registering&&R.registering.dob;R.registering=null;
+      const dob=R.registering&&R.registering.dob;if(R.registering&&ICH.ipNote)ICH.ipNote(id,'s').catch(()=>{});R.registering=null;
       if(dob)await R.update({['ich2/private/'+id+'/dob']:fmtDob(dob)}).catch(()=>{});
       else if(!(await R.getT('ich2/private/'+id+'/dob',15000).catch(e=>{if(e&&e.code==='db-timeout')throw e;return null}))){const ok=await dobGate(id);if(!ok)return}
       /* v1.11 extra password: a 6-digit code checked by the backend after the password (the rules need it too) */
@@ -250,6 +250,9 @@ const banMsg=sid=>{const s=St.server(sid);ICH.modal.open({title:'You’re banned
 St.joinPublic=function(sid){const me=St.meId();if(St.isMember(sid,me))return okr({server:St.server(sid)});
   joinStage(sid).then(k=>{ICH.toast('Joined '+((St.server(sid)||{}).name||'the server'),'ok');setTimeout(()=>ICH.go('server/'+sid+(k?'/'+k:'')),500)}).catch(e=>e.ipban?banMsg(sid):bad(e,'Couldn’t join: you may be banned from that server.'));
   return okr({server:St.server(sid),pending:true})};
+/* v1.20.3: join from a server tag (public servers with a tag; the rules refuse private ones) */
+St.joinTag=function(sid,name){const me=St.meId();if(St.isMember(sid,me)){ICH.go('server/'+sid);return okr({})}
+  joinStage(sid).then(k=>{ICH.toast('Joined '+(name||(St.server(sid)||{}).name||'the server'),'ok');setTimeout(()=>ICH.go('server/'+sid+(k?'/'+k:'')),500)}).catch(e=>e.ipban?banMsg(sid):bad(e,'Couldn’t join: it may be private now, or you’re banned from it.'));return okr({pending:true})};
 /* invites are LINKS only: SITE_URL#/invite/<code> (v54 inviteCodes + invites/<server>/<code>) */
 St.inviteLink=code=>C().SITE_URL.replace(/\/?$/,'/')+'#/invite/'+code;
 const codeOf=raw=>{const m=/\/invite\/([A-Za-z0-9_-]+)/.exec(String(raw||''));return m&&m[1]};
@@ -276,7 +279,7 @@ R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
     if(G&&G.cfg&&G.cfg.needSession===true&&!G.off()&&!(G.fresh&&G.fresh())&&ICH_KEYS_RE.test(keys))return ICH.toast(G.why==='network'?'Message not sent: your network is blocking Itsuki’s Chat Hub’s server, and ICH chat needs it. DMs and other servers may still work.':'Message not sent: Itsuki’s Chat Hub’s server isn’t answering, and ICH chat needs it. Try again in a few minutes.','err');
     return ICH.toast('Your message could not be sent. You may be muted, sending too fast, or the site needs an update.','err')}
   if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
-  if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
+  if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){if(/\/stag[TEC]?( |$)/.test(keys)&&ICH.STag){ICH.STag.diagnose(patch);return}const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
     const what=[...new Set(Object.keys(patch).map(k=>NAMES[k.split('/').pop()]||k.split('/').pop()))].join(', ');return ICH.toast('Couldn’t save: '+what+'. The database refused it — make sure the latest rules are published.','err')}
   ICH.toast('You don’t have permission to do that.','err')};
 /* the demo-only bits */
@@ -366,7 +369,14 @@ async function loadLists(){if(OT.loading)return;OT.loading=true;try{const [b,sp,
   ids.forEach(id=>R.wantUser(id));OT.lists={susp,bans,mutes}}finally{OT.loading=false;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}
 const who=id=>{const u=St.user(id);return u?'<span class="ot-who">'+ui.avatar(u,24,{deco:false})+'<b>'+esc(St.displayName(id))+'</b><small>@'+esc(u.username||id)+'</small></span>':'<span class="ot-who"><b>#'+esc(id)+'</b></span>'};
 const left=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.ceil(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
-function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card muted">Loading that account…</div>';
+/* v1.20.3 (3000 only): where the account was made from, for legal requests */
+const ipDate=t=>t?new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
+function ipHtml(v){if(!v)return 'No IP on record yet (it’s saved the next time they sign in, unless their network blocks the lookup).';
+  const row=(l,ip,at)=>ip?'<span class="ot-ipr"><b>'+l+'</b> <code>'+esc(ip)+'</code>'+(at?' <small>'+esc(ipDate(at))+'</small>':'')+' <button class="lnk" data-act="otCopyIp" data-ip="'+esc(ip)+'">Copy</button></span>':'';
+  return row('Made from',v.s,v.sa)+(v.s?'':row('First seen',v.f,v.fa))+row('Latest',v.l,v.la)}
+A.otCopyIp=el=>ICH.copy(el.dataset.ip).then(()=>ICH.toast('Copied','ok'));
+async function loadIp(id){if(St.meId()!==String(ICH.SUPER_ID)||!ICH.Guardian||!ICH.Guardian.ipOf)return;const v=await ICH.Guardian.ipOf(id);OT.ip={id,v};const el=$('#otIp');if(el&&el.dataset.id===id)el.querySelector('span').innerHTML=ipHtml(v)}
+function userCard(id){if(St.meId()===String(ICH.SUPER_ID)&&(!OT.ip||OT.ip.id!==id)&&OT.ipLoading!==id){OT.ipLoading=id;setTimeout(()=>loadIp(id).finally(()=>{OT.ipLoading=null}),0)}const u=St.user(id);if(!u)return '<div class="ot-card muted">Loading that account…</div>';
   const now=Date.now(),own=St.isOwner(id),adm=isStaff(id,'ich_admin'),mod=isStaff(id,'ich_mod'),tier=ICH.Entitlements.tier(id),ban=St.isBanned(OFF,id),mute=St.isMuted(OFF,id),sp=OT.susp;
   const mrow=ICH.IDB.get('mutes',OFF+':'+id);
   const chip=(c,t)=>'<span class="ot-chip '+c+'">'+t+'</span>';
@@ -377,6 +387,7 @@ function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card mute
       '<button class="ibtn" data-act="otClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
     (sp&&sp.reason?'<div class="ot-note">'+icon('info',16)+' Suspended for: <b>'+esc(sp.reason)+'</b></div>':'')+
     (ICH.Guardian&&ICH.Guardian.cardHtml?ICH.Guardian.cardHtml(id):'')+
+    (St.meId()===String(ICH.SUPER_ID)?'<div class="ot-ip" id="otIp" data-id="'+esc(id)+'">'+icon('globe',16)+' <span>'+(OT.ip&&OT.ip.id===id?ipHtml(OT.ip.v):'Loading IP record…')+'</span></div>':'')+
     (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div><div class="ot-btns" style="margin-top:8px"><button class="btn secondary sm" data-act="otPinReset">Reset their extra password</button></div></div>':'')+
     (own?'<p class="muted">Owners can’t be moderated, suspended or deleted from here.</p>':
     '<div class="ot-grid">'+

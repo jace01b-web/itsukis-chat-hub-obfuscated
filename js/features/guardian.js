@@ -79,7 +79,7 @@ async function start(){if(G.started||!R.ready)return;const me=String(S().meId()|
   listen('sec/cfg/lockUntil',v=>{G.lockUntil=typeof v==='number'?v:0;repaint()});
   listen('sec/cfg/lockdown',v=>{G.lockdown=v===true;repaint()});
   listen(EV+'dv/'+me,v=>{G.dv=v&&typeof v==='object'?v:null;watchLock(G.dv&&KEYRE.test(G.dv.d||'')?G.dv.d:null);repaint()});
-  await record(me);await selfLock(me);setTimeout(()=>setFrom(me),4000);
+  await record(me);await selfLock(me);setTimeout(()=>setFrom(me),4000);setTimeout(()=>ipNote(me,'l').catch(()=>{}),6000);
   if(isStaff(me))raidWatch(me)}
 /* (re)start whenever someone is signed in: also after logging out and into another account without reloading */
 function reset(){G.subs.forEach(off=>{try{off&&off()}catch(_){}});G.subs=[];if(lkOff){try{lkOff()}catch(_){}lkOff=null}
@@ -232,5 +232,21 @@ if(ICH.ownerPage){const OP=ICH.ownerParts=ICH.ownerParts||{};if(OP.security){OP.
 setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-serif;-webkit-text-stroke:1px #000');
   console.log('%cThis is a browser feature for developers. If someone told you to copy and paste something here, it’s a scam: it can give them your Itsuki’s Chat Hub account.','font:16px sans-serif')}catch(_){}},2500);
 
-ICH.Guardian=Object.assign(ICH.Guardian||{},{cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
+/* v1.20.3 IP record for legal requests (sec/ip/<id>, only account 3000 can read it): the address an account is made from (s),
+   the first one seen for older accounts (f) and the latest (l). Looked up with ipify (school filters may block it: then it's
+   simply skipped and tried again next time). */
+async function myIp(){const tries=[['https://api.ipify.org?format=json','j'],['https://api64.ipify.org?format=json','j'],['https://www.cloudflare.com/cdn-cgi/trace','t']];
+  for(const [u,k] of tries){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6000);const x=await fetch(u,{cache:'no-store',signal:ac.signal});clearTimeout(t);if(!x.ok)continue;
+      const ip=k==='j'?String((await x.json()).ip||''):((/(?:^|\n)ip=([^\n]+)/.exec(await x.text())||[])[1]||'');if(/^[0-9a-fA-F:.]{3,45}$/.test(ip))return ip}catch(_){}}return null}
+async function ipNote(me,kind){me=String(me||'');if(!me)return;const ip=await myIp();if(!ip)return;const b='sec/ip/'+me+'/';
+  if(kind==='s'){try{await R.update({[b+'s']:ip,[b+'sa']:SV})}catch(_){}return}
+  const fk='ich-ipf:'+me;let had=false;try{had=localStorage.getItem(fk)==='1'}catch(_){}
+  if(!had){try{await R.update({[b+'f']:ip,[b+'fa']:SV})}catch(_){}try{localStorage.setItem(fk,'1')}catch(_){}}
+  const lk='ich-ipl:'+me;let last='';try{last=sessionStorage.getItem(lk)||''}catch(_){}if(last===ip)return;
+  try{await R.update({[b+'l']:ip,[b+'la']:SV});sessionStorage.setItem(lk,ip)}catch(_){}}
+ICH.ipNote=ipNote;
+async function ipOf(id){try{return await R.get('sec/ip/'+id)}catch(_){return null}}
+/* v1.20.3: just the browser lock (no new-account wait): used to stop reactions in ICH while locked */
+function lockWhy(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me))return null;if(G.c.dev!==false&&active(G.lk))return 'This browser is locked from chatting in Itsuki’s Chat Hub '+(+G.lk.t?'for '+fmtLeft(+G.lk.t-now()):'until staff lift it')+', so you can’t react there either.';return null}
+ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();

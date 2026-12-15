@@ -207,3 +207,35 @@ pre.code[data-lang]{position:relative}
 .ai-trying,.ai-relay{font-size:12px;color:var(--text-muted);display:inline-flex;gap:5px;align-items:center}
 .ai-rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .ai-rel .input{width:160px}
+
+/* v1.20.1 Surge AI: attachments, drop zone, why a road failed */
+.ai-chat{position:relative}
+.ai-comp .cin{align-items:flex-end}.ai-plus{flex:none;margin-right:2px}
+.ai-att{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}.ai-att[hidden]{display:none}
+.ai-files{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px;align-items:flex-start}
+.ai-file{position:relative;display:inline-flex;align-items:center;gap:8px;max-width:260px;padding:8px 10px;border-radius:8px;background:var(--bg-secondary,#2b2d31);box-shadow:0 0 0 1px var(--border);color:var(--text-muted)}
+.ai-file>span{min-width:0;display:flex;flex-direction:column}.ai-file b{color:var(--text-normal,#dbdee1);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ai-file small{font-size:11px}
+.ai-file.busy{opacity:.75}.ai-file.busy svg{animation:ai-d 1s infinite}
+.ai-file.img{padding:0;overflow:hidden;width:120px;height:90px;justify-content:center}.ai-file.img img{width:100%;height:100%;object-fit:cover;display:block}
+.ai-files .ai-file.img{width:200px;height:auto;max-height:200px}.ai-files .ai-file.img img{height:auto;max-height:200px}
+.ai-fx{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(0,0,0,.65);color:#fff}.ai-fx:hover{background:#da373c}
+.ai-file:not(.img) .ai-fx{position:static;background:none;color:var(--text-muted)}.ai-file:not(.img) .ai-fx:hover{color:#f23f43;background:none}
+.ai-drop{position:absolute;inset:8px;border:2px dashed #5865f2;border-radius:12px;background:rgba(30,31,34,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:5;pointer-events:none;color:#fff}
+.ai-chat.dragging .ai-drop{display:flex}.ai-drop small{color:var(--text-muted)}
+.ai-err{display:block;text-align:center;max-width:760px;margin:0 auto}.ai-err>svg{vertical-align:-2px}.ai-why{color:var(--text-muted);font-size:11.5px}
+.ai-diag{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}.ai-diag>div{display:grid;grid-template-columns:10px auto 1fr;gap:2px 8px;align-items:center}
+.ai-diag i{width:8px;height:8px;border-radius:50%;background:#80848e}.ai-diag i.s-ok{background:#23a55a}.ai-diag i.s-blocked,.ai-diag i.s-refused{background:#f23f43}.ai-diag i.s-off{background:#f0b232}.ai-diag i.s-checking{background:#5865f2;animation:ai-d 1s infinite}
+.ai-diag code{font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-diag small{grid-column:2/4;color:var(--text-muted);font-size:12px}
+.ai-fixes{background:rgba(240,178,50,.08);border:1px solid rgba(240,178,50,.35);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:13px}.ai-fixes p{margin:0 0 8px}.ai-fixes p:last-child{margin:0}
+.ai-routes .modal-body,.modal.ai-routes{max-width:600px}
+.ai-foot{flex-wrap:wrap}.ai-foot .ai-err{flex:1 1 100%}.ai-whyd summary{cursor:pointer;color:var(--text-muted);font-size:12px;list-style:none}.ai-whyd summary::-webkit-details-marker{display:none}.ai-whyd summary:hover{color:var(--text-normal,#dbdee1);text-decoration:underline}.ai-whyd[open] summary{margin-bottom:2px}
+/* v1.20.3 Surge as a DM */
+.ai-av-dm{position:relative;display:inline-flex;width:var(--s);height:var(--s);min-width:var(--s);flex:none;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#22d3ee)}.ai-av-dm>svg{display:block!important;border-radius:50%;width:100%!important;height:100%!important}
+.ai-av-dm .st{position:absolute;right:-2px;bottom:-2px;width:calc(var(--s) * .38);height:calc(var(--s) * .38);min-width:10px;min-height:10px;border-radius:50%;background:#23a55a;box-shadow:0 0 0 3px var(--bg-sidebar,#2b2d31)}
+.tb-left .ai-av-dm .st{display:none}
+.dmrow.ai-dm .botTag{margin-left:4px}.dmrow.ai-dm.fresh .dmname{color:var(--text-strong,#fff);font-weight:600}
+.dmrow.new-friend .dmsub{color:#23a55a}
+
+/* v1.20.3 a reaction that isn't allowed (timed out / banned / locked) shakes */
+@keyframes rxNo{0%,100%{transform:translateX(0)}15%{transform:translateX(-5px) rotate(-6deg)}30%{transform:translateX(5px) rotate(6deg)}45%{transform:translateX(-4px) rotate(-4deg)}60%{transform:translateX(4px) rotate(4deg)}75%{transform:translateX(-2px)}}
+.rx-no{animation:rxNo .5s ease both!important;box-shadow:0 0 0 1px #f23f43 inset!important}

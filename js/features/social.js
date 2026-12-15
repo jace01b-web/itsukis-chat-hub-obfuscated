@@ -18,7 +18,7 @@ function reqRow(r,kind){
    '<div class="frow-a">'+(kind==='in'?ICH.ui.iconBtn('check','acceptReq',u.id,'Accept','data-round="1" data-ok="1"')+ICH.ui.iconBtn('x','declineReq',u.id,'Ignore','data-round="1" data-bad="1"'):ICH.ui.iconBtn('x','cancelReq',u.id,'Cancel','data-round="1" data-bad="1"'))+'</div></div>';
 }
 function topBar(tab){
-  return '<div class="tb-left">'+icon('friends',22)+'<h1>Friends</h1><span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(tab===k?' active':'')+'" data-act="friendTab" data-id="'+k+'">'+l+(k==='pending'&&S().incoming().length?'<span class="nbadge inline">'+S().incoming().length+'</span>':'')+'</button>').join('')+'<button class="tab addf'+(tab==='add'?' active':'')+'" data-act="friendTab" data-id="add">Add Friend</button></nav></div><div class="tb-right">'+ICH.ui.iconBtn('chat','newGroup','','New Group DM')+'</div>';
+  return '<div class="tb-left">'+icon('friends',22)+'<h1>Friends</h1><span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(tab===k?' active':'')+'" data-act="friendTab" data-id="'+k+'">'+l+(k==='pending'&&S().incoming().length?'<span class="nbadge inline">'+ui.cnt(S().incoming().length)+'</span>':'')+'</button>').join('')+'<button class="tab addf'+(tab==='add'?' active':'')+'" data-act="friendTab" data-id="add">Add Friend</button></nav></div><div class="tb-right">'+ICH.ui.iconBtn('chat','newGroup','','New Group DM')+'</div>';
 }
 ICH.pages.friends={
   watch:['friends','friendRequests','users','dms','blocks'],

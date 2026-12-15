@@ -242,7 +242,8 @@ Chat.channelPage=Object.assign({},chatPage,{top:R=>topCh(ctxInfo(R)),
 function bindComposer(page,c){
   const t=$('#composer',page);if(t){
     const grow=()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,240)+'px'};grow();
-    const save=ICH.debounce(()=>{const k=S().meId()+':'+c.id;t.value?ICH.IDB.put('drafts',{id:k,text:t.value}):ICH.IDB.del('drafts',k)},300);
+    /* v1.20.1: a box that was redrawn away (detached) never saves its old text as the draft: that's how a sent message came back */
+    const save=ICH.debounce(()=>{if(!t.isConnected||$('#composer')!==t)return;const k=S().meId()+':'+c.id;t.value?ICH.IDB.put('drafts',{id:k,text:t.value}):ICH.IDB.del('drafts',k)},250);
     t.oninput=()=>{grow();save()};
     t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.sendMsg()}
       if(e.key==='ArrowUp'&&!t.value){const mine=S().messages(c.id).filter(m=>m.authorId===S().meId()).pop();if(mine){e.preventDefault();st.editing=mine.id;relist()}}};
@@ -397,10 +398,24 @@ A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin
     if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
       clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
   if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
-A.react=el=>{const m=ICH.IDB.get('messages',el.dataset.id),had=m&&(m.reactions[el.dataset.e]||[]).includes(S().meId());const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');if(!had)pushRecent(el.dataset.e)};
-A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');pushRecent(el.dataset.e)};
+/* v1.20.3: timed out, banned from chatting, or on a browser locked from ICH chat: you can't react either (not even +1 on a
+   reaction that's already there; taking yours off still works). The emoji shakes and nothing happens. The rules refuse it too. */
+const OFFS=()=>(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich';
+function reactBlock(msgId){const m=ICH.IDB.get('messages',msgId),me=S().meId();if(!m||!me)return null;const sid=S().channelServerId?S().channelServerId(m.chId):null;if(!sid)return null;
+  const ich=sid===OFFS(),staff=ich&&((S().isOwner&&S().isOwner(me))||S().can(sid,me,'administrator')||S().can(sid,me,'manageMessages'));if(staff)return null;
+  if(S().isMuted&&S().isMuted(sid,me))return ich?'You’re timed out in Itsuki’s Chat Hub, so you can’t react right now.':'You’re timed out in this server, so you can’t react right now.';
+  if(S().isBanned&&S().isBanned(sid,me))return 'You’re banned from chatting here, so you can’t react.';
+  if(ich&&ICH.Guardian&&ICH.Guardian.lockWhy)return ICH.Guardian.lockWhy();return null}
+ICH.reactBlock=reactBlock;
+let rbT=0;function shakeNo(el,why){if(el){el.classList.remove('rx-no');void el.offsetWidth;el.classList.add('rx-no');setTimeout(()=>el.classList.remove('rx-no'),600)}
+  if(why&&Date.now()-rbT>8000){rbT=Date.now();ICH.toast(why,'err')}}
+ICH.reactShake=shakeNo;
+{const St=S(),_t=St.toggleReaction;St.toggleReaction=function(id,emoji){const m=ICH.IDB.get('messages',id),had=m&&((m.reactions||{})[emoji]||[]).includes(St.meId());
+  if(!had){const w=reactBlock(id);if(w){setTimeout(()=>shakeNo(null,w),0);return {ok:false,blocked:true,error:w}}}return _t.apply(this,arguments)}}
+A.react=el=>{const m=ICH.IDB.get('messages',el.dataset.id),had=m&&(m.reactions[el.dataset.e]||[]).includes(S().meId());const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&r.blocked)return shakeNo(el,r.error);if(r&&!r.ok)return ICH.toast(r.error,'err');if(!had)pushRecent(el.dataset.e)};
+A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&r.blocked)return shakeNo(el,r.error);if(r&&!r.ok)return ICH.toast(r.error,'err');pushRecent(el.dataset.e)};
 A.reactPick=el=>{const id=el.dataset.id;const menu=ICH.popout.open('<div class="qreact">'+QUICK.concat(EMOJI.slice(0,10)).map(e=>'<button data-e="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>',el,{place:'top',cls:'qpop'});
-  ICH.on(menu,'click','button',b=>{const r=S().toggleReaction(id,b.dataset.e);ICH.popout.close();if(r&&!r.ok)ICH.toast(r.error,'err');else pushRecent(b.dataset.e)})};
+  ICH.on(menu,'click','button',b=>{const r=S().toggleReaction(id,b.dataset.e);if(r&&r.blocked)return shakeNo(b,r.error);ICH.popout.close();if(r&&!r.ok)ICH.toast(r.error,'err');else pushRecent(b.dataset.e)})};
 A.spoiler=el=>el.classList.toggle('shown');
 /* v1.15.3: the viewer (js/features/gifs.js): no close button, click off the picture to close; Download underneath */
 A.lightbox=el=>{const m=el.dataset.mid&&ICH.IDB.get('messages',el.dataset.mid),imgs=m?(m.attach||[]).filter(a=>a.type==='image'&&a.src):[],a=imgs[+el.dataset.i||0];

@@ -301,7 +301,10 @@ css+='.frame-wfholly{box-shadow:0 0 0 3px #1f8a48,0 0 0 5px #0e0e11,0 0 0 2px #0
   '.frame-wfgold{box-shadow:0 0 0 2px #0e0e11,0 0 0 5px #e6b422,0 0 0 6px #8d5f06,0 0 14px 2px rgba(240,178,50,.55)!important}'+
   '.frame-wfice{box-shadow:0 0 0 2px #0e0e11,0 0 0 5px #bfe6ff,0 0 0 6px #4a9be0,0 0 14px 2px rgba(127,199,255,.6)!important}';
 /* chat bubbles */
-css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora{animation:none!important}';
+/* v1.20.1 Gold bonus-tier name styles */
+css+='.ns-wfice{font-weight:800;background:linear-gradient(90deg,#9fdcff 0%,#ffffff 22%,#6fc3ff 40%,#e6f7ff 60%,#9fdcff 80%,#ffffff 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 6s linear infinite;filter:drop-shadow(0 0 4px rgba(127,199,255,.45))}'+
+  '.ns-wfrose{font-weight:800;background:linear-gradient(90deg,#ff8fb3 0%,#fff0f5 25%,#ff6f9f 45%,#ffd6e4 65%,#ff8fb3 85%,#fff0f5 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 7s linear infinite;filter:drop-shadow(0 0 4px rgba(255,111,159,.4))}';
+css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora,.lite .ns-wfice,.lite .ns-wfrose,.reduce-motion .ns-wfice,.reduce-motion .ns-wfrose{animation:none!important}';
 const st=document.createElement('style');st.id='xmas-art2';st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
 /* ---------------- catalog (new items) and previews ---------------- */
@@ -312,7 +315,7 @@ Object.entries(X.ITEMS).forEach(([itemId,it])=>{const row={id:it.key,name:it.nam
 const BADGE_COL={wf26:'#4fd18b',wf26gold:'#f0b232',wf26silver:'#c8d0db',wf26bronze:'#cd7f32'};
 /* v1.14.1: previews that look like the real thing in a small card: a member-list row for nameplates, a profile card for
    themes and effects, a chat line for bubbles, your own name for name styles */
-const BB={wfxmas:['linear-gradient(90deg,rgba(200,16,46,.34),rgba(31,138,72,.22) 70%)','#e3263d'],wfsnow:['linear-gradient(90deg,rgba(127,199,255,.32),rgba(127,199,255,.08) 70%)','#7fc7ff'],wfgold:['linear-gradient(90deg,rgba(240,178,50,.34),rgba(240,178,50,.08) 70%)','#f0b232']};
+const BB={wfxmas:['linear-gradient(90deg,rgba(200,16,46,.34),rgba(31,138,72,.22) 70%)','#e3263d'],wfsnow:['linear-gradient(90deg,rgba(127,199,255,.32),rgba(127,199,255,.08) 70%)','#7fc7ff'],wfgold:['linear-gradient(90deg,rgba(240,178,50,.34),rgba(240,178,50,.08) 70%)','#f0b232'],wfrose:['linear-gradient(90deg,rgba(255,111,159,.34),rgba(255,111,159,.08) 70%)','#ff6f9f'],wfaurora:['linear-gradient(90deg,rgba(77,255,181,.28),rgba(138,125,255,.22) 70%)','#4dffb5']};
 function preview(itemId,u,size){const it=X.ITEMS[itemId];if(!it)return '';size=size||56;const ui=ICH.ui,base=u||{id:'0',username:'you',deco:'none'},nm=ICH.esc(base.display||base.username||'you');
   const av=s=>ui.avatar(Object.assign({},base,{deco:'none',effect:'none'}),s);
   if(it.type==='em')return '<span class="xm-pv xm-pv-em">'+emoji(it.key,Math.round(size*.82))+'</span>';

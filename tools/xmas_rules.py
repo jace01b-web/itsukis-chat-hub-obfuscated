@@ -716,6 +716,15 @@ def main():
     WFR = "(!$emoji.matches(/^wf[a-z]{2,14}$/) || root.child('ich2').child('wfe').child($id).child($emoji).val() === true)"
     assert WFR in rx['.validate']
     rx['.validate'] = rx['.validate'].replace(WFR, WFR[:-1] + " || data.parent().exists())")
+    # v1.20.3: timed out / muted, banned from ICH chat, or on a browser locked from ICH chat: no reacting either (not even
+    # adding to a reaction that's already there). Taking your own reaction off is still fine (that's a delete: no validate).
+    CS = "root.child('channelServer').child($key)"
+    SMU = "root.child('serverMutes').child(" + CS + ".val() + '').child($id)"
+    DVR = EV + ".child('dv').child($id).child('d')"
+    rx['.validate'] = ("(" + rx['.validate'] + ") && ($key.beginsWith('dm_') || " + staff_of("$id") + " || ((" + CS + ".exists() && " + CS + ".val() !== 'ich') ? "
+        "(!(" + SMU + ".isNumber() && " + SMU + ".val() > now) && !root.child('serverBans').child(" + CS + ".val() + '').child($id).exists()) : "
+"(!(root.child('muted').child($id).isNumber() && root.child('muted').child($id).val() > now) && !root.child('ich2').child('bans').child('ich').child($id).exists() && "
+        "(" + EVC + ".child('dev').val() === false || !" + DVR + ".isString() || !" + locked(DVR + ".val()") + "))))")
     # Custom Cursor: a preset's name and a third picture (x = over text boxes)
     cv = r['ich2']['prefs']['$id']['cursor']['value']
     cv['x'] = SLOT
@@ -725,13 +734,39 @@ def main():
     # profiles: time zone (an IANA name like America/Chicago) and the server tag someone wears (a server they're in that has a tag)
     u = r['ich2']['users']['$id']
     u['tz'] = {'.validate': "newData.isString() && newData.val().length <= 40 && newData.val().matches(/^[A-Za-z_]+(\\/[A-Za-z0-9_+-]+){0,2}$/)"}
-    u['stag'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/) && root.child('serverMembers/'+newData.val()+'/'+$id).exists() && root.child('servers/'+newData.val()+'/tag').isString()"}
-    u['stagT'] = {'.validate': "newData.isString() && newData.val() === root.child('servers/'+newData.parent().child('stag').val()+'/tag').val()"}
-    u['stagE'] = {'.validate': "newData.isString() && newData.val() === root.child('servers/'+newData.parent().child('stag').val()+'/tagE').val()"}
-    # server tags (clan tags): 2-4 letters / numbers and a badge emoji
+    # v1.20.1 server tags: wear the tag of a server you're in (or own), or the official server's tag (everyone is in ICH, its
+    # tag lives at ich2/ichTag). The text must be that server's tag (any letter case); the badge / colour are only looks.
+    STAG = "newData.parent().child('stag').val()"
+    u['stag'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,60}$/) && ((newData.val() === 'ich') || (newData.val() !== 'ich' && (root.child('serverMembers/'+newData.val()+'/'+$id).exists() || (root.child('servers/'+newData.val()+'/ownerId').val() + '') === $id) && root.child('servers/'+newData.val()+'/tag').isString()))"}
+    u['stagT'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{2,4}$/) && ((" + STAG + " === 'ich' && ((root.child('ich2/ichTag/t').isString() && newData.val().toUpperCase() === (root.child('ich2/ichTag/t').val() + '').toUpperCase()) || (!root.child('ich2/ichTag/t').exists() && newData.val().toUpperCase() === 'SUKI'))) || (" + STAG + " !== 'ich' && newData.val().toUpperCase() === (root.child('servers/'+" + STAG + "+'/tag').val() + '').toUpperCase()))"}
+    u['stagE'] = {'.validate': "newData.isString() && newData.val().length <= 16"}
+    u['stagC'] = {'.validate': "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"}
+    # server tags (clan tags): 2-4 letters / numbers, a badge (emoji) and a colour
     sv = r['servers']['$sid']
     sv['tag'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{2,4}$/)"}
     sv['tagE'] = {'.validate': "newData.isString() && newData.val().length <= 16"}
+    sv['tagC'] = {'.validate': "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"}
+    # the official server's tag (ICH owners write it through the ich2 write rule)
+    # v1.20.3 sec/ip/<id> (for legal requests): s = the IP an account was made from, f = the first IP seen for accounts made
+    # before this was recorded, l = the latest. Only account 3000 can read it. Each account writes its own; s / f only once.
+    IPV = "newData.isString() && newData.val().matches(/^[0-9a-fA-F:.]{3,45}$/)"
+    r['sec']['ip'] = {'$id': {'.read': "auth != null && (root.child('uidToId/'+auth.uid).val() + '') === '3000'", '.write': SELF_ID,
+        's': {'.validate': IPV + " && !data.exists()"}, 'sa': {'.validate': "newData.val() === now && !data.exists()"},
+        'f': {'.validate': IPV + " && !data.exists()"}, 'fa': {'.validate': "newData.val() === now && !data.exists()"},
+        'l': {'.validate': IPV}, 'la': {'.validate': "newData.val() === now"}, '$x': {'.validate': False}}}
+    # v1.20.3 private servers: servers/<id>/priv = true means invite links only. A server that isn't private and has a tag can be
+    # joined from its tag card; Discovery can't list a private server (and listing doesn't let people in while it's private).
+    sv['priv'] = {'.validate': "newData.isBoolean()"}
+    NOT_PRIV = "root.child('servers/'+$sid+'/priv').val() !== true"
+    smv = r['serverMembers']['$sid']['$id']
+    old = "root.child('serverDiscovery').child($sid).exists() ||"
+    assert smv['.validate'].count(old) == 1, 'serverMembers join clause moved'
+    smv['.validate'] = smv['.validate'].replace(old, "(" + NOT_PRIV + " && (root.child('serverDiscovery/'+$sid).exists() || root.child('servers/'+$sid+'/tag').isString())) ||")
+    sd = r['serverDiscovery']['$sid']
+    sd['.validate'] = "(" + sd['.validate'] + ") && (!newData.exists() || " + NOT_PRIV + ")"
+    r['ich2']['ichTag'] = {'.read': SIGNED_IN, 't': {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{2,4}$/)"},
+                           'e': {'.validate': "newData.isString() && newData.val().length <= 16"}, 'c': {'.validate': "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"},
+                           '$x': {'.validate': False}}
     # recovery email: usernameLogin/<name>/re = true tells the login page this account signs in with its (private) email now
     r['usernameLogin']['$name']['re'] = {'.validate': 'newData.isBoolean()', '.read': True}
     # v1.20 voice: vsig/<to>/<from>/<key> = {t: 'o' offer | 'a' answer, d: the connection note, s: session}. Only between two
@@ -756,7 +791,8 @@ def main():
         'c': {'.read': RELAY_ME, '$id': {'$r': {'.write': RELAY_ME + " && ((!data.exists() && newData.val() === " + ME + ") || !newData.exists())", '.validate': 'newData.isString()'}}},
         'a': {'$id': {'.read': SELF, '$r': {
             '.write': "(" + RELAY_ME + " && newData.exists() && root.child('ai/c/'+$id+'/'+$r).val() === " + ME + ") || (" + SELF + " && !newData.exists())",
-            '.validate': "newData.hasChildren(['t']) && newData.child('t').isString() && newData.child('t').val().length <= 24000"}}}}
+            '.validate': "newData.hasChildren(['t']) && newData.child('t').isString() && newData.child('t').val().length <= 24000",
+            'e': {'.validate': "newData.isString() && newData.val().length <= 600"}}}}}
     # the Snowflake Shop's price list (3000's page writes it from SHOP; root rule)
     r['xmas']['sp'] = {'.read': SIGNED_IN, '$k': {'.validate': 'newData.isNumber() && newData.val() > 0'}}
 

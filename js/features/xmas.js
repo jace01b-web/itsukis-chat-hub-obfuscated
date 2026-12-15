@@ -196,7 +196,7 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
   return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
     '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
-    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50 with more Orbs, emoji and one last decoration. Everything you unlock is yours forever and never sold in the shop.</p>'+
+    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50: more Orbs, emoji and decorations for everyone, and on Gold four themes, two chat bubbles and two name styles only Gold has. Everything you unlock is yours forever.</p>'+
     (emo.length?'<div class="xm-emo"><b>Your Winterfest emoji</b><small>Tap one to add it to your message, or type its code.</small><div>'+emo.map(k=>'<button class="xm-emo-b" data-act="xmEmoji" data-k="'+k+'" data-tip=":'+k+':">'+ART().emoji(k,26)+'</button>').join('')+'</div></div>':'')+
     bubbleCard()}
 /* v1.14: pick any chat bubble you own (yours to keep after the event too) */

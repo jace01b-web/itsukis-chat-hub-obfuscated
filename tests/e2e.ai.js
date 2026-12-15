@@ -92,6 +92,41 @@ const SSE=t=>'data: '+JSON.stringify({choices:[{delta:{content:t}}]})+'\n\ndata:
   ok(!Object.keys(sim.get('ai/q/101')||{}).length&&!Object.keys(sim.get('ai/a/101')||{}).length,'nothing left in the database');
   ok(!sim.update('u102',{'ai/a/101/abcdefgh':{t:'fake'}},Date.now()).ok,'someone else can’t write an answer');
   ok(!sim.update('u102',{'ai/live/102':{'.sv':'timestamp'}},Date.now()).ok,'only relays can say they’re live');
-  ok(!pa.__errs.length&&!ps.__errs.length,'no page errors '+pa.__errs.concat(ps.__errs).slice(0,2).join(' | '));
+  /* v1.20.1 bob: Surge Cloud refuses this site (ALLOWED_ORIGINS), nothing else works, no relay online: he's told why */
+  await ps.close();pages.delete(ps);sim.tree.ai.live={};changed(['ai/live']);
+  const pb=await open(b,'bob',102);const seenCT=[];let phase='origin',lastBody=null;
+  const NA={status:403,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:JSON.stringify({error:{message:'This site is not allowed to use this Surge server.'}})};
+  await pb.route(/(surge-a1\.pages\.dev|workers\.dev)/,r=>{const q=r.request();if(q.method()==='POST')seenCT.push(q.headers()['content-type']||'');
+    if(phase==='origin')return r.fulfill(NA);if(/workers\.dev/.test(q.url()))return r.abort('blockedbyclient');
+    if(/\/health$/.test(q.url()))return r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:'{"ok":true}'});
+    const j=JSON.parse(q.postData()||'{}');lastBody=j;
+    if(j.model==='llama-3.3-70b-versatile')return r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:JSON.stringify({error:{message:'The model `llama-3.3-70b-versatile` has been decommissioned and is no longer supported.'}})});
+    r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'text/event-stream'},body:SSE('Answer from '+j.model)})});
+  await pb.route(/script\.google\.com/,r=>r.abort('blockedbyclient'));await pb.route(/vercel\.app/,r=>r.abort('blockedbyclient'));
+  await pb.evaluate(()=>location.hash='#/ai');await sleep(8000);
+  await pb.evaluate(()=>ICH.AI.ask('hi'));
+  const sb=await pb.evaluate(()=>({err:ICH.AI.state.err,why:ICH.AI.state.errWhy,w:JSON.stringify(ICH.AI.state.why),ui:(document.querySelector('.ai-err')||{}).textContent||''}));
+  ok(/change one setting/.test(sb.err)&&/ALLOWED_ORIGINS/.test(sb.why)&&/ALLOWED_ORIGINS/.test(sb.w),'a site Surge Cloud refuses says so (not just “couldn’t answer”): '+sb.err+' / '+sb.why.slice(0,120));
+  ok(/ALLOWED_ORIGINS/.test(sb.ui),'the reason shows on the page');
+  ok(seenCT.length&&seenCT.every(c=>/^text\/plain/.test(c)),'requests are text/plain, so no pre-flight ('+[...new Set(seenCT)].join(',')+')');
+  /* a retired model is skipped for the next one */
+  phase='ok';await pb.evaluate(()=>{ICH.AI.state.status={};localStorage.removeItem('ich-ai-road');return ICH.AI.probe(true)});await sleep(1500);
+  await pb.evaluate(()=>ICH.AI.ask('which model?'));
+  const lb=await pb.evaluate(()=>{const l=JSON.parse(localStorage.getItem('ich-ai:102')||'[]');return l[l.length-1]});
+  ok(lb&&/Answer from openai\/gpt-oss-120b/.test(lb.t),'a decommissioned model falls back to the next one ('+(lb&&lb.t)+')');
+  /* attachments: a text file and a picture */
+  await pb.evaluate(async()=>{const c=document.createElement('canvas');c.width=300;c.height=200;const g=c.getContext('2d');g.fillStyle='#e33';g.fillRect(0,0,300,200);
+    const png=await new Promise(r=>c.toBlob(r,'image/png'));await ICH.AI.addFiles([new File(['the secret code is 4242'],'notes.txt',{type:'text/plain'}),new File([png],'red.png',{type:'image/png'})])});
+  ok(await pb.evaluate(()=>document.querySelectorAll('#aiAtt .ai-file').length===2&&!!document.querySelector('#aiAtt .ai-file.img img')),'attached files show above the message box (picture preview)');
+  await pb.fill('#aiIn','what is in these?');await pb.evaluate(()=>ICH.actions.aiSend());await sleep(3000);
+  const parts=lastBody&&lastBody.messages&&lastBody.messages[lastBody.messages.length-1].content;
+  ok(Array.isArray(parts)&&parts.some(x=>x.type==='image_url'&&/^data:image\/jpeg;base64,/.test(x.image_url.url))&&parts.some(x=>x.type==='text'&&/secret code is 4242/.test(x.text)&&/notes\.txt/.test(x.text)),'Surge gets the picture and the file’s contents');
+  ok(lastBody&&/llama-4/.test(lastBody.model),'pictures go to a vision model ('+(lastBody&&lastBody.model)+')');
+  const saved=await pb.evaluate(()=>localStorage.getItem('ich-ai:102')||'');
+  ok(/notes\.txt/.test(saved)&&!/data:image\/jpeg;base64,[A-Za-z0-9+\/]{20000}/.test(saved),'the chat keeps the file but not the full-size picture (storage stays small)');
+  ok(await pb.evaluate(()=>!!document.querySelector('.ai-m.me .ai-files .ai-file.img img')&&/notes\.txt/.test(document.querySelector('.ai-m.me .ai-files').innerText)),'the sent message shows its attachments');
+  ok(await pb.evaluate(async()=>{try{await ICH.AI.addFiles([new File([new Uint8Array([0,1,2,3,0,0,7])],'thing.bin',{type:'application/octet-stream'})]);return ICH.AI.pending.length===0}catch(_){return false}}),'an unreadable file type is refused politely');
+  ok(!pb.__errs.length,'no page errors on bob’s page '+pb.__errs.slice(0,2).join(' | '));
+  ok(!pa.__errs.length,'no page errors '+pa.__errs.slice(0,2).join(' | '));
   ok(!denials.length,'no refused writes: '+denials.slice(0,3).join(' | '));
   await b.close();console.log('\n'+pass+' passed, '+fail+' failed');if(fail){console.log(fails.join('\n'));process.exit(1)}process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

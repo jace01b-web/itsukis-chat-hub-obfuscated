@@ -140,6 +140,15 @@ const ITEMS = {
   th_wfgold:         { type: 'th', key: 'wfgold', name: 'Gingerbread Gold', desc: 'A warm gold and brown profile theme.', grad: ['#e6b422', '#3a1d0c'] },
   bb_wfsnow:         { type: 'bb', key: 'wfsnow', name: 'Frosty Bubble', desc: 'An icy blue colour on your chat messages.' },
   bb_wfgold:         { type: 'bb', key: 'wfgold', name: 'Golden Bubble', desc: 'A warm gold colour on your chat messages.' },
+  /* v1.20.1 Gold-only rewards on the bonus tiers (51-80) */
+  th_wfboreal:       { type: 'th', key: 'wfboreal', name: 'Polar Night', desc: 'Teal northern light over a deep violet sky.', grad: ['#2bd9c5', '#1a1446'] },
+  th_wfrose:         { type: 'th', key: 'wfrose', name: 'Frosted Rose', desc: 'Soft rose pink over winter plum.', grad: ['#ffb1c8', '#401333'] },
+  th_wfember:        { type: 'th', key: 'wfember', name: 'Yule Ember', desc: 'A fireplace glow, orange into charcoal.', grad: ['#ff7a2f', '#2a0d06'] },
+  th_wfsilver:       { type: 'th', key: 'wfsilver', name: 'Silver Bells', desc: 'Polished silver over midnight slate.', grad: ['#d9e2ec', '#2c3440'] },
+  bb_wfrose:         { type: 'bb', key: 'wfrose', name: 'Rose Bubble', desc: 'A soft rose colour on your chat messages.' },
+  bb_wfaurora:       { type: 'bb', key: 'wfaurora', name: 'Aurora Bubble', desc: 'Northern-light green and violet on your chat messages.' },
+  ns_wfice:          { type: 'ns', key: 'wfice', name: 'Glacier', desc: 'An icy blue-white shimmer.', anim: true },
+  ns_wfrose:         { type: 'ns', key: 'wfrose', name: 'Rosefrost', desc: 'Pink and pearl, sparkling.', anim: true },
   bd_wf26:        { type: 'bd', key: 'wf26', name: 'Winterfest 2026', desc: 'You celebrated Winterfest 2026.' },
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
@@ -196,6 +205,11 @@ const GOLD = {
   32: { o: 75 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 75 },
   38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 50 }, 42: { o: 75 }, 43: { fz: 1 }, 44: { o: 50 },
   45: { i: 'fx_wfcandle' }, 46: { o: 50 }, 47: { o: 50 }, 48: { fz: 1 }, 49: { o: 100 }, 50: { i: 'deco_wfsleigh' },
+  /* v1.20.1 Gold bonus tiers 51-80: four themes, two chat bubbles and two name styles only Gold has, Streak Freezes and Orbs */
+  51: { o: 150 }, 52: { i: 'th_wfboreal' }, 53: { o: 150 }, 54: { i: 'bb_wfrose' }, 55: { fz: 1 }, 56: { o: 200 }, 57: { i: 'ns_wfice' },
+  58: { o: 200 }, 59: { i: 'th_wfrose' }, 60: { o: 250 }, 61: { o: 200 }, 62: { i: 'bb_wfaurora' }, 63: { o: 200 }, 64: { i: 'th_wfember' },
+  65: { fz: 1 }, 66: { o: 250 }, 67: { i: 'ns_wfrose' }, 68: { o: 250 }, 69: { i: 'th_wfsilver' }, 70: { o: 300 }, 71: { o: 250 },
+  72: { fz: 1 }, 73: { o: 300 }, 74: { o: 300 }, 75: { o: 350 }, 76: { fz: 1 }, 77: { o: 350 }, 78: { o: 400 }, 79: { o: 400 }, 80: { o: 750 },
 };
 /* ================= quests ================= */
 /* daily pool: 3 of these per person per day (picked by the backend, so they can't be re-rolled). n = how many. */
@@ -257,7 +271,8 @@ const CUM = [0]; for (let n = 1; n <= MAX_TIER; n++) CUM[n] = CUM[n - 1] + tierC
 const needFor = n => CUM[Math.max(0, Math.min(MAX_TIER, n))];
 const tierOf = sf => { let n = 0; while (n < MAX_TIER && CUM[n + 1] <= sf) n++; return n };
 /* v1.20: bonus tiers give what FREE lists for them (51-60 always gave 100 Orbs, so their emoji / decoration never came) */
-const rewardOf = (track, n) => track === 'g' ? (n <= EVENT.pass.tiers ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
+/* v1.20.1: the Gold track goes all the way to 80 too */
+const rewardOf = (track, n) => track === 'g' ? (n <= MAX_TIER ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
 const loginSf = streak => EVENT.login.base + Math.min(EVENT.login.bonusCap, EVENT.login.perDay * Math.max(0, streak - 1));
 const meterBonus = (pct) => EVENT.meter.steps.filter(([p]) => pct >= p);
 const weeklyFor = w => (WEEKLY_ROTA[((w % WEEKLY_ROTA.length) + WEEKLY_ROTA.length) % WEEKLY_ROTA.length] || []).map(id => WEEKLY.find(q => q.id === id)).filter(Boolean);

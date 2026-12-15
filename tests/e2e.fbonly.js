@@ -106,7 +106,7 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   ok(sim.get('ich2/inventory/101/np_wflights')&&sim.get('ich2/inventory/101/deco_wfginger'),'Gold rewards reached are handed over');
   await p.screenshot({path:path.join(OUT,'fbonly-gold.png')});
   /* a daily quest, finished and paid (+25, rule-checked) */
-  { const ids=await p.evaluate(()=>{const u=ICH.XmasFB.rich();return (u.q&&u.q.ids)||[]});const k={spin:['spin',1],poll:['poll',1],promote:['promote',1],otherhi:['other',1],react5:['rx',5]};
+  { const ids=await p.evaluate(()=>{const u=ICH.XmasFB.rich();return (u.q&&u.q.ids)||[]});/* (spin is left out: the Daily Spin above already finished it on days it's a quest) */const k={poll:['poll',1],promote:['promote',1],otherhi:['other',1],react5:['rx',5]};
     const id=ids.find(i=>k[i]);if(id){const sq0=(sim.get('xmas/u/101')||{}).sq||0;await p.evaluate(([key,n])=>ICH.XmasFB.bump(key,n),k[id]);await sleep(3000);
       ok(((sim.get('xmas/u/101')||{}).sq||0)===sq0+X.EVENT.quests.sf,'quest “'+id+'” done: +'+X.EVENT.quests.sf)}else console.log('  (today’s quests: '+ids.join(', ')+' – none can be finished instantly here)')}
   /* Advent */

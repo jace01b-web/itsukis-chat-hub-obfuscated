@@ -90,6 +90,7 @@ function keepScroll(root,fn){const top=root.scrollTop,saved=$$('[data-keep]',roo
 /* v1.11.1: a part of the page that fails to draw shows what went wrong instead of leaving the screen blank */
 ICH.renderError=function(what,e){console.error('[ich] could not draw '+what,e);ICH.lastRenderError={what,msg:String(e&&e.message||e),stack:String(e&&e.stack||'').split('\n').slice(0,4).join(' | '),at:Date.now(),v:ICH.BUILD_ID};
   return '<div class="render-err"><b>Couldn’t draw the '+esc(what)+'.</b><small>'+esc(ICH.lastRenderError.msg)+'</small><small class="re-st">'+esc(ICH.lastRenderError.stack.slice(0,300))+'</small><button class="btn secondary sm" onclick="location.reload()">Reload</button></div>'};
+let lastRK='';
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
   const R=ICH.route,pg=pages[R.page]||pages.friends;ICH.currentPage=pg;
@@ -102,13 +103,21 @@ ICH.render=function(full){
   const page=$('#page');
   page.className='page page-'+R.page;page.dataset.page=R.page;
   const tryP=(what,fn,d)=>{try{return fn()}catch(e){return d!==undefined?(console.error('[ich] '+what,e),d):ICH.renderError(what,e)}};
+  /* v1.20.1: a redraw of the SAME page (someone came online, a voice change, a setting) used to rebuild the message box from the
+     draft saved a moment earlier: the last letters you typed vanished, the caret jumped to the start (letters landed in the
+     wrong order) and, after sending, an old draft could come back. Whatever you're typing in now survives any redraw. */
+  const rk=R.page+'|'+(R.a||'')+'|'+(R.b||'')+'|'+(R.c||''),same=rk===lastRK;lastRK=rk;
+  const keep=same?$$('#page textarea[id],#page input[id]').filter(el=>el.type!=='file'&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='range').map(el=>({id:el.id,v:el.value,f:document.activeElement===el,s:el.selectionStart,e:el.selectionEnd,h:el.style.height})):[];
+  const focusedHere=keep.some(k=>k.f),na=ICH.noAutofocus;if(same&&!focusedHere)ICH.noAutofocus=true;
   $('#topbar').innerHTML=tryP('top bar',()=>pg.top?pg.top(R):'','');
   keepScroll(page,()=>{page.innerHTML=tryP('page',()=>pg.main(R))});
   const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.__h=a;aside.hidden=!a;
   $('#main').classList.toggle('has-aside',!!a);
   $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
   document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
-  if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null);
+  try{if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null)}finally{ICH.noAutofocus=na}
+  keep.forEach(k=>{const el=document.getElementById(k.id);if(!el||!page.contains(el))return;if(el.value!==k.v)el.value=k.v;if(k.h)el.style.height=k.h;
+    if(k.f){if(document.activeElement!==el)el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(_){}}});
   /* v1.20: only going somewhere closes the mobile drawer (a redraw because someone came online used to snap it shut) */
   if(full)ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
 };

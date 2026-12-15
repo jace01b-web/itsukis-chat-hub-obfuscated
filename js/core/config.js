@@ -35,7 +35,9 @@ ICH.CONFIG={
   VOICE:{max:10,ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],turn:[]},
   /* v1.20 Surge AI (sidebar > Surge AI): the Surge Cloud servers, tried in order (Pages first: school filters that block
      *.workers.dev let it through). Their ALLOWED_ORIGINS must allow this site (* is simplest; "null" covers the launcher). */
-  AI:{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['openai/gpt-oss-120b','Smartest'],['llama-3.1-8b-instant','Fast']]},
+  AI:{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['openai/gpt-oss-120b','Smartest'],['llama-3.1-8b-instant','Fast']],
+    /* v1.20.1: pictures go to these (the first that's switched on at Groq) */
+    vision:['meta-llama/llama-4-maverick-17b-128e-instruct','meta-llama/llama-4-scout-17b-16e-instruct']},
   /* The official server. Bans there only stop chatting (no kick, no IP ban). */
   OFFICIAL_SERVER:'ich',
   /* Auth alias for username-only accounts (unchanged from v54 so every existing account signs in). */

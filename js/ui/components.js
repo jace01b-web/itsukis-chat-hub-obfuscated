@@ -53,6 +53,8 @@ ui.planBadge=u=>{const E=ICH.Entitlements,p=u&&E&&E.plan(u.id);if(!p||!E.has(u.i
 ui.badges=u=>{if(!u)return '';const l=(u.badges||[]).filter(b=>b!=='nitro').map(ui.badge).join('')+ui.planBadge(u);return l?'<span class="bdgs">'+l+'</span>':''};
 /* server icon: the server's picture if it has one, else Discord-style initials sized to fit */
 const EMO1=/\p{Extended_Pictographic}/u;
+/* v1.20.3: counts on badges: 99+ past 99, like Discord */
+ui.cnt=n=>{n=Math.max(0,Math.floor(+n||0));return n>99?'99+':String(n)};
 ui.srvIcon=(s,size)=>{const i=s&&s.icon||{},sz=size||48;
   if(i.img)return '<span class="sicon img" style="--s:'+sz+'px;background-image:url(\''+esc(String(i.img).replace(/['\\)]/g,''))+'\')" role="img" aria-label="'+esc(s.name||'')+'"></span>';
   let t=String(i.text||'').trim();const nm=String(s&&s.name||'?');

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.20.0+20261215.044623">
+<meta name="ich-build" content="1.20.3+20261215.205220">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -774,6 +774,38 @@ pre.code[data-lang]{position:relative}
 .ai-rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .ai-rel .input{width:160px}
 
+/* v1.20.1 Surge AI: attachments, drop zone, why a road failed */
+.ai-chat{position:relative}
+.ai-comp .cin{align-items:flex-end}.ai-plus{flex:none;margin-right:2px}
+.ai-att{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}.ai-att[hidden]{display:none}
+.ai-files{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px;align-items:flex-start}
+.ai-file{position:relative;display:inline-flex;align-items:center;gap:8px;max-width:260px;padding:8px 10px;border-radius:8px;background:var(--bg-secondary,#2b2d31);box-shadow:0 0 0 1px var(--border);color:var(--text-muted)}
+.ai-file>span{min-width:0;display:flex;flex-direction:column}.ai-file b{color:var(--text-normal,#dbdee1);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ai-file small{font-size:11px}
+.ai-file.busy{opacity:.75}.ai-file.busy svg{animation:ai-d 1s infinite}
+.ai-file.img{padding:0;overflow:hidden;width:120px;height:90px;justify-content:center}.ai-file.img img{width:100%;height:100%;object-fit:cover;display:block}
+.ai-files .ai-file.img{width:200px;height:auto;max-height:200px}.ai-files .ai-file.img img{height:auto;max-height:200px}
+.ai-fx{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(0,0,0,.65);color:#fff}.ai-fx:hover{background:#da373c}
+.ai-file:not(.img) .ai-fx{position:static;background:none;color:var(--text-muted)}.ai-file:not(.img) .ai-fx:hover{color:#f23f43;background:none}
+.ai-drop{position:absolute;inset:8px;border:2px dashed #5865f2;border-radius:12px;background:rgba(30,31,34,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:5;pointer-events:none;color:#fff}
+.ai-chat.dragging .ai-drop{display:flex}.ai-drop small{color:var(--text-muted)}
+.ai-err{display:block;text-align:center;max-width:760px;margin:0 auto}.ai-err>svg{vertical-align:-2px}.ai-why{color:var(--text-muted);font-size:11.5px}
+.ai-diag{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}.ai-diag>div{display:grid;grid-template-columns:10px auto 1fr;gap:2px 8px;align-items:center}
+.ai-diag i{width:8px;height:8px;border-radius:50%;background:#80848e}.ai-diag i.s-ok{background:#23a55a}.ai-diag i.s-blocked,.ai-diag i.s-refused{background:#f23f43}.ai-diag i.s-off{background:#f0b232}.ai-diag i.s-checking{background:#5865f2;animation:ai-d 1s infinite}
+.ai-diag code{font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-diag small{grid-column:2/4;color:var(--text-muted);font-size:12px}
+.ai-fixes{background:rgba(240,178,50,.08);border:1px solid rgba(240,178,50,.35);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:13px}.ai-fixes p{margin:0 0 8px}.ai-fixes p:last-child{margin:0}
+.ai-routes .modal-body,.modal.ai-routes{max-width:600px}
+.ai-foot{flex-wrap:wrap}.ai-foot .ai-err{flex:1 1 100%}.ai-whyd summary{cursor:pointer;color:var(--text-muted);font-size:12px;list-style:none}.ai-whyd summary::-webkit-details-marker{display:none}.ai-whyd summary:hover{color:var(--text-normal,#dbdee1);text-decoration:underline}.ai-whyd[open] summary{margin-bottom:2px}
+/* v1.20.3 Surge as a DM */
+.ai-av-dm{position:relative;display:inline-flex;width:var(--s);height:var(--s);min-width:var(--s);flex:none;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#22d3ee)}.ai-av-dm>svg{display:block!important;border-radius:50%;width:100%!important;height:100%!important}
+.ai-av-dm .st{position:absolute;right:-2px;bottom:-2px;width:calc(var(--s) * .38);height:calc(var(--s) * .38);min-width:10px;min-height:10px;border-radius:50%;background:#23a55a;box-shadow:0 0 0 3px var(--bg-sidebar,#2b2d31)}
+.tb-left .ai-av-dm .st{display:none}
+.dmrow.ai-dm .botTag{margin-left:4px}.dmrow.ai-dm.fresh .dmname{color:var(--text-strong,#fff);font-weight:600}
+.dmrow.new-friend .dmsub{color:#23a55a}
+
+/* v1.20.3 a reaction that isn't allowed (timed out / banned / locked) shakes */
+@keyframes rxNo{0%,100%{transform:translateX(0)}15%{transform:translateX(-5px) rotate(-6deg)}30%{transform:translateX(5px) rotate(6deg)}45%{transform:translateX(-4px) rotate(-4deg)}60%{transform:translateX(4px) rotate(4deg)}75%{transform:translateX(-2px)}}
+.rx-no{animation:rxNo .5s ease both!important;box-shadow:0 0 0 1px #f23f43 inset!important}
+
 </style>
 <style data-src="css/profile.css">
 /* profile.css - profile card, popouts, full profile, editor */
@@ -1084,11 +1116,42 @@ pre.code[data-lang]{position:relative}
 .ov-banner{height:140px;max-width:420px;border-radius:10px;background:var(--bg-secondary) center/cover no-repeat;display:grid;place-items:center;border:1px solid var(--border)}
 .ov-banner+.ov-ibtns{justify-content:flex-start}
 /* v1.20 server tags (clan tags) */
-.stag{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;margin-left:4px;border-radius:4px;background:var(--bg-mod-strong,rgba(255,255,255,.08));color:var(--text-normal);font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:middle;line-height:1;white-space:nowrap}
-.stag .se{font-size:11px;line-height:1}
-.st-prev{display:flex;align-items:center;gap:10px;margin:10px 0}
-.st-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
-.st-row .input{width:auto}
+.stag{--tc:#99aab5;display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;margin-left:4px;border-radius:4px;background:color-mix(in srgb,var(--tc) 22%,rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 45%,transparent);color:var(--text-normal,#dbdee1);font-size:11px;font-weight:700;letter-spacing:.03em;vertical-align:middle;line-height:1;white-space:nowrap;text-transform:uppercase;cursor:pointer;user-select:none;transition:filter .12s}
+.stag:hover{filter:brightness(1.18)}.stag:focus-visible{outline:2px solid var(--brand,#5865f2);outline-offset:1px}
+.stag .se{font-size:11px;line-height:1;display:inline-flex}.stag .se img,.stag .se .emoji{width:12px;height:12px}
+.stag.big{height:30px;padding:0 10px;gap:6px;font-size:16px;border-radius:7px;margin:0}.stag.big .se,.stag.big .se img,.stag.big .se .emoji{font-size:17px;width:auto;height:auto;max-height:18px}
+/* tag popout (click any tag), Discord style */
+.tag-popout{width:320px;padding:0;overflow:hidden;border-radius:10px}
+.tagpop{--tc:#5865f2;position:relative;display:flex;flex-direction:column;padding:0 16px 16px}
+.tp-bn{height:84px;margin:0 -16px;background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 85%,#000),color-mix(in srgb,var(--tc) 35%,#111214));background-size:cover;background-position:center}
+.tp-head{display:flex;align-items:flex-end;justify-content:space-between;margin-top:-34px}
+.tp-head>:first-child{box-shadow:0 0 0 5px var(--bg-float,#111214);border-radius:20px;flex:none}.tp-head .sicon{border-radius:20px}
+.tp-load{display:flex;align-items:center;gap:8px;padding:16px 0 4px;color:var(--text-muted);font-size:13px}.tp-load .spin{width:16px;height:16px;border:2px solid var(--text-muted);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.tagpop>.tp-note:first-of-type{margin-top:12px}
+.tp-ico{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:var(--bg-secondary,#2b2d31)}
+.tp-chip{margin-bottom:2px}
+.tp-n{margin-top:10px}.tp-n b{display:block;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-n small{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;color:var(--text-muted);font-size:12.5px}.tp-n small span{display:inline-flex;align-items:center;gap:5px}
+.tp-n small i{width:8px;height:8px;border-radius:50%;background:#80848e;display:inline-block}.tp-n small i.on{background:#23a55a}
+.tp-desc{margin:10px 0 0;font-size:13.5px;line-height:1.4;color:var(--text-normal,#dbdee1);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tp-traits{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tp-traits span{font-size:12px;padding:3px 8px;border-radius:12px;background:var(--bg-secondary,#2b2d31);color:var(--text-muted)}
+.tp-note{margin:10px 0 0;display:flex;gap:6px;align-items:flex-start}.tp-note svg{flex:none;margin-top:2px}.tp-btns{display:flex;gap:8px;margin-top:12px}.tp-btns .btn{flex:1;justify-content:center}
+/* Server Settings > Server Tag */
+.st-lock{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:linear-gradient(90deg,rgba(255,115,250,.14),rgba(88,101,242,.14));margin:12px 0}
+.st-lock>div{flex:1}.st-lock small{display:block;color:var(--text-muted)}.st-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}.st-bar i{display:block;height:100%;background:#ff73fa}
+.st-grid{display:flex;gap:28px;align-items:flex-start;margin-top:16px;flex-wrap:wrap}.st-left{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px}.st-right{flex:0 1 320px;display:flex;flex-direction:column;gap:10px}
+.st-left .lbl{margin-top:10px}.st-left #stTag{text-transform:uppercase;max-width:200px;font-weight:700;letter-spacing:.05em}
+.st-badges{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px;max-width:362px}
+.st-b{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;font-size:20px;background:var(--bg-secondary,#2b2d31);border:2px solid transparent}.st-b:hover:not(:disabled){background:var(--sw-hover,rgba(255,255,255,.08))}.st-b.sel{border-color:var(--brand,#5865f2)}.st-b:disabled{opacity:.5}
+.st-own .input{width:160px;margin-top:4px}
+.st-colors{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.st-custom{position:relative;cursor:pointer;overflow:hidden}.st-custom input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.st-act{display:flex;gap:8px;margin-top:18px}
+.st-card{border-radius:10px;background:var(--bg-float,#111214);overflow:hidden;box-shadow:0 0 0 1px var(--border)}
+.st-pv-pro{position:relative;padding:0 14px 12px}.st-pv-bn{height:48px;margin:0 -14px 0;background:linear-gradient(135deg,#5865f2,#eb459e)}.st-pv-pro .av{margin-top:-28px;box-shadow:0 0 0 5px var(--bg-float,#111214);border-radius:50%}.st-pv-pro>b{display:block;font-size:17px;margin-top:4px}
+.st-pv-msg{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--border)}.st-pv-msg b{font-size:15px}
+.st-stat{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px}
+@media (max-width:640px){.st-right{flex-basis:100%}}
+
 /* v1.20 real voice */
 .vtile{transition:box-shadow .15s}
 .vtile.speaking{box-shadow:0 0 0 3px #23a55a,0 0 18px rgba(35,165,90,.45)}
@@ -1097,6 +1160,11 @@ pre.code[data-lang]{position:relative}
 .v-err{color:var(--red,#f23f43);font-size:13px;text-align:center;margin:8px auto;max-width:520px}
 .v-who{display:flex;justify-content:center;gap:4px;margin:6px 0 12px}
 .vbtn.leave{background:#f23f43;color:#fff}
+
+/* v1.20.3 Server Overview > Privacy */
+[data-act="srvPrivacy"]>span{display:grid;grid-template-columns:20px 1fr;column-gap:10px;align-items:center;flex:1}
+[data-act="srvPrivacy"]>span>svg{grid-row:1/3;color:var(--text-muted)}[data-act="srvPrivacy"].sel>span>svg{color:var(--text-normal,#dbdee1)}
+[data-act="srvPrivacy"]>span small{grid-column:2;color:var(--text-muted);font-size:12.5px;line-height:1.35}
 
 </style>
 <style data-src="css/settings.css">
@@ -1749,6 +1817,17 @@ button.ot-stat:hover{box-shadow:inset 0 0 0 1px var(--border-strong,rgba(255,255
 .ot-chip:hover{border-color:var(--text-muted)}
 .ot-li[hidden],.mmrow[hidden]{display:none!important}
 .xr-dot{width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
+
+/* v1.20.3 dragging servers in the rail */
+#rail .rail-item.srv{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.rail-item.rail-lifted{opacity:.25}.rail-item.rail-lifted .pill{opacity:0}
+.rail-ghost{position:fixed;z-index:9999;pointer-events:none;margin:0;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));transition:transform .02s linear}
+.rail-ghost .pill,.rail-ghost .nbadge{display:none}.rail-ghost .sicon{border-radius:16px}
+.rail-dropline{position:fixed;z-index:9998;height:4px;border-radius:2px;background:var(--accent,#5865f2);box-shadow:0 0 8px var(--accent,#5865f2);pointer-events:none;display:none}
+body.rail-dragging,body.rail-dragging *{cursor:grabbing!important}
+/* v1.20.3 Owner Tools: IP record (3000 only) */
+.ot-ip{display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--bg-secondary,#2b2d31);font-size:13px;color:var(--text-muted)}
+.ot-ip>span{display:flex;flex-direction:column;gap:3px}.ot-ipr b{color:var(--text-normal,#dbdee1);font-weight:600}.ot-ipr code{user-select:all}
 
 </style>
 <style data-src="css/controls.css">
@@ -2485,6 +2564,12 @@ html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-sh
 .xs-rdot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 @media (max-width:640px){.xs-head{flex-direction:column}.xs-wallet{align-items:flex-start}}
 
+/* v1.20.1 Gold bonus-tier chat bubbles */
+.msg.bb-wfrose{--bb-bg:linear-gradient(90deg,rgba(255,111,159,.16),rgba(255,111,159,.05) 60%,transparent 92%);--bb-bar:#ff6f9f;--bb-bar2:#ffd6e4}
+.msg.bb-wfaurora{--bb-bg:linear-gradient(90deg,rgba(77,255,181,.13),rgba(138,125,255,.08) 60%,transparent 92%);--bb-bar:#4dffb5;--bb-bar2:#8a7dff}
+.xm-pv-bb.bbp-wfrose i{background:linear-gradient(90deg,rgba(255,111,159,.38),rgba(255,111,159,.08));box-shadow:inset 3px 0 0 #ff6f9f}
+.xm-pv-bb.bbp-wfaurora i{background:linear-gradient(90deg,rgba(77,255,181,.32),rgba(138,125,255,.1));box-shadow:inset 3px 0 0 #4dffb5}
+
 </style>
 <style data-src="css/media.css">
 /* css/media.css - v1.15 uploaded GIFs, videos, the audio player and file downloads (js/features/media.js) */
@@ -2977,6 +3062,12 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .pc-tz b{font-weight:600}
 .ed3-stag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:var(--text-muted);font-size:12px;cursor:pointer}
 .ed3-stag i{font-style:italic}.ed3-stag .stag{margin:0}
+/* v1.20.3 editor: the image buttons, and decoration tiles you can actually see */
+.ed-imgrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.pick-prev{min-height:86px}
+.pick.locked .pick-prev{opacity:1}.pick.locked .pick-prev .av>img,.pick.locked .pick-prev .av>.avi{filter:saturate(.7) brightness(.85)}
+.pick .lk{background:rgba(0,0,0,.7);color:#fff;width:20px;height:20px;top:6px;right:6px}
+.pick{transition:background .12s,border-color .12s}.pick:hover .pick-prev{transform:scale(1.04)}.pick-prev{transition:transform .15s}
 
 </style>
 <style data-src="css/lite.css">
@@ -3189,12 +3280,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.20.0';
+window.ICH.VERSION='1.20.3';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-15';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.20.0+20261215.044623';
-window.ICH.BUILD_N=20261215044623;
+window.ICH.BUILD_ID='1.20.3+20261215.205220';
+window.ICH.BUILD_N=20261215205220;
 
 </script>
 <script data-src="js/core/config.js">
@@ -3235,7 +3326,9 @@ ICH.CONFIG={
   VOICE:{max:10,ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],turn:[]},
   /* v1.20 Surge AI (sidebar > Surge AI): the Surge Cloud servers, tried in order (Pages first: school filters that block
      *.workers.dev let it through). Their ALLOWED_ORIGINS must allow this site (* is simplest; "null" covers the launcher). */
-  AI:{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['openai/gpt-oss-120b','Smartest'],['llama-3.1-8b-instant','Fast']]},
+  AI:{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['openai/gpt-oss-120b','Smartest'],['llama-3.1-8b-instant','Fast']],
+    /* v1.20.1: pictures go to these (the first that's switched on at Groq) */
+    vision:['meta-llama/llama-4-maverick-17b-128e-instruct','meta-llama/llama-4-scout-17b-16e-instruct']},
   /* The official server. Bans there only stop chatting (no kick, no IP ban). */
   OFFICIAL_SERVER:'ich',
   /* Auth alias for username-only accounts (unchanged from v54 so every existing account signs in). */
@@ -4046,6 +4139,15 @@ const ITEMS = {
   th_wfgold:         { type: 'th', key: 'wfgold', name: 'Gingerbread Gold', desc: 'A warm gold and brown profile theme.', grad: ['#e6b422', '#3a1d0c'] },
   bb_wfsnow:         { type: 'bb', key: 'wfsnow', name: 'Frosty Bubble', desc: 'An icy blue colour on your chat messages.' },
   bb_wfgold:         { type: 'bb', key: 'wfgold', name: 'Golden Bubble', desc: 'A warm gold colour on your chat messages.' },
+  /* v1.20.1 Gold-only rewards on the bonus tiers (51-80) */
+  th_wfboreal:       { type: 'th', key: 'wfboreal', name: 'Polar Night', desc: 'Teal northern light over a deep violet sky.', grad: ['#2bd9c5', '#1a1446'] },
+  th_wfrose:         { type: 'th', key: 'wfrose', name: 'Frosted Rose', desc: 'Soft rose pink over winter plum.', grad: ['#ffb1c8', '#401333'] },
+  th_wfember:        { type: 'th', key: 'wfember', name: 'Yule Ember', desc: 'A fireplace glow, orange into charcoal.', grad: ['#ff7a2f', '#2a0d06'] },
+  th_wfsilver:       { type: 'th', key: 'wfsilver', name: 'Silver Bells', desc: 'Polished silver over midnight slate.', grad: ['#d9e2ec', '#2c3440'] },
+  bb_wfrose:         { type: 'bb', key: 'wfrose', name: 'Rose Bubble', desc: 'A soft rose colour on your chat messages.' },
+  bb_wfaurora:       { type: 'bb', key: 'wfaurora', name: 'Aurora Bubble', desc: 'Northern-light green and violet on your chat messages.' },
+  ns_wfice:          { type: 'ns', key: 'wfice', name: 'Glacier', desc: 'An icy blue-white shimmer.', anim: true },
+  ns_wfrose:         { type: 'ns', key: 'wfrose', name: 'Rosefrost', desc: 'Pink and pearl, sparkling.', anim: true },
   bd_wf26:        { type: 'bd', key: 'wf26', name: 'Winterfest 2026', desc: 'You celebrated Winterfest 2026.' },
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
@@ -4102,6 +4204,11 @@ const GOLD = {
   32: { o: 75 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 75 },
   38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 50 }, 42: { o: 75 }, 43: { fz: 1 }, 44: { o: 50 },
   45: { i: 'fx_wfcandle' }, 46: { o: 50 }, 47: { o: 50 }, 48: { fz: 1 }, 49: { o: 100 }, 50: { i: 'deco_wfsleigh' },
+  /* v1.20.1 Gold bonus tiers 51-80: four themes, two chat bubbles and two name styles only Gold has, Streak Freezes and Orbs */
+  51: { o: 150 }, 52: { i: 'th_wfboreal' }, 53: { o: 150 }, 54: { i: 'bb_wfrose' }, 55: { fz: 1 }, 56: { o: 200 }, 57: { i: 'ns_wfice' },
+  58: { o: 200 }, 59: { i: 'th_wfrose' }, 60: { o: 250 }, 61: { o: 200 }, 62: { i: 'bb_wfaurora' }, 63: { o: 200 }, 64: { i: 'th_wfember' },
+  65: { fz: 1 }, 66: { o: 250 }, 67: { i: 'ns_wfrose' }, 68: { o: 250 }, 69: { i: 'th_wfsilver' }, 70: { o: 300 }, 71: { o: 250 },
+  72: { fz: 1 }, 73: { o: 300 }, 74: { o: 300 }, 75: { o: 350 }, 76: { fz: 1 }, 77: { o: 350 }, 78: { o: 400 }, 79: { o: 400 }, 80: { o: 750 },
 };
 /* ================= quests ================= */
 /* daily pool: 3 of these per person per day (picked by the backend, so they can't be re-rolled). n = how many. */
@@ -4163,7 +4270,8 @@ const CUM = [0]; for (let n = 1; n <= MAX_TIER; n++) CUM[n] = CUM[n - 1] + tierC
 const needFor = n => CUM[Math.max(0, Math.min(MAX_TIER, n))];
 const tierOf = sf => { let n = 0; while (n < MAX_TIER && CUM[n + 1] <= sf) n++; return n };
 /* v1.20: bonus tiers give what FREE lists for them (51-60 always gave 100 Orbs, so their emoji / decoration never came) */
-const rewardOf = (track, n) => track === 'g' ? (n <= EVENT.pass.tiers ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
+/* v1.20.1: the Gold track goes all the way to 80 too */
+const rewardOf = (track, n) => track === 'g' ? (n <= MAX_TIER ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
 const loginSf = streak => EVENT.login.base + Math.min(EVENT.login.bonusCap, EVENT.login.perDay * Math.max(0, streak - 1));
 const meterBonus = (pct) => EVENT.meter.steps.filter(([p]) => pct >= p);
 const weeklyFor = w => (WEEKLY_ROTA[((w % WEEKLY_ROTA.length) + WEEKLY_ROTA.length) % WEEKLY_ROTA.length] || []).map(id => WEEKLY.find(q => q.id === id)).filter(Boolean);
@@ -4351,7 +4459,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',
     deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
-    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
   const roles=ichRolesOf(id);
@@ -4394,7 +4502,9 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else
   return out}
 const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
 function buildOfficial(){const sid=OFFICIAL;
-  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined}]);
+  setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined,
+    /* v1.20.1: ICH's own tag is [SUKI] with a blossom until an owner changes it */
+    tag:raw.ichTag&&typeof raw.ichTag.t==='string'&&/^[A-Za-z0-9]{2,4}$/.test(raw.ichTag.t)?raw.ichTag.t.toUpperCase():(raw.ichTag&&raw.ichTag.t===''?'':'SUKI'),tagE:raw.ichTag&&typeof raw.ichTag.e==='string'?ICH.cut(raw.ichTag.e,16):(raw.ichTag&&raw.ichTag.t?'':'🌸'),tagC:raw.ichTag&&typeof raw.ichTag.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(raw.ichTag.c)?raw.ichTag.c:(raw.ichTag&&raw.ichTag.t?'':'#ff8fc8')}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
   ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music})});
@@ -4409,7 +4519,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
     {id:'ich_contributor',serverId:sid,name:'Contributor',color:'#3fd0c9',pos:945,hoist:true,perms:{},contributor:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
-    WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:600-i,hoist:true,perms:{},winter:true})),
+    WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:k==='special'?610:600-i,hoist:true,perms:{},winter:true}))/* v1.20.1: Special Snowflake is the top Christmas role */,
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
   Object.keys(raw.users).forEach(refreshUser)}
 /* ---------- v1.11 server boosts: Nitro includes 2. ich2/boostSlots/<me>/<0|1> = server, ich2/boosts/<server>/<me>_<slot> = true.
@@ -4424,7 +4534,7 @@ function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.ass
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
   return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:s.desc||(d&&d.desc)||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome,
     /* v1.20: banner, default notifications, the server tag (clan tag) */
-    banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):''}}
+    priv:s.priv===true,banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):'',tagC:typeof s.tagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.tagC)?s.tagC:''}}
 /* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
  * serverChannels/ich that copies a builtin's name (optionally with -N) or points at a builtin's history.
  * Builtin override records (cid = builtin id) are hidden too: they are settings for a builtin, not channels. */
@@ -4615,8 +4725,8 @@ const MAP={
         if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
         else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
           .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
-      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null};
-      const px=p&&{tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null,stagC:r.stag&&r.stagC||null};
+      const px=p&&{tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,stagC:p.stag&&p.stagC||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
       return out}},
   friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
@@ -4672,15 +4782,18 @@ const MAP={
     del(r){mine.delete(r.id);{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&!a.re&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
       return {['messages/'+r.chId+'/'+r.id]:null}}},
-  servers:{write(r,p){if(!p||r.id===OFFICIAL)return null;const out={};
+  servers:{write(r,p){if(!p)return null;if(r.id===OFFICIAL){/* v1.20.1: the official server's tag is saved online too (it was only kept in the owner's browser) */
+      const o={};if((r.tag||'')!==(p.tag||''))o['ich2/ichTag/t']=r.tag||null;if((r.tagE||'')!==(p.tagE||''))o['ich2/ichTag/e']=r.tagE||null;if((r.tagC||'')!==(p.tagC||''))o['ich2/ichTag/c']=r.tagC||null;return Object.keys(o).length?o:null}
+      const out={};
       if(r.name!==p.name)out['servers/'+r.id+'/name']=String(r.name).slice(0,40);
       const pi=p.icon||{},ri=r.icon||{};if((ri.img||'')!==(pi.img||''))out['servers/'+r.id+'/img']=ri.img||null;
       /* v1.20: these were only kept in your own browser before (the description never reached anyone else) */
       if((r.desc||'')!==(p.desc||''))out['servers/'+r.id+'/desc']=String(r.desc||'').slice(0,300)||null;
       if((r.banner||'')!==(p.banner||''))out['servers/'+r.id+'/banner']=r.banner||null;
+      if(!!r.priv!==!!p.priv)out['servers/'+r.id+'/priv']=r.priv?true:null;
       if((r.defNotif||'all')!==(p.defNotif||'all'))out['servers/'+r.id+'/defNotif']=r.defNotif==='mentions'?'mentions':null;
       if((r.tag||'')!==(p.tag||''))out['servers/'+r.id+'/tag']=r.tag||null;
-      if((r.tagE||'')!==(p.tagE||''))out['servers/'+r.id+'/tagE']=r.tagE||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
+      if((r.tagE||'')!==(p.tagE||''))out['servers/'+r.id+'/tagE']=r.tagE||null;if((r.tagC||'')!==(p.tagC||''))out['servers/'+r.id+'/tagC']=r.tagC||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
       if(!!r.community!==!!p.community||(r.community&&((r.desc||'')!==(p.desc||'')||r.name!==p.name))){out['serverDiscovery/'+r.id]=r.community?{name:String(r.name).slice(0,40),desc:String(r.desc||'').slice(0,200),icon:String(ri.text||'').slice(0,8),at:Date.now(),members:Object.values(Object.fromEntries([...cache.members].filter(([k])=>k.startsWith(r.id+':')))).length}:null}
       return out},
     del(r){return r.id===OFFICIAL?null:{['servers/'+r.id]:null,['serverDiscovery/'+r.id]:null}}},
@@ -4768,19 +4881,38 @@ async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken(
   let res;try{res=await fetch(url,Object.assign({cache:'no-store',signal:ctl&&ctl.signal},opt||{}))}catch(e){throw Object.assign(new Error('network'),{code:'rest-network'})}finally{if(t)clearTimeout(t)}
   let j=null;try{j=await res.json()}catch(_){}
   if(!res.ok)throw Object.assign(new Error((j&&j.error)||('HTTP '+res.status)),{code:res.status===401||res.status===403?'PERMISSION_DENIED':'rest-'+res.status});return j}
-async function writeAny(patch,ms){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms});return}
+async function writeAny(patch,ms,msg){if(restOk()&&poorLink()){try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms});return}
     catch(e){if(denied(e))throw e;console.warn('[remote] REST write failed, using the live connection',e&&e.message)}}
-  await FB.update(FB.ref(db),prep(patch))}
+  /* v1.20.1: a message on a live connection that has quietly died (a Chromebook waking up, Wi-Fi changing, the about:blank tab
+     frozen in the background) used to wait forever, and every message after it waited behind it until you refreshed.
+     Now after 7 s the same write goes out over HTTPS (same rules), and the live connection is restarted. */
+  const live=FB.update(FB.ref(db),prep(patch));if(!msg||!restOk()){await live;return}
+  let done=false;const lv=live.then(()=>{done=true});lv.catch(()=>{});
+  const first=await Promise.race([lv.then(()=>'ok',e=>{throw e}),sleep(7000).then(()=>'slow')]);if(first==='ok')return;
+  ownNote(msg.id+' live write stuck for 7 s: sending over HTTPS');kick('a message write hung');
+  try{await restCall('',{method:'PATCH',body:JSON.stringify(normalize(patch)),ms:12000});return}
+  catch(e){if(done)return;if(denied(e)){/* the live write may have landed in the meantime */if(await landed(msg))return;throw e}
+    await lv}}
+async function landed(msg){try{const x=await restCall('messages/'+msg.key+'/'+msg.id,{ms:8000});return isObj(x)&&String(x.senderId)===String(ME)}catch(_){return false}}
+/* restart the live connection (at most every 20 s): goOffline + goOnline opens a fresh socket and re-sends what's queued */
+let kickAt=0;function kick(why){if(!FB||!db||!FB.goOffline||!FB.goOnline||Date.now()-kickAt<20000)return;kickAt=Date.now();ownNote('reconnecting: '+why);try{FB.goOffline(db);setTimeout(()=>{try{FB.goOnline(db)}catch(_){}},250)}catch(_){}}
+
+/* back from sleep / a frozen background tab / the network coming back: make sure the connection is fresh */
+(function(){let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}if(hidAt&&Date.now()-hidAt>120e3&&ME&&!CONNECTED)kick('back after '+Math.round((Date.now()-hidAt)/1000)+' s away');hidAt=0});
+  window.addEventListener('online',()=>{if(ME)setTimeout(()=>{if(!CONNECTED)kick('network came back')},1500)})})();
 function buildSend(r,key,m,slowK,mode){const mm=Object.assign({},m),me=String(r.authorId),out={};
   if(mode==='sv')mm.at={'.sv':'timestamp'};else{const at=Math.round(Date.now()+SKEW-1000);mm.at=at;out['rate/'+me+'/'+at]=at}
   out['lastSend/'+me]={'.sv':'timestamp'};out['messages/'+key+'/'+r.id]=mm;if(slowK)out[slowK]={'.sv':'timestamp'};if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;return out}
-async function sendRetry(build){let err;const waits=[0,1700,4300];
+/* v1.20.1: the rules refuse a message sent within 1.5 s of your last one. Sending it anyway made it appear, vanish when it was
+   refused, then come back on the retry. Now the next message simply waits until it's allowed (owners have no limit). */
+let lastSendAt=0;async function pace(){if(isOwnerId(ME))return;const w=1650-(Date.now()-lastSendAt);if(w>0)await sleep(w)}
+async function sendRetry(build,msg){let err;const waits=[0,1700,4300];
   for(let i=0;i<waits.length;i++){if(waits[i])await sleep(waits[i]);
     const modes=sendMode&&i===0?[sendMode]:(sendMode==='legacy'?['legacy','sv']:['sv','legacy']);
-    for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});await writeAny(build(mode));sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
+    for(const mode of modes){try{if(ICH.Guard)await ICH.Guard.ensure().catch(()=>{});lastSendAt=Date.now();await writeAny(build(mode),undefined,msg);sendMode=mode;return}catch(e){err=e;if(!denied(e))throw e}}}
   throw err}
 function sendNew(r,key,ready,slowK){const id=r.id;pendingMsgs.set(id,r);sentAt.set(id,okAt(r.at)?r.at:Math.round(Date.now()+SKEW));mine.set(id,{key,t:Date.now()});pending++;ready.catch(()=>{});setSending(id,true);
-  inflight=inflight.then(()=>ready).then(m=>{const t=Math.round(Date.now()+SKEW);sentAt.set(id,t);setSending(id,true);return sendRetry(mode=>buildSend(r,key,m,slowK,mode))}).then(()=>{pending--;pendingMsgs.delete(id);setSending(id,false);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
+  inflight=inflight.then(()=>ready).then(m=>{const t=Math.round(Date.now()+SKEW);sentAt.set(id,t);setSending(id,true);return pace().then(()=>{sentAt.set(id,Math.round(Date.now()+SKEW));return sendRetry(mode=>buildSend(r,key,m,slowK,mode),{key,id})})}).then(()=>{pending--;pendingMsgs.delete(id);setSending(id,false);if(key.startsWith('dm_'))reqPing(key,r)},err=>{pending--;const row=pendingMsgs.get(id);pendingMsgs.delete(id);
     console.warn('[remote] message not sent',key,err&&(err.code||err.message));markFailed(id,row);
     if(err&&err.img)return ICH.toast&&ICH.toast('Your image couldn’t be sent. Press Retry on it.','err');
     if(err&&err.file&&!denied(err))return ICH.toast&&ICH.toast((err.message&&!/^(network|timeout|HTTP)/i.test(err.message)?err.message+' ':'Your file couldn’t be uploaded. ')+'Press Retry on it.','err');
@@ -4915,6 +5047,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
   /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
+  /* v1.20.1 the official server's tag */listenRaw('ich2/ichTag',(v,err)=>{if(err)return;raw.ichTag=isObj(v)?v:null;buildOfficial()});
   /* v1.20 Contributor role (+ badge) */listenRaw('contributors',(v,err)=>{if(err)return;const was=raw.contrib;raw.contrib=isObj(v)?v:{};buildOfficial();new Set(Object.keys(was||{}).concat(Object.keys(raw.contrib))).forEach(id=>{if(raw.users[id])refreshUser(id)})});
   /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
@@ -5077,6 +5210,8 @@ R.getT=(p,ms)=>{let t;return Promise.race([R.get(p),new Promise((_,rej)=>{t=setT
    holds (only the newest messages), so a message outside that showed as missing; the REST API always asks the database. */
 R.getFresh=async(p,ms,good)=>{const ok=good||(v=>v!=null);let v=null;try{v=await R.getT(p,ms)}catch(_){}if(ok(v))return v;if(restOk()){try{const w=await restCall(p,{ms:ms||8000});if(ok(w))return w}catch(_){}}return null};
 R.okAt=v=>okAt(v);
+R.segLoaded=p=>!!segs[p];
+R.kick=kick;
 R.within=(pr,ms,code)=>{let t;return Promise.race([pr,new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:code||'timeout'})),ms)})]).finally(()=>clearTimeout(t))};
 })();
 
@@ -6086,6 +6221,7 @@ function keepScroll(root,fn){const top=root.scrollTop,saved=$$('[data-keep]',roo
 /* v1.11.1: a part of the page that fails to draw shows what went wrong instead of leaving the screen blank */
 ICH.renderError=function(what,e){console.error('[ich] could not draw '+what,e);ICH.lastRenderError={what,msg:String(e&&e.message||e),stack:String(e&&e.stack||'').split('\n').slice(0,4).join(' | '),at:Date.now(),v:ICH.BUILD_ID};
   return '<div class="render-err"><b>Couldn’t draw the '+esc(what)+'.</b><small>'+esc(ICH.lastRenderError.msg)+'</small><small class="re-st">'+esc(ICH.lastRenderError.stack.slice(0,300))+'</small><button class="btn secondary sm" onclick="location.reload()">Reload</button></div>'};
+let lastRK='';
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
   const R=ICH.route,pg=pages[R.page]||pages.friends;ICH.currentPage=pg;
@@ -6098,13 +6234,21 @@ ICH.render=function(full){
   const page=$('#page');
   page.className='page page-'+R.page;page.dataset.page=R.page;
   const tryP=(what,fn,d)=>{try{return fn()}catch(e){return d!==undefined?(console.error('[ich] '+what,e),d):ICH.renderError(what,e)}};
+  /* v1.20.1: a redraw of the SAME page (someone came online, a voice change, a setting) used to rebuild the message box from the
+     draft saved a moment earlier: the last letters you typed vanished, the caret jumped to the start (letters landed in the
+     wrong order) and, after sending, an old draft could come back. Whatever you're typing in now survives any redraw. */
+  const rk=R.page+'|'+(R.a||'')+'|'+(R.b||'')+'|'+(R.c||''),same=rk===lastRK;lastRK=rk;
+  const keep=same?$$('#page textarea[id],#page input[id]').filter(el=>el.type!=='file'&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='range').map(el=>({id:el.id,v:el.value,f:document.activeElement===el,s:el.selectionStart,e:el.selectionEnd,h:el.style.height})):[];
+  const focusedHere=keep.some(k=>k.f),na=ICH.noAutofocus;if(same&&!focusedHere)ICH.noAutofocus=true;
   $('#topbar').innerHTML=tryP('top bar',()=>pg.top?pg.top(R):'','');
   keepScroll(page,()=>{page.innerHTML=tryP('page',()=>pg.main(R))});
   const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.__h=a;aside.hidden=!a;
   $('#main').classList.toggle('has-aside',!!a);
   $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
   document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
-  if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null);
+  try{if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null)}finally{ICH.noAutofocus=na}
+  keep.forEach(k=>{const el=document.getElementById(k.id);if(!el||!page.contains(el))return;if(el.value!==k.v)el.value=k.v;if(k.h)el.style.height=k.h;
+    if(k.f){if(document.activeElement!==el)el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(_){}}});
   /* v1.20: only going somewhere closes the mobile drawer (a redraw because someone came online used to snap it shut) */
   if(full)ICH.Shell.closeDrawer&&ICH.Shell.closeDrawer();
 };
@@ -6522,6 +6666,8 @@ ui.planBadge=u=>{const E=ICH.Entitlements,p=u&&E&&E.plan(u.id);if(!p||!E.has(u.i
 ui.badges=u=>{if(!u)return '';const l=(u.badges||[]).filter(b=>b!=='nitro').map(ui.badge).join('')+ui.planBadge(u);return l?'<span class="bdgs">'+l+'</span>':''};
 /* server icon: the server's picture if it has one, else Discord-style initials sized to fit */
 const EMO1=/\p{Extended_Pictographic}/u;
+/* v1.20.3: counts on badges: 99+ past 99, like Discord */
+ui.cnt=n=>{n=Math.max(0,Math.floor(+n||0));return n>99?'99+':String(n)};
 ui.srvIcon=(s,size)=>{const i=s&&s.icon||{},sz=size||48;
   if(i.img)return '<span class="sicon img" style="--s:'+sz+'px;background-image:url(\''+esc(String(i.img).replace(/['\\)]/g,''))+'\')" role="img" aria-label="'+esc(s.name||'')+'"></span>';
   let t=String(i.text||'').trim();const nm=String(s&&s.name||'?');
@@ -7089,7 +7235,10 @@ css+='.frame-wfholly{box-shadow:0 0 0 3px #1f8a48,0 0 0 5px #0e0e11,0 0 0 2px #0
   '.frame-wfgold{box-shadow:0 0 0 2px #0e0e11,0 0 0 5px #e6b422,0 0 0 6px #8d5f06,0 0 14px 2px rgba(240,178,50,.55)!important}'+
   '.frame-wfice{box-shadow:0 0 0 2px #0e0e11,0 0 0 5px #bfe6ff,0 0 0 6px #4a9be0,0 0 14px 2px rgba(127,199,255,.6)!important}';
 /* chat bubbles */
-css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora{animation:none!important}';
+/* v1.20.1 Gold bonus-tier name styles */
+css+='.ns-wfice{font-weight:800;background:linear-gradient(90deg,#9fdcff 0%,#ffffff 22%,#6fc3ff 40%,#e6f7ff 60%,#9fdcff 80%,#ffffff 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 6s linear infinite;filter:drop-shadow(0 0 4px rgba(127,199,255,.45))}'+
+  '.ns-wfrose{font-weight:800;background:linear-gradient(90deg,#ff8fb3 0%,#fff0f5 25%,#ff6f9f 45%,#ffd6e4 65%,#ff8fb3 85%,#fff0f5 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 7s linear infinite;filter:drop-shadow(0 0 4px rgba(255,111,159,.4))}';
+css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora,.lite .ns-wfice,.lite .ns-wfrose,.reduce-motion .ns-wfice,.reduce-motion .ns-wfrose{animation:none!important}';
 const st=document.createElement('style');st.id='xmas-art2';st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
 /* ---------------- catalog (new items) and previews ---------------- */
@@ -7100,7 +7249,7 @@ Object.entries(X.ITEMS).forEach(([itemId,it])=>{const row={id:it.key,name:it.nam
 const BADGE_COL={wf26:'#4fd18b',wf26gold:'#f0b232',wf26silver:'#c8d0db',wf26bronze:'#cd7f32'};
 /* v1.14.1: previews that look like the real thing in a small card: a member-list row for nameplates, a profile card for
    themes and effects, a chat line for bubbles, your own name for name styles */
-const BB={wfxmas:['linear-gradient(90deg,rgba(200,16,46,.34),rgba(31,138,72,.22) 70%)','#e3263d'],wfsnow:['linear-gradient(90deg,rgba(127,199,255,.32),rgba(127,199,255,.08) 70%)','#7fc7ff'],wfgold:['linear-gradient(90deg,rgba(240,178,50,.34),rgba(240,178,50,.08) 70%)','#f0b232']};
+const BB={wfxmas:['linear-gradient(90deg,rgba(200,16,46,.34),rgba(31,138,72,.22) 70%)','#e3263d'],wfsnow:['linear-gradient(90deg,rgba(127,199,255,.32),rgba(127,199,255,.08) 70%)','#7fc7ff'],wfgold:['linear-gradient(90deg,rgba(240,178,50,.34),rgba(240,178,50,.08) 70%)','#f0b232'],wfrose:['linear-gradient(90deg,rgba(255,111,159,.34),rgba(255,111,159,.08) 70%)','#ff6f9f'],wfaurora:['linear-gradient(90deg,rgba(77,255,181,.28),rgba(138,125,255,.22) 70%)','#4dffb5']};
 function preview(itemId,u,size){const it=X.ITEMS[itemId];if(!it)return '';size=size||56;const ui=ICH.ui,base=u||{id:'0',username:'you',deco:'none'},nm=ICH.esc(base.display||base.username||'you');
   const av=s=>ui.avatar(Object.assign({},base,{deco:'none',effect:'none'}),s);
   if(it.type==='em')return '<span class="xm-pv xm-pv-em">'+emoji(it.key,Math.round(size*.82))+'</span>';
@@ -7299,7 +7448,7 @@ function cardHtml(mode,pre){
     field('auDisp','DISPLAY NAME','text',pre.display,'nickname',0)+'<p class="hint-under">This is how others see you. You can use special characters and emoji.</p>'+
     field('auUser','USERNAME','text',pre.username,'username',1)+'<p class="hint-under">Please only use numbers, letters, underscores _ , or periods.</p>'+
     field('auPass','PASSWORD','password','','new-password',1)+dobField()+
-    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+'<p class="sub" style="font-size:12px;opacity:.7;margin:10px 0 0">To stop spam and ban evasion, your network address (IP) is kept privately for 30 days and only the site owner can see it.</p>'+
+    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+'<p class="sub" style="font-size:12px;opacity:.7;margin:10px 0 0">To stop spam and ban evasion, and for legal requests, the network address (IP) you sign up from is kept privately. Only the site owner can see it.</p>'+
     '<p class="legal">By clicking Continue, you agree to the community guidelines and understand that during the preview your account is stored only in this browser.</p>'+
     '<p class="au-switch"><a href="#" data-act="authMode" data-m="login">Already have an account?</a></p></form>';
   return '<form id="authForm" class="ac-form" novalidate><h1>Welcome back!</h1><p class="sub">We’re so excited to see you again!</p>'+
@@ -7394,21 +7543,26 @@ function railHtml(){
   h+='<div class="rail-item'+(isHome()?' active':'')+'"><span class="pill"></span><button class="rbtn home" data-act="go" data-to="'+homeTarget(R)+'" data-tip="Direct Messages" data-tip-side="right" aria-label="Direct Messages">'+HOME_SVG+'</button></div>';
   /* unread DMs sit under the home button as avatars, like Discord */
   dmU.forEach(({d,n})=>{const o=d.type==='dm'?S().user(S().dmOther(d)):null,nm=o?S().displayName(o.id):S().dmTitle(d);
-    h+='<div class="rail-item dmu unread" data-ctx="dm:'+d.id+'"><span class="pill"></span><button class="rbtn dmu-b" data-act="go" data-to="dm/'+d.id+'" data-tip="'+esc(nm)+'" data-tip-side="right" aria-label="'+esc(nm)+', '+n+' unread">'+(o?ui.avatar(o,40,{deco:false}):'<span class="gicon">'+icon('friends',20)+'</span>')+'</button><span class="nbadge">'+Math.min(99,n)+'</span></div>'});
+    h+='<div class="rail-item dmu unread" data-ctx="dm:'+d.id+'"><span class="pill"></span><button class="rbtn dmu-b" data-act="go" data-to="dm/'+d.id+'" data-tip="'+esc(nm)+'" data-tip-side="right" aria-label="'+esc(nm)+', '+n+' unread">'+(o?ui.avatar(o,40,{deco:false}):'<span class="gicon">'+icon('friends',20)+'</span>')+'</button><span class="nbadge">'+ui.cnt(n)+'</span></div>'});
   /* the star is FAVORITES (favorited DMs + channels), not Quests */
   const fu=S().favoritesUnread();
-  h+='<div class="rail-item rfav'+(R.page==='favorites'?' active':'')+(fu&&R.page!=='favorites'?' unread':'')+'"><span class="pill"></span><button class="rbtn favbtn" data-act="go" data-to="favorites" data-tip="Favorites" data-tip-side="right" aria-label="Favorites">'+icon('starf',22)+'</button>'+(fu?'<span class="nbadge" id="favBadge">'+Math.min(99,fu)+'</span>':'')+'</div>';
+  h+='<div class="rail-item rfav'+(R.page==='favorites'?' active':'')+(fu&&R.page!=='favorites'?' unread':'')+'"><span class="pill"></span><button class="rbtn favbtn" data-act="go" data-to="favorites" data-tip="Favorites" data-tip-side="right" aria-label="Favorites">'+icon('starf',22)+'</button>'+(fu?'<span class="nbadge" id="favBadge">'+ui.cnt(fu)+'</span>':'')+'</div>';
   h+='<div class="rail-sep"></div>';
   srv.forEach(s=>{
     const {un,men}=S().serverUnread(s.id),mut=S().notifMuted(s.id);
     const act=R.page==='server'&&R.a===s.id;
-    h+='<div class="rail-item srv'+(act?' active':'')+(un&&!act?' unread':'')+(mut?' muted':'')+'" draggable="true" data-sid="'+s.id+'" data-ctx="server:'+s.id+'"><span class="pill"></span><button class="rbtn" data-act="openServer" data-id="'+s.id+'" data-tip="'+esc(s.name)+'" data-tip-side="right" aria-label="'+esc(s.name)+'">'+ui.srvIcon(s,40)+'</button>'+(men?'<span class="nbadge">'+men+'</span>':'')+'</div>';
+    h+='<div class="rail-item srv'+(act?' active':'')+(un&&!act?' unread':'')+(mut?' muted':'')+'" data-sid="'+s.id+'" data-ctx="server:'+s.id+'"><span class="pill"></span><button class="rbtn" data-act="openServer" data-id="'+s.id+'" data-tip="'+esc(s.name)+'" data-tip-side="right" aria-label="'+esc(s.name)+'">'+ui.srvIcon(s,40)+'</button>'+(men?'<span class="nbadge">'+ui.cnt(men)+'</span>':'')+'</div>';
   });
   h+='<div class="rail-item"><button class="rbtn add" data-act="createServer" data-tip="Add a Server" data-tip-side="right" aria-label="Add a Server">'+icon('railadd',22)+'</button></div>';
   h+='<div class="rail-item'+(R.page==='discover'?' active':'')+'"><span class="pill"></span><button class="rbtn add disc" data-act="go" data-to="discover" data-tip="Discover" data-tip-side="right" aria-label="Discover">'+icon('raildisc',22)+'</button></div>';
   return h+'</div>';
 }
 /* one DM row (shared by Home and Favorites) */
+function aiRow(act){const a=ICH.DmExtras.ai();
+  return '<div class="dmrow ai-dm has-sub'+(act?' active':'')+(a.top&&!act?' fresh':'')+'" data-act="go" data-to="ai" role="button" tabindex="0">'+ICH.DmExtras.avatar(32)+
+    '<span class="dmtext"><span class="dmname">Surge <span class="botTag">AI</span></span><span class="dmsub">'+esc(a.sub)+'</span></span></div>'}
+function friendRow(u){return '<div class="dmrow new-friend" data-act="dmFriend" data-id="'+esc(u.id)+'" role="button" tabindex="0">'+ui.avatar(u,32,{status:true,lite:true})+
+    '<span class="dmtext"><span class="dmname">'+ui.name(u)+'</span><span class="dmsub">New friend · say hi!</span></span></div>'}
 function dmRow(d,act,o2){
   const o=d.type==='dm'?S().user(S().dmOther(d)):null,dmut=S().notifMuted(d.id),un=dmut?0:S().unreadCount(d.id),men=dmut?0:S().mentionCount(d.id);
   const sub=d.type==='group'?d.members.length+' Members':(o&&o.activity&&S().presence(o)!=='offline'?ui.sub(o):(o&&o.customStatus&&S().presence(o)!=='offline'?esc(o.customStatus):''));
@@ -7416,7 +7570,7 @@ function dmRow(d,act,o2){
   return '<div class="dmrow'+(act?' active':'')+(un?' unread':'')+(dmut?' muted':'')+(sub?' has-sub':'')+np+'" data-act="openDm" data-id="'+d.id+'"'+(o2&&o2.fav?' data-fav="1"':'')+' data-ctx="dm:'+d.id+'" role="button" tabindex="0">'+(np?ui.nameplateBg(o.nameplate):'')+
     (d.type==='group'?'<span class="av" style="--s:32px"><span class="gicon" style="background:'+ui.groupColor(d.id)+'">'+icon('friends',18)+'</span></span>':ui.avatar(o,32,{status:true,lite:true}))+
     '<span class="dmtext"><span class="dmname">'+(o?ui.name(o):esc(S().dmTitle(d)))+(o?ui.tagChip(o):'')+'</span>'+(sub?'<span class="dmsub">'+sub+'</span>':'')+'</span>'+
-    (men?'<span class="nbadge inline">'+men+'</span>':'')+(d.pinned&&!(o2&&o2.fav)?'<span class="pinmark" data-tip="Pinned">'+icon('pin',16)+'</span>':'')+'<button class="xbtn" data-act="closeDm" data-id="'+d.id+'" data-tip="Close DM" aria-label="Close DM">'+icon('x',16)+'</button></div>';
+    (men?'<span class="nbadge inline">'+ui.cnt(men)+'</span>':'')+(d.pinned&&!(o2&&o2.fav)?'<span class="pinmark" data-tip="Pinned">'+icon('pin',16)+'</span>':'')+'<button class="xbtn" data-act="closeDm" data-id="'+d.id+'" data-tip="Close DM" aria-label="Close DM">'+icon('x',16)+'</button></div>';
 }
 /* ---------- discover sidebar (like Discord's) ---------- */
 function discSidebar(){return '<div class="disc-head"><h2>Discover</h2></div><div class="sb-nav"><button class="navrow active">'+icon('compass',20)+'<span class="nv-l">Servers</span></button><button class="navrow" data-act="go" data-to="quests/all">'+icon('quest',20)+'<span class="nv-l">Quests</span></button></div>'}
@@ -7426,17 +7580,23 @@ function homeSidebar(){
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
-  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+pend+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+(ICH.pages.ai?nav('ai','sparkle','Surge AI','ai','<span class="chip new-chip">AI</span>'):'')+
+  h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+ui.cnt(pend)+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
-    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+Math.min(99,n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
+    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
     (()=>{const n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'};if(!n)return '';
       return '<button class="navrow xmas-nav'+(pg==='christmas'?' active':'')+'" data-act="go" data-to="christmas"><span class="xmas-ic">'+(ICH.TREE_SVG||icon('gift',20))+'</span><span class="nv-l">Christmas</span><span class="chip xmas-soon'+(n.live?' live':'')+'">'+n.chip+'</span>'+(n.dot?'<i class="xm-navdot" aria-label="Rewards to claim"></i>':'')+'</button>'})();
   h+='</div><div class="sb-sep"></div><div class="sb-head"><span>Direct Messages</span><button class="ibtn sm" data-act="newDm" data-tip="Create DM" aria-label="Create DM">'+icon('plus',16)+'</button></div><div class="dm-list">';
-  const dms=S().dms();
-  dms.forEach(d=>{try{h+=dmRow(d,pg==='dm'&&R.a===d.id)}catch(e){console.error('[ich] DM row',d&&d.id,e)}});
-  if(!dms.length)h+='<div class="muted pad">No conversations yet. Find a friend and say hi.</div>';
+  /* v1.20.3: Surge (the AI) is a DM: at the very top until you DM someone or message Surge, then in order like any DM;
+     friends you add jump to the top too (a row appears for them even before you've messaged) */
+  const dms=S().dms(),me=S().meId(),bump=ICH.DmExtras?ICH.DmExtras.bumps():{},rows=[];
+  dms.forEach(d=>{const o=d.type==='dm'?S().dmOther(d):null;rows.push({d,at:Math.max(+d.lastAt||0,o!=null&&bump[o]||0),pin:!!d.pinned})});
+  Object.entries(bump).forEach(([uid,at])=>{if(rows.some(r=>r.d.type==='dm'&&String(S().dmOther(r.d))===String(uid)))return;const u=S().user(uid);if(u&&S().isFriend&&S().isFriend(me,uid))rows.push({friend:u,at,pin:false})});
+  const ai=ICH.DmExtras&&ICH.pages.ai?ICH.DmExtras.ai():null;if(ai)rows.push({ai:true,at:ai.top?Infinity:ai.at,pin:ai.top});
+  rows.sort((a,b)=>(b.ai&&b.pin?1:0)-(a.ai&&a.pin?1:0)||(b.pin-a.pin)||(b.at-a.at));
+  rows.forEach(r=>{try{h+=r.ai?aiRow(pg==='ai'):r.friend?friendRow(r.friend):dmRow(r.d,pg==='dm'&&R.a===r.d.id)}catch(e){console.error('[ich] DM row',e)}});
+  if(!rows.length)h+='<div class="muted pad">No conversations yet. Find a friend and say hi.</div>';
   return h+'</div>';
 }
 /* ---------- favorites sidebar (the rail star) ---------- */
@@ -7471,7 +7631,7 @@ function serverSidebar(){
   const chRow=c=>{
     const cm=S().notifMuted(c.id),un=cm?0:S().unreadCount(c.id),men=S().notifLevel(c.id,sid)==='nothing'?0:S().mentionCount(c.id),act=R.b===c.id,ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
     const occ=c.type!=='voice'?[]:ICH.voiceOcc?ICH.voiceOcc(c.id):voice.channel===c.id?[me].concat(ICH.simVoice&&ICH.simVoice(c.id)||[]):[];
-    let row='<div class="chrow'+(act?' active':'')+(un&&c.type!=='voice'?' unread':'')+(cm?' muted':'')+'" data-act="openChannel" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span>'+(men?'<span class="nbadge inline">'+men+'</span>':'')+
+    let row='<div class="chrow'+(act?' active':'')+(un&&c.type!=='voice'?' unread':'')+(cm?' muted':'')+'" data-act="openChannel" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span>'+(men?'<span class="nbadge inline">'+ui.cnt(men)+'</span>':'')+
       '<span class="ch-acts">'+(S().can(sid,me,'createInvite')?'<button class="ibtn sm hov" data-act="invite" data-id="'+sid+'" data-tip="Create Invite" aria-label="Create invite">'+icon('userplus',16)+'</button>':'')+
       (S().can(sid,me,'manageChannels')?'<button class="ibtn sm hov" data-act="editChannel" data-id="'+c.id+'" data-tip="Edit Channel" aria-label="Edit channel">'+icon('settings',16)+'</button>':'')+'</span>'+
       (c.type==='voice'&&c.limit?'<span class="vpill" data-tip="'+occ.length+' of '+c.limit+' connected"><b>'+String(occ.length).padStart(2,'0')+'</b><i>'+String(c.limit).padStart(2,'0')+'</i></span>':'')+'</div>';
@@ -7522,7 +7682,7 @@ const Shell=ICH.Shell={
     const put=(el,h)=>{if(!el||el.__h===h)return false;const k=el.scrollTop;if(ICH.patchHTML)ICH.patchHTML(el,h);else el.innerHTML=h;el.__h=h;if(el.scrollTop!==k)el.scrollTop=k;return true};
     /* v1.11.1: each part is drawn on its own, so one broken row can never blank the whole app again; the error is shown */
     const safe=(what,fn)=>{try{return fn()}catch(e){return ICH.renderError(what,e)}};
-    put($('#rail'),safe('server list',railHtml));
+    if(!ICH.railDragging)put($('#rail'),safe('server list',railHtml));
     const sb=$('#sbBody'),pg=ICH.route.page;
     put(sb,safe('sidebar',()=>pg==='server'?serverSidebar():pg==='favorites'?favSidebar():pg==='discover'?discSidebar():homeSidebar()));
     if(pg==='discover'||pg==='server')ICH.Store.pref('lastHome');
@@ -7553,6 +7713,7 @@ A.mobYou=()=>{$('#layout')&&$('#layout').classList.remove('drawer-open');const m
 A.search=()=>ICH.Search.open();
 A.settings=el=>ICH.go(el&&el.dataset.sec?'settings/'+el.dataset.sec:(innerWidth<=900?'settings':'settings/account'));
 A.openServer=el=>{const sid=el.dataset.id,last=S().pref('lastCh',{})[sid],c=(last&&S().channel(last))||S().firstChannel(sid);ICH.go('server/'+sid+(c?'/'+c.id:''))};
+A.dmFriend=el=>{const r=S().openDm(el.dataset.id);if(r&&r.ok)ICH.go('dm/'+r.dm.id);else ICH.toast((r&&r.error)||'Couldn’t open the DM','err')};
 A.openDm=(el,e)=>{if(e.target.closest('[data-act="closeDm"]'))return;ICH.go((el.dataset.fav?'favorites/':'dm/')+el.dataset.id)};
 A.openFav=el=>ICH.go('favorites/'+el.dataset.id);
 A.actNA=el=>ICH.toast((el.dataset.what||'That')+' isn\u2019t available in the preview.');
@@ -7584,13 +7745,42 @@ ICH.ctx.channel=(id,e)=>{const c=S().channel(id),me=S().meId();if(!c)return;cons
   ICH.menu.open([c.type!=='category'&&{label:'Mark As Read',icon:'check',onClick:()=>S().markRead(id)},c.type!=='category'&&{label:S().isFavorite(id)?'Remove from Favorites':'Add to Favorites',icon:'star',onClick:()=>{const r=S().toggleFavorite('channel',id);ICH.toast(r.on?'Added to Favorites':'Removed from Favorites','ok')}},c.type!=='category'&&{label:'Mute Channel',icon:'belloff',sub:[{label:'For 1 hour',onClick:()=>ICH.toast('Muted for 1 hour (local preference)')},{label:'Until I turn it back on',onClick:()=>ICH.toast('Muted (local preference)')}]},{sep:1},
    {label:'Edit Channel',icon:'settings',disabled:!mg,onClick:()=>ICH.Servers.editChannel(id)},{label:'Move Up',icon:'up',disabled:!mg,onClick:()=>S().moveChannel(id,-1)},{label:'Move Down',icon:'down',disabled:!mg,onClick:()=>S().moveChannel(id,1)},
    {label:'Delete Channel',icon:'trash',danger:true,disabled:!mg,onClick:async()=>{if(await ICH.modal.confirm({title:'Delete #'+c.name+'?',text:'This cannot be undone.',ok:'Delete',danger:true})){const r=S().deleteChannel(id);if(!r.ok)ICH.toast(r.error,'err');else if(ICH.route.b===id)ICH.go('server/'+sid)}}},{sep:1},{label:'Copy Channel ID',icon:'id',onClick:()=>ICH.copy(id)}],e.clientX,e.clientY)};
-/* ---- server rail drag & drop ordering ---- */
-let dragId=null;
-document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.rail-item.srv');if(t){dragId=t.dataset.sid;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)}});
-document.addEventListener('dragover',e=>{if(dragId&&e.target.closest&&e.target.closest('.rail-item.srv'))e.preventDefault()});
-document.addEventListener('drop',e=>{const t=e.target.closest&&e.target.closest('.rail-item.srv');if(!dragId||!t)return;e.preventDefault();
-  const l=S().serversOf().map(s=>s.id),from=l.indexOf(dragId),to=l.indexOf(t.dataset.sid);if(from>=0&&to>=0&&from!==to){l.splice(to,0,l.splice(from,1)[0]);S().setPref('serverOrder',l)}dragId=null});
-document.addEventListener('dragend',()=>{dragId=null});
+/* ---- server rail drag & drop ordering ----
+   v1.20.3: the browser's own drag-and-drop broke whenever the rail redrew mid-drag (someone came online, a new message) and
+   doesn't work with touch at all. Now: press and move (mouse) or press and hold (touch), the server lifts and follows you,
+   a line shows where it will land, the rail doesn't redraw underneath you, and Esc cancels. */
+(function(){let D=null;
+  const items=()=>[...document.querySelectorAll('#rail .rail-item.srv')];
+  function start(e,it){const r=it.getBoundingClientRect(),g=it.cloneNode(true);g.classList.add('rail-ghost');g.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+    g.querySelectorAll('[data-act],[data-ctx]').forEach(x=>{x.removeAttribute('data-act');x.removeAttribute('data-ctx')});document.body.appendChild(g);
+    const line=document.createElement('div');line.className='rail-dropline';document.body.appendChild(line);
+    it.classList.add('rail-lifted');ICH.railDragging=true;document.body.classList.add('rail-dragging');D.on=true;D.g=g;D.line=line;D.dy=e.clientY-r.top;D.dx=e.clientX-r.left;move(e);try{navigator.vibrate&&D.touch&&navigator.vibrate(12)}catch(_){}}
+  function slot(y){const l=items().filter(x=>x!==D.it);let i=l.length;for(let k=0;k<l.length;k++){const r=l[k].getBoundingClientRect();if(y<r.top+r.height/2){i=k;break}}return {i,l}}
+  function move(e){if(!D||!D.on)return;D.g.style.transform='translate('+(e.clientX-D.dx-parseFloat(D.g.style.left))+'px,'+(e.clientY-D.dy-parseFloat(D.g.style.top))+'px) scale(1.06)';
+    const {i,l}=slot(e.clientY),rail=document.getElementById('rail'),rr=rail.getBoundingClientRect();D.at=i;
+    const ref=l[i]||l[l.length-1];if(!ref){D.line.style.display='none';return}const r=ref.getBoundingClientRect(),y=l[i]?r.top-4:r.bottom+4;
+    D.line.style.cssText='display:block;left:'+(rr.left+12)+'px;width:'+(rr.width-24)+'px;top:'+(y-2)+'px';
+    /* near the top / bottom edge: scroll the rail */
+    if(e.clientY<rr.top+40)rail.scrollTop-=8;else if(e.clientY>rr.bottom-40)rail.scrollTop+=8}
+  function end(save){if(!D)return;const d=D;D=null;clearTimeout(d.hold);if(!d.on)return;
+    d.g.remove();d.line.remove();d.it.classList.remove('rail-lifted');document.body.classList.remove('rail-dragging');ICH.railDragging=false;
+    if(save&&d.at!=null){const order=items().map(x=>x.dataset.sid),from=order.indexOf(d.sid);if(from>=0){order.splice(from,1);order.splice(Math.min(d.at,order.length),0,d.sid);
+      const was=S().serversOf().map(s=>s.id);if(order.join()!==was.join())S().setPref('serverOrder',order)}}
+    /* a drag isn't a click (only the click that ends this drag) */const eat=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',eat,true);setTimeout(()=>document.removeEventListener('click',eat,true),60);setTimeout(()=>ICH.refresh&&ICH.refresh(['servers']),0)}
+  document.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const it=e.target.closest&&e.target.closest('#rail .rail-item.srv');if(!it)return;
+    D={it,sid:it.dataset.sid,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse',id:e.pointerId};
+    if(D.touch)D.hold=setTimeout(()=>{if(D&&!D.on){start({clientX:D.x,clientY:D.y},it)}},380)});
+  document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;if(D.on){e.preventDefault();move(e);return}
+    const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);if(D.touch){if(far>10){clearTimeout(D.hold);D=null}return}if(far>6)start(e,D.it)},{passive:false});
+  document.addEventListener('touchmove',e=>{if(D&&D.on)e.preventDefault()},{passive:false});
+  document.addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id)end(true)});
+  document.addEventListener('pointercancel',()=>end(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D&&D.on){D.at=null;end(false)}});
+  document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#rail .rail-item.srv'))e.preventDefault()});
+  window.addEventListener('blur',()=>end(false));
+  /* the context menu on touch is a long press too: a lifted server shouldn't also open it */
+  document.addEventListener('contextmenu',e=>{if(ICH.railDragging)e.preventDefault()},true);
+})();
 })();
 /* mobile You Bar: tap = profile/account menu, long-press avatar = Settings */
 (function(){const ICH=window.ICH;let t=null,fired=false;
@@ -7621,7 +7811,7 @@ function reqRow(r,kind){
    '<div class="frow-a">'+(kind==='in'?ICH.ui.iconBtn('check','acceptReq',u.id,'Accept','data-round="1" data-ok="1"')+ICH.ui.iconBtn('x','declineReq',u.id,'Ignore','data-round="1" data-bad="1"'):ICH.ui.iconBtn('x','cancelReq',u.id,'Cancel','data-round="1" data-bad="1"'))+'</div></div>';
 }
 function topBar(tab){
-  return '<div class="tb-left">'+icon('friends',22)+'<h1>Friends</h1><span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(tab===k?' active':'')+'" data-act="friendTab" data-id="'+k+'">'+l+(k==='pending'&&S().incoming().length?'<span class="nbadge inline">'+S().incoming().length+'</span>':'')+'</button>').join('')+'<button class="tab addf'+(tab==='add'?' active':'')+'" data-act="friendTab" data-id="add">Add Friend</button></nav></div><div class="tb-right">'+ICH.ui.iconBtn('chat','newGroup','','New Group DM')+'</div>';
+  return '<div class="tb-left">'+icon('friends',22)+'<h1>Friends</h1><span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(tab===k?' active':'')+'" data-act="friendTab" data-id="'+k+'">'+l+(k==='pending'&&S().incoming().length?'<span class="nbadge inline">'+ui.cnt(S().incoming().length)+'</span>':'')+'</button>').join('')+'<button class="tab addf'+(tab==='add'?' active':'')+'" data-act="friendTab" data-id="add">Add Friend</button></nav></div><div class="tb-right">'+ICH.ui.iconBtn('chat','newGroup','','New Group DM')+'</div>';
 }
 ICH.pages.friends={
   watch:['friends','friendRequests','users','dms','blocks'],
@@ -7873,7 +8063,7 @@ function pickItem(type,list,key,label){
     return '<button class="pick'+(sel?' sel':'')+(own?'':' locked')+'" data-act="pick" data-type="'+type+'" data-key="'+key+'" data-v="'+it.id+'" aria-label="'+esc(it.name)+'" aria-pressed="'+sel+'"><div class="pick-prev">'+previewFor(type,it)+'</div><span>'+esc(it.name)+'</span>'+(own?'':'<i class="lk">'+icon('lock',12)+'</i>')+'</button>'}).join('')+'</div>';
 }
 function previewFor(type,it){const u=Object.assign({},previewUser());
-  if(type==='deco')return ui.avatar(Object.assign({},u,{deco:it.id}),44,{});
+  if(type==='deco')return ui.avatar(Object.assign({},u,{deco:it.id}),60,{});
   if(type==='np')return ui.npSample(u,it.id);
   if(type==='ns')return '<span class="nm ns-'+it.id+'">'+esc(u.display)+'</span>';
   if(type==='fr')return '<div class="fr-sample'+(it.id!=='none'?' frame-'+it.id:'')+'"></div>';
@@ -7889,11 +8079,13 @@ function editorLeft(){
       '<div class="sub-h">Colors '+nch+'</div><div class="nf-colors"><label class="nf-col"><span>Primary</span><input type="color" id="nfC1" value="'+esc(cs[0]||'#ffffff')+'"></label><label class="nf-col'+(['gradient','neon','toon','pop'].includes(draft.nameEffect)?'':' dim')+'"><span>Secondary</span><input type="color" id="nfC2" value="'+esc(cs[1]||cs[0]||'#5865f2')+'"></label><button class="btn ghost sm" data-act="nfReset">Reset style</button></div>'+
       '<div class="colors">'+NF.SWATCHES.map(c=>'<button class="colordot'+(cs[0]===c?' sel':'')+'" style="background:'+c+'" data-act="nfSwatch" data-c="'+c+'" aria-label="'+c+'"></button>').join('')+'</div>'+
       '<div class="sub-h">Shop name styles</div><p class="ed-hint">Used when you haven’t picked a font, effect or colour above.</p>'+pickItem('ns',C.NAMESTYLES,'nameStyle')}
-  if(sec==='avatar')h+='<div class="sub-h">Avatar</div><div class="av-presets">'+C.AVATAR_PRESETS.map((p,i)=>'<button class="presetav" data-act="pickAv" data-i="'+i+'" aria-label="Preset avatar '+(i+1)+'"><img src="'+ICH.Art.avatarUri({id:'p'+i,avatar:p,display:previewUser().display})+'" alt=""></button>').join('')+'</div><label class="btn secondary sm up">Upload image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="avUp" hidden></label> <button class="btn ghost sm" data-act="pickAv" data-i="-1">Remove image</button>'+
-    '<p class="av-gifnote">'+(S().hasPerk('animatedAvatar')?icon('nitro',14)+' Nitro: upload a GIF (up to 2 MB) and it plays on your profile. Chats show its first frame.':icon('nitro',14)+' Animated GIF avatars are a Nitro perk.')+'</p><div class="sub-h">Avatar Decoration</div>'+pickItem('deco',C.DECOS,'deco');
+  /* v1.20.3: one way to change your picture: the Select an Image window (upload, a GIF, your recent avatars), here or by clicking
+     your avatar in the preview. The old preset faces / Upload image / Remove image row is gone. */
+  if(sec==='avatar'){const hasImg=!!(draft.avatarImg||draft.avatarGif);h+='<div class="ed-imgrow"><button class="btn primary sm" data-act="edPickImg" data-k="avatar">'+icon('image',14)+' Change Avatar</button>'+(hasImg?'<button class="btn ghost sm" data-act="edRmImg" data-k="avatar">Remove Avatar</button>':'')+'</div>'+
+    '<p class="ed-hint">You can also click your avatar in the preview. '+(S().hasPerk('animatedAvatar')?'Nitro: GIFs play on your profile.':'Animated GIF avatars are a Nitro perk.')+'</p><div class="sub-h">Avatar Decoration</div>'+pickItem('deco',C.DECOS,'deco')}
   if(sec==='theme'){const nT=S().hasPerk('profileThemes'),nB=S().hasPerk('profileBanner'),bn=draft.banner||{},nch='<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<div class="sub-h">Banner Color</div><p class="ed-hint">Shown when you don’t have a banner image. Free for everyone.</p><div class="colors">'+C.BANNER_COLORS.map(c=>'<button class="colordot'+(bn.color===c?' sel':'')+'" style="background:'+c+'" data-act="pickBanner" data-c="'+c+'" aria-label="Color '+c+'"></button>').join('')+'<label class="colordot custom" data-tip="Custom color"><input type="color" id="bnColor" value="'+esc(/^#[0-9a-f]{6}$/i.test(bn.color||'')?bn.color:'#000000')+'" aria-label="Custom banner color"></label></div>'+
-    '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). '+(nB?'':'Nitro members only. You can preview one here, but it won’t be saved.')+'</p><div class="ed-row"><label class="btn '+(nB?'primary':'secondary')+' sm up">'+icon('image',14)+' '+(bn.img?'Change Banner':'Upload Banner')+'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="bnUp" hidden></label>'+(bn.img?'<button class="btn ghost sm" data-act="rmBanner">Remove Banner</button>':'')+'</div>'+
+    '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). You can also click the banner in the preview. '+(nB?'':'Nitro members only: you can try one here, but it won’t be saved.')+'</p><div class="ed-imgrow"><button class="btn '+(nB?'primary':'secondary')+' sm" data-act="edPickImg" data-k="banner">'+icon('image',14)+' '+(bn.img?'Change Banner':'Choose a Banner')+'</button>'+(bn.img?'<button class="btn ghost sm" data-act="edRmImg" data-k="banner">Remove Banner</button>':'')+'</div>'+
     themePicker(nT)}
   if(sec==='fxfr')h+='<div class="sub-h">Profile Effect</div>'+pickItem('fx',C.EFFECTS,'effect')+'<div class="sub-h">Profile Frame</div>'+pickItem('fr',C.FRAMES,'frame');
   if(sec==='about')h+='<div class="ed2-field"><label class="lbl" for="eDisp">Display name</label><input class="input" id="eDisp" maxlength="32" value="'+esc(draft.display)+'"><small class="ed-hint">What people see. Doesn’t have to be unique. You can also click your name in the preview.</small></div>'+
@@ -7902,7 +8094,7 @@ function editorLeft(){
     '<label class="lbl" for="eTz">Time zone</label><div class="tz-row"><select class="input" id="eTz"><option value="">Don’t show</option>'+[...new Set(TZS.concat(draft.tz?[draft.tz]:[],myTz()?[myTz()]:[]))].filter(tzOk).sort().map(z=>'<option value="'+esc(z)+'"'+(draft.tz===z?' selected':'')+'>'+esc(z.replace(/_/g,' '))+'</option>').join('')+'</select>'+(myTz()&&draft.tz!==myTz()?'<button class="btn secondary sm" data-act="tzMine">Use mine ('+esc(myTz().split('/').pop().replace(/_/g,' '))+')</button>':'')+'</div><small class="ed-hint">Shows your local time on your profile, so people in other time zones know when you’re around.</small><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
-function baseDraft0(){const me=S().me();return {tz:me.tz||'',stag:me.stag||'',stagT:me.stagT||'',stagE:me.stagE||'',nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft0(){const me=S().me();return {tz:me.tz||'',stag:me.stag||'',stagT:me.stagT||'',stagE:me.stagE||'',stagC:me.stagC||'',nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function baseDraft(){return baseDraft0()}
 function isDirty(){syncLazy();return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
@@ -8026,6 +8218,8 @@ P.openEditor=function(){
         const av=e.target.closest('.pc-av .av');if(av){e.stopPropagation();avMenu(av,e)}},true)},onClose:()=>{eroot=null;clearTimeout(typeT)}});
 };
 /* ---------- v1.20: Discord-style avatar / banner menus, "Select an Image" with your 6 most recent avatars ---------- */
+A.edPickImg=el=>selectImage(el.dataset.k==='banner'?'banner':'avatar');
+A.edRmImg=el=>{if(el.dataset.k==='banner'){draft.banner=Object.assign({},draft.banner);delete draft.banner.img;touched.banner=true}else{draft.avatarImg=null;draft.avatarGif=null;touched.avatar=true}rerender()};
 function avMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed-menu'});const u=previewUser(),hasImg=!!(draft.avatarImg||draft.avatarGif),hasDeco=draft.deco&&draft.deco!=='none';
   at([{label:'Change Avatar',onClick:()=>selectImage('avatar')},{label:'Change Avatar Decoration',onClick:()=>openSec('avatar','Avatar Decoration')},
     hasImg&&{label:'Remove Avatar',danger:true,onClick:()=>{draft.avatarImg=null;draft.avatarGif=null;touched.avatar=true;rerender()}},
@@ -8036,7 +8230,7 @@ function bnMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed
     hasFx&&{label:'Remove Profile Effect',danger:true,onClick:()=>{draft.effect='none';rerender()}}].filter(Boolean))}
 /* v1.20 Server Tag: wear the clan tag of a server you're in */
 function stagMenu(el,e){const me=S().meId(),list=S().serversOf().filter(s=>s.tag&&S().isMember(s.id,me));
-  ICH.menu.openFor(el,[{label:'No Server Tag',checked:!draft.stag,onClick:()=>{draft.stag='';draft.stagT='';draft.stagE='';rerender()}}].concat(list.length?[{sep:1}].concat(list.map(s=>({label:s.name+'  ['+s.tag+']',checked:draft.stag===s.id,onClick:()=>{draft.stag=s.id;draft.stagT=s.tag;draft.stagE=s.tagE||'';rerender()}}))):[{label:'None of your servers has a tag yet (Level 1 servers can make one)',disabled:true}]),{cls:'ed-menu'})}
+  ICH.menu.openFor(el,[{label:'No Server Tag',checked:!draft.stag,onClick:()=>{draft.stag='';draft.stagT='';draft.stagE='';draft.stagC='';rerender()}}].concat(list.length?[{sep:1}].concat(list.map(s=>({label:s.name+'  ['+s.tag+']',checked:draft.stag===s.id,onClick:()=>{draft.stag=s.id;draft.stagT=s.tag;draft.stagE=s.tagE||'';draft.stagC=s.tagC||'';rerender()}}))):[{label:'None of your servers has a tag yet (Level 1 servers can make one)',disabled:true}]),{cls:'ed-menu'})}
 /* your recent avatars: ich2/prefs/<id>/recentAv = [{fid, h, at}] (newest first, 6 at most); the pictures are files (ich2/files) */
 const RECENT_MAX=6,recentUrls={};
 const recentList=()=>{const v=S().pref('recentAv',[]);return (Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]).filter(x=>x&&typeof x.fid==='string').slice(0,RECENT_MAX)};
@@ -8407,7 +8601,8 @@ Chat.channelPage=Object.assign({},chatPage,{top:R=>topCh(ctxInfo(R)),
 function bindComposer(page,c){
   const t=$('#composer',page);if(t){
     const grow=()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,240)+'px'};grow();
-    const save=ICH.debounce(()=>{const k=S().meId()+':'+c.id;t.value?ICH.IDB.put('drafts',{id:k,text:t.value}):ICH.IDB.del('drafts',k)},300);
+    /* v1.20.1: a box that was redrawn away (detached) never saves its old text as the draft: that's how a sent message came back */
+    const save=ICH.debounce(()=>{if(!t.isConnected||$('#composer')!==t)return;const k=S().meId()+':'+c.id;t.value?ICH.IDB.put('drafts',{id:k,text:t.value}):ICH.IDB.del('drafts',k)},250);
     t.oninput=()=>{grow();save()};
     t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.sendMsg()}
       if(e.key==='ArrowUp'&&!t.value){const mine=S().messages(c.id).filter(m=>m.authorId===S().meId()).pop();if(mine){e.preventDefault();st.editing=mine.id;relist()}}};
@@ -8562,10 +8757,24 @@ A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin
     if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
       clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
   if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
-A.react=el=>{const m=ICH.IDB.get('messages',el.dataset.id),had=m&&(m.reactions[el.dataset.e]||[]).includes(S().meId());const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');if(!had)pushRecent(el.dataset.e)};
-A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&!r.ok)return ICH.toast(r.error,'err');pushRecent(el.dataset.e)};
+/* v1.20.3: timed out, banned from chatting, or on a browser locked from ICH chat: you can't react either (not even +1 on a
+   reaction that's already there; taking yours off still works). The emoji shakes and nothing happens. The rules refuse it too. */
+const OFFS=()=>(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich';
+function reactBlock(msgId){const m=ICH.IDB.get('messages',msgId),me=S().meId();if(!m||!me)return null;const sid=S().channelServerId?S().channelServerId(m.chId):null;if(!sid)return null;
+  const ich=sid===OFFS(),staff=ich&&((S().isOwner&&S().isOwner(me))||S().can(sid,me,'administrator')||S().can(sid,me,'manageMessages'));if(staff)return null;
+  if(S().isMuted&&S().isMuted(sid,me))return ich?'You’re timed out in Itsuki’s Chat Hub, so you can’t react right now.':'You’re timed out in this server, so you can’t react right now.';
+  if(S().isBanned&&S().isBanned(sid,me))return 'You’re banned from chatting here, so you can’t react.';
+  if(ich&&ICH.Guardian&&ICH.Guardian.lockWhy)return ICH.Guardian.lockWhy();return null}
+ICH.reactBlock=reactBlock;
+let rbT=0;function shakeNo(el,why){if(el){el.classList.remove('rx-no');void el.offsetWidth;el.classList.add('rx-no');setTimeout(()=>el.classList.remove('rx-no'),600)}
+  if(why&&Date.now()-rbT>8000){rbT=Date.now();ICH.toast(why,'err')}}
+ICH.reactShake=shakeNo;
+{const St=S(),_t=St.toggleReaction;St.toggleReaction=function(id,emoji){const m=ICH.IDB.get('messages',id),had=m&&((m.reactions||{})[emoji]||[]).includes(St.meId());
+  if(!had){const w=reactBlock(id);if(w){setTimeout(()=>shakeNo(null,w),0);return {ok:false,blocked:true,error:w}}}return _t.apply(this,arguments)}}
+A.react=el=>{const m=ICH.IDB.get('messages',el.dataset.id),had=m&&(m.reactions[el.dataset.e]||[]).includes(S().meId());const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&r.blocked)return shakeNo(el,r.error);if(r&&!r.ok)return ICH.toast(r.error,'err');if(!had)pushRecent(el.dataset.e)};
+A.quickReact=el=>{const r=S().toggleReaction(el.dataset.id,el.dataset.e);if(r&&r.blocked)return shakeNo(el,r.error);if(r&&!r.ok)return ICH.toast(r.error,'err');pushRecent(el.dataset.e)};
 A.reactPick=el=>{const id=el.dataset.id;const menu=ICH.popout.open('<div class="qreact">'+QUICK.concat(EMOJI.slice(0,10)).map(e=>'<button data-e="'+e+'" aria-label="'+e+'">'+e+'</button>').join('')+'</div>',el,{place:'top',cls:'qpop'});
-  ICH.on(menu,'click','button',b=>{const r=S().toggleReaction(id,b.dataset.e);ICH.popout.close();if(r&&!r.ok)ICH.toast(r.error,'err');else pushRecent(b.dataset.e)})};
+  ICH.on(menu,'click','button',b=>{const r=S().toggleReaction(id,b.dataset.e);if(r&&r.blocked)return shakeNo(b,r.error);ICH.popout.close();if(r&&!r.ok)ICH.toast(r.error,'err');else pushRecent(b.dataset.e)})};
 A.spoiler=el=>el.classList.toggle('shown');
 /* v1.15.3: the viewer (js/features/gifs.js): no close button, click off the picture to close; Download underneath */
 A.lightbox=el=>{const m=el.dataset.mid&&ICH.IDB.get('messages',el.dataset.mid),imgs=m?(m.attach||[]).filter(a=>a.type==='image'&&a.src):[],a=imgs[+el.dataset.i||0];
@@ -9104,7 +9313,7 @@ ICH.pages.discover={watch:['servers','members','bans','users'],title:()=>icon('c
 A.dcat=el=>{dcat=el.dataset.k;ICH.render()};
 A.tryJoin=el=>{const r=S().joinPublic(el.dataset.id);if(r.ok){ICH.toast('Joined '+r.server.name,'ok');A.openServer({dataset:{id:r.server.id}})}else if(r.state==='banned'){const s=S().server(el.dataset.id);ICH.go('server/'+s.id)}else ICH.toast(r.error,'err')};
 /* ---------- server settings ---------- */
-const SSEC=[['overview','Overview','settings'],['roles','Roles','shield'],['members','Members','friends'],['channels','Channels','hash'],['invites','Invites','link'],['emoji','Emoji','smile'],['moderation','Moderation','ban'],['bans','Bans','ban'],['audit','Audit Log','file']];
+const SSEC=[['overview','Overview','settings'],['tag','Server Tag','badge'],['roles','Roles','shield'],['members','Members','friends'],['channels','Channels','hash'],['invites','Invites','link'],['emoji','Emoji','smile'],['moderation','Moderation','ban'],['bans','Bans','ban'],['audit','Audit Log','file']];
 let roleSel=null;
 ICH.pages.serversettings={watch:['emoji','settings','servers','roles','members','bans','mutes','invites','modLog','channels','users'],
   title:R=>{const s=S().server(R.a);return icon('settings',16)+' '+(s?esc(s.name):'')+' Settings'},docTitle:()=>'Server Settings',top:()=>'',
@@ -9118,11 +9327,13 @@ ICH.pages.serversettings={watch:['emoji','settings','servers','roles','members',
     const rn=$('#roleName',p);if(rn){const R2=()=>{const r=S().role(roleSel);return r};rn.onchange=()=>{const x=S().updateRole(roleSel,{name:rn.value});if(!x.ok)ICH.toast(x.error,'err')};
       const rc=$('#roleColor',p);rc&&(rc.onchange=()=>{const x=S().updateRole(roleSel,{color:rc.value});if(!x.ok)ICH.toast(x.error,'err')});const rd=$('#roleDesc',p);rd&&(rd.onchange=()=>S().updateRole(roleSel,{desc:rd.value}))}}};
 const SS={
+tag(s){return V.tagPage?V.tagPage(s):''},
 emoji(s){return ICH.serverEmojiSection?ICH.serverEmojiSection(s):''},
-overview(s){const me=S().meId(),can=S().can(s.id,me,'manageServer');return '<h2>Server Overview</h2><div class="ov"><div class="ov-icon">'+ui.srvIcon(s,88)+(can?'<div class="ov-ibtns"><label class="btn secondary sm">'+icon('upload',14)+' Change Icon<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-srvimg="icon" hidden></label>'+(s.icon&&s.icon.img?'<button class="btn ghost sm" data-act="srvImgRm" data-k="icon">Remove</button>':'')+'</div>':'')+'</div><div class="ov-f"><label class="lbl">Server name</label><input class="input" id="ovName" value="'+esc(s.name)+'" '+(can?'':'disabled')+' maxlength="100"><label class="lbl">Description</label><textarea class="input" id="ovDesc" rows="3" '+(can?'':'disabled')+' maxlength="300">'+esc(s.desc||'')+'</textarea><label class="chk"><input type="checkbox" '+(s.community?'checked':'')+' '+(can?'':'disabled')+' data-act="toggleCommunity" data-id="'+s.id+'"> Community / listed in Discover</label>'+(can?'<button class="btn success" id="ovSave">Save Changes</button>':'<p class="muted">You need Manage Server to edit this.</p>')+'</div></div>'+
+overview(s){const me=S().meId(),can=S().can(s.id,me,'manageServer');return '<h2>Server Overview</h2><div class="ov"><div class="ov-icon">'+ui.srvIcon(s,88)+(can?'<div class="ov-ibtns"><label class="btn secondary sm">'+icon('upload',14)+' Change Icon<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-srvimg="icon" hidden></label>'+(s.icon&&s.icon.img?'<button class="btn ghost sm" data-act="srvImgRm" data-k="icon">Remove</button>':'')+'</div>':'')+'</div><div class="ov-f"><label class="lbl">Server name</label><input class="input" id="ovName" value="'+esc(s.name)+'" '+(can?'':'disabled')+' maxlength="100"><label class="lbl">Description</label><textarea class="input" id="ovDesc" rows="3" '+(can?'':'disabled')+' maxlength="300">'+esc(s.desc||'')+'</textarea><label class="chk"><input type="checkbox" '+(s.community?'checked':'')+' '+(can&&!s.priv?'':'disabled')+' data-act="toggleCommunity" data-id="'+s.id+'"> Community / listed in Discover'+(s.priv?' <small class="muted">(not while the server is private)</small>':'')+'</label>'+(can?'<button class="btn success" id="ovSave">Save Changes</button>':'<p class="muted">You need Manage Server to edit this.</p>')+'</div></div>'+
   '<div class="hr"></div><h3>Server Banner</h3><p class="muted sm">Shown at the top of the channel list and on invites. Recommended 960×540.</p><div class="ov-banner"'+(s.banner?' style="background-image:url('+esc(s.banner)+')"':'')+'>'+(s.banner?'':'<span class="muted">No banner</span>')+'</div>'+(can?'<div class="ov-ibtns"><label class="btn secondary sm">'+icon('upload',14)+' '+(s.banner?'Change':'Upload')+' Banner<input type="file" accept="image/png,image/jpeg,image/webp" data-srvimg="banner" hidden></label>'+(s.banner?'<button class="btn ghost sm" data-act="srvImgRm" data-k="banner">Remove</button>':'')+'</div>':'')+
+  (s.id!=='ich'?'<div class="hr"></div><h3>Privacy</h3><p class="muted sm">Who can join this server.</p><div class="opts">'+[['pub','Public','Anyone can join from the server’s tag, Discover (if it’s listed) or an invite link.'],['priv','Private','Invite links only. It’s taken out of Discover, and its tag card has no Join button.']].map(([k,l,d])=>'<button class="opt'+((s.priv?'priv':'pub')===k?' sel':'')+'" data-act="srvPrivacy" data-v="'+k+'"'+(can?'':' disabled')+'><span>'+icon(k==='priv'?'lock':'globe',18)+'<b>'+l+'</b><small>'+d+'</small></span><i class="radio"></i></button>').join('')+'</div>':'')+
   '<div class="hr"></div><h3>Default Notification Settings</h3><p class="muted sm">What members get notified about unless they change it themselves.</p><div class="opts">'+[['all','All Messages'],['mentions','Only @mentions']].map(([k,l])=>'<button class="opt'+((s.defNotif||'all')===k?' sel':'')+'" data-act="srvDefNotif" data-v="'+k+'"'+(can?'':' disabled')+'><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>'+
-  (ICH.Servers&&ICH.Servers.tagSection?ICH.Servers.tagSection(s,can):'')+
+  '<div class="hr"></div><h3>Server Tag</h3><p class="muted sm">'+(s.tag?'This server’s tag: '+(ui.stagChip?ui.stagChip({t:s.tag,e:s.tagE,c:s.tagC}):esc(s.tag))+' ':'A short clan tag members can wear next to their name. ')+'<button class="lnk" data-act="go" data-to="serversettings/'+s.id+'/tag">Open Server Tag settings</button></p>'+
   '<div class="hr"></div><dl class="facts"><dt>Owner</dt><dd>'+esc(S().displayName(s.ownerId))+'</dd><dt>Members</dt><dd>'+S().membersOf(s.id).length+'</dd><dt>Created</dt><dd>'+ICH.dateLong(s.createdAt)+'</dd><dt>Template</dt><dd>'+esc(s.template||'Custom')+'</dd><dt>Server ID</dt><dd><code>'+s.id+'</code></dd></dl>'},
 roles(s){
   const me=S().meId(),rs=S().roles(s.id),can=S().can(s.id,me,'manageRoles');if(!roleSel||!S().role(roleSel)||S().role(roleSel).serverId!==s.id)roleSel=(rs[0]||{}).id;
@@ -9177,15 +9388,8 @@ function srvPic(file,kind){return new Promise((res,rej)=>{if(file.size>10e6)retu
 document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.srvimg)return;const f=t.files&&t.files[0];t.value='';if(!f)return;const sid=ICH.route.a,s=S().server(sid);if(!s)return;
   try{const d=await srvPic(f,t.dataset.srvimg);const r=t.dataset.srvimg==='icon'?S().updateServer(sid,{icon:Object.assign({},s.icon,{img:d})}):S().updateServer(sid,{banner:d});r.ok?ICH.toast('Saved','ok'):ICH.toast(r.error,'err')}catch(x){ICH.toast(x.message||'Couldn’t use that image','err')}});
 A.srvImgRm=el=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const r=el.dataset.k==='icon'?S().updateServer(sid,{icon:Object.assign({},s.icon,{img:null})}):S().updateServer(sid,{banner:''});r.ok?ICH.toast('Removed','ok'):ICH.toast(r.error,'err')};
-/* v1.20 server tags (clan tags): Level 1 servers (2 boosts) pick a 2-4 letter tag and a badge emoji; members can wear it */
-V.tagSection=(s,can)=>{const lvl=S().boostLevel(s.id),ok=lvl>=1,cur=s.tag||'',e=s.tagE||'';
-  return '<div class="hr"></div><h3>Server Tag '+(ok?'':'<span class="chip">'+icon('boost',12)+' Level 1</span>')+'</h3><p class="muted sm">A short clan tag (2-4 letters or numbers) with a badge emoji. Members can wear it next to their name everywhere in ICH (Edit Profile > Server Tag). '+(ok?'':'Unlocks when this server reaches Level 1 (2 Boosts). It has '+(s.boosts||0)+'.')+'</p>'+
-    '<div class="st-prev">Preview: <b>'+esc(S().displayName(S().meId()))+'</b><span class="stag">'+(e?'<span class="se">'+esc(e)+'</span>':'')+esc(cur||'TAG')+'</span></div>'+
-    (can?'<div class="st-row"><label><span class="lbl">Tag</span><input class="input sm" id="stTag" maxlength="4" value="'+esc(cur)+'" placeholder="GOND"'+(ok?'':' disabled')+' style="text-transform:uppercase;width:110px"></label><label><span class="lbl">Badge emoji</span><input class="input sm" id="stE" maxlength="8" value="'+esc(e)+'" placeholder="⚔️"'+(ok?'':' disabled')+' style="width:110px"></label><button class="btn primary sm" data-act="stSave"'+(ok?'':' disabled')+'>Save Tag</button>'+(cur?'<button class="btn ghost sm" data-act="stClear">Remove</button>':'')+'</div>':'')};
-A.stSave=()=>{const sid=ICH.route.a,t=String(($('#stTag')||{}).value||'').trim().toUpperCase(),e=String(($('#stE')||{}).value||'').trim();
-  if(!/^[A-Z0-9]{2,4}$/.test(t))return ICH.toast('A tag is 2-4 letters or numbers.','err');if(S().boostLevel(sid)<1)return ICH.toast('Server tags need Level 1 (2 Boosts).','err');
-  const r=S().updateServer(sid,{tag:t,tagE:e.slice(0,16)});r.ok?ICH.toast('Server tag saved. Members can now wear ['+t+'].','ok'):ICH.toast(r.error,'err')};
-A.stClear=()=>rerr(S().updateServer(ICH.route.a,{tag:'',tagE:''}));
+/* v1.20.3: private servers (invite links only; the rules check it too) */
+A.srvPrivacy=el=>{const priv=el.dataset.v==='priv',s=S().server(ICH.route.a);if(!s)return;const r=S().updateServer(s.id,priv?{priv:true,community:false}:{priv:false});rerr(r);if(r&&r.ok!==false)ICH.toast(priv?'Private: only people with an invite link can join now.':'Public: people can join from the server’s tag and Discover.','ok')};
 A.srvDefNotif=el=>rerr(S().updateServer(ICH.route.a,{defNotif:el.dataset.v==='mentions'?'mentions':'all'}));
 A.prefToggle=el=>{S().setPref(el.dataset.id,!S().pref(el.dataset.id,false));ICH.render()};
 A.delServer=async el=>{const s=S().server(el.dataset.id);if(await ICH.modal.confirm({title:'Delete '+s.name+'?',text:'This deletes the server, its channels and messages from this browser database. This cannot be undone.',ok:'Delete Server',danger:true})){const r=S().deleteServer(s.id);if(r.ok){ICH.toast('Server deleted');ICH.go('friends/online')}else ICH.toast(r.error,'err')}};
@@ -10183,7 +10387,7 @@ ICH.onlineBoot=async function(){
       const me=S().user(id);
       if(me&&me.deleted)return suspended(me);
       {const sp=await R.within(checkSusp(id),15000,'db-timeout');if(sp)return suspended(me||{username:''},sp)}
-      const dob=R.registering&&R.registering.dob;R.registering=null;
+      const dob=R.registering&&R.registering.dob;if(R.registering&&ICH.ipNote)ICH.ipNote(id,'s').catch(()=>{});R.registering=null;
       if(dob)await R.update({['ich2/private/'+id+'/dob']:fmtDob(dob)}).catch(()=>{});
       else if(!(await R.getT('ich2/private/'+id+'/dob',15000).catch(e=>{if(e&&e.code==='db-timeout')throw e;return null}))){const ok=await dobGate(id);if(!ok)return}
       /* v1.11 extra password: a 6-digit code checked by the backend after the password (the rules need it too) */
@@ -10312,6 +10516,9 @@ const banMsg=sid=>{const s=St.server(sid);ICH.modal.open({title:'You’re banned
 St.joinPublic=function(sid){const me=St.meId();if(St.isMember(sid,me))return okr({server:St.server(sid)});
   joinStage(sid).then(k=>{ICH.toast('Joined '+((St.server(sid)||{}).name||'the server'),'ok');setTimeout(()=>ICH.go('server/'+sid+(k?'/'+k:'')),500)}).catch(e=>e.ipban?banMsg(sid):bad(e,'Couldn’t join: you may be banned from that server.'));
   return okr({server:St.server(sid),pending:true})};
+/* v1.20.3: join from a server tag (public servers with a tag; the rules refuse private ones) */
+St.joinTag=function(sid,name){const me=St.meId();if(St.isMember(sid,me)){ICH.go('server/'+sid);return okr({})}
+  joinStage(sid).then(k=>{ICH.toast('Joined '+(name||(St.server(sid)||{}).name||'the server'),'ok');setTimeout(()=>ICH.go('server/'+sid+(k?'/'+k:'')),500)}).catch(e=>e.ipban?banMsg(sid):bad(e,'Couldn’t join: it may be private now, or you’re banned from it.'));return okr({pending:true})};
 /* invites are LINKS only: SITE_URL#/invite/<code> (v54 inviteCodes + invites/<server>/<code>) */
 St.inviteLink=code=>C().SITE_URL.replace(/\/?$/,'/')+'#/invite/'+code;
 const codeOf=raw=>{const m=/\/invite\/([A-Za-z0-9_-]+)/.exec(String(raw||''));return m&&m[1]};
@@ -10338,7 +10545,7 @@ R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
     if(G&&G.cfg&&G.cfg.needSession===true&&!G.off()&&!(G.fresh&&G.fresh())&&ICH_KEYS_RE.test(keys))return ICH.toast(G.why==='network'?'Message not sent: your network is blocking Itsuki’s Chat Hub’s server, and ICH chat needs it. DMs and other servers may still work.':'Message not sent: Itsuki’s Chat Hub’s server isn’t answering, and ICH chat needs it. Try again in a few minutes.','err');
     return ICH.toast('Your message could not be sent. You may be muted, sending too fast, or the site needs an update.','err')}
   if(/friendRequests\//.test(keys))return ICH.toast(St.NOT_FOUND,'err');
-  if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
+  if(/(^| )(users|ich2\/users|avatars)\//.test(keys)){if(/\/stag[TEC]?( |$)/.test(keys)&&ICH.STag){ICH.STag.diagnose(patch);return}const NAMES={b:'banner',a:'avatar',description:'about me',customStatus:'status',displayName:'display name',pronouns:'pronouns',nameFont:'name font',nameEffect:'name effect',nameColors:'name colours',themeColors:'profile theme',deco:'decoration',effect:'profile effect',nameplate:'nameplate',frame:'frame',statusEmoji:'status emoji'};
     const what=[...new Set(Object.keys(patch).map(k=>NAMES[k.split('/').pop()]||k.split('/').pop()))].join(', ');return ICH.toast('Couldn’t save: '+what+'. The database refused it — make sure the latest rules are published.','err')}
   ICH.toast('You don’t have permission to do that.','err')};
 /* the demo-only bits */
@@ -10428,7 +10635,14 @@ async function loadLists(){if(OT.loading)return;OT.loading=true;try{const [b,sp,
   ids.forEach(id=>R.wantUser(id));OT.lists={susp,bans,mutes}}finally{OT.loading=false;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}
 const who=id=>{const u=St.user(id);return u?'<span class="ot-who">'+ui.avatar(u,24,{deco:false})+'<b>'+esc(St.displayName(id))+'</b><small>@'+esc(u.username||id)+'</small></span>':'<span class="ot-who"><b>#'+esc(id)+'</b></span>'};
 const left=ms=>{const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.ceil(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
-function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card muted">Loading that account…</div>';
+/* v1.20.3 (3000 only): where the account was made from, for legal requests */
+const ipDate=t=>t?new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
+function ipHtml(v){if(!v)return 'No IP on record yet (it’s saved the next time they sign in, unless their network blocks the lookup).';
+  const row=(l,ip,at)=>ip?'<span class="ot-ipr"><b>'+l+'</b> <code>'+esc(ip)+'</code>'+(at?' <small>'+esc(ipDate(at))+'</small>':'')+' <button class="lnk" data-act="otCopyIp" data-ip="'+esc(ip)+'">Copy</button></span>':'';
+  return row('Made from',v.s,v.sa)+(v.s?'':row('First seen',v.f,v.fa))+row('Latest',v.l,v.la)}
+A.otCopyIp=el=>ICH.copy(el.dataset.ip).then(()=>ICH.toast('Copied','ok'));
+async function loadIp(id){if(St.meId()!==String(ICH.SUPER_ID)||!ICH.Guardian||!ICH.Guardian.ipOf)return;const v=await ICH.Guardian.ipOf(id);OT.ip={id,v};const el=$('#otIp');if(el&&el.dataset.id===id)el.querySelector('span').innerHTML=ipHtml(v)}
+function userCard(id){if(St.meId()===String(ICH.SUPER_ID)&&(!OT.ip||OT.ip.id!==id)&&OT.ipLoading!==id){OT.ipLoading=id;setTimeout(()=>loadIp(id).finally(()=>{OT.ipLoading=null}),0)}const u=St.user(id);if(!u)return '<div class="ot-card muted">Loading that account…</div>';
   const now=Date.now(),own=St.isOwner(id),adm=isStaff(id,'ich_admin'),mod=isStaff(id,'ich_mod'),tier=ICH.Entitlements.tier(id),ban=St.isBanned(OFF,id),mute=St.isMuted(OFF,id),sp=OT.susp;
   const mrow=ICH.IDB.get('mutes',OFF+':'+id);
   const chip=(c,t)=>'<span class="ot-chip '+c+'">'+t+'</span>';
@@ -10439,6 +10653,7 @@ function userCard(id){const u=St.user(id);if(!u)return '<div class="ot-card mute
       '<button class="ibtn" data-act="otClose" aria-label="Close">'+icon('x',18)+'</button></div>'+
     (sp&&sp.reason?'<div class="ot-note">'+icon('info',16)+' Suspended for: <b>'+esc(sp.reason)+'</b></div>':'')+
     (ICH.Guardian&&ICH.Guardian.cardHtml?ICH.Guardian.cardHtml(id):'')+
+    (St.meId()===String(ICH.SUPER_ID)?'<div class="ot-ip" id="otIp" data-id="'+esc(id)+'">'+icon('globe',16)+' <span>'+(OT.ip&&OT.ip.id===id?ipHtml(OT.ip.v):'Loading IP record…')+'</span></div>':'')+
     (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div><div class="ot-btns" style="margin-top:8px"><button class="btn secondary sm" data-act="otPinReset">Reset their extra password</button></div></div>':'')+
     (own?'<p class="muted">Owners can’t be moderated, suspended or deleted from here.</p>':
     '<div class="ot-grid">'+
@@ -10638,7 +10853,7 @@ function reqRow(d){const u=St.user(d.request.from);
 ICH.pages.requests={watch:['dms','messages','users','blocks','friends','settings'],
   title:()=>ICH.APP_ICON+' Direct Messages',docTitle:()=>'Message Requests',
   top(){const n=St.msgRequests().length;
-    return '<div class="tb-left">'+icon('inbox',22)+'<h1>Message Requests</h1><span class="dotsep"></span><nav class="tabs"><button class="tab active">Requests'+(n?'<span class="nbadge inline">'+n+'</span>':'')+'</button></nav></div>'},
+    return '<div class="tb-left">'+icon('inbox',22)+'<h1>Message Requests</h1><span class="dotsep"></span><nav class="tabs"><button class="tab active">Requests'+(n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':'')+'</button></nav></div>'},
   main(){const list=St.msgRequests();
     return '<div class="list-wrap mreq">'+(list.length?'<div class="lh">Requests — '+list.length+'</div>'+list.map(reqRow).join(''):
       ui.empty('inbox','No message requests','When someone you aren’t friends with messages you, it waits here until you decide.'))+
@@ -12667,7 +12882,7 @@ const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
 /* ---------------- the reward table (written once by 3000's page; the rules read it) ---------------- */
 function table(){const rw={};const conv=(r,need)=>{if(!r)return null;const o={need};if(r.o)o.o=r.o;if(r.fz)o.fz=r.fz;if(r.i){o.i=r.i;if(r.i==='bd_wf26')o.b='wf26'}return o};
   for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('f',n),X.needFor(n));if(c)rw['f'+n]=c}
-  for(let n=1;n<=E.pass.tiers;n++){const c=conv(X.rewardOf('g',n),X.needFor(n));if(c)rw['g'+n]=c}
+  for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('g',n),X.needFor(n));if(c)rw['g'+n]=c}
   for(let d=1;d<=E.advent.doors;d++)rw['d'+d]=Object.assign({at:X.ct(2026,12,d,0,0)},d>=E.advent.specialFrom?{orn:true}:{});
   /* the event themes, so the rules let their owners wear them without Nitro */
   rw.thc={};Object.entries(X.ITEMS).forEach(([id,it])=>{if(it.type==='th'&&it.grad)rw.thc[it.grad.slice(0,2).join(',').replace(/#/g,'').replace(',','_')]=id});
@@ -12826,9 +13041,12 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
   if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);
-  if(rw.i){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
+  /* v1.20.1: an item you already own (3000 owns every item; Gold players own some of the newer free tiers' items) is NOT written
+     again: the rules refuse overwriting an inventory item, which refused the whole claim and stopped Claim All right there */
+  let have=false;if(rw.i){try{have=await owned({i:rw.i})}catch(_){have=false}}
+  if(rw.i&&!have){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();if(have)brw.owned=true;return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
 /* v1.19: buy one tier's worth of Snowflakes (the next tier's cost) for pass.levelOrbs Orbs. They count everywhere Snowflakes
    do: the pass, the leaderboards, the weekly board. The rules check the Orbs go down by at least that much in the same write. */
 async function buyLevel(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),me=meId(),price=num(E.pass.levelOrbs)||350;
@@ -12869,7 +13087,8 @@ async function giftOpen(){const t=now(),k=E.gift&&E.gift.key;if(!k)return {ok:fa
   const u=roll(base(),t),me=meId();if(u.cls.includes(','+k+','))return {ok:false,reason:'giftopen'};
   const it=X.ITEMS[E.gift.i]||{},extra={};
   u.cls+=k+',';u.ck=k;u.ct=SV;const orbs=await payOrbs(u,extra,E.gift.o*OBX(),k);
-  extra['ich2/inventory/'+me+'/'+E.gift.i]={at:Date.now(),type:it.type||'deco',ev:E.id,src:'gift'};
+  let have=false;try{have=await owned({i:E.gift.i})}catch(_){}
+  if(!have)extra['ich2/inventory/'+me+'/'+E.gift.i]={at:Date.now(),type:it.type||'deco',ev:E.id,src:'gift'};
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);return {ok:true,gift:{o:orbs,i:E.gift.i}}}
 FB.giftOpen=giftOpen;
@@ -12882,6 +13101,8 @@ async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'p
   else if(r<.4){k='o';v=E.advent.orbs[0]+Math.floor(Math.random()*(E.advent.orbs[1]-E.advent.orbs[0]+1))}
   else if(r<.8){k='s';v=E.advent.sf[0]+Math.floor(Math.random()*(E.advent.sf[1]-E.advent.sf[0]+1))}
   else if(r<.9){k='f';v=1}else{k='i';v='em_'+X.ADVENT_EMOJI[n%X.ADVENT_EMOJI.length]}
+  /* v1.20.1: an item you already own becomes the most Snowflakes a door can give (writing it again would be refused) */
+  if(k==='i'){let have=false;try{have=await owned({i:v})}catch(_){}if(have){k='s';v=E.advent.sf[1]}}
   u.drs+=n+',';u.dl=String(n);u.dk=k;u.dv=v;u.dt=SV;u.x.wq.doors++;const extra={},prize={};
   const dm=BX();if(k==='s'){u.sd+=v*dm;prize.sf=v*dm;ev(u,v*dm,'door')}if(k==='f'){u.fz++;prize.fz=1}
   if(k==='o')prize.o=await payOrbs(u,extra,v*OBX(),'d'+n);
@@ -13288,7 +13509,7 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
   return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
     '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
-    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50 with more Orbs, emoji and one last decoration. Everything you unlock is yours forever and never sold in the shop.</p>'+
+    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50: more Orbs, emoji and decorations for everyone, and on Gold four themes, two chat bubbles and two name styles only Gold has. Everything you unlock is yours forever.</p>'+
     (emo.length?'<div class="xm-emo"><b>Your Winterfest emoji</b><small>Tap one to add it to your message, or type its code.</small><div>'+emo.map(k=>'<button class="xm-emo-b" data-act="xmEmoji" data-k="'+k+'" data-tip=":'+k+':">'+ART().emoji(k,26)+'</button>').join('')+'</div></div>':'')+
     bubbleCard()}
 /* v1.14: pick any chat bubble you own (yours to keep after the event too) */
@@ -13865,7 +14086,7 @@ async function start(){if(G.started||!R.ready)return;const me=String(S().meId()|
   listen('sec/cfg/lockUntil',v=>{G.lockUntil=typeof v==='number'?v:0;repaint()});
   listen('sec/cfg/lockdown',v=>{G.lockdown=v===true;repaint()});
   listen(EV+'dv/'+me,v=>{G.dv=v&&typeof v==='object'?v:null;watchLock(G.dv&&KEYRE.test(G.dv.d||'')?G.dv.d:null);repaint()});
-  await record(me);await selfLock(me);setTimeout(()=>setFrom(me),4000);
+  await record(me);await selfLock(me);setTimeout(()=>setFrom(me),4000);setTimeout(()=>ipNote(me,'l').catch(()=>{}),6000);
   if(isStaff(me))raidWatch(me)}
 /* (re)start whenever someone is signed in: also after logging out and into another account without reloading */
 function reset(){G.subs.forEach(off=>{try{off&&off()}catch(_){}});G.subs=[];if(lkOff){try{lkOff()}catch(_){}lkOff=null}
@@ -14018,7 +14239,23 @@ if(ICH.ownerPage){const OP=ICH.ownerParts=ICH.ownerParts||{};if(OP.security){OP.
 setTimeout(()=>{try{console.log('%cStop!','color:#ed4245;font:800 44px sans-serif;-webkit-text-stroke:1px #000');
   console.log('%cThis is a browser feature for developers. If someone told you to copy and paste something here, it’s a scam: it can give them your Itsuki’s Chat Hub account.','font:16px sans-serif')}catch(_){}},2500);
 
-ICH.Guardian=Object.assign(ICH.Guardian||{},{cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
+/* v1.20.3 IP record for legal requests (sec/ip/<id>, only account 3000 can read it): the address an account is made from (s),
+   the first one seen for older accounts (f) and the latest (l). Looked up with ipify (school filters may block it: then it's
+   simply skipped and tried again next time). */
+async function myIp(){const tries=[['https://api.ipify.org?format=json','j'],['https://api64.ipify.org?format=json','j'],['https://www.cloudflare.com/cdn-cgi/trace','t']];
+  for(const [u,k] of tries){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6000);const x=await fetch(u,{cache:'no-store',signal:ac.signal});clearTimeout(t);if(!x.ok)continue;
+      const ip=k==='j'?String((await x.json()).ip||''):((/(?:^|\n)ip=([^\n]+)/.exec(await x.text())||[])[1]||'');if(/^[0-9a-fA-F:.]{3,45}$/.test(ip))return ip}catch(_){}}return null}
+async function ipNote(me,kind){me=String(me||'');if(!me)return;const ip=await myIp();if(!ip)return;const b='sec/ip/'+me+'/';
+  if(kind==='s'){try{await R.update({[b+'s']:ip,[b+'sa']:SV})}catch(_){}return}
+  const fk='ich-ipf:'+me;let had=false;try{had=localStorage.getItem(fk)==='1'}catch(_){}
+  if(!had){try{await R.update({[b+'f']:ip,[b+'fa']:SV})}catch(_){}try{localStorage.setItem(fk,'1')}catch(_){}}
+  const lk='ich-ipl:'+me;let last='';try{last=sessionStorage.getItem(lk)||''}catch(_){}if(last===ip)return;
+  try{await R.update({[b+'l']:ip,[b+'la']:SV});sessionStorage.setItem(lk,ip)}catch(_){}}
+ICH.ipNote=ipNote;
+async function ipOf(id){try{return await R.get('sec/ip/'+id)}catch(_){return null}}
+/* v1.20.3: just the browser lock (no new-account wait): used to stop reactions in ICH while locked */
+function lockWhy(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me))return null;if(G.c.dev!==false&&active(G.lk))return 'This browser is locked from chatting in Itsuki’s Chat Hub '+(+G.lk.t?'for '+fmtLeft(+G.lk.t-now()):'until staff lift it')+', so you can’t react there either.';return null}
+ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();
 
 </script>
@@ -14224,6 +14461,9 @@ function drawPreset(id,kind,size){const P=PRESETS[id];if(!P)return null;const o=
   else{body(x,pathArrow,size,o);if(P.flake)flake(x,size*.72,size*.22,size*.17,Math.max(1,size*.04),P.flake)}
   return {url:c.toDataURL('image/png'),w:W,h:W,hx:Math.round(hx),hy:Math.round(hy)}}
 const presetCache=new Map();
+/* v1.20.1: presets are drawn at the size of the normal cursor (the default slider spot = the same size as Chrome's own arrow);
+   before, they came out about a third bigger. The slider still makes them bigger or smaller from there. */
+const presetPx=v=>Math.max(14,Math.round(Math.max(MINS,Math.min(MAXS,+v||DEF_SIZE))*.75));
 function presetImg(id,kind,size){const k=id+kind+size;if(!presetCache.has(k))presetCache.set(k,drawPreset(id,kind,size));return presetCache.get(k)}
 
 /* ---------------- config: this device's copy + your account (newest wins) ----------------
@@ -14360,7 +14600,7 @@ function cssFor(N,P,X,cfg){const hot=v=>v.hx!=null?v.hx+' '+v.hy:cfg.hot==='c'?M
   css+=':root:root:root:root :where('+TEXT_SEL+'){cursor:'+(X?cur(X,'text'):'text!important')+'}\n';return css}
 function apply(cfg){const n=++applyN;cfg=cfg===undefined?load():cfg;
   if(cfg&&cfg.fancy){clearCss();Fancy.on();return Promise.resolve()}Fancy.off();
-  if(cfg&&cfg.preset&&PRESETS[cfg.preset]){try{const sz=Math.max(MINS,Math.min(MAXS,cfg.size||DEF_SIZE)),N=presetImg(cfg.preset,'n',sz),P=presetImg(cfg.preset,'p',sz),X=presetImg(cfg.preset,'t',Math.max(MINS,Math.round(sz*.8)));writeCss(cssFor(N,P,X,cfg))}catch(e){console.warn('[cursor] preset',e)}return Promise.resolve()}
+  if(cfg&&cfg.preset&&PRESETS[cfg.preset]){try{const sz=presetPx(cfg.size),N=presetImg(cfg.preset,'n',sz),P=presetImg(cfg.preset,'p',sz),X=presetImg(cfg.preset,'t',Math.max(14,Math.round(sz*.9)));writeCss(cssFor(N,P,X,cfg))}catch(e){console.warn('[cursor] preset',e)}return Promise.resolve()}
   if(!cfg||!cfg.on||!SLOTS.some(k=>cfg[k]&&cfg[k].src)){clearCss();return Promise.resolve()}
   return Promise.all(SLOTS.map(k=>cfg[k]&&cfg[k].src?atSize(cfg[k].src,cfg.size):null)).then(([N,P,X])=>{if(n!==applyN)return;writeCss(cssFor(N,P,X,cfg))}).catch(e=>console.warn('[cursor]',e))}
 /* follow the account: sign in / out, another device changing it */
@@ -14385,7 +14625,7 @@ function sectionHtml(){const c=draft(),has=SLOTS.some(k=>c[k]),mode=c.fancy?'fan
     '<h3>Presets</h3><div class="cur-pres">'+'<button class="cur-pre'+(mode==='none'?' sel':'')+'" data-act="curPreset" data-v="" aria-pressed="'+(mode==='none')+'"><span class="cp-imgs cp-none">'+icon('x',20)+'</span><b>Default</b></button>'+Object.keys(PRESETS).map(id=>presetTile(id,c)).join('')+'</div>'+
     '<h3>Your pictures</h3><div class="srow"><div><b>Use my pictures</b><small>Upload a picture or paste a link. For a see-through cursor use a PNG (or GIF / WebP) with a transparent background.</small></div><div class="sctl">'+ICH.ui.toggle(mode==='pics','curToggle','on')+'</div></div>'+
     '<div class="cur-slots">'+slotHtml('n',c,'Normal','Your cursor everywhere.')+slotHtml('p',c,'Pointer','Over links and buttons. Empty = your Normal one.')+slotHtml('x',c,'Text','Over text boxes, where you type. Empty = the normal text cursor.')+'</div>'+
-    '<h3>Size</h3><p class="muted sm">Cursors stay small: '+MINS+' to '+MAXS+' px (presets and pictures). Over 32 px, Chrome may show the normal arrow right at the edge of the window.</p>'+
+    '<h3>Size</h3><p class="muted sm">Cursors stay small: '+MINS+' to '+MAXS+' px. Presets at the default ('+DEF_SIZE+') are the same size as the normal cursor. Over 32 px, Chrome may show the normal arrow right at the edge of the window.</p>'+
     '<div class="cur-size"><input type="range" id="curSize" min="'+MINS+'" max="'+MAXS+'" step="2" value="'+c.size+'" aria-label="Cursor size"><b id="curSizeV">'+c.size+' px</b></div>'+
     '<h3>Click point (your pictures)</h3><div class="opts">'+[['tl','Tip','The top-left corner clicks, like an arrow.'],['c','Centre','The middle clicks, like a crosshair.']].map(([v,l,d])=>'<button class="opt'+(c.hot===v?' sel':'')+'" data-act="curHot" data-v="'+v+'"><span><b>'+l+'</b><small>'+d+'</small></span><i class="radio"></i></button>').join('')+'</div>'+
     '<h3>Try it</h3><div class="cur-try"><span>Move your mouse around here.</span><button class="btn secondary sm" type="button" data-act="curTry">A button</button><input class="input sm" placeholder="A text box" aria-label="Test text box"></div>'}
@@ -14492,7 +14732,7 @@ ICH.Pet={PETS,apply,state:P};
 
 </script>
 <script data-src="js/features/ai.js">
-/* js/features/ai.js - v1.20 Surge AI inside ICH (sidebar: "Surge AI").
+/* js/features/ai.js - Surge AI inside ICH (sidebar: "Surge AI"). v1.20, v1.20.1.
  * A private chat with Surge (Groq). Most ICH users are on school Chromebooks whose filters block AI sites, so the page has
  * several roads to the AI and uses whichever this network allows, remembering the one that worked:
  *   1. Surge Cloud (CONFIG.AI.servers: the Cloudflare Pages address, then workers.dev): answers stream in word by word
@@ -14500,80 +14740,151 @@ ICH.Pet={PETS,apply,state:P};
  *   3. the Surge Relay on Google Apps Script (tools/surge-relay.gs): script.google.com is almost never blocked at schools
  *   4. a relay through trusted people's open ICH tabs (3000, or accounts 3000 picks), through Firebase, which every ICH
  *      user can reach already. Only used when nothing else answers.
+ * v1.20.1
+ *   - requests are "simple" (text/plain), so there's no pre-flight: faster, gets through filters that drop OPTIONS, and when a
+ *     Surge server refuses this site (its ALLOWED_ORIGINS setting) the page can read and SHOW that, instead of "couldn't answer"
+ *   - every road says why it failed (pills, the error line, Routes); a relay passes its real reason back too
+ *   - a model that's switched off or retired is skipped for the next one
+ *   - attachments: pictures (Surge looks at them with a vision model), PDFs, Word files and any text / code file.
+ *     Drop them on the page, paste them, or use the + button.
  * Every road has a time limit (school filters often hang instead of refusing), so a blocked one costs seconds, not forever.
  * The conversation is kept only in this browser. Extra addresses can be set live by 3000 (ai/cfg). */
 (function(){
 'use strict';
 const ICH=window.ICH,{$,esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions;
 const ONLINE=ICH.MODE==='online',R=()=>ICH.Remote;
-const CFG=()=>(ICH.CONFIG&&ICH.CONFIG.AI)||{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['llama-3.1-8b-instant','Fast']]};
+const CFG=()=>Object.assign({servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['llama-3.1-8b-instant','Fast']],
+  vision:['meta-llama/llama-4-maverick-17b-128e-instruct','meta-llama/llama-4-scout-17b-16e-instruct']},(ICH.CONFIG&&ICH.CONFIG.AI)||{});
 const KEY=()=>'ich-ai:'+(S().meId()||'');
-const ST={busy:false,ctl:null,err:null,model:null,via:'',probing:false,probedAt:0,live:{},cfg:{},status:{},relayOn:false};
+const ST={busy:false,ctl:null,err:null,errWhy:'',model:null,via:'',probing:false,probedAt:0,live:{},cfg:{},status:{},why:{},relayOn:false};
+const PEND=[];   /* attachments waiting to be sent */
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY())||'[]');return Array.isArray(v)?v.filter(m=>m&&(m.r==='u'||m.r==='a')&&typeof m.t==='string').slice(-60):[]}catch(_){return []}};
-const save=l=>{try{localStorage.setItem(KEY(),JSON.stringify(l.slice(-60).map(m=>({r:m.r,t:m.t,at:m.at,via:m.via||undefined}))))}catch(_){}};
+/* saved without the full pictures (a small preview stays) and with long files cut, so localStorage doesn't fill up */
+const slim=f=>({n:String(f.n||'file').slice(0,120),k:f.k,sz:f.sz||0,th:f.th||undefined,d:f.k==='img'?undefined:String(f.d||'').slice(0,20000),note:f.note||undefined});
+const save=l=>{const out=l.slice(-60).map(m=>({r:m.r,t:m.t,at:m.at,via:m.via||undefined,f:Array.isArray(m.f)&&m.f.length?m.f.map(slim):undefined}));
+  try{localStorage.setItem(KEY(),JSON.stringify(out))}catch(_){try{localStorage.setItem(KEY(),JSON.stringify(out.map(m=>Object.assign({},m,{f:m.f&&m.f.map(f=>({n:f.n,k:f.k,sz:f.sz}))}))))}catch(__){}}};
 let chat=null,chatKey='';const msgs=()=>{if(chatKey!==KEY()){chatKey=KEY();chat=null}return chat||(chat=load())};
-const SYSTEM=()=>'You are Surge, the AI assistant built into Itsuki’s Chat Hub (ICH), a Discord-style chat site made by Suki. Many users are students (13+) on school Chromebooks, so keep everything safe for teens: no sexual content, no slurs, no help with cheating on graded tests or getting around school filters, nothing dangerous. Be friendly, clear and helpful (homework explanations, coding, writing, ideas, games). Use Markdown sparingly. You are talking with '+(S().displayName(S().meId())||'someone')+'.';
+const SYSTEM=()=>'You are Surge, the AI assistant built into Itsuki’s Chat Hub (ICH), a Discord-style chat site made by Suki. Many users are students (13+) on school Chromebooks, so keep everything safe for teens: no sexual content, no slurs, no help with cheating on graded tests or getting around school filters, nothing dangerous. Be friendly, clear and helpful (homework explanations, coding, writing, ideas, games). When the user attaches files, their contents are included in the message; pictures are shown to you directly. Use Markdown sparingly. You are talking with '+(S().displayName(S().meId())||'someone')+'.';
 /* ---------------- the roads ---------------- */
 const trim=u=>String(u||'').trim().replace(/\/+$/,'');
 const okUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(u);
+const EP=()=>(ICH.CONFIG&&ICH.CONFIG.API_EP)||'/api/z';
+const myOrigin=()=>{try{return self.origin&&self.origin!=='null'?self.origin:(location.ancestorOrigins&&location.ancestorOrigins[0])||'null'}catch(_){return 'null'}};
 function routes(){const c=CFG(),out=[];const extra=String(ST.cfg.extra||'').split(',').map(trim).filter(okUrl);
   [...new Set(c.servers.map(trim).concat(extra.filter(u=>!/\/macros\//.test(u))))].forEach(b=>out.push({id:'surge:'+b,kind:'surge',base:b,label:/pages\.dev/.test(b)?'Surge Cloud':/workers\.dev/.test(b)?'Surge Cloud (backup)':'Surge server',stream:true}));
-  const site=trim(c.vercel||(ICH.CONFIG.SITE_URL||''));if(okUrl(site))out.push({id:'vercel:'+site,kind:'vercel',base:site,label:'ICH server'});
+  /* the ICH backend (the same Vercel project as the site): a backup address set in Security Center first, else the site itself */
+  const G=ICH.Guard,bases=(G&&G.bases?G.bases():[]).concat([trim(c.vercel||''),(()=>{try{return new URL(ICH.CONFIG.SITE_URL||'').origin}catch(_){return ''}})()]).map(trim).filter(okUrl);
+  if(bases.length)out.push({id:'vercel:'+bases[0],kind:'vercel',base:bases[0],label:'ICH server'});
   [...new Set([trim(c.relay),trim(ST.cfg.relay)].concat(extra.filter(u=>/\/macros\//.test(u))).filter(okUrl))].forEach(u=>out.push({id:'gas:'+u,kind:'gas',base:u,label:'School-safe relay'}));
   if(ONLINE)out.push({id:'fb',kind:'fb',label:'Relay through ICH'});return out}
 const PREF='ich-ai-road';
 function ordered(){const l=routes();let best=null;try{best=localStorage.getItem(PREF)}catch(_){}
-  const rank=r=>(r.id===best?-1:0)+(ST.status[r.id]==='ok'?0:ST.status[r.id]==='blocked'?3:1)+(r.kind==='fb'?(relayLive()?2:9):0);
+  const rank=r=>(r.id===best?-1:0)+(ST.status[r.id]==='ok'?0:ST.status[r.id]==='blocked'||ST.status[r.id]==='refused'?3:ST.status[r.id]==='off'?6:1)+(r.kind==='fb'?(relayLive()?2:9):0);
   return l.map((r,i)=>[rank(r),i,r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).filter(r=>r.kind!=='fb'||relayLive())}
-const relayLive=()=>Object.values(ST.live||{}).some(t=>typeof t==='number'&&Math.abs(Date.now()+((R()&&+R().skew)||0)-t)<100e3);
+/* someone ELSE's tab is relaying (asking your own tab to ask the same blocked roads again would only cost time) */
+const relayLive=()=>{const me=String(S().meId()||'');return Object.entries(ST.live||{}).some(([id,t])=>id!==me&&typeof t==='number'&&Math.abs(Date.now()+((R()&&+R().skew)||0)-t)<100e3)};
 /* fetch with a time limit (a filtered network often hangs) */
 async function tfetch(url,init,ms,outer){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);const fw=()=>ac.abort();if(outer)outer.addEventListener('abort',fw);
-  try{return await fetch(url,Object.assign({},init,{signal:ac.signal}))}finally{clearTimeout(t);if(outer)outer.removeEventListener('abort',fw)}}
+  try{return await fetch(url,Object.assign({},init,{signal:ac.signal}))}
+  catch(e){if(outer&&outer.aborted)throw {status:0,msg:'aborted',abort:true};throw {status:0,net:true,msg:ac.signal.aborted?'timed out (this network may be holding it back)':'couldn’t connect (blocked on this network, or offline)'}}
+  finally{clearTimeout(t);if(outer)outer.removeEventListener('abort',fw)}}
+/* no pre-flight: text/plain is a "simple" request, and every server here reads the body as JSON whatever its type says */
+const TXT={'Content-Type':'text/plain;charset=UTF-8'};
+const errOf=async x=>{let m='';try{const j=await x.json();m=(j&&j.error&&(j.error.message||j.error))||(j&&j.message)||''}catch(_){}return {status:x.status,msg:String(m||('HTTP '+x.status)).slice(0,300)}};
+/* what a failure means, in words people can act on */
+function reason(r,e){e=e||{};const m=String(e.msg||'');
+  if(e.status===403&&/not allowed/i.test(m))return {k:'origin',t:'refuses this site (its ALLOWED_ORIGINS setting doesn’t include '+myOrigin()+')'};
+  if(/GROQ_API_KEY/i.test(m)||e.status===503&&r.kind==='vercel')return {k:'nokey',t:'has no GROQ_API_KEY set'};
+  if(/rejected by Groq|invalid api key/i.test(m))return {k:'badkey',t:'its Groq key was rejected (update GROQ_API_KEY)'};
+  if(e.status===404&&r.kind!=='surge')return {k:'notsetup',t:'isn’t set up on that address'};
+  if(e.status===429)return {k:'busy',t:m||'is busy (rate limit)'};
+  if(e.net||!e.status)return {k:'blocked',t:m||'couldn’t connect'};
+  return {k:'error',t:(e.status?e.status+': ':'')+(m||'failed')}}
+const setWhy=(r,st,why)=>{ST.status[r.id]=st;ST.why[r.id]=why||''};
 /* is a road open on this network? (cheap checks, all at once, a few seconds at most) */
-async function probe(force){if(ST.probing||(!force&&Date.now()-ST.probedAt<5*60e3))return;ST.probing=true;
-  await Promise.all(routes().filter(r=>r.kind!=='fb').map(async r=>{try{let ok=false;
-      if(r.kind==='surge'){const x=await tfetch(r.base+'/health',{cache:'no-store'},6000);ok=x.ok}
-      else if(r.kind==='vercel'){const x=await tfetch(r.base+'/api/z',{method:'POST',body:JSON.stringify({o:'a',ping:1})},6000);const j=await x.json().catch(()=>({}));ok=x.ok&&j.ok===true;if(x.ok&&j.ok===false){ST.status[r.id]='off';return}}
-      else if(r.kind==='gas'){const x=await tfetch(r.base,{method:'POST',body:JSON.stringify({ping:1})},9000);const j=await x.json().catch(()=>({}));ok=x.ok&&j.ok===true}
-      ST.status[r.id]=ok?'ok':'blocked'}catch(_){ST.status[r.id]='blocked'}}));
-  ST.probing=false;ST.probedAt=Date.now();paintFoot()}
-/* ask one road; returns the answer text (streamed into a.t when it can) or throws {status,msg} */
-async function viaSurge(r,body,a,outer){const x=await tfetch(r.base+'/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{stream:true}))},15000,outer);
-  if(!x.ok){let m='';try{m=(await x.json()).error.message}catch(_){}throw {status:x.status,msg:m}}
+async function probe(force){if(ST.probing||(!force&&Date.now()-ST.probedAt<5*60e3))return;ST.probing=true;paintFoot();
+  await Promise.all(routes().filter(r=>r.kind!=='fb').map(async r=>{try{
+      if(r.kind==='surge'){const x=await tfetch(r.base+'/health',{cache:'no-store'},7000);
+        if(x.ok)return setWhy(r,'ok','answering');const e=await errOf(x),w=reason(r,e);return setWhy(r,w.k==='origin'?'refused':w.k==='blocked'?'blocked':'off',w.t)}
+      const url=r.kind==='vercel'?r.base+EP():r.base,x=await tfetch(url,{method:'POST',headers:TXT,body:JSON.stringify(r.kind==='vercel'?{o:'a',ping:1}:{ping:1})},r.kind==='gas'?10000:7000);
+      const j=await x.json().catch(()=>({}));
+      if(x.ok&&j.ok===true)return setWhy(r,'ok','answering');
+      if(x.ok&&j.ok===false)return setWhy(r,'off','has no GROQ_API_KEY set');
+      if(x.status===404||(x.ok&&!('ok' in j)))return setWhy(r,'off',r.kind==='vercel'?'isn’t set up on this site (no AI relay there)':'isn’t a Surge relay address');
+      const w=reason(r,{status:x.status,msg:j&&j.error&&j.error.message});setWhy(r,w.k==='blocked'?'blocked':'off',w.t)}
+    catch(e){const w=reason(r,e);setWhy(r,'blocked',w.t)}}));
+  ST.probing=false;ST.probedAt=Date.now();paintFoot();refreshRoutes()}
+/* ---------------- asking ---------------- */
+const MODEL_ERR=/model|decommission|does not exist|not found|not supported|unsupported|not available|turned off/i;
+const isModelErr=e=>e&&(e.status===400||e.status===404||e.status===403)&&MODEL_ERR.test(e.msg||'')&&!/not allowed to use this Surge/i.test(e.msg||'');
+/* text/plain first (no pre-flight); a server that insists on a JSON content type gets one */
+async function postSurge(r,body,ms,outer){const url=r.base+'/openai/v1/chat/completions',b=JSON.stringify(body);let x=await tfetch(url,{method:'POST',headers:TXT,body:b},ms,outer);
+  if(!x.ok&&(x.status===400||x.status===415)){const e=await errOf(x.clone());if(/json|content.?type/i.test(e.msg))x=await tfetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:b},ms,outer)}
+  if(!x.ok)throw await errOf(x);return x}
+async function viaSurge(r,body,a,outer){const x=await postSurge(r,Object.assign({},body,{stream:true}),20000,outer);
   /* streamed: if a filter holds the stream back, give up on it after a while and let the next road try */
   const rd=x.body.getReader(),dec=new TextDecoder();let buf='',t0=0,got=false;
-  for(;;){const step=await Promise.race([rd.read(),new Promise(res=>setTimeout(()=>res({stall:true}),got?30000:20000))]);
-    if(step.stall){try{rd.cancel()}catch(_){}if(got)break;throw {status:0,msg:'stalled'}}
+  for(;;){const step=await Promise.race([rd.read(),new Promise(res=>setTimeout(()=>res({stall:true}),got?30000:25000))]);
+    if(step.stall){try{rd.cancel()}catch(_){}if(got)break;throw {status:0,net:true,msg:'the answer was held back (stalled)'}}
     const {done,value}=step;if(done)break;buf+=dec.decode(value,{stream:true});let i;
     while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
-      try{const j=JSON.parse(d),c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(c){got=true;a.t+=c;const n=performance.now();if(n-t0>80){t0=n;paintLast()}}}catch(_){}}}
-  if(!got&&!a.t)throw {status:0,msg:'empty'};return a.t}
-async function viaJson(url,payload,outer,ms){const x=await tfetch(url,{method:'POST',body:JSON.stringify(payload)},ms||45000,outer);/* text/plain: no pre-flight, which Apps Script needs */
-  const j=await x.json().catch(()=>({}));if(!x.ok||j.error)throw {status:x.status===200?(j.status||502):x.status,msg:(j.error&&j.error.message)||''};return String(j.text||'')}
+      try{const j=JSON.parse(d);if(j.error)throw {status:502,msg:String(j.error.message||j.error)};const c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(c){got=true;a.t+=c;const n=performance.now();if(n-t0>80){t0=n;paintLast()}}}catch(e){if(e&&e.status)throw e}}}
+  if(!got&&!a.t)throw {status:502,msg:'empty answer'};return a.t}
+async function viaJson(url,payload,outer,ms){const x=await tfetch(url,{method:'POST',headers:TXT,body:JSON.stringify(payload)},ms||45000,outer);
+  const j=await x.json().catch(()=>({}));if(!x.ok||j.error)throw {status:x.status===200?(j.status||502):x.status,msg:String((j.error&&(j.error.message||j.error))||('HTTP '+x.status))};return String(j.text||'')}
+async function viaSurgeOnce(r,body,outer){const x=await postSurge(r,Object.assign({},body,{stream:false}),45000,outer);const j=await x.json().catch(()=>({}));return String((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'')}
 /* last resort: someone trusted, whose network reaches the AI, answers through Firebase */
 function viaFirebase(body,outer){return new Promise((res,rej)=>{const r=R(),me=S().meId(),rid=r.pushId().replace(/[^A-Za-z0-9_-]/g,'').slice(-20);let done=false,t=0;
   const end=(f,v)=>{if(done)return;done=true;clearTimeout(t);try{r.unlisten('ai/a/'+me+'/'+rid)}catch(_){}r.update({['ai/q/'+me+'/'+rid]:null,['ai/a/'+me+'/'+rid]:null}).catch(()=>{});f(v)};
   if(outer)outer.addEventListener('abort',()=>end(rej,{status:0,msg:'aborted',abort:true}));
-  r.update({['ai/q/'+me+'/'+rid]:{m:JSON.stringify({model:body.model,messages:body.messages}).slice(0,24000),at:{'.sv':'timestamp'}}}).then(()=>{
-    r.listenRaw('ai/a/'+me+'/'+rid,v=>{if(v&&typeof v.t==='string')end(res,v.t)});t=setTimeout(()=>end(rej,{status:0,msg:'No relay answered in time.'}),70000)}).catch(e=>end(rej,{status:403,msg:'denied'}))})}
-async function viaSurgeOnce(r,body){const x=await tfetch(r.base+'/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{stream:false}))},40000);
-  const j=await x.json().catch(()=>({}));if(!x.ok)throw {status:x.status,msg:(j.error&&j.error.message)||''};return String((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'')}
-async function tryRoad(r,body,a,outer){
-  if(r.kind==='surge')return a?viaSurge(r,body,a,outer):viaSurgeOnce(r,body);
-  if(r.kind==='vercel')return viaJson(r.base+'/api/z',{o:'a',model:body.model,messages:body.messages},outer,20000);
-  if(r.kind==='gas')return viaJson(r.base,{model:body.model,messages:body.messages},outer,45000);
+  r.update({['ai/q/'+me+'/'+rid]:{m:fitRelay(body),at:{'.sv':'timestamp'}}}).then(()=>{
+    r.listenRaw('ai/a/'+me+'/'+rid,v=>{if(!v)return;if(typeof v.t==='string'&&v.t)end(res,v.t);else if(typeof v.e==='string'||typeof v.t==='string')end(rej,{status:502,relay:true,msg:String(v.e||'the relay couldn’t get an answer either')})});
+    t=setTimeout(()=>end(rej,{status:0,msg:'no relay answered in time'}),75000)}).catch(()=>end(rej,{status:403,msg:'the database refused the relay request (publish the newest rules?)'}))})}
+/* a Firebase relay question is at most 24,000 characters: pictures stay out, oldest messages go first */
+function fitRelay(body){const flat=m=>({role:m.role,content:Array.isArray(m.content)?m.content.map(p=>p.type==='text'?p.text:'[picture: the relay can’t carry pictures]').join('\n'):m.content});
+  let ms=body.messages.map(flat);let s=JSON.stringify({model:body.model,messages:ms});
+  while(s.length>24000&&ms.length>2){ms.splice(1,1);s=JSON.stringify({model:body.model,messages:ms})}
+  if(s.length>24000){const last=ms[ms.length-1];last.content=String(last.content).slice(0,Math.max(1000,String(last.content).length-(s.length-24000)-200));s=JSON.stringify({model:body.model,messages:ms})}
+  return s.slice(0,24000)}
+const hasImg=b=>b.messages.some(m=>Array.isArray(m.content)&&m.content.some(p=>p.type==='image_url'));
+const noImg=b=>Object.assign({},b,{messages:b.messages.map(m=>Array.isArray(m.content)?{role:m.role,content:m.content.map(p=>p.type==='text'?p.text:'[A picture was attached, but no vision model was available to look at it.]').join('\n')}:m)});
+function ladder(model,vision){const c=CFG(),txt=c.models.map(x=>x[0]);return vision?[...new Set(c.vision)]:[...new Set([model].concat(txt))]}
+async function once(r,body,a,outer){
+  if(r.kind==='surge')return a?viaSurge(r,body,a,outer):viaSurgeOnce(r,body,outer);
+  if(r.kind==='vercel')return viaJson(r.base+EP(),{o:'a',model:body.model,messages:body.messages},outer,30000);
+  if(r.kind==='gas')return viaJson(r.base,{model:body.model,messages:body.messages},outer,50000);
   if(r.kind==='fb')return viaFirebase(body,outer);throw {status:0,msg:'?'}}
-async function ask(text){const l=msgs();l.push({r:'u',t:text,at:Date.now()});const a={r:'a',t:'',at:Date.now(),live:true};l.push(a);save(l);ST.busy=true;ST.err=null;paint();
-  const body={model:ST.model||S().pref('aiModel',CFG().models[0][0]),temperature:.7,messages:[{role:'system',content:SYSTEM()}].concat(l.filter(m=>!m.live&&m.t).slice(-16).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})))};
-  ST.ctl=new AbortController();let last=null,rate=null;
+/* one road, trying the next model when one is switched off / retired; pictures fall back to text if no vision model works */
+async function tryRoad(r,body,a,outer){if(r.kind==='fb')return once(r,body,a,outer);
+  const vis=hasImg(body);let last=null;
+  for(const m of ladder(body.model,vis)){try{return await once(r,Object.assign({},body,{model:m}),a,outer)}catch(e){last=e;if(!isModelErr(e)||(a&&a.t))throw e}}
+  if(vis){const b2=noImg(body);for(const m of ladder(body.model,false)){try{return await once(r,Object.assign({},b2,{model:m}),a,outer)}catch(e){last=e;if(!isModelErr(e)||(a&&a.t))throw e}}}
+  throw last||{status:0,msg:'no model answered'}}
+/* the messages Surge sees: files are written into the text; pictures go along with the newest message only */
+function bodyFor(l){const hist=l.filter(m=>!m.live&&(m.t||(m.f&&m.f.length))).slice(-16);let chars=0;
+  const msgs=hist.map((m,i)=>{if(m.r==='a')return {role:'assistant',content:m.t};const fs=m.f||[],newest=i===hist.length-1;
+    let text=m.t||'';fs.filter(f=>f.k!=='img').forEach(f=>{const d=String(f.d||'').slice(0,Math.max(0,120000-chars));chars+=d.length;text+='\n\n[Attached file: '+f.n+(f.note?' ('+f.note+')':'')+']\n```\n'+(d||'(the contents weren’t kept)')+'\n```'});
+    const imgs=fs.filter(f=>f.k==='img');
+    if(newest&&imgs.some(f=>f.d))return {role:'user',content:[{type:'text',text:text||'What’s in this picture?'}].concat(imgs.filter(f=>f.d).slice(0,5).map(f=>({type:'image_url',image_url:{url:f.d}})))};
+    imgs.forEach(f=>{text+='\n[Picture: '+f.n+']'});return {role:'user',content:text}});
+  return {model:ST.model||S().pref('aiModel',CFG().models[0][0]),temperature:.7,messages:[{role:'system',content:SYSTEM()}].concat(msgs)}}
+async function ask(text,files){dmDone();const l=msgs();l.push({r:'u',t:text,at:Date.now(),f:files&&files.length?files:undefined});const a={r:'a',t:'',at:Date.now(),live:true};l.push(a);save(l);ST.busy=true;ST.err=null;ST.errWhy='';paint();
+  const body=bodyFor(l.slice(0,-1));ST.ctl=new AbortController();const fails=[];let rate=null;
   for(const r of ordered()){if(ST.ctl.signal.aborted)break;ST.via=r.label;paintFoot();
-    try{const t=await tryRoad(r,body,a,ST.ctl.signal);a.t=t||a.t;a.via=r.label;ST.status[r.id]='ok';try{localStorage.setItem(PREF,r.id)}catch(_){}last=null;break}
-    catch(e){if(ST.ctl.signal.aborted)break;last=e||{};if(a.t)break;/* part of an answer already came: keep it */
-      if(e&&e.status===429){rate=e;continue}if(!e||!e.status||e.status>=500||e.status===403||e.status===404)ST.status[r.id]=e&&e.status===403?'refused':'blocked'}}
+    try{const t=await tryRoad(r,body,a,ST.ctl.signal);a.t=t||a.t;if(!a.t)throw {status:502,msg:'empty answer'};a.via=r.label;setWhy(r,'ok','answering');try{localStorage.setItem(PREF,r.id)}catch(_){}fails.length=0;break}
+    catch(e){if(ST.ctl.signal.aborted||(e&&e.abort))break;if(a.t)break;/* part of an answer already came: keep it */
+      const w=e&&e.relay?{k:'relay',t:e.msg}:reason(r,e);fails.push({r,w,e});if(e&&e.status===429){rate=e;continue}
+      if(r.kind!=='fb')setWhy(r,w.k==='origin'?'refused':w.k==='blocked'?'blocked':'off',w.t);
+      else if(w.k==='relay')ST.why.fb='the relay tab couldn’t reach Surge either: '+w.t}}
   a.live=false;ST.busy=false;ST.ctl=null;ST.via='';
-  if(!a.t){l.pop();const e=rate||last;
-    ST.err=!e?null:e.status===429?(e.msg||'Surge is busy. Wait a minute and try again.'):'Couldn’t reach Surge on this network. Every road was blocked or timed out'+(relayLive()?'':' (no ICH relay is online right now either)')+'. Try again in a bit.'}
+  if(!a.t){l.pop();if(fails.length||rate){ST.err=explain(fails,rate);ST.errWhy=fails.map(f=>f.r.label+': '+f.w.t).join(' · ')}}
   save(l);paint()}
+/* one line people can act on; the details go under it */
+function explain(fails,rate){if(rate)return rate.msg||'Surge is busy. Wait a minute and try again.';const ks=fails.map(f=>f.w.k),sup=String(S().meId())==='3000';
+  if(ks.includes('origin')&&!ks.some(k=>k==='blocked'))return sup?'Surge Cloud is refusing this copy of ICH. In Cloudflare, set ALLOWED_ORIGINS to * on both Surge projects (see Routes).':'Surge’s server isn’t allowing this copy of ICH yet. Suki needs to change one setting.';
+  if(ks.includes('origin'))return sup?'Surge Cloud is refusing this site (ALLOWED_ORIGINS) and the other roads are blocked or not set up. Open Routes for the fix.':'Surge’s server isn’t allowing this copy of ICH yet, and the other roads are blocked on this network. Suki needs to change one setting.';
+  if(ks.every(k=>k==='blocked'||k==='notsetup'||k==='nokey'||k==='relay'))return 'Couldn’t reach Surge on this network. Every road is blocked or not set up yet'+(relayLive()?'':' (and no ICH relay is online)')+'. Try again in a bit.';
+  return 'Surge couldn’t answer: '+fails[0].w.t+'.'}
 /* ---------------- relaying for blocked people (3000 / accounts 3000 picks, while their tab is open) ---------------- */
 const isRelay=()=>{const me=String(S().meId()||'');return me==='3000'||!!(ST.relays&&ST.relays[me]===true)};
 let relayBeat=0,relayBusy=false;const seen=new Set();
@@ -14586,9 +14897,9 @@ async function relayPump(){if(relayBusy||!ST.relayOn)return;const r=R(),me=Strin
       if(!x||typeof x.at!=='number'||now-x.at>120e3){seen.add(k);r.update({['ai/q/'+k]:null}).catch(()=>{});continue}job={id,rid,x,k};break}if(job)break}
   if(!job)return;relayBusy=true;seen.add(job.k);
   try{await r.update({['ai/c/'+job.k]:me});/* the rules let only the first relay take it */
-    let p={};try{p=JSON.parse(job.x.m)}catch(_){}const body={model:p.model,messages:Array.isArray(p.messages)?p.messages.slice(-20):[]};let text='';
-    for(const rd of ordered().filter(x=>x.kind!=='fb')){try{text=await tryRoad(rd,body,null,null);if(text)break}catch(_){}}
-    await r.update({['ai/a/'+job.k]:{t:(text||'Sorry, Surge couldn’t answer right now.').slice(0,24000)}});
+    let p={};try{p=JSON.parse(job.x.m)}catch(_){}const body={model:p.model||CFG().models[0][0],messages:Array.isArray(p.messages)?p.messages.slice(-20):[]};let text='',why=[];
+    for(const rd of ordered().filter(x=>x.kind!=='fb')){try{text=await tryRoad(rd,body,null,null);if(text)break}catch(e){why.push(rd.label+' '+reason(rd,e).t)}}
+    await r.update({['ai/a/'+job.k]:text?{t:text.slice(0,24000)}:{t:'',e:('The relay couldn’t reach Surge either. '+why.join('; ')).slice(0,600)}});
     await r.update({['ai/q/'+job.k]:null,['ai/c/'+job.k]:null}).catch(()=>{})}
   catch(_){/* someone else took it */}
   finally{relayBusy=false;setTimeout(relayPump,300)}}
@@ -14597,42 +14908,247 @@ function watchCfg(){if(!ONLINE||ST.watching||!R()||!R().ready)return;ST.watching
   r.listenRaw('ai/live',v=>{ST.live=v&&typeof v==='object'?v:{};paintFoot()});
   r.listenRaw('ai/relays',v=>{ST.relays=v&&typeof v==='object'?v:{};if(isRelay())relayStart();else relayStop()})}
 setInterval(()=>{if(ICH.ready&&ONLINE&&R()&&R().ready){watchCfg();if(isRelay()&&S().pref('aiRelay',true)!==false)relayStart();else if(ST.relayOn)relayStop()}},3000);
+/* ---------------- attachments ---------------- */
+const TEXT_RE=/\.(txt|md|markdown|csv|tsv|json|jsonl|xml|html?|css|scss|less|js|mjs|cjs|jsx|ts|tsx|py|rb|php|java|c|h|cpp|cc|hpp|cs|go|rs|swift|kt|lua|sh|bat|ps1|sql|yml|yaml|toml|ini|cfg|conf|log|tex|r|m|vue|svelte|gd|ino|srt|vtt)$/i;
+const fmtSz=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(1)+' MB';
+const scripts={};function loadScript(src){return scripts[src]||(scripts[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete scripts[src];rej(new Error('blocked'))};document.head.appendChild(s)}))}
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+async function readPdf(file){await loadScript(PDFJS+'pdf.min.js');const L=window.pdfjsLib;if(!L)throw new Error('pdf');
+  if(!L.GlobalWorkerOptions.workerSrc){try{const code=await (await fetch(PDFJS+'pdf.worker.min.js')).text();L.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))}catch(_){L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}}
+  const pdf=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableFontFace:true}).promise,n=pdf.numPages,lim=Math.min(n,80);let out='';
+  for(let p=1;p<=lim&&out.length<120000;p++){const pg=await pdf.getPage(p),c=await pg.getTextContent();let line='';const lines=[];c.items.forEach(it=>{line+=it.str;if(it.hasEOL){lines.push(line);line=''}else if(it.str&&!/\s$/.test(it.str))line+=' '});if(line)lines.push(line);out+='--- Page '+p+' ---\n'+lines.join('\n').trim()+'\n\n'}
+  return {d:out.trim(),note:n>lim?'first '+lim+' of '+n+' pages':n+' page'+(n===1?'':'s')}}
+async function readDocx(file){await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');const z=await window.JSZip.loadAsync(await file.arrayBuffer()),x=await z.file('word/document.xml').async('string');
+  return {d:x.replace(/<w:tab\/>/g,'\t').replace(/<\/w:p>/g,'\n').replace(/<w:br\/>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&').replace(/\n{3,}/g,'\n\n').trim()}}
+async function looksText(file){const b=new Uint8Array(await file.slice(0,8192).arrayBuffer());if(b.includes(0))return false;try{new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(0,Math.max(0,b.length-4)));return true}catch(_){return false}}
+function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+async function readFile(file){const n=file.name||'file',sz=file.size||0;
+  if(/^image\//.test(file.type)&&!/svg/.test(file.type)){if(sz>25e6)throw 'Pictures can be up to 25 MB.';let d=await shrink(file,1280,.85);if(d.length>3.5e6)d=await shrink(file,900,.75);return {n,k:'img',sz,d,th:await shrink(file,160,.7)}}
+  if(/\.pdf$/i.test(n)||file.type==='application/pdf'){try{const r=await readPdf(file);return {n,k:'doc',sz,d:r.d.slice(0,120000),note:r.note}}catch(_){throw 'Couldn’t read that PDF (the PDF reader may be blocked on this network).'}}
+  if(/\.docx$/i.test(n)){try{const r=await readDocx(file);return {n,k:'doc',sz,d:r.d.slice(0,120000)}}catch(_){throw 'Couldn’t read that Word file.'}}
+  if(TEXT_RE.test(n)||/^text\//.test(file.type)||/json|xml|javascript/.test(file.type)||(sz<4e6&&await looksText(file))){if(sz>8e6)throw 'Text files can be up to 8 MB.';const t=(await file.text()).replace(/\r\n?/g,'\n');return {n,k:'txt',sz,d:t.slice(0,120000),note:t.length>120000?'first 120,000 characters':''}}
+  throw 'Surge can read pictures, PDFs, Word (.docx) files and text or code files.'}
+async function addFiles(list){const fs=[...(list||[])];if(!fs.length)return;
+  for(const f of fs){if(PEND.length>=6){ICH.toast('Up to 6 files per message.','err');break}
+    const slot={n:f.name||'file',k:'busy',sz:f.size||0};PEND.push(slot);paintAtt();
+    try{Object.assign(slot,await readFile(f))}catch(e){PEND.splice(PEND.indexOf(slot),1);ICH.toast(typeof e==='string'?e:'Couldn’t read '+(f.name||'that file')+'.','err')}paintAtt()}}
+const attChip=(f,i,pend)=>f.k==='img'?'<span class="ai-file img">'+(f.th?'<img src="'+esc(f.th)+'" alt="'+esc(f.n)+'">':icon('image',20))+(pend?'<button class="ai-fx" data-act="aiAttRm" data-i="'+i+'" aria-label="Remove '+esc(f.n)+'">'+icon('x',12)+'</button>':'')+'</span>':
+  '<span class="ai-file'+(f.k==='busy'?' busy':'')+'">'+icon(f.k==='busy'?'clock':'file',20)+'<span><b>'+esc(f.n)+'</b><small>'+(f.k==='busy'?'Reading…':fmtSz(f.sz)+(f.note?' · '+esc(f.note):''))+'</small></span>'+(pend?'<button class="ai-fx" data-act="aiAttRm" data-i="'+i+'" aria-label="Remove '+esc(f.n)+'">'+icon('x',12)+'</button>':'')+'</span>';
+function paintAtt(){const b=$('#aiAtt');if(!b)return;b.innerHTML=PEND.map((f,i)=>attChip(f,i,true)).join('');b.hidden=!PEND.length}
+A.aiAttRm=el=>{PEND.splice(+el.dataset.i,1);paintAtt()};
+A.aiAttach=()=>{const i=$('#aiFile');if(i)i.click()};
 /* ---------------- the page ---------------- */
 const AV='<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><circle cx="16" cy="16" r="16" fill="url(#aig)"/><path d="M18 5 9 18h6l-2 9 10-14h-6z" fill="#fff"/></svg>';
-const bubble=(m,i)=>'<div class="ai-m '+(m.r==='u'?'me':'ai')+'" data-i="'+i+'">'+(m.r==='u'?ui.avatar(S().me(),32,{deco:false}):'<span class="ai-av">'+AV+'</span>')+'<div class="ai-b"><b class="ai-n">'+(m.r==='u'?esc(S().displayName(S().meId())):'Surge <span class="botTag">AI</span>')+(m.via&&m.r==='a'?'<small class="ai-via">via '+esc(m.via)+'</small>':'')+'</b><div class="ai-t mtext">'+(m.t?ICH.md(m.t):(m.live?'<span class="ai-dots"><i></i><i></i><i></i></span>':''))+'</div></div></div>';
-function listHtml(){const l=msgs();return l.length?l.map(bubble).join(''):'<div class="ai-empty">'+AV.replace(/width="32" height="32"/,'width="72" height="72"')+'<h2>Surge AI</h2><p class="muted">Ask anything: homework explanations, code, writing, ideas. Your chat stays in this browser only.</p><div class="ai-sugg">'+
+const bubble=(m,i)=>'<div class="ai-m '+(m.r==='u'?'me':'ai')+'" data-i="'+i+'">'+(m.r==='u'?ui.avatar(S().me(),32,{deco:false}):'<span class="ai-av">'+AV+'</span>')+'<div class="ai-b"><b class="ai-n">'+(m.r==='u'?esc(S().displayName(S().meId())):'Surge <span class="botTag">AI</span>')+(m.via&&m.r==='a'?'<small class="ai-via">via '+esc(m.via)+'</small>':'')+'</b>'+
+  (m.f&&m.f.length?'<div class="ai-files">'+m.f.map((f,j)=>attChip(f,j,false)).join('')+'</div>':'')+'<div class="ai-t mtext">'+(m.t?ICH.md(m.t):(m.live?'<span class="ai-dots"><i></i><i></i><i></i></span>':''))+'</div></div></div>';
+function listHtml(){const l=msgs();return l.length?l.map(bubble).join(''):'<div class="ai-empty">'+AV.replace(/width="32" height="32"/,'width="72" height="72"')+'<h2>Surge AI</h2><p class="muted">Ask anything: homework explanations, code, writing, ideas. Drop in a picture, a PDF or a file and ask about it. Your chat stays in this browser only.</p><div class="ai-sugg">'+
   ['Explain photosynthesis like I’m 12','Help me write a story intro','Fix this JavaScript error','Give me a fun fact'].map(q=>'<button class="btn secondary sm" data-act="aiSugg" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div></div>'}
 function paint(){const m=$('#aiList');if(!m)return;m.innerHTML=listHtml();m.scrollTop=m.scrollHeight;paintFoot()}
 function paintLast(){const m=$('#aiList');if(!m)return;const l=msgs(),i=l.length-1,el=m.querySelector('.ai-m[data-i="'+i+'"] .ai-t');if(el){const pin=m.scrollHeight-m.scrollTop-m.clientHeight<80;el.innerHTML=ICH.md(l[i].t);if(pin)m.scrollTop=m.scrollHeight}else paint()}
-const footHtml=()=>(ST.busy&&ST.via?'<span class="ai-trying">'+icon('globe',13)+' Trying '+esc(ST.via)+'…</span>':'')+(ST.err?'<div class="ai-err">'+icon('alert',14)+' '+esc(ST.err)+'</div>':'')+(ST.busy?'<button class="btn secondary sm ai-stop" data-act="aiStop">'+icon('x',12)+' Stop</button>':'')+(ST.relayOn?'<span class="ai-relay">'+icon('globe',13)+' Relaying Surge for blocked school networks while this tab is open</span>':'');
+const footHtml=()=>(ST.busy&&ST.via?'<span class="ai-trying">'+icon('globe',13)+' Trying '+esc(ST.via)+'…</span>':'')+(ST.err?'<div class="ai-err">'+icon('alert',14)+' '+esc(ST.err)+(ST.errWhy?'<details class="ai-whyd"><summary>Why?</summary><small class="ai-why">'+esc(ST.errWhy)+'</small></details>':'')+'</div>':'')+(ST.busy?'<button class="btn secondary sm ai-stop" data-act="aiStop">'+icon('x',12)+' Stop</button>':'')+(ST.relayOn?'<span class="ai-relay">'+icon('globe',13)+' Relaying Surge for blocked school networks while this tab is open</span>':'');
 function paintFoot(){const f=$('#aiFoot');if(f)f.innerHTML=footHtml();const rb=$('#aiRoads');if(rb)rb.innerHTML=roadsHtml()}
-const roadsHtml=()=>routes().map(r=>{const s=r.kind==='fb'?(relayLive()?'ok':'off'):ST.status[r.id]||(ST.probing?'checking':'unknown');return '<span class="ai-road s-'+s+'" data-tip="'+esc(r.kind==='fb'?(relayLive()?'A trusted ICH tab is online to relay':'No relay tab is online right now'):(r.base||''))+'"><i></i>'+esc(r.label)+'</span>'}).join('');
+const roadTip=r=>r.kind==='fb'?(relayLive()?'A trusted ICH tab is online to relay'+(ST.why.fb?' ('+ST.why.fb+')':''):'No relay tab is online right now'):r.label+' '+(ST.why[r.id]||(ST.probing?'checking…':'not checked yet'));
+const roadsHtml=()=>routes().map(r=>{const s=r.kind==='fb'?(relayLive()?'ok':'off'):ST.status[r.id]||(ST.probing?'checking':'unknown');return '<span class="ai-road s-'+s+'" data-tip="'+esc(roadTip(r))+'"><i></i>'+esc(r.label)+'</span>'}).join('');
 ICH.pages.ai={watch:[],title:()=>'Surge AI',docTitle:()=>'Surge AI',
-  top:()=>'<div class="tb-left">'+AV.replace(/width="32" height="32"/,'width="24" height="24"')+'<h1>Surge AI</h1><span class="tb-topic">Groq-powered. Can make mistakes, so check important answers.</span></div><div class="tb-right"><select class="input sm ai-model" id="aiModel" aria-label="Model">'+CFG().models.map(([k,l])=>'<option value="'+esc(k)+'"'+((ST.model||S().pref('aiModel',CFG().models[0][0]))===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'+(String(S().meId())==='3000'||isRelay()?'<button class="ibtn" data-act="aiRoutes" data-tip="AI roads (owner)" aria-label="AI roads">'+icon('cog',18)+'</button>':'')+'<button class="ibtn" data-act="aiClear" data-tip="New chat" aria-label="New chat">'+icon('trash',18)+'</button></div>',
-  main:()=>'<div class="chat ai-chat"><div class="msgs ai-list" id="aiList">'+listHtml()+'</div><div class="ai-roads" id="aiRoads">'+roadsHtml()+'</div><div id="aiFoot" class="ai-foot">'+footHtml()+'</div><div class="composer"><div class="cin"><textarea id="aiIn" rows="1" maxlength="4000" placeholder="Message Surge" aria-label="Message Surge" spellcheck="true"></textarea><button class="cbtn ai-send" data-act="aiSend" aria-label="Send">'+icon('right',20)+'</button></div></div></div>',
-  mount(R0,page){const t=$('#aiIn',page),m=$('#aiList',page);if(m)m.scrollTop=m.scrollHeight;probe();
-    if(t){const grow=()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'};t.oninput=grow;t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.aiSend()}};if(!ICH.noAutofocus)t.focus()}
+  top:()=>'<div class="tb-left">'+DmExtras.avatar(24)+'<h1>Surge</h1><span class="botTag">AI</span><span class="tb-topic">Groq-powered. Can make mistakes, so check important answers.</span></div><div class="tb-right"><select class="input sm ai-model" id="aiModel" aria-label="Model">'+CFG().models.map(([k,l])=>'<option value="'+esc(k)+'"'+((ST.model||S().pref('aiModel',CFG().models[0][0]))===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'+(String(S().meId())==='3000'||isRelay()?'<button class="ibtn" data-act="aiRoutes" data-tip="AI roads (owner)" aria-label="AI roads">'+icon('cog',18)+'</button>':'')+'<button class="ibtn" data-act="aiClear" data-tip="New chat" aria-label="New chat">'+icon('trash',18)+'</button></div>',
+  main:()=>'<div class="chat ai-chat" id="aiChat"><div class="msgs ai-list" id="aiList">'+listHtml()+'</div><div class="ai-roads" id="aiRoads">'+roadsHtml()+'</div><div id="aiFoot" class="ai-foot">'+footHtml()+'</div>'+
+    '<div class="composer ai-comp"><div class="ai-att" id="aiAtt" hidden></div><div class="cin"><button class="cbtn ai-plus" data-act="aiAttach" data-tip="Attach a picture or file" aria-label="Attach a file">'+icon('plus',20)+'</button><input type="file" id="aiFile" multiple hidden><textarea id="aiIn" rows="1" maxlength="4000" placeholder="Message Surge" aria-label="Message Surge" spellcheck="true"></textarea><button class="cbtn ai-send" data-act="aiSend" aria-label="Send">'+icon('right',20)+'</button></div></div>'+
+    '<div class="ai-drop" id="aiDrop">'+icon('upload',40)+'<b>Drop it for Surge</b><small>Pictures, PDFs, Word and text / code files</small></div></div>',
+  mount(R0,page){const t=$('#aiIn',page),m=$('#aiList',page),c=$('#aiChat',page),fi=$('#aiFile',page);if(m)m.scrollTop=m.scrollHeight;probe();paintAtt();
+    if(t){const grow=()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'};t.oninput=grow;t.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.aiSend()}};
+      t.onpaste=e=>{const fs=[...((e.clipboardData&&e.clipboardData.files)||[])];if(fs.length){e.preventDefault();addFiles(fs)}};if(!ICH.noAutofocus)t.focus()}
+    if(fi)fi.onchange=()=>{addFiles(fi.files);fi.value=''};
+    if(c){let n=0;const has=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+      c.ondragenter=e=>{if(!has(e))return;e.preventDefault();n++;c.classList.add('dragging')};c.ondragover=e=>{if(has(e))e.preventDefault()};
+      c.ondragleave=()=>{n=Math.max(0,n-1);if(!n)c.classList.remove('dragging')};c.ondrop=e=>{if(!has(e))return;e.preventDefault();n=0;c.classList.remove('dragging');addFiles(e.dataTransfer.files)}}
     const sel=$('#aiModel');if(sel)sel.onchange=()=>{ST.model=sel.value;S().setPref('aiModel',sel.value)}}};
-A.aiSend=()=>{const t=$('#aiIn');if(!t)return;const v=t.value.trim();if(!v||ST.busy)return;t.value='';t.style.height='auto';ask(v)};
+A.aiSend=()=>{const t=$('#aiIn');if(!t||ST.busy)return;const v=t.value.trim();if(PEND.some(f=>f.k==='busy'))return ICH.toast('Still reading your file…','err');if(!v&&!PEND.length)return;
+  const files=PEND.splice(0);t.value='';t.style.height='auto';paintAtt();ask(v,files)};
 A.aiSugg=el=>{if(!ST.busy)ask(el.dataset.q)};
 A.aiStop=()=>{if(ST.ctl)ST.ctl.abort()};
-A.aiClear=async()=>{if(ST.busy)return;if(msgs().length&&!(await ICH.modal.confirm({title:'Start a new chat?',text:'This clears your chat with Surge on this browser.',ok:'Clear',danger:true})))return;chat=[];save(chat);ST.err=null;ICH.render()};
-/* 3000: the roads, set live (no re-upload) */
-A.aiRoutes=()=>{const sup=String(S().meId())==='3000';ICH.modal.open({title:'Surge AI roads',cls:'sm',html:
-  '<p class="muted">The page tries these in order and remembers what works on each network. School Chromebooks usually block AI sites; the Google Apps Script relay (tools/surge-relay.gs in the zip, 3 minutes to set up) almost always gets through.</p><div class="ai-roads big">'+roadsHtml()+'</div>'+
+A.aiClear=async()=>{if(ST.busy)return;if(msgs().length&&!(await ICH.modal.confirm({title:'Start a new chat?',text:'This clears your chat with Surge on this browser.',ok:'Clear',danger:true})))return;chat=[];save(chat);ST.err=null;ST.errWhy='';ICH.render()};
+/* 3000: the roads, why each one fails, and how to fix it (set live, no re-upload) */
+function fixes(){const out=[],k=id=>ST.status[id],w=id=>ST.why[id]||'';const rs=routes();
+  if(rs.some(r=>r.kind==='surge'&&/ALLOWED_ORIGINS/.test(w(r.id))))out.push('<b>Surge Cloud is refusing this site.</b> Cloudflare → Workers & Pages → <b>surge</b> → Settings → Variables and Secrets → set <code>ALLOWED_ORIGINS</code> to <code>*</code> → Deploy. Do the same on <b>surge-a1</b> (Pages: Settings → Environment variables, then redeploy). This page’s address is <code>'+esc(myOrigin())+'</code>; ICH opens in about:blank from several launcher sites, so <code>*</code> is the setting that keeps working.');
+  if(rs.some(r=>r.kind==='surge'&&/GROQ_API_KEY|rejected/.test(w(r.id))))out.push('<b>A Surge server has no working Groq key.</b> Add or update the <code>GROQ_API_KEY</code> secret on that Cloudflare project.');
+  const v=rs.find(r=>r.kind==='vercel');if(v&&k(v.id)!=='ok')out.push('<b>ICH server road</b> ('+esc(w(v.id)||'not checked')+'): in Vercel → the ICH project → Settings → Environment Variables add <code>GROQ_API_KEY</code>, then Redeploy (the zip’s api folder must be deployed with the site).');
+  if(!rs.some(r=>r.kind==='gas'))out.push('<b>Best for school Chromebooks:</b> the Google Apps Script relay (3 minutes, free): steps at the top of <code>tools/surge-relay.gs</code>, then paste its /exec address below.');
+  return out.length?'<div class="ai-fixes">'+out.map(x=>'<p>'+x+'</p>').join('')+'</div>':''}
+const routesLive=()=>{const sup=String(S().meId())==='3000';return '<div class="ai-roads big">'+roadsHtml()+'</div>'+
+  '<div class="ai-diag">'+routes().filter(r=>r.kind!=='fb').map(r=>'<div><i class="s-'+(ST.status[r.id]||(ST.probing?'checking':'unknown'))+'"></i><b>'+esc(r.label)+'</b> <code>'+esc(r.base)+'</code><small>'+esc(ST.why[r.id]||(ST.probing?'checking…':'not checked yet'))+'</small></div>').join('')+'</div>'+(sup?fixes():'')};
+A.aiRoutes=()=>{const sup=String(S().meId())==='3000';ICH.modal.open({title:'Surge AI roads',cls:'sm ai-routes',html:
+  '<p class="muted">The page tries these in order and remembers what works on each network.</p><div id="aiRoutesLive">'+routesLive()+'</div>'+
   (sup?'<label class="lbl">Google Apps Script relay address</label><input class="input" id="aiGas" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(ST.cfg.relay||'')+'"><label class="lbl">More Surge servers (comma-separated, optional)</label><input class="input" id="aiExtra" placeholder="https://…" value="'+esc(ST.cfg.extra||'')+'">'+
     '<label class="lbl">Relay accounts (their open tabs answer for blocked networks)</label><div class="ai-rel">'+Object.keys(ST.relays||{}).filter(k=>ST.relays[k]===true).map(id=>'<span class="chip">'+esc(S().displayName(id))+' <button class="lnk" data-act="aiRelayRm" data-id="'+esc(id)+'">✕</button></span>').join('')+'<input class="input sm" id="aiRelAdd" placeholder="Add by username"><button class="btn secondary sm" data-act="aiRelayAdd">Add</button></div>':'')+
   (isRelay()?'<div class="srow"><div><b>Relay from this browser</b><small>While ICH is open here, answer for people whose network blocks the AI. Uses your Surge share.</small></div><div class="sctl">'+ui.toggle(S().pref('aiRelay',true)!==false,'aiRelayMe','on')+'</div></div>':''),
-  footer:'<button class="btn ghost" data-act="aiProbe">Check again</button>'+(sup?'<button class="btn primary" data-act="aiCfgSave">Save</button>':'<button class="btn primary" data-close>Done</button>')});probe(true)};
-A.aiProbe=()=>{probe(true)};
+  footer:'<button class="btn ghost" data-act="aiProbe">Check again</button>'+(sup?'<button class="btn primary" data-act="aiCfgSave">Save</button>':'<button class="btn primary" data-close>Done</button>')});
+  ST.probing=false;probe(true);refreshRoutes()};
+/* the dialog fills in as the checks come back */
+function refreshRoutes(){const el=$('#aiRoutesLive');if(!el)return;el.innerHTML=routesLive();if(ST.probing)setTimeout(refreshRoutes,400)}
+A.aiProbe=()=>{ST.probing=false;probe(true);refreshRoutes()};
 A.aiCfgSave=async()=>{const g=trim(($('#aiGas')||{}).value),x=String(($('#aiExtra')||{}).value||'').split(',').map(trim).filter(okUrl).join(',');
   if(g&&!okUrl(g))return ICH.toast('That relay address doesn’t look right (it starts with https://).','err');
-  try{await R().update({'ai/cfg/relay':g||null,'ai/cfg/extra':x||null});ICH.toast('Saved. Everyone’s page uses it now.','ok');ST.probedAt=0;probe(true)}catch(e){ICH.toast('Couldn’t save (publish the v1.20 rules?)','err')}};
+  try{await R().update({'ai/cfg/relay':g||null,'ai/cfg/extra':x||null});ICH.toast('Saved. Everyone’s page uses it now.','ok');ST.probedAt=0;probe(true)}catch(e){ICH.toast('Couldn’t save (publish the newest rules?)','err')}};
 A.aiRelayMe=()=>{S().setPref('aiRelay',S().pref('aiRelay',true)===false);setTimeout(()=>{if(S().pref('aiRelay',true)===false)relayStop();else relayStart();ICH.modal.closeAll();A.aiRoutes()},50)};
 A.aiRelayAdd=async()=>{const n=String(($('#aiRelAdd')||{}).value||'').trim().replace(/^@/,'');if(!n)return;let id=null;const u=S().userByName(n);if(u)id=u.id;else{try{id=await R().getT('usernames/'+n.toLowerCase(),8000)}catch(_){}}
   if(id==null)return ICH.toast('No account called '+n,'err');try{await R().update({['ai/relays/'+id]:true});ICH.modal.closeAll();A.aiRoutes()}catch(_){ICH.toast('Couldn’t save','err')}};
 A.aiRelayRm=async el=>{try{await R().update({['ai/relays/'+el.dataset.id]:null});ICH.modal.closeAll();A.aiRoutes()}catch(_){}};
-ICH.AI={ask,state:ST,routes,ordered,probe};
+/* ---------------- Surge in the DM list (v1.20.3) ----------------
+   Surge shows as a DM: at the very top of your DMs until you message Surge or DM anyone, then sorted by its last message like
+   any other DM. (pref aiDmTop: synced with your account, so it stays put across devices) */
+function dmDone(){try{if(S().pref('aiDmTop',true)!==false)S().setPref('aiDmTop',false)}catch(_){}}
+const DmExtras={
+  ai(){const l=msgs(),last=l[l.length-1],top=S().pref('aiDmTop',true)!==false;
+    const sub=last?(last.r==='u'?'You: ':'')+String(last.t||(last.f&&last.f.length?'Sent a file':'')).replace(/\s+/g,' ').slice(0,60):'Your AI helper. Ask me anything!';
+    return {top,at:last?+last.at||0:0,sub}},
+  /* the circle is a CSS gradient (no SVG gradient ids: those clash when the same avatar is on the page twice) */
+  avatar(sz){return '<span class="ai-av-dm" style="--s:'+sz+'px"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18 5 9 18h6l-2 9 10-14h-6z" fill="#fff"/></svg><span class="st st-online" aria-label="Online"></span></span>'},
+  bumps(){try{const v=JSON.parse(localStorage.getItem('ich-dmbump:'+S().meId())||'{}'),now=Date.now(),out={};Object.entries(v).forEach(([k,t])=>{if(now-t<14*864e5)out[k]=t});return out}catch(_){return {}}}};
+ICH.DmExtras=DmExtras;
+/* sending a DM to anyone takes Surge off the top */
+(function wrapSend(){const St=S();if(!St||!St.sendMessage||St.sendMessage.__dm)return;const _s=St.sendMessage;
+  St.sendMessage=function(chId){const r=_s.apply(this,arguments);try{if((!r||r.ok!==false)&&St.dm&&St.dm(chId))dmDone()}catch(_){}return r};St.sendMessage.__dm=true})();
+setInterval(()=>{const St=S();if(St&&St.sendMessage&&!St.sendMessage.__dm){const _s=St.sendMessage;St.sendMessage=function(chId){const r=_s.apply(this,arguments);try{if((!r||r.ok!==false)&&St.dm&&St.dm(chId))dmDone()}catch(_){}return r};St.sendMessage.__dm=true}},5000);
+/* friends you add go to the top of your DMs (also when they accept YOUR request) */
+setInterval(()=>{try{if(!ICH.ready)return;const St=S(),me=St.meId();if(!me||!St.friendIds)return;const ids=St.friendIds(me).map(String),kk='ich-knownfr:'+me,bk='ich-dmbump:'+me;
+  const raw=localStorage.getItem(kk);if(raw==null){/* first time: remember who your friends already are (they aren't new) once the list has loaded */const ld=ICH.MODE!=='online'||(R()&&R().segLoaded&&R().segLoaded('friends/'+me));if(ld)localStorage.setItem(kk,JSON.stringify(ids));return}
+  const known=new Set(JSON.parse(raw||'[]')),fresh=ids.filter(i=>!known.has(i)),gone=[...known].filter(i=>!ids.includes(i));if(!fresh.length&&!gone.length)return;
+  const b=JSON.parse(localStorage.getItem(bk)||'{}');fresh.forEach(i=>{b[i]=Date.now()});gone.forEach(i=>{delete b[i]});
+  localStorage.setItem(bk,JSON.stringify(b));localStorage.setItem(kk,JSON.stringify(ids));ICH.refresh&&ICH.refresh(['dms'])}catch(_){}},2500);
+ICH.AI={ask,state:ST,routes,ordered,probe,addFiles,pending:PEND,bodyFor,origin:myOrigin};
+})();
+
+</script>
+<script data-src="js/features/stags.js">
+/* js/features/stags.js - v1.20.1 Server Tags, Discord style.
+ *   Server Settings > Server Tag   its own page: name (2-4 letters/numbers), a badge, a colour, a live preview, how many wear it
+ *                                  (unlocks at Level 1 = 2 Boosts; the official server's tag is free for ICH's owners)
+ *   the tag chip                   next to names in chat, the member list and profiles; it always shows the server's CURRENT tag
+ *                                  (rename the tag and everyone wearing it updates; remove it and it disappears)
+ *   tag popout                     click any tag: server, its tag, members, and Adopt Tag / Remove Tag / Go to Server
+ *   leaving a server               takes its tag off you (like Discord)
+ *   saves that the database refuses now say exactly why (not a member, the tag isn't saved online, old rules) */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH,icon=ICH.icon,ui=ICH.ui,S=()=>ICH.Store,A=ICH.actions,R=()=>ICH.Remote,$=s=>document.querySelector(s);
+const BADGES=['⚔️','🛡️','🔥','💧','🌙','⭐','❄️','🍃','💀','❤️','👑','🎮','🎵','⚡','🌸','🐉','🎯','💎','🍀','🦊','🐺','🌈','🍄','🚀'];
+const COLORS=['#5865f2','#eb459e','#ed4245','#f0b232','#57f287','#3ba55c','#00a8fc','#9b59b6','#e67e22','#99aab5'];
+const OFFICIAL='ich';
+const okC=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c);
+const emo=e=>e?(ICH.emojiInline?ICH.emojiInline(e):esc(e)):'';
+/* what a user's tag looks like right now: the live server data when this page has it, else the copy saved on their profile */
+function live(u){if(!u||!u.stag)return null;const s=S().server?S().server(u.stag):null;
+  if(s){if(!s.tag)return null;return {sid:s.id,t:s.tag,e:s.tagE||'',c:s.tagC||'',s}}
+  if(!u.stagT)return null;return {sid:u.stag,t:u.stagT,e:u.stagE||'',c:u.stagC||'',s:null}}
+const chip=(x,big)=>'<span class="stag'+(big?' big':'')+'"'+(okC(x.c)?' style="--tc:'+x.c+'"':'')+'>'+(x.e?'<span class="se">'+emo(x.e)+'</span>':'')+esc(x.t)+'</span>';
+ui.tag=u=>{const x=live(u);if(!x)return '';const s=x.s;
+  return '<span class="stag" role="button" tabindex="0" data-act="tagPop" data-id="'+esc(x.sid)+'" data-uid="'+esc(u.id)+'" data-tip="'+esc((s?s.name:'Server')+' tag')+'"'+(okC(x.c)?' style="--tc:'+x.c+'"':'')+'>'+(x.e?'<span class="se">'+emo(x.e)+'</span>':'')+esc(x.t)+'</span>'};
+ui.stagChip=chip;
+
+/* ---------------- the popout ---------------- */
+const isMem=sid=>{const me=S().meId();return sid===OFFICIAL||S().isMember(sid,me)||(S().server(sid)||{}).ownerId===me};
+/* Discord-style: the server's banner, icon, name, members online, when it started, what it's about, and what you can do */
+function popHtml(sid,info,u){const me=S().me(),l0=S().server(sid),live0=l0&&l0.name&&l0.name!=='?'?l0:null,s=info&&!live0?info:live0||info||{},x=u?live(u):null,t=(x&&x.t)||s.tag||'',
+    look={t:t||'TAG',e:(x?x.e:s.tagE)||'',c:(x?x.c:s.tagC)||''},wearing=me&&me.stag===sid,mem=isMem(sid),c=okC(look.c)?look.c:'#5865f2';
+  if(!info&&!live0)return '<div class="tagpop loading"><div class="tp-bn"></div><div class="tp-load"><span class="spin"></span> Loading server…</div></div>';
+  const ms=live0&&mem?S().membersOf(sid):null,members=ms?ms.length:(s.memberCount||0),online=ms?ms.filter(m=>{const v=S().user(m.userId);return v&&S().presence(v)!=='offline'}).length:0;
+  const est=s.createdAt?new Date(s.createdAt).toLocaleDateString([],{month:'short',year:'numeric'}):'';
+  const desc=String(s.desc||(sid===OFFICIAL?'The official server of Itsuki’s Chat Hub. Hang out, chat and make friends.':'')).trim();
+  const btns=[];
+  if(t&&mem)btns.push(wearing?'<button class="btn secondary" data-act="tagRemove">Remove Tag</button>':'<button class="btn primary" data-act="tagAdopt" data-id="'+esc(sid)+'">'+icon('badge',16)+' Adopt Tag</button>');
+  if(mem)btns.push('<button class="btn secondary" data-act="tagGo" data-id="'+esc(sid)+'">Go to Server</button>');
+  const open=!s.priv&&(t||s.community);
+  if(!mem&&open)btns.push('<button class="btn primary" data-act="tagJoin" data-id="'+esc(sid)+'" data-n="'+esc(s.name||'')+'">Join Server</button>');
+  return '<div class="tagpop" style="--tc:'+c+'">'+
+    '<div class="tp-bn"'+(s.banner?' style="background-image:url('+esc(s.banner)+')"':'')+'></div>'+
+    '<div class="tp-head">'+(s.icon?ui.srvIcon(s,64):'<span class="tp-ico">'+icon('compass',28)+'</span>')+'<div class="tp-chip">'+chip(look,true)+'</div></div>'+
+    '<div class="tp-n"><b>'+esc(s.name||'A server')+'</b>'+
+      '<small>'+(ms?'<span><i class="on"></i>'+online+' Online</span>':'')+(members?'<span><i></i>'+members+' Member'+(members===1?'':'s')+'</span>':'')+(est?'<span>Est. '+esc(est)+'</span>':'')+'</small></div>'+
+    (desc?'<p class="tp-desc">'+esc(desc).slice(0,300)+'</p>':'')+
+    (s.community&&s.tags?'<div class="tp-traits">'+String(s.tags).split(',').map(x=>x.trim()).filter(Boolean).slice(0,5).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+
+    '<p class="muted sm tp-note">'+(!t?'This server doesn’t have a tag right now.':wearing?'You’re wearing this tag. It shows next to your name everywhere in ICH.':mem?'Adopt it to show ['+esc(t)+'] next to your name everywhere in ICH.':s.priv?icon('lock',13)+' This server is private: you need an invite link to join.':'Join to wear ['+esc(t)+'] next to your name.')+'</p>'+
+    (btns.length?'<div class="tp-btns">'+btns.join('')+'</div>':'')+'</div>'}
+A.tagJoin=el=>{ICH.popout.close();const sid=el.dataset.id;ICH.toast('Joining '+(el.dataset.n||'the server')+'…');if(S().joinTag)S().joinTag(sid,el.dataset.n);else if(A.tryJoin)A.tryJoin(el)};
+A.tagPop=async(el)=>{const sid=el.dataset.id,u=S().user(el.dataset.uid);if(!sid)return;
+  const l0=S().server(sid),have=l0&&l0.name&&l0.name!=='?'&&(isMem(sid)||l0.community);
+  const p=ICH.popout.open(popHtml(sid,null,u),el,{cls:'tag-popout'});if(have||ICH.MODE!=='online'||!R()||!R().getT)return;
+  /* not one of your servers: read what everyone can see (the server's public details and how many members it has) */
+  try{const [v,mm]=await Promise.all([R().getT('servers/'+sid,8000),R().getT('serverMembers/'+sid,8000).catch(()=>null)]);if(ICH.popout.el()!==p)return;
+    if(!v){p.innerHTML='<div class="tagpop"><div class="tp-bn"></div><p class="tp-note">This server doesn’t exist any more.</p></div>';return}
+    const nm=String(v.name||'Server').slice(0,40),h=[...nm].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7)%360;
+    const info={name:nm,desc:typeof v.desc==='string'?v.desc.slice(0,300):'',banner:typeof v.banner==='string'&&/^(https:|data:image\/)/.test(v.banner)?v.banner:'',createdAt:+v.createdAt||0,
+      priv:v.priv===true,community:false,memberCount:mm&&typeof mm==='object'?Object.keys(mm).length:0,tag:typeof v.tag==='string'?v.tag.toUpperCase():'',tagE:v.tagE||'',tagC:okC(v.tagC)?v.tagC:'',
+      icon:Object.assign({text:typeof v.icon==='string'&&v.icon?v.icon:'',c1:'hsl('+h+',65%,42%)',c2:'hsl('+((h+55)%360)+',70%,52%)'},typeof v.img==='string'&&v.img?{img:v.img}:{})};
+    try{const d=await R().getT('serverDiscovery/'+sid,5000);if(d)info.community=true}catch(_){}
+    if(ICH.popout.el()===p)p.innerHTML=popHtml(sid,info,u)}
+  catch(_){if(ICH.popout.el()===p)p.innerHTML='<div class="tagpop"><div class="tp-bn"></div><p class="tp-note">Couldn’t load this server. Check your connection.</p></div>'}};
+A.tagAdopt=el=>{const sid=el.dataset.id,s=S().server(sid);ICH.popout.close();if(!s||!s.tag)return ICH.toast('That server has no tag right now.','err');
+  const r=S().updateMe({stag:sid,stagT:s.tag,stagE:s.tagE||'',stagC:s.tagC||''});r&&r.ok===false?ICH.toast(r.error,'err'):ICH.toast('You’re now wearing ['+s.tag+'].','ok')};
+A.tagRemove=()=>{ICH.popout.close();const r=S().updateMe({stag:'',stagT:'',stagE:'',stagC:''});if(!r||r.ok!==false)ICH.toast('Tag removed','ok')};
+A.tagGo=el=>{ICH.popout.close();ICH.go('server/'+el.dataset.id)};
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('stag')&&e.target.dataset.act==='tagPop'){e.preventDefault();A.tagPop(e.target)}});
+
+/* ---------------- Server Settings > Server Tag ---------------- */
+const TS={sid:null,t:null,e:'',c:'',was:null};/* the draft survives the page redrawing itself (people coming online redraw it often) */
+const wearers=sid=>S().membersOf(sid).filter(m=>{const v=S().user(m.userId);return v&&v.stag===sid}).length;
+const freeTag=s=>s.id===OFFICIAL;
+ICH.Servers.tagPage=(s)=>{const me=S().meId(),can=S().can(s.id,me,'manageServer')||(freeTag(s)&&S().isOwner&&S().isOwner(me)),lvl=S().boostLevel(s.id),ok=freeTag(s)||lvl>=1;
+  const saved=(s.tag||'')+'|'+(s.tagE||'')+'|'+(s.tagC||'');if(TS.sid!==s.id||TS.was!==saved){TS.sid=s.id;TS.was=saved;TS.t=null;TS.e=s.tagE||BADGES[0];TS.c=s.tagC||COLORS[0]}
+  const cur=s.tag||'',n=cur?wearers(s.id):0,dis=!(can&&ok)?' disabled':'';
+  const tv=TS.t!=null?TS.t:cur,look={t:tv||'TAG',e:TS.e,c:TS.c};
+  return '<h2>Server Tag</h2><p class="muted">Give members a tag to show off next to their name: in chat, the member list and on their profile, in every server and DM. Members pick it in <b>Edit Profile → Server Tag</b>, or by clicking the tag anywhere.</p>'+
+    (ok?'':'<div class="st-lock">'+icon('boost',18)+'<div><b>Unlock Server Tags at Level 1</b><small>2 Boosts needed. This server has '+(s.boosts||0)+'.</small><div class="st-bar"><i style="width:'+Math.min(100,(s.boosts||0)/2*100)+'%"></i></div></div><button class="btn primary sm" data-act="go" data-to="nitro">Boost</button></div>')+
+    '<div class="st-grid"><div class="st-left">'+
+      '<label class="lbl">Choose Name</label><input class="input" id="stTag" maxlength="4" value="'+esc(tv)+'" placeholder="GOND" autocomplete="off" spellcheck="false"'+dis+'><small class="muted">2-4 letters or numbers. Shown in capitals.</small>'+
+      '<label class="lbl">Choose Badge</label><div class="st-badges">'+BADGES.map(b=>'<button class="st-b'+(b===TS.e?' sel':'')+'" data-act="stBadge" data-v="'+esc(b)+'"'+dis+' aria-label="Badge '+esc(b)+'">'+emo(b)+'</button>').join('')+'</div>'+
+      '<div class="st-own"><input class="input sm" id="stE" maxlength="8" value="'+(BADGES.includes(TS.e)?'':esc(TS.e))+'" placeholder="Or any emoji"'+dis+'></div>'+
+      '<label class="lbl">Choose Color</label><div class="st-colors">'+COLORS.map(c=>'<button class="colordot'+(c===TS.c?' sel':'')+'" style="background:'+c+'" data-act="stColor" data-v="'+c+'"'+dis+' aria-label="Color '+c+'"></button>').join('')+
+        '<label class="colordot st-custom'+(COLORS.includes(TS.c)?'':' sel')+'" style="background:'+(COLORS.includes(TS.c)?'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)':TS.c)+'" aria-label="Custom color"><input type="color" id="stC" value="'+TS.c+'"'+dis+'></label></div>'+
+      (can?'<div class="st-act"><button class="btn primary" data-act="stSave"'+(ok?'':' disabled')+'>'+(cur?'Save Changes':'Save Tag')+'</button>'+(cur?'<button class="btn ghost" data-act="stClear">Remove Tag</button>':'')+'</div>':'<p class="muted sm">Only people with Manage Server can change the tag.</p>')+
+    '</div><div class="st-right"><div class="lbl">Preview</div><div class="st-card" id="stPrev">'+prevHtml(look)+'</div>'+
+      (cur?'<div class="st-stat">'+icon('friends',16)+' <b>'+n+'</b> member'+(n===1?' is':'s are')+' wearing ['+esc(cur)+']'+(S().me().stag===s.id?' (you too)':'')+'</div>'+(S().me().stag!==s.id&&isMem(s.id)?'<button class="btn secondary sm" data-act="tagAdopt" data-id="'+esc(s.id)+'">Adopt Tag</button>':''):'')+
+    '</div></div>'};
+function prevHtml(look){const me=S().me();
+  return '<div class="st-pv-pro"><div class="st-pv-bn"></div>'+ui.avatar(me,56,{deco:false})+'<b>'+esc(S().displayName(me.id))+'</b><div class="muted sm">'+esc(me.username)+' '+chip(look)+'</div></div>'+
+    '<div class="st-pv-msg">'+ui.avatar(me,36,{deco:false})+'<div><div><b>'+esc(S().displayName(me.id))+'</b>'+chip(look)+'<small class="muted"> Today at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</small></div><div>gg, see you in voice!</div></div></div>'}
+function repaint(){const p=$('#stPrev');if(!p)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase()||'TAG';p.innerHTML=prevHtml({t,e:TS.e,c:TS.c})}
+A.stBadge=el=>{TS.e=el.dataset.v;document.querySelectorAll('.st-b').forEach(b=>b.classList.toggle('sel',b===el));const i=$('#stE');if(i)i.value='';repaint()};
+A.stColor=el=>{TS.c=el.dataset.v;document.querySelectorAll('.st-colors .colordot').forEach(b=>b.classList.toggle('sel',b===el));repaint()};
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id)return;
+  if(t.id==='stTag'){const v=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4);if(v!==t.value)t.value=v;TS.t=v;repaint()}
+  else if(t.id==='stE'){const v=t.value.trim();if(v){TS.e=v.slice(0,16);document.querySelectorAll('.st-b').forEach(b=>b.classList.remove('sel'))}repaint()}
+  else if(t.id==='stC'&&okC(t.value)){TS.c=t.value;document.querySelectorAll('.st-colors .colordot').forEach(b=>b.classList.remove('sel'));const l=t.closest('.st-custom');if(l){l.classList.add('sel');l.style.background=t.value}repaint()}});
+A.stSave=()=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{2,4}$/.test(t))return ICH.toast('A tag is 2-4 letters or numbers.','err');if(!freeTag(s)&&S().boostLevel(sid)<1)return ICH.toast('Server tags unlock at Level 1 (2 Boosts).','err');
+  const r=S().updateServer(sid,{tag:t,tagE:String(TS.e||'').slice(0,16),tagC:okC(TS.c)?TS.c.toLowerCase():''});if(r&&r.ok===false)return ICH.toast(r.error,'err');
+  ICH.toast('Server tag saved. Members can now wear ['+t+'].','ok');if(ICH.MODE==='online')setTimeout(()=>verify(sid,t),2500)};
+A.stClear=async()=>{const sid=ICH.route.a;if(!(await ICH.modal.confirm({title:'Remove the server tag?',text:'Everyone wearing it will stop showing it.',ok:'Remove',danger:true})))return;
+  const r=S().updateServer(sid,{tag:'',tagE:'',tagC:''});r&&r.ok===false?ICH.toast(r.error,'err'):ICH.toast('Tag removed','ok')};
+/* did it really reach the database? (a refused save used to look saved in your own browser only) */
+async function verify(sid,t){try{const v=await R().getT(sid===OFFICIAL?'ich2/ichTag/t':'servers/'+sid+'/tag',8000);
+  if(String(v||'').toUpperCase()!==t)ICH.toast('The tag didn’t reach the database. Publish the v1.20.1 rules, then press Save again.','err')}catch(_){}}
+
+/* ---------------- keeping your own tag right ---------------- */
+let syncing=0;
+setInterval(()=>{if(!ICH.ready||ICH.MODE!=='online'||Date.now()<syncing)return;const me=S().me&&S().me();if(!me||!me.stag)return;const s=S().server(me.stag);if(!s)return;
+  if(!s.tag){syncing=Date.now()+30e3;S().updateMe({stag:'',stagT:'',stagE:'',stagC:''});return}
+  if(s.tag!==me.stagT||(s.tagE||'')!==(me.stagE||'')||(s.tagC||'')!==(me.stagC||'')){syncing=Date.now()+30e3;S().updateMe({stagT:s.tag,stagE:s.tagE||'',stagC:s.tagC||''})}},8000);
+const _leave=S().leaveServer;S().leaveServer=function(sid){const r=_leave.apply(S(),arguments);if(r&&r.ok!==false){const me=S().me();if(me&&me.stag===sid)S().updateMe({stag:'',stagT:'',stagE:'',stagC:''})}return r};
+
+/* v1.20.1: Itsuki's Chat Hub's tag is [SUKI] with a blossom. 3000's page saves it online once (it then stays whatever an owner sets) */
+setTimeout(function seedIch(){try{if(!ICH.ready||ICH.MODE!=='online'||!R()||!R().ready){setTimeout(seedIch,4000);return}if(String(S().meId())!=='3000')return;
+  if(localStorage.getItem('ich-ichtag-suki')==='1')return;
+  R().update({'ich2/ichTag':{t:'SUKI',e:'🌸',c:'#ff8fc8'}}).then(()=>{try{localStorage.setItem('ich-ichtag-suki','1')}catch(_){}}).catch(()=>{})}catch(_){}},6000);
+/* ---------------- why a tag save was refused ---------------- */
+ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/stag$/.test(x)),sid=k?patch[k]:null,me=S().meId(),g=p=>R().getT(p,8000).catch(()=>undefined);
+  if(!sid)return ICH.toast('Couldn’t save your server tag. Publish the v1.20.1 rules and try again.','err');
+  if(sid===OFFICIAL){const t=await g('ich2/ichTag/t');return ICH.toast(t?'Couldn’t save your server tag. Publish the v1.20.1 rules and try again.':'Itsuki’s Chat Hub’s tag isn’t saved online yet. An owner needs to open Server Settings → Server Tag and press Save (with the v1.20.1 rules published).','err')}
+  const [t,mem,srv]=await Promise.all([g('servers/'+sid+'/tag'),g('serverMembers/'+sid+'/'+me),g('servers/'+sid+'/ownerId')]);
+  if(t===undefined&&mem===undefined)return ICH.toast('Couldn’t check why. Try again in a moment.','err');
+  if(!t)return ICH.toast('That server’s tag isn’t saved online yet. Its owner needs to open Server Settings → Server Tag and press Save again (with the v1.20.1 rules published).','err');
+  if(!mem&&String(srv)!==String(me))return ICH.toast('The database doesn’t list you as a member of that server. Leave and rejoin it, then try again.','err');
+  ICH.toast('Couldn’t save your server tag. Publish the v1.20.1 rules (Firebase → Realtime Database → Rules) and try again.','err')}};
 })();
 
 </script>

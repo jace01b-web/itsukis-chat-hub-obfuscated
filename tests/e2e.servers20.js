@@ -54,7 +54,7 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   const errs=[];p.on('pageerror',e=>errs.push(e.message));p.__errs=errs;
   await p.exposeFunction('__fbGet',async(pth,cons,uid)=>{if(pth==='.info/serverTimeOffset')return 0;if(pth==='.info/connected')return true;
     if(!sim.read(uid,pth,Date.now()))return {__denied:true};return query(sim.get(pth),cons)});
-  await p.exposeFunction('__fbWrite',async(up,uid)=>{const r=sim.update(uid,up,Date.now());if(!r.ok)return {denied:true,why:r.why};changed(Object.keys(up));return true});
+  await p.exposeFunction('__fbWrite',async(up,uid)=>{const r=sim.update(uid,up,Date.now());if(!r.ok){console.log("DENIED",uid,r.why,Object.keys(up).join(","));return {denied:true,why:r.why}};changed(Object.keys(up));return true});
   await p.addInitScript({content:'window.__FAKE_USERS='+JSON.stringify({[user+'@itsuki.local']:{uid:'u'+id,pw:'pw123456'}})+';'});
   await p.addInitScript({path:path.join(__dirname,'fakefb.browser.js')});
   await p.route(/\/api\/z/,r=>r.abort());await p.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
@@ -74,17 +74,76 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   ok(sim.get('servers/'+sid+'/desc')==='For Gondor!','description saved online');ok(sim.get('servers/'+sid+'/defNotif')==='mentions','default notifications saved');
   /* 3. server tag: needs Level 1; give the server 2 boosts straight in the database */
   sim.tree.mvp=Object.assign({},sim.tree.mvp,{101:true});sim.tree.ich2.boostSlots=Object.assign({},sim.tree.ich2.boostSlots,{101:{0:sid,1:sid}});sim.tree.ich2.boosts=Object.assign({},sim.tree.ich2.boosts,{[sid]:{'101_0':true,'101_1':true}});changed(['mvp/101','ich2/boostSlots/101','ich2/boosts/'+sid]);await sleep(2500);
-  await p.evaluate(s=>location.hash='#/serversettings/'+s+'/overview',sid);await sleep(1800);
+  await p.evaluate(s=>location.hash='#/serversettings/'+s+'/tag',sid);await sleep(1800);
   const lvl=await p.evaluate(s=>ICH.Store.boostLevel(s),sid);
-  await p.fill('#stTag','gond').catch(()=>{});await p.fill('#stE','⚔️').catch(()=>{});await p.evaluate(()=>{const b=document.querySelector('[data-act="stSave"]');b&&b.click()});await sleep(2000);
+  ok(await p.evaluate(()=>!!document.querySelector('.snav-i.active')&&/Server Tag/.test(document.querySelector('.snav-i.active').textContent)),'Server Tag has its own settings page');
+  await p.fill('#stTag','gond').catch(()=>{});
+  await p.evaluate(()=>{const b=[...document.querySelectorAll('.st-b')].find(x=>x.dataset.v==='🐉');b&&b.click();const c=[...document.querySelectorAll('.st-colors .colordot')].find(x=>x.dataset.v==='#eb459e');c&&c.click()});
+  ok(await p.evaluate(()=>/GOND/.test(document.querySelector('#stPrev').textContent)),'live preview shows the tag while typing');
+  await p.evaluate(()=>{const b=document.querySelector('[data-act="stSave"]');b&&b.click()});await sleep(2000);
   ok(sim.get('servers/'+sid+'/tag')==='GOND','tag saved (level '+lvl+'): '+sim.get('servers/'+sid+'/tag'));
-  /* 4. alice wears it */
-  await p.evaluate(s=>{const me=ICH.Store.me();ICH.Store.updateMe({stag:s,stagT:'GOND',stagE:'⚔️'})},sid);await sleep(2500);
-  ok(sim.get('ich2/users/101/stag')===sid&&sim.get('ich2/users/101/stagT')==='GOND','alice wears [GOND]');
+  ok(sim.get('servers/'+sid+'/tagE')==='🐉'&&sim.get('servers/'+sid+'/tagC')==='#eb459e','badge and colour saved: '+sim.get('servers/'+sid+'/tagE')+' '+sim.get('servers/'+sid+'/tagC'));
+  /* 4. alice adopts it from the settings page (like Discord's Adopt Tag) */
+  await p.evaluate(()=>ICH.render());await sleep(800);
+  await p.evaluate(()=>{const b=document.querySelector('.st-right [data-act="tagAdopt"]');b&&b.click()});await sleep(2500);
+  ok(sim.get('ich2/users/101/stag')===sid&&sim.get('ich2/users/101/stagT')==='GOND'&&sim.get('ich2/users/101/stagC')==='#eb459e','alice wears [GOND] (with its colour)');
   ok(!sim.update('u101',{'ich2/users/101/stagT':'FAKE'},Date.now()).ok,'can’t fake a tag text');
+  ok(sim.update('u101',{'ich2/users/101/stagT':'gond'},Date.now()).ok,'letter case doesn’t matter');
   await p.evaluate(()=>location.hash='#/server/ich/global');await sleep(1500);
   await p.evaluate(()=>{const r=ICH.Store.sendMessage('global',{text:'for gondor everyone'});return r&&r.ok});await sleep(2500);
   ok(await p.evaluate(()=>[...document.querySelectorAll('.msg .stag')].some(t=>/GOND/.test(t.textContent))),'the tag shows next to her name in chat');
+  /* 5. click the tag: Discord-style popout with Remove / Adopt */
+  await p.evaluate(()=>{const t=[...document.querySelectorAll('.msg .stag')].find(t=>/GOND/.test(t.textContent));t&&t.click()});await sleep(700);
+  ok(await p.evaluate(()=>{const x=document.querySelector('.tagpop');return !!x&&/Gondor/.test(x.textContent)&&!!x.querySelector('[data-act="tagRemove"]')}),'clicking the tag opens its popout (server name, Remove Tag)');
+  await p.evaluate(()=>document.querySelector('.tagpop [data-act="tagRemove"]').click());await sleep(2000);
+  ok(sim.get('ich2/users/101/stag')==null,'Remove Tag takes it off');
+  await p.evaluate(s=>{ICH.Store.updateMe({stag:s,stagT:'GOND',stagE:'🐉',stagC:'#eb459e'})},sid);await sleep(2000);
+  /* 6. the owner renames the tag: everyone wearing it updates (no stale copy) */
+  sim.tree.servers[sid].tag='GDR';changed(['servers/'+sid]);await sleep(9500);
+  ok(await p.evaluate(()=>[...document.querySelectorAll('.msg .stag')].some(t=>/GDR/.test(t.textContent))),'a renamed tag shows its new name right away');
+  ok(sim.get('ich2/users/101/stagT')==='GDR','her saved copy follows the rename: '+sim.get('ich2/users/101/stagT'));
+  /* 7. rules: an owner without a member row may still wear it; the official server's tag */
+  const sim2=sim.tree;sim2.servers.zz1={name:'Solo',ownerId:102,createdAt:1,tag:'SOLO'};
+  ok(sim.update('u102',{'ich2/users/102/stag':'zz1','ich2/users/102/stagT':'SOLO'},Date.now()).ok,'a server owner can wear their tag even without a member row');
+  ok(!sim.update('u101',{'ich2/users/101/stag':'ich','ich2/users/101/stagT':'ICH'},Date.now()).ok,'no official tag set yet: refused');
+  ok(sim.update('u3000',{'ich2/ichTag':{t:'ICH',e:'❄️',c:'#ed4245'}},Date.now()).ok,'the owner saves Itsuki’s Chat Hub’s tag online');
+  ok(sim.update('u101',{'ich2/users/101/stag':'ich','ich2/users/101/stagT':'ich','ich2/users/101/stagE':'❄️'},Date.now()).ok,'anyone can wear the official tag');
+  ok(!sim.update('u101',{'ich2/ichTag/t':'HAX'},Date.now()).ok,'normal people can’t change the official tag');
+  /* 8. v1.20.3 someone else's tag: the card shows the real server (not "?") and a Join button for a public server */
+  const T=Date.now();sim.tree.servers.zz9={name:'Bob Land',ownerId:102,createdAt:T-40*864e5,tag:'BOBS',tagE:'🔥',desc:'The best server on ICH.'};
+  sim.tree.serverMembers.zz9={102:{at:T,roles:{}},104:{at:T,roles:{}}};sim.tree.servers.zz8={name:'Secret Base',ownerId:102,createdAt:T,tag:'SHH',priv:true};sim.tree.serverMembers.zz8={102:{at:T,roles:{}}};
+  const pop=async sidX=>{await p.evaluate(s=>{ICH.popout.close();const el=document.createElement('span');el.dataset.id=s;el.dataset.uid='102';el.style.cssText='position:fixed;left:400px;top:300px';document.body.appendChild(el);ICH.actions.tagPop(el)},sidX);await sleep(2500);return p.evaluate(()=>{const x=document.querySelector('.tagpop');return x?{t:x.innerText,join:!!x.querySelector('[data-act="tagJoin"]'),ico:(x.querySelector('.sicon')||{}).textContent||''}:null})};
+  let c9=await pop('zz9');
+  ok(c9&&/Bob Land/.test(c9.t)&&/2 Members/.test(c9.t)&&/best server/.test(c9.t)&&c9.ico==='BL','a server you’re not in shows its name, icon, members and description: '+JSON.stringify(c9));
+  ok(c9&&c9.join,'…with a Join Server button (it’s public)');
+  await p.evaluate(()=>document.querySelector('.tagpop [data-act="tagJoin"]').click());await sleep(7500);
+  ok(!!sim.get('serverMembers/zz9/101'),'Join Server from the tag card works '+await p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].map(t=>t.innerText).join(' | ')));
+  let c8=await pop('zz8');
+  ok(c8&&/Secret Base/.test(c8.t)&&!c8.join&&/private/.test(c8.t),'a private server: no Join button, says it’s invite-only '+JSON.stringify(c8));
+  ok(!sim.update('u101',{'serverMembers/zz8/101':{at:Date.now(),roles:{}},'userServers/101/zz8':true},Date.now()).ok,'the rules refuse joining a private server without an invite');
+  /* 9. making a server private (Server Settings > Overview > Privacy) */
+  await p.evaluate(()=>ICH.popout.close());await p.evaluate(s=>location.hash='#/serversettings/'+s+'/overview',sid);await sleep(1500);
+  await p.evaluate(()=>{const b=document.querySelector('[data-act="srvPrivacy"][data-v="priv"]');b&&b.click()});await sleep(2000);
+  ok(sim.get('servers/'+sid+'/priv')===true,'Privacy → Private is saved');
+  ok(!sim.update('u104',{['serverMembers/'+sid+'/104']:{at:Date.now(),roles:{}}},Date.now()).ok,'…and nobody can join it from its tag any more');
+  ok(!sim.update('u101',{['serverDiscovery/'+sid]:{name:'Gondor',at:Date.now()}},Date.now()).ok,'…or list it in Discover');
+  /* 10. dragging servers in the rail (mouse), with the rail redrawing mid-drag */
+  await p.evaluate(()=>location.hash='#/friends');await sleep(1500);
+  const order0=await p.evaluate(()=>[...document.querySelectorAll('#rail .rail-item.srv')].map(x=>x.dataset.sid));
+  ok(order0.length>=3,'three servers in the rail: '+order0.join(','));
+  const box=async sid=>p.evaluate(s=>{const r=document.querySelector('#rail .rail-item.srv[data-sid="'+s+'"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,h:r.height}},sid);
+  const last=order0[order0.length-1],b0=await box(order0[0]),bl=await box(last);
+  await p.mouse.move(bl.x,bl.y);await p.mouse.down();await p.mouse.move(bl.x,bl.y-10,{steps:3});
+  ok(await p.evaluate(()=>!!document.querySelector('.rail-ghost')&&document.querySelector('.rail-dropline').style.display==='block'),'the server lifts and a drop line shows');
+  await p.evaluate(()=>ICH.refresh(['*']));await sleep(300);
+  await p.mouse.move(b0.x,b0.y-b0.h/2+4,{steps:12});await sleep(200);await p.mouse.up();await sleep(800);
+  const order1=await p.evaluate(()=>[...document.querySelectorAll('#rail .rail-item.srv')].map(x=>x.dataset.sid));
+  ok(order1[0]===last&&order1.length===order0.length,'dropped at the top (even though the rail redrew mid-drag): '+order1.join(','));
+  ok(await p.evaluate(()=>JSON.stringify(ICH.Store.pref('serverOrder',[])))===JSON.stringify(order1),'the order is saved');
+  ok(await p.evaluate(()=>!document.querySelector('.rail-ghost,.rail-dropline')&&!ICH.railDragging),'nothing left floating');
+  ok(await p.evaluate(()=>location.hash)==='#/friends','the drop didn’t also open the server');
+  await p.click('#rail .rail-item.srv[data-sid="'+order1[1]+'"] .rbtn');await sleep(800);
+  ok(await p.evaluate(s=>location.hash.indexOf('#/server/'+s)===0,order1[1]),'a normal click still opens a server');
   ok(!p.__errs.length,'no page errors '+p.__errs.slice(0,2).join(' | '));
   ok(!denials.length,'no refused writes: '+denials.slice(0,3).join(' | '));
   await b.close();console.log('\n'+pass+' passed, '+fail+' failed');if(fail){console.log(fails.join('\n'));process.exit(1)}process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

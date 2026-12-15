@@ -43,7 +43,7 @@ function reqRow(d){const u=St.user(d.request.from);
 ICH.pages.requests={watch:['dms','messages','users','blocks','friends','settings'],
   title:()=>ICH.APP_ICON+' Direct Messages',docTitle:()=>'Message Requests',
   top(){const n=St.msgRequests().length;
-    return '<div class="tb-left">'+icon('inbox',22)+'<h1>Message Requests</h1><span class="dotsep"></span><nav class="tabs"><button class="tab active">Requests'+(n?'<span class="nbadge inline">'+n+'</span>':'')+'</button></nav></div>'},
+    return '<div class="tb-left">'+icon('inbox',22)+'<h1>Message Requests</h1><span class="dotsep"></span><nav class="tabs"><button class="tab active">Requests'+(n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':'')+'</button></nav></div>'},
   main(){const list=St.msgRequests();
     return '<div class="list-wrap mreq">'+(list.length?'<div class="lh">Requests — '+list.length+'</div>'+list.map(reqRow).join(''):
       ui.empty('inbox','No message requests','When someone you aren’t friends with messages you, it waits here until you decide.'))+
