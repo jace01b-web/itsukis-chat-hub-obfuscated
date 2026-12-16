@@ -187,9 +187,10 @@ G.integrity=async function(){
   setTimeout(()=>ICH.Updater.restart(),1200)};
 
 /* ---------- name / text filters (same rules the database enforces) ---------- */
-(function(){const F=ICH.FILTER_SRC;if(!F){ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false};return}
-  const name=new RegExp(F.name),txt=['ipv4','phone','street'].map(k=>new RegExp(F[k])),link=new RegExp(F.link);
-  ICH.Filter={badName:s=>name.test(String(s||'').toLowerCase().replace(/[._\- ]/g,'')),badText:s=>{const t=String(s||'').toLowerCase()+' ';return txt.some(r=>r.test(t))},hasLink:s=>link.test(String(s||'').toLowerCase()+' ')}})();
+(function(){const F=ICH.FILTER_SRC;if(!F){ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false,isVus:()=>false};return}
+  const name=new RegExp(F.name),vus=F.vus?new RegExp(F.vus):null,isVus=s=>!!(vus&&s&&vus.test(' '+String(s).toLowerCase()+' ')),txt=['ipv4','phone','street'].map(k=>new RegExp(F[k])),link=new RegExp(F.link);
+  /* v1.20.6: VUS (VUS Unblocked Hub) is blocked everywhere: messages (the rules refuse it too), usernames */
+  ICH.Filter={isVus,badName:s=>isVus(s)||name.test(String(s||'').toLowerCase().replace(/[._\- ]/g,'')),badText:s=>{const t=String(s||'').toLowerCase()+' ';return txt.some(r=>r.test(t))},hasLink:s=>link.test(String(s||'').toLowerCase()+' ')}})();
 
 try{Object.defineProperty(ICH,'Guard',{value:G,writable:false,configurable:false})}catch(_){ICH.Guard=G}
 })();

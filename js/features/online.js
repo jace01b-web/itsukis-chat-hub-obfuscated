@@ -274,6 +274,7 @@ R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
   if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');const G=ICH.Guard;
     if(G&&G.blocked&&G.blocked.until>Date.now()+G.skew&&/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys))return ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err');
     let txt='';Object.values(patch).forEach(v=>{if(v&&typeof v==='object'&&typeof v.text==='string')txt=v.text});
+    if(txt&&ICH.Vus&&ICH.Vus.text(txt))return ICH.toast(ICH.Vus.MSG,'err');
     if(txt&&ICH.Filter&&ICH.Filter.badText(txt))return ICH.toast('Public chat doesn’t allow addresses, phone numbers or IP addresses.','err');
     if(txt&&ICH.Filter&&ICH.Filter.hasLink(txt))return ICH.toast('Brand-new accounts can’t post links or files for the first few minutes. Hang out a bit first.','err');
     if(G&&G.cfg&&G.cfg.needSession===true&&!G.off()&&!(G.fresh&&G.fresh())&&ICH_KEYS_RE.test(keys))return ICH.toast(G.why==='network'?'Message not sent: your network is blocking Itsuki’s Chat Hub’s server, and ICH chat needs it. DMs and other servers may still work.':'Message not sent: Itsuki’s Chat Hub’s server isn’t answering, and ICH chat needs it. Try again in a few minutes.','err');

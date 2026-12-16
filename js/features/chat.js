@@ -40,10 +40,10 @@ function replyPreview(m){
   /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
      author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
   /* v1.20.6: ...unless we know it was deleted (seen going, deleted by you, or the database says it isn't there) */
-  const RMg=ICH.MODE==='online'&&ICH.Remote,goneR=!r&&!!(RMg&&RMg.isGone&&RMg.isGone(m.replyTo));
+  const V=ICH.Vus,RMg=ICH.MODE==='online'&&ICH.Remote,goneR=!!(V&&(V.isMsg(r)||(!r&&m.replyPv&&V.text(m.replyPv.t))))||(!r&&!!(RMg&&RMg.isGone&&RMg.isGone(m.replyTo)));
   if(!r&&!goneR&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){if(RMg&&RMg.checkGone)RMg.checkGone(m.chId,m.replyTo);const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
     return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
-  if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
+  if(!r||goneR||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
   const txt=hid?(hid==='blocked'?'Blocked message':'Ignored message'):(r.text||'')?(t=>ICH.emojiInline?ICH.emojiInline(t,r.authorId):esc(t))(ICH.cut((ICH.Mentions?ICH.Mentions.plain(r.text):r.text).replace(/\s+/g,' '),160)):'<i>Click to see attachment</i> '+icon('image',12);
   return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(r.authorId))+'</b><span class="rtext">'+txt+'</span></div>';
@@ -87,13 +87,33 @@ function skeleton(){const w=[62,40,80,30,55,70,45,35,66,50];let h='<div class="s
 /* v1.19.4: a message still being sent shows the time it will go out at (now), not when you pressed Enter */
 const nowT=()=>Math.round(Date.now()+(ICH.MODE==='online'&&ICH.Remote?(+ICH.Remote.skew||0):0));
 const liveSending=l=>{if(!l.some(m=>m.sending))return l;const t=nowT();return l.map(m=>m.sending&&!(m.at>=t)?Object.assign({},m,{at:t}):m)};
+/* v1.20.6 the message list is a WINDOW onto the channel, like Discord's: about 60 messages to start, 50 more each time you
+   scroll near the top (fetched from the database when they aren't loaded yet) or, when you're looking at older messages,
+   near the bottom; never more than ~200 drawn at once, so it stays smooth however far you go. Jumping to a message (a pin,
+   a search result, a reply's original) loads the messages around it. Leaving a channel remembers where you were. */
+const DEF_N=60,MAX_N=200,STEP=50;
+const views=new Map();
+const viewOf=id=>{let v=views.get(id);if(!v){v={lo:null,hi:null,anchor:null};views.set(id,v)}return v};
+const RMo=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.block?ICH.Remote:null;
+/* the loaded stretch with no gaps (offline: everything) */
+function blockFor(id){const RM=RMo();if(!RM)return {lo:-Infinity,hi:Infinity,start:true,joined:true};
+  if(!RM.isLoaded(id))return {lo:-Infinity,hi:Infinity,start:false,joined:true,pending:true};return RM.block(id)}
+function viewList(ctx){const B=blockFor(ctx.id),v=viewOf(ctx.id),all=S().messages(ctx.id);
+  const inB=B.lo===-Infinity&&B.hi===Infinity?all:all.filter(m=>(m.at>=B.lo&&m.at<=B.hi)||(B.joined&&(m.sending||m.failed||m.visibleTo||m.local)));
+  const lastReal=()=>{for(let i=inB.length-1;i>=0;i--)if(!inB[i].sending&&!inB[i].failed)return inB[i];return null};
+  if(v.hi!=null&&B.joined){const l=lastReal();if(!l||v.hi>=l.at)v.hi=null}
+  let list=inB;if(v.hi!=null)list=list.filter(m=>m.at<=v.hi&&!m.sending&&!m.failed);
+  if(v.lo!=null)list=list.filter(m=>m.at>=v.lo);else if(list.length>DEF_N)list=list.slice(-DEF_N);
+  if(!list.length&&inB.length&&(v.lo!=null||v.hi!=null)){v.lo=v.hi=null;list=inB.slice(-DEF_N)}
+  return {B,inB,list,v,attached:v.hi==null&&B.joined}}
+Chat.viewList=viewList;
 function listHtml(ctx){
-  const all=S().messages(ctx.id),list=liveSending(all.slice(-st.limit));st.unreadShown=false;
+  const VL=viewList(ctx),{B,inB}=VL,list=liveSending(VL.list);st.unreadShown=false;
   let h='';
-  const RM=ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.isLoaded?ICH.Remote:null;
+  const RM=RMo();
   if(RM&&!RM.isLoaded(ctx.id)&&!list.length)return skeleton();
-  if(all.length>list.length)h+='<div class="loadmore"><button class="btn secondary sm" data-act="loadOlder">Load older messages ('+(all.length-list.length)+')</button></div>';
-  else if(RM&&(RM.hasOlder(ctx.id)||!RM.isLoaded(ctx.id)))h+='<div class="loadmore auto" data-act="loadOlder"><span class="spin"></span>Loading older messages…</div>';
+  const above=VL.list.length?inB.indexOf(VL.list[0])>0:false;
+  if(above||!B.start)h+='<div class="loadmore auto" data-act="loadOlder"><span class="spin"></span>Loading older messages…</div>';
   else h+=intro(ctx);
   let prev=null;
   for(let i=0;i<list.length;i++){
@@ -106,6 +126,7 @@ function listHtml(ctx){
     if(open){let p={at:m.at,authorId:null,sys:'run'};run.forEach((x,j)=>{x.__shownHidden=true;h+=msgHtml(x,p,j,run,ctx);p=x})}
     prev=Object.assign({},run[run.length-1],{__hiddenEnd:true});
   }
+  if(!VL.attached)return h+'<div class="loadnewer" data-act="loadNewer"><span class="spin"></span>Loading newer messages…</div><div class="msg-end"></div>';
   const tp=st.typing&&st.typing.ch===ctx.id?'<div class="typing"><span class="dots"><i></i><i></i><i></i></span><b>'+esc(S().displayName(st.typing.u))+'</b> is typing...</div>':'';
   return h+tp+'<div class="msg-end"></div>';
 }
@@ -200,11 +221,19 @@ function topCh(ctx){const c=ctx.ch;
 const chatPage={
   watch:['dms','blocks','ignores','mutes','bans','roles','channels','members','emoji','settings'],
   main(R){const c=ctxInfo(R);if(!c.dm&&!c.ch)return ui.empty('chat','Conversation not found','It may have been closed or deleted.');
-    if(st.ch!==c.id){st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
+    if(st.ch!==c.id){
+      /* v1.20.6: leaving a channel while scrolled up remembers the message at the top of the screen (and the window) */
+      if(st.ch){const ov=viewOf(st.ch);if(!ov.anchor&&isAttached(st.ch))ov.lo=null}
+      st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
     Chat.seen(c.id);
     const lh=listHtml(c);st.firstHtml=lh;
-    return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
-  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){if(st.firstHtml!=null){m.__html=st.firstHtml;stampRows(m,st.firstHtml);st.firstHtml=null}else stampRows(m);stick(m)}{const w=$('#composerWrap',page);if(w)w.__h=composerHtml(c)}bindComposer(page,c);bindSearch(c);},
+    return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div class="jp-dock"><div class="jump-present" id="jumpPresent" hidden><span>You’re Viewing Older Messages</span><button type="button" data-act="jumpPresent">Jump To Present</button></div></div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
+  mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){if(st.firstHtml!=null){m.__html=st.firstHtml;stampRows(m,st.firstHtml);st.firstHtml=null}else stampRows(m);stick(m);
+      /* v1.20.6: back to where you were (any way you left: another channel, Friends, Settings...) */
+      {const a=viewOf(c.id).anchor;if(a){const cssId=window.CSS&&CSS.escape?CSS.escape(a.id):a.id;
+        const go=()=>{const t=m.querySelector('[data-mid="'+cssId+'"]');if(!t)return false;m.__pin=false;m.scrollTop+=t.getBoundingClientRect().top-m.getBoundingClientRect().top-a.off;return true};
+        if(m.querySelector('[data-mid="'+cssId+'"]')){m.__pin=false;m.__restored=false;go();requestAnimationFrame(()=>{go();requestAnimationFrame(()=>{go();m.__restored=true})});setTimeout(go,250)}}}
+      jpSoon()}{const w=$('#composerWrap',page);if(w)w.__h=composerHtml(c)}bindComposer(page,c);bindSearch(c);},
   update(R,ch){
     if(['*','users','emoji','settings','inventory','servers','members','roles','channels'].some(x=>ch.has(x)))Chat.mdClear();
     const c=ctxInfo(R);if(!(c.dm||c.ch))return false;
@@ -262,24 +291,50 @@ function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scro
   /* only YOUR scrolling can unpin the list: layout shifts (images decoding, embeds, polls, the cached copy being
      swapped for the live one) fire scroll events too, and those used to leave you stranded above the newest message */
   const mark=()=>{touched=Date.now()};['wheel','touchmove','pointerdown','keydown'].forEach(ev=>m.addEventListener(ev,mark,{passive:true}));
-  m.addEventListener('scroll',()=>{const near=m.scrollHeight-m.scrollTop-m.clientHeight<80;if(near)m.__pin=true;else if(Date.now()-touched<1200||m.__jump)m.__pin=false;
-    if(m.scrollTop<300&&!m.__busy&&!m.__pin){const lm=m.querySelector('.loadmore.auto');if(lm){m.__busy=true;A.loadOlder();setTimeout(()=>m.__busy=false,1200)}}},{passive:true});
+  m.addEventListener('scroll',()=>{const dist=m.scrollHeight-m.scrollTop-m.clientHeight,att=isAttached();
+    if(dist<80&&att)m.__pin=true;else if(Date.now()-touched<1200||m.__jump||!att)m.__pin=false;
+    /* v1.20.6: near the top, older messages come in; near the bottom of an older stretch, newer ones */
+    if(!m.__jump){if(m.scrollTop<700&&m.querySelector(':scope>.loadmore.auto'))edgeSoon('up');else if(dist<700&&!att)edgeSoon('down')}
+    jpSoon()},{passive:true});
   m.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')bottom()},true);
   if(window.ResizeObserver){const ro=new ResizeObserver(bottomSoon);ro.observe(m);m.__ro=ro}
-  if(window.MutationObserver){const mo=new MutationObserver(()=>{bottomSoon();if(!m.__busy&&m.scrollHeight<=m.clientHeight+40&&m.querySelector('.loadmore.auto')&&!m.querySelector('.skel')){m.__busy=true;setTimeout(()=>{A.loadOlder();setTimeout(()=>m.__busy=false,1200)},50)}});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
+  if(window.MutationObserver){const mo=new MutationObserver(()=>{bottomSoon();if(m.scrollHeight<=m.clientHeight+40&&m.querySelector(':scope>.loadmore.auto')&&!m.querySelector('.skel'))edgeSoon('up')});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
   requestAnimationFrame(bottom);setTimeout(bottom,250);setTimeout(bottom,900)}
+/* v1.20.6 window helpers */
+function isAttached(chId){const c=chId?{id:chId}:ctxInfo(ICH.route);if(!c||!c.id)return true;const v=viewOf(c.id);return v.hi==null&&blockFor(c.id).joined}
+let edgeQ=0;const edgeSoon=dir=>{if(edgeQ)return;edgeQ=requestAnimationFrame(()=>{edgeQ=0;try{dir==='up'?Chat.loadUp():Chat.loadDown()}catch(e){console.warn('[chat] load',e)}})};
+let jpQ=0;const jpSoon=()=>{if(!jpQ)jpQ=requestAnimationFrame(()=>{jpQ=0;updateJP()})};
+/* "You're Viewing Older Messages · Jump To Present": while an older stretch is shown, or you're well above the newest */
+function updateJP(){const m=document.getElementById('msgs'),bar=document.getElementById('jumpPresent');if(!m||!bar)return;
+  {const c=ctxInfo(ICH.route);if(c&&c.id&&m.__restored!==false){const v=viewOf(c.id);if(m.__pin!==false&&isAttached(c.id)){v.anchor=null}else{const a=anchorOf(m);if(a&&a.n.dataset.mid)v.anchor={id:a.n.dataset.mid,off:a.off}}}}
+  const far=m.scrollHeight-m.scrollTop-m.clientHeight>Math.max(1200,m.clientHeight*2),show=!isAttached()||far;if(bar.hidden!==!show)bar.hidden=!show}
+let upBusy=false,downBusy=false;
+Chat.loadUp=function(){const c=ctxInfo(ICH.route);if(!c||!c.id)return false;const {B,inB,list,v}=viewList(c);if(!list.length)return false;
+  const i=inB.indexOf(list[0]);
+  if(i>0){v.lo=inB[Math.max(0,i-STEP)].at;const n=inB.filter(x=>x.at>=v.lo&&(v.hi==null||x.at<=v.hi));
+    if(n.length>MAX_N){v.hi=n[MAX_N-1].at;const m=$('#msgs');if(m)m.__pin=false}relist();return true}
+  const RM=RMo();if(RM&&RM.isLoaded(c.id)&&!B.start&&!upBusy){upBusy=true;
+    RM.older(c.id).then(ok=>{upBusy=false;if(ok&&ctxInfo(ICH.route).id===c.id)Chat.loadUp()},()=>{upBusy=false})}
+  return false};
+Chat.loadDown=function(){const c=ctxInfo(ICH.route);if(!c||!c.id)return false;const {B,inB,list,v,attached}=viewList(c);if(!list.length||attached)return false;
+  const i=inB.indexOf(list[list.length-1]);
+  if(i>=0&&i<inB.length-1){const j=Math.min(inB.length-1,i+STEP);v.hi=(j>=inB.length-1&&B.joined)?null:inB[j].at;
+    const n=inB.filter(x=>(v.lo==null||x.at>=v.lo)&&(v.hi==null||x.at<=v.hi));if(n.length>MAX_N)v.lo=n[n.length-MAX_N].at;relist();return true}
+  if(B.joined){v.hi=null;relist();return true}
+  const RM=RMo();if(RM&&!downBusy){downBusy=true;RM.newer(c.id).then(ok=>{downBusy=false;if(ok&&ctxInfo(ICH.route).id===c.id)Chat.loadDown()},()=>{downBusy=false})}
+  return false};
 /* v1.9.5: the list is patched, not rebuilt. Every top-level row has a key (message id, date, ...) and keeps its DOM node
    while its html is unchanged, so pictures are never re-decoded (that collapsed them to 0px for a moment and threw you
    up the chat), the hover toolbar and an open edit box survive, and a new message only adds one node. When you have
    scrolled up, the first message on screen stays exactly where it was (older messages loading above, edits, reactions). */
 function rowKey(n,i){if(n.nodeType!==1)return '#'+i;const d=n.dataset||{};if(d.mid)return 'm:'+d.mid;const c=n.className||'';
   if(/\bdsep\b/.test(c))return 'd:'+n.textContent;if(/\bhidden-row\b/.test(c)){const b=n.querySelector('[data-id]');return 'h:'+(b?b.dataset.id:i)}
-  const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
+  const k=(/\b(newsep|loadmore|loadnewer|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
 /* v1.20: each row remembers the html it was made from (its "piece"), so an unchanged row is recognised without parsing
    or serialising anything */
 function rowKeyStr(p,i){const t=p.st||'',mid=/\sdata-mid="([^"]*)"/.exec(t);if(mid)return 'm:'+mid[1];const c=(/\sclass="([^"]*)"/.exec(t)||[])[1]||'';
   if(/\bdsep\b/.test(c))return 'd:'+String(p.inner||'').replace(/<[^>]*>/g,'');if(/\bhidden-row\b/.test(c)){const b=/data-id="([^"]*)"/.exec(p.inner||'');return 'h:'+(b?b[1]:i)}
-  const k=(/\b(newsep|loadmore|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
+  const k=(/\b(newsep|loadmore|loadnewer|intro|skel|typing|msg-end)\b/.exec(c)||[])[1];return k?'k:'+k:'x:'+c+':'+i}
 function stampRows(m,html){const kids=m.children;
   if(html!=null&&ICH.splitTop){const ps=(ICH.splitTop(html)||[]).filter(p=>p.el);if(ps.length===kids.length){for(let i=0;i<kids.length;i++){kids[i].__sig=ps[i].s;kids[i].__rk=rowKeyStr(ps[i],i)}return}}
   [...kids].forEach(n=>{if(n.__sig==null)n.__sig=n.__rawSig||n.outerHTML})}
@@ -314,12 +369,15 @@ function patchListFull(m,html){const t=document.createElement('template');t.inne
     else{use=nn;use.__sig=sig}keep.add(use);
     if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling});
   [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
-function repaint(m,c){const pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;const a=pin?null:anchorOf(m);
+function repaint(m,c){const att=isAttached(c&&c.id);let pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;if(!att)pin=false;
+  if(pin&&c&&c.id){const v=viewOf(c.id);if(v.lo!=null&&S().messages(c.id).filter(x=>x.at>=v.lo).length>DEF_N+STEP*2)v.lo=null}
+  const a=pin?null:anchorOf(m);
   const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
   if(!m.children.length||m.querySelector(':scope>.skel')){m.innerHTML=html;stampRows(m,html)}else{patchList(m,html);stampRows(m)}
   if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
   if(pin){m.scrollTop=m.scrollHeight;m.__pin=true}
-  else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}}
+  else if(a&&a.n.isConnected){const top=m.getBoundingClientRect().top;m.scrollTop+=a.n.getBoundingClientRect().top-top-a.off}
+  jpSoon()}
 setInterval(()=>{const m=document.getElementById('msgs');if(m&&m.querySelector('.msg.sending'))try{repaint(m,ctxInfo(ICH.route))}catch(_){}},15000);
 Chat.repaint=repaint;Chat.recomposer=()=>{if(document.getElementById('composerWrap'))recomposer()};
 function relist(){const c=ctxInfo(ICH.route),m=$('#msgs');if(!m)return;repaint(m,c);const e=$('#editBox');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
@@ -357,13 +415,30 @@ function addFiles(files){
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
-function searchPop(anchor,c,q){
-  const ql=q.toLowerCase(),res=S().messages(c.id).filter(m=>(ICH.Mentions?ICH.Mentions.plain((m.text||'')):(m.text||'')).toLowerCase().includes(ql)).reverse().slice(0,25);
-  ICH.popout.open('<div class="spop"><b>'+res.length+' result'+(res.length===1?'':'s')+'</b>'+(res.length?res.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc((ICH.Mentions?ICH.Mentions.plain(m.text):m.text)).replace(new RegExp(ql.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),x=>'<mark>'+x+'</mark>')+'</p></div></div>').join(''):ui.empty('search','Nothing found','Try a different keyword.'))+'</div>',anchor,{place:'left',cls:'searchpop'});}
+/* v1.20.6: search looks further back than what's loaded: older messages are read from the database 200 at a time (up to
+   about 2,000 back) until 25 matches turn up; clicking a result jumps there and loads the messages around it */
+const plainOf=m=>(ICH.Mentions?ICH.Mentions.plain(m.text||''):(m.text||''));
+let searchRun=0;
+function searchPop(anchor,c,q){const run=++searchRun,ql=q.toLowerCase(),seen=new Set(),res=[];
+  const hit=m=>m&&!seen.has(m.id)&&!m.sys&&!(ICH.Vus&&ICH.Vus.isMsg(m))&&!S().hiddenKind(m)&&plainOf(m).toLowerCase().includes(ql);
+  S().messages(c.id).slice().reverse().forEach(m=>{if(res.length<25&&hit(m)){seen.add(m.id);res.push(m)}});
+  const mark=t=>esc(t).replace(new RegExp(esc(ql).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),x=>'<mark>'+x+'</mark>');
+  const rows=()=>res.slice().sort((a,b)=>b.at-a.at).map(m=>'<div class="sres" data-act="jumpTo" data-id="'+esc(m.id)+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+mark(plainOf(m))+'</p></div></div>').join('');
+  const draw=(busy)=>'<div class="spop"><b>'+res.length+(busy?'+':'')+' result'+(res.length===1?'':'s')+'</b>'+(res.length?rows():busy?'':ui.empty('search','Nothing found','Try a different keyword.'))+
+    (busy?'<div class="loadmore auto"><span class="spin"></span>Searching older messages…</div>':'')+'</div>';
+  const RM=RMo(),deep=RM&&RM.scan&&RM.isLoaded(c.id)&&!blockFor(c.id).start;
+  ICH.popout.open(draw(deep),anchor,{place:'left',cls:'searchpop'});
+  if(!deep)return;
+  const put=busy=>{if(run!==searchRun)return;const el=document.querySelector('.searchpop .spop');if(el)el.outerHTML=draw(busy)};
+  (async()=>{const B0=blockFor(c.id);let before=isFinite(B0.lo)?B0.lo:Math.round(Date.now()+6e4),read=0;
+    try{while(run===searchRun&&res.length<25&&read<2000){const page=await RM.scan(c.id,before,200);if(run!==searchRun)return;if(!page.length)break;read+=page.length;
+        page.forEach(m=>{if(res.length<25&&hit(m)){seen.add(m.id);res.push(m)}});const lo=page[page.length-1].at;if(!(lo<before)||page.length<200)break;before=lo;put(true)}}
+    catch(e){console.warn('[chat] search',e)}put(false)})()}
 /* ---------- actions ---------- */
 A.sendMsg=()=>{
   const c=ctxInfo(ICH.route),t=$('#composer');if(!t)return;
   if(!t.value.trim()&&!st.pending.length)return;/* Discord: Enter on an empty box does nothing */
+  if(!isAttached())A.jumpPresent();
   {const ml=$('#msgs');if(ml){ml.__pin=true;ml.__jump=false}}/* sending always takes you to your new message */
   /* v1.15: uploaded GIFs and videos are checked like pictures (their first frame), after their details are read */
   {const busy=on=>{const b=document.querySelector('.composer .sendbtn');if(b)b.classList.toggle('busy',on)};
@@ -393,14 +468,27 @@ A.rmPending=el=>{const a=st.pending.splice(+el.dataset.id,1)[0];dropPreview(a);r
 A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
-A.loadOlder=()=>{const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;if(RM&&RM.hasOlder&&RM.hasOlder(c.id)){RM.loadOlder(c.id);return}st.limit+=150;relist()};
-A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');
-  /* v1.18.8: an original older than what's loaded: load older messages (100 at a time) until it turns up, then jump to it */
-  if(!t&&!ICH.IDB.get('messages',id)){const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;tries=tries||0;
-    if(RM&&RM.isGone&&RM.isGone(id)){ICH.toast('Original message was deleted');return}
-    if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
-      clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
-  if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};
+A.loadOlder=()=>Chat.loadUp();
+A.loadNewer=()=>Chat.loadDown();
+const cssEsc=x=>window.CSS&&CSS.escape?CSS.escape(x):String(x).replace(/"/g,'\\"');
+function flash(id){st.highlight=id;const t=$('[data-mid="'+cssEsc(id)+'"]');if(t)t.classList.add('hl');clearTimeout(flash._t);flash._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+cssEsc(id)+'"]');x&&x.classList.remove('hl')},1800)}
+/* v1.20.6 jump to any message, however old: the messages around it are loaded and shown; scroll up or down for more */
+Chat.jump=async function(chId,id){const here=()=>{const c=ctxInfo(ICH.route);return c&&c.id===chId?c:null};
+  const show=()=>{const c=here();if(!c)return false;const {B,inB,v}=viewList(c);const i=inB.findIndex(x=>x.id===id);if(i<0)return false;
+    v.lo=inB[Math.max(0,i-25)].at;const j=i+25;v.hi=(j>=inB.length-1&&B.joined)?null:inB[j].at;
+    const m=$('#msgs');if(m){m.__pin=false;m.__jump=true;clearTimeout(Chat.jump._j);Chat.jump._j=setTimeout(()=>{m.__jump=false;jpSoon()},900)}
+    relist();const t=$('[data-mid="'+cssEsc(id)+'"]');if(!t)return false;t.scrollIntoView({block:'center'});if(m)m.__pin=false;flash(id);jpSoon();return true};
+  if(show())return true;
+  const RM=RMo();if(!RM){ICH.toast('Original message was deleted');return false}
+  if(RM.isGone&&RM.isGone(id)){ICH.toast('Original message was deleted');return false}
+  const tt=setTimeout(()=>ICH.toast('Loading that part of the chat…'),350);let r;try{r=await RM.around(chId,id)}finally{clearTimeout(tt)}
+  if(!here())return false;
+  if(!r||!r.ok){ICH.toast(r&&r.gone?'Original message was deleted':(r&&r.error)||'Couldn’t find that message.',r&&r.gone?undefined:'err');return false}
+  return await new Promise(res=>requestAnimationFrame(()=>{const ok=show();if(!ok)ICH.toast('That message can’t be shown here.');res(ok)}))};
+A.jumpTo=el=>{ICH.popout.close();const c=ctxInfo(ICH.route);if(!c||!c.id)return;Chat.jump(c.id,String(el.dataset.id))};
+/* back to the newest messages */
+A.jumpPresent=()=>{const c=ctxInfo(ICH.route);if(!c||!c.id)return;const v=viewOf(c.id);v.lo=v.hi=null;v.anchor=null;const RM=RMo();if(RM&&RM.present)RM.present(c.id);
+  const m=$('#msgs');if(m){m.__jump=false;m.__pin=true}relist();if(m){m.scrollTop=m.scrollHeight;requestAnimationFrame(()=>{m.__pin=true;m.scrollTop=m.scrollHeight})}updateJP()};
 /* v1.20.3: timed out, banned from chatting, or on a browser locked from ICH chat: you can't react either (not even +1 on a
    reaction that's already there; taking yours off still works). The emoji shakes and nothing happens. The rules refuse it too. */
 const OFFS=()=>(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich';
@@ -481,8 +569,12 @@ document.addEventListener('keydown',e=>{const msgs=e.target.closest&&e.target.cl
   else if(k==='f'){e.preventDefault();A.fwdMsg(cur.querySelector('.mtool [data-act="fwdMsg"]')||cur)}else if(e.key==='+'){e.preventDefault();A.reactPick(cur.querySelector('.mtool [data-act="reactPick"]')||cur)}
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();confirmDelete(id,e.shiftKey)}else if(e.key==='Enter'||e.key==='ContextMenu'){e.preventDefault();const r=cur.getBoundingClientRect();msgMenu(id,r.right-40,r.top+8)}});
 A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.clientX,e.clientY);
-A.showPins=el=>{const c=ctxInfo(ICH.route),p=S().pinned(c.id).reverse();
-  ICH.popout.open('<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+m.id+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc((ICH.Mentions?ICH.Mentions.plain(m.text):m.text)||'(attachment)')+'</p></div></div>').join(''):ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+'</div>',el,{place:'left',cls:'searchpop'})};
+A.showPins=el=>{const c=ctxInfo(ICH.route),RM=RMo();
+  const draw=busy=>{const p=S().pinned(c.id).slice().sort((a,b)=>(b.pinAt||b.at)-(a.pinAt||a.at));
+    return '<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+esc(m.id)+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(plainOf(m)||'(attachment)')+'</p></div></div>').join(''):busy?'':ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+
+      (busy?'<div class="loadmore auto"><span class="spin"></span>Loading pins…</div>':'')+'</div>'};
+  ICH.popout.open(draw(!!RM),el,{place:'left',cls:'searchpop pinpop'});
+  if(RM&&RM.pinsOf)RM.pinsOf(c.id).then(()=>{const e=document.querySelector('.pinpop .spop');if(e)e.outerHTML=draw(false)})};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
 A.toggleMembers=()=>{
   /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */

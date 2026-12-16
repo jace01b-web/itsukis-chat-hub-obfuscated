@@ -82,7 +82,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={rxh:{},contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},owners:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -287,10 +287,10 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
       attach.push(Object.assign({type:['gif','video','audio'].includes(f.kind)?f.kind:'file',fid:up[1],name:ICH.wf(String(f.name||'file')),size:N(f.size)||0,mime:String(pv.t||'').slice(0,100),w:N(pv.w)||0,h:N(pv.h)||0,dur:Number(pv.d)||0,sv:/^[cnd]$/.test(pv.s||'')?pv.s:''},pv.r==='1'?{re:1}:{}));return}
     attach.push(f.kind==='gif'?{type:'gif',url:f.url,title:ICH.wf(f.name||'GIF'),w:300,h:220,src:'giphy'}:{type:f.kind==='video'?'video':'file',url:f.url,name:ICH.wf(f.name||'file'),size:f.size?String(f.size):''})});
   /* v1.15.2: a reaction holds the time it was added (older ones just `true`, counted as oldest): oldest first */
-  const rx={};Object.entries((raw.rx[key]||{})[mid]||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
+  const rx={};Object.entries((raw.rx[key]||{})[mid]||((raw.rxh[key]||{})[mid])||{}).forEach(([e,m])=>{const l=Object.keys(m||{}).filter(u=>m[u]).map((u,i)=>[u,typeof m[u]==='number'?m[u]:0,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(l.length){const k=rxIn(dec(e));rx[k]=(rx[k]||[]).concat(l.filter(u=>!(rx[k]||[]).includes(u)))}});
   const fl=(raw.flags[key]||{})[mid];
   let at=N(x.at);if(!okAt(at)){at=sentAt.get(mid)||idTime(mid)||Date.now()+SKEW;fixAt(key,mid)}
-  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings),sending:pendingMsgs.has(mid)||undefined}}
+  return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,pinned:N(x.pin)>0||undefined,pinAt:N(x.pin)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings),sending:pendingMsgs.has(mid)||undefined}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
 /* v1.20.6: replies to a deleted message kept showing the original's saved preview, because only the newest messages are
@@ -322,7 +322,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
-  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];onLive(key,was,raw.msgs[seg]);
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed&&!m.sending).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
@@ -444,8 +444,11 @@ const MAP={
         /* files go up as {0:..,1:..}: what Firebase stores for a list anyway (and what the rules simulator expects) */
         sendNew(r,key,ready.then(x=>{if(Array.isArray(x.files))x.files=Object.assign({},x.files);return x}),SLOW_KEYS.has(key)?'ich2/slow/'+key+'/'+r.authorId:null);
         return null}
-      const out={};
-      if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=Math.round(Date.now()+SKEW)}
+      const out={},copy={};
+      if((r.text||'')!==(p.text||'')&&r.authorId===ME){out['messages/'+key+'/'+r.id+'/text']=r.text;out['messages/'+key+'/'+r.id+'/editedAt']=copy.editedAt=Math.round(Date.now()+SKEW);copy.text=r.text}
+      /* v1.20.6: pins are saved (they only ever changed your own page before) */
+      if(!!r.pinned!==!!p.pinned){const t=Math.round(Date.now()+SKEW);out['messages/'+key+'/'+r.id+'/pin']=r.pinned?t:null;copy.pin=r.pinned?t:null}
+      if(Object.keys(copy).length)['h:','pn:'].forEach(pre=>{const o=raw.msgs[pre+key];if(o&&isObj(o[r.id])){const x=Object.assign({},o[r.id],copy);if(copy.pin===null)delete x.pin;o[r.id]=x}});
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had===has)return;const path='reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME;
         if(!has)out[path]=null;else rxAdd(path)});
       return out},
@@ -641,6 +644,7 @@ function onv(path,cb,opts,tries){let q=FB.ref(db,path);
   /* v1.19.1: byAt = the newest by message time (the database's clock), so a sender's wrong computer clock can't hide a message */
   if(opts&&opts.last&&opts.byAt&&FB.query&&FB.orderByChild)q=FB.query(q,FB.orderByChild('at'),FB.limitToLast(opts.last));
   else if(opts&&opts.last&&FB.query)q=FB.query(q,FB.limitToLast(opts.last));
+  else if(opts&&opts.from&&opts.to&&FB.query&&FB.orderByKey&&FB.startAt&&FB.endAt)q=FB.query(q,FB.orderByKey(),FB.startAt(opts.from),FB.endAt(opts.to));
   else if(opts&&opts.from&&FB.query&&FB.orderByKey&&FB.startAt)q=FB.query(q,FB.orderByKey(),FB.startAt(opts.from));tries=tries||0;
   let inner=null,dead=false,got=!!(opts&&opts.__got);
   /* v1.9.5: a listener that errors (a token refresh, a dropped connection, a rules hiccup) used to hand back null,
@@ -660,8 +664,86 @@ const rxFrom={};
 function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length?ks.reduce((a,b)=>a<b?a:b):null,k='reactions/'+key;
   if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
   rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
-function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
+/* v1.20.6 history, like Discord. The live listener only ever holds the newest 50 messages of a channel. Everything older is
+   fetched in pages of 50 ("h:" segment) as you scroll up, or as a window of ~50 around a message you jump to (a pin, a
+   search result, a reply's original), with more fetched as you scroll either way. blk[key] is the stretch of the channel
+   that is loaded with no gaps: lo..hi (by message time), hi = Infinity when it runs on into the live messages ("joined"),
+   start = nothing older exists. While joined, messages that slide out of the live 50 are kept, so nothing vanishes above you.
+   The old way (re-listening to the newest 150, 250, ... messages) re-downloaded the whole lot every time and the list only
+   ever showed the newest 150, so "Load older messages" looked like it did nothing. */
+const HP=50,blk={},histBusy=new Set();
+function liveInfo(key){const m=raw.msgs['m:'+key]||{};let lo=null,n=0;for(const k in m){const x=m[k];if(!isObj(x)||x.senderId==null)continue;n++;const a=N(x.at);if(okAt(a)&&(lo===null||a<lo))lo=a}
+  return {lo,n,full:n>=(msgLimit[key]||HP)}}
+function blockOf(key){if(blk[key])return blk[key];const L=liveInfo(key);const b={lo:L.lo===null?Infinity:L.lo,hi:Infinity,start:msgLoaded.has(key)&&!L.full};if(msgLoaded.has(key))blk[key]=b;return b}
+function onLive(key,was,now){const L=liveInfo(key);let b=blk[key];
+  if(!b){blk[key]=b={lo:L.lo===null?Infinity:L.lo,hi:Infinity,start:!L.full};return}
+  if(b.hi!==Infinity){if(L.lo!==null&&b.hi>=L.lo){b.hi=Infinity;emit('messages','sync','join:'+key)}return}
+  if(!L.full)b.start=true;
+  /* joined: messages paged out of the live 50 (not deleted) are kept in the history segment */
+  if(!isObj(was))return;let moved=false;const h=raw.msgs['h:'+key]=raw.msgs['h:'+key]||{};
+  for(const k in was){if(k in now||gone.has(k)||k in h)continue;const x=was[k];if(!isObj(x)||x.senderId==null)continue;const a=N(x.at);if(L.lo!==null&&okAt(a)&&a<=L.lo){h[k]=x;moved=true}}
+  if(L.lo!==null&&L.lo<b.lo)b.lo=L.lo;
+  if(moved){trimHist(key);pushMsgs(key,'h:'+key);rxHist(key)}}
+/* one page of messages by time: before (and including) `at`, or from `at` on */
+async function qget(key,how,at,n,by){const p='messages/'+key,o=by||'at';
+  try{if(!FB.endAt||!FB.limitToFirst)throw new Error('old sdk');
+    const q=FB.query(FB.ref(db,p),FB.orderByChild(o),how==='before'?FB.endAt(at):FB.startAt(at),how==='before'?FB.limitToLast(n):FB.limitToFirst(n));
+    let t;const s=await Promise.race([FB.get(q),new Promise((_,rej)=>{t=setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:'db-timeout'})),R.longPoll&&R.longPoll()?25000:15000)})]).finally(()=>clearTimeout(t));
+    const v=s.val();return isObj(v)?v:{}}
+  catch(e){if(!restOk())throw e;const qs='orderBy='+encodeURIComponent('"'+o+'"')+'&'+(how==='before'?'endAt':'startAt')+'='+at+'&'+(how==='before'?'limitToLast':'limitToFirst')+'='+n;
+    const v=await restCall(p,{ms:12000},qs);return isObj(v)?v:{}}}
+const realOf=v=>Object.keys(v).filter(k=>isObj(v[k])&&v[k].senderId!=null&&!gone.has(k));
+function addHist(key,v){const h=raw.msgs['h:'+key]=raw.msgs['h:'+key]||{};realOf(v).forEach(k=>{h[k]=v[k];wantUser(String(v[k].senderId))});trimHist(key);pushMsgs(key,'h:'+key);rxHist(key)}
+/* at most ~1500 older messages are kept per channel; the ones farthest from the newest go first */
+function trimHist(key){const h=raw.msgs['h:'+key];if(!h)return;const ks=Object.keys(h);if(ks.length<=1500)return;
+  ks.sort((a,b)=>(N(h[a].at)||0)-(N(h[b].at)||0));const b=blk[key];const cut=ks.slice(0,ks.length-1200);cut.forEach(k=>delete h[k]);
+  if(b){const a=N(h[ks[ks.length-1200]].at);if(okAt(a)){b.lo=a;b.start=false}}}
+/* reactions on the older messages: one listener for exactly their range of ids */
+const rxhRange={};
+function rxHist(key){const ks=Object.keys(raw.msgs['h:'+key]||{});const k='rxh:'+key;if(!ks.length){unlistenKey(k);delete rxhRange[key];raw.rxh[key]={};return}
+  let from=ks[0],to=ks[0];ks.forEach(x=>{if(x<from)from=x;if(x>to)to=x});const r=from+'|'+to;if(rxhRange[key]===r&&unsubs.has(k))return;
+  clearTimeout(rxHist['t'+key]);rxHist['t'+key]=setTimeout(()=>{unlistenKey(k);rxhRange[key]=r;
+    listenRaw('reactions/'+key,(v,err)=>{if(err)return;raw.rxh[key]=v||{};pushMsgs(key,'h:'+key)},{from,to},k)},250)}
+async function older(key){if(!FB||!ME||!msgLoaded.has(key))return false;const b=blockOf(key);if(b.start||histBusy.has('o'+key))return false;histBusy.add('o'+key);emit('messages','sync','busy:'+key);
+  try{const lo=b.lo===Infinity?Math.round(Date.now()+SKEW+6e4):b.lo;const v=await qget(key,'before',lo,HP+1);if(blk[key]!==b)return false;
+    const ks=realOf(v),known=k=>cache.messages.has(k)&&(cache.messages.get(k).chId===key);let nl=b.lo,fresh=0;
+    ks.forEach(k=>{const a=N(v[k].at);if(okAt(a)&&a<nl)nl=a;if(!known(k))fresh++});
+    b.lo=nl;if(Object.keys(v).length<HP+1||!fresh)b.start=true;addHist(key,v);return true}
+  catch(e){console.warn('[remote] older messages',key,e&&(e.code||e.message));return false}
+  finally{histBusy.delete('o'+key);emit('messages','sync','busy:'+key)}}
+async function newer(key){if(!FB||!ME)return false;const b=blockOf(key);if(b.hi===Infinity||histBusy.has('n'+key))return false;histBusy.add('n'+key);emit('messages','sync','busy:'+key);
+  try{const v=await qget(key,'after',b.hi,HP+1);if(blk[key]!==b)return false;const ks=realOf(v);let nh=b.hi;ks.forEach(k=>{const a=N(v[k].at);if(okAt(a)&&a>nh)nh=a});
+    const L=liveInfo(key);addHist(key,v);b.hi=(Object.keys(v).length<HP+1||(L.lo!==null&&nh>=L.lo)||nh===b.hi)?Infinity:nh;if(b.hi===Infinity)emit('messages','sync','join:'+key);return true}
+  catch(e){console.warn('[remote] newer messages',key,e&&(e.code||e.message));return false}
+  finally{histBusy.delete('n'+key);emit('messages','sync','busy:'+key)}}
+const inBlock=(b,at)=>okAt(at)&&at>=b.lo&&at<=b.hi;
+/* load the messages around one message (about 25 each side) and make that the loaded stretch */
+async function around(key,id){if(!FB||!ME||!key||!id)return {ok:false};id=String(id);
+  const have=cache.messages.get(id),b0=blockOf(key);if(have&&have.chId===key&&!have.cached&&inBlock(b0,have.at))return {ok:true,at:have.at};
+  if(gone.has(id))return {ok:false,gone:true};
+  let x=null,known=false;try{x=await R.getT('messages/'+key+'/'+id,12000);known=true}catch(_){}
+  if(!known&&restOk()){try{x=await restCall('messages/'+key+'/'+id,{ms:9000});known=true}catch(_){}}
+  if(!known)return {ok:false,error:'The chat database didn’t answer. Try again.'};
+  if(!isObj(x)||x.senderId==null){gone.add(id);goneAsk.set(id,'gone');emit('messages','sync','gone:'+key);return {ok:false,gone:true}}
+  const at=N(x.at);if(!okAt(at))return {ok:false};
+  const L=liveInfo(key);if((L.lo!==null&&at>=L.lo)||inBlock(blockOf(key),at))return {ok:true,at};
+  histBusy.add('a'+key);emit('messages','sync','busy:'+key);
+  try{const [bv,av]=await Promise.all([qget(key,'before',at,26),qget(key,'after',at,26)]);
+    let lo=at,hi=at;realOf(bv).forEach(k=>{const a=N(bv[k].at);if(okAt(a)&&a<lo)lo=a});realOf(av).forEach(k=>{const a=N(av[k].at);if(okAt(a)&&a>hi)hi=a});
+    const L2=liveInfo(key),joined=Object.keys(av).length<26||(L2.lo!==null&&hi>=L2.lo);
+    blk[key]={lo,hi:joined?Infinity:hi,start:Object.keys(bv).length<26};raw.msgs['h:'+key]={};
+    addHist(key,Object.assign({},bv,av,{[id]:x}));return {ok:true,at}}
+  catch(e){console.warn('[remote] around',key,e&&(e.code||e.message));return {ok:false,error:'Couldn’t load that part of the chat. Try again.'}}
+  finally{histBusy.delete('a'+key);emit('messages','sync','busy:'+key)}}
+/* back to the newest messages: a window far back is dropped (a joined stretch is kept) */
+function present(key){const b=blk[key];if(!b||b.hi===Infinity)return;const L=liveInfo(key);raw.msgs['h:'+key]={};pushMsgs(key,'h:'+key);rxHist(key);
+  blk[key]={lo:L.lo===null?Infinity:L.lo,hi:Infinity,start:!L.full}}
+function loadOlder(key){older(key);return true}
+/* pinned messages: messages/<key>/<id>/pin holds when it was pinned (indexed), so every pin can be listed, however old */
+async function pinsOf(key){if(!FB||!ME)return null;try{const v=await qget(key,'before',9e15,50,'pin');const ok=realOf(v).filter(k=>N(v[k].pin)>0);
+    const o={};ok.forEach(k=>o[k]=v[k]);raw.msgs['pn:'+key]=o;pushMsgs(key,'pn:'+key);return ok.sort((a,b)=>N(v[b].pin)-N(v[a].pin))}catch(e){console.warn('[remote] pins',key,e&&(e.code||e.message));return null}}
+/* search: pages of older messages, read but not kept (each 200, newest first) */
+async function scan(key,before,n){const v=await qget(key,'before',before,n||200);return realOf(v).map(k=>{wantUser(String(v[k].senderId));return msgRow(key,k,v[k])}).sort((a,b)=>b.at-a.at)}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -687,7 +769,7 @@ function rxOut(v){const w=/^:(wf[a-z]{2,14}):$/.exec(v);if(w)return w[1];const m
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>msgLoaded.has(k)&&!blockOf(k).start,isLoaded:k=>msgLoaded.has(k),older,newer,around,present,pinsOf,scan,block:k=>{const b=blockOf(k);return {lo:b.lo,hi:b.hi,start:b.start,joined:b.hi===Infinity,busy:histBusy.has('o'+k)||histBusy.has('n'+k)||histBusy.has('a'+k),busyOld:histBusy.has('o'+k),busyNew:histBusy.has('n'+k)}},isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
@@ -826,6 +908,7 @@ R.srvStats=function(sid){const st=stats[sid];
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
 R.stop=function(){mine.clear();ownAsk.clear();try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+  Object.keys(blk).forEach(k=>delete blk[k]);histBusy.clear();Object.keys(rxhRange).forEach(k=>delete rxhRange[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
 R.isIpBanned=async sid=>{if(sid===OFFICIAL)return false;if(!R.ipHash&&ICH.Guard)await ICH.Guard.ready(4000);if(!R.ipHash)return false;try{return !!(await R.get('serverIpBans/'+sid+'/'+R.ipHash))}catch(_){return false}};

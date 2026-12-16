@@ -115,3 +115,12 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
   body[data-page="settings"] .us-shell[data-root="0"] .snav{display:none}
   .us-shell .shead-back{display:grid}.us-shell .shead{justify-content:flex-start}.us-shell .shead b{flex:1}
 }
+/* v1.20.6: copyright line under the version, and the full notice */
+.legal-small.in-snav{padding:4px 0 0;font-size:11px;color:var(--text-muted);text-align:left;line-height:1.4}
+.legal-modal{max-width:620px}
+.legal-modal .modal-body{max-height:min(64vh,620px);overflow:auto}
+.legal-doc{font-size:14px;line-height:1.55;color:var(--text-normal,#dbdee1)}
+.legal-doc h3{margin:16px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--header-primary,#f2f3f5)}
+.legal-doc .legal-line{margin:0 0 4px;font-size:15px}
+.legal-doc ul{margin:6px 0 0;padding-left:20px}
+.legal-doc li{margin:3px 0}

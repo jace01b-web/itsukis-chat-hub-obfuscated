@@ -370,6 +370,6 @@ A.embUnblur=el=>{const c=el.closest('.sens-cover');if(!c)return;const k=c.datase
 const gone={};setInterval(()=>{if(!playing.size)return;playing.forEach((v,k)=>{const el=document.querySelector('.emb-live[data-ek="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(el){delete gone[k];return}
   gone[k]=(gone[k]||0)+1;if(gone[k]>=2){playing.delete(k);delete gone[k]}})},1500);
 
-ICH.Embeds={urlsOf,detect,html,hasMedia:m=>!!(m&&m.text&&urlsOf(m.text).length),lookup:(u)=>{const s=detect(u)||{t:'page'};return lookup(u,s).then(tidy)},
+ICH.Embeds={urlsOf,detect,html,peek:u=>cget(u),hasMedia:m=>!!(m&&m.text&&urlsOf(m.text).length),lookup:(u)=>{const s=detect(u)||{t:'page'};return lookup(u,s).then(tidy)},
   clearCache(){cache={};try{localStorage.removeItem(CK)}catch(_){}ICH.refresh&&ICH.refresh(['messages'])},_cache:()=>cache,_playing:playing,trimUrl};
 })();

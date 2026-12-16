@@ -798,6 +798,31 @@ def main():
     # the Snowflake Shop's price list (3000's page writes it from SHOP; root rule)
     r['xmas']['sp'] = {'.read': SIGNED_IN, '$k': {'.validate': 'newData.isNumber() && newData.val() > 0'}}
 
+    # v1.20.6: VUS (VUS Unblocked Hub) is blocked in every message, in every server and DM: sent or edited text, and a reply's
+    # preview. One pattern for the page and the rules: api/_filter.json "vus", tested on ' ' + the lowercased text + ' '.
+    VUS = json.load(open(os.path.join(ROOT, 'api', '_filter.json'), encoding='utf-8'))['vus']
+    NO_VUS = "!(' ' + newData.val().toLowerCase() + ' ').matches(/" + VUS + "/)"
+    mt = r['messages']['$key']['$msg']['text']
+    mt['.validate'] = '(' + mt['.validate'] + ') && ' + NO_VUS
+    pv = r['messages']['$key']['$msg']['replyTo']['preview']
+    pv['.validate'] = '(' + pv['.validate'] + ') && ' + NO_VUS
+
+    # v1.20.6 pins: messages/<key>/<id>/pin = when it was pinned (indexed, so every pin can be listed however old).
+    # DMs: either person; group DMs: members; other servers: the owner or Manage Messages; ICH: site staff.
+    MEID = "(root.child('uidToId/'+auth.uid).val() + '')"
+    CSV = "root.child('channelServer/'+$key)"
+    SM = "root.child('serverMembers').child(" + CSV + ".val()).child(" + MEID + ")"
+    PIN_WHO = ("auth != null && root.child('banned').child(" + MEID + ").val() !== true && ($key.beginsWith('dm_') ? root.child('dmMembers/'+$key).child(" + MEID + ").exists() : "
+        "($key.beginsWith('gdm_') ? root.child('roomMembers/'+$key).child(" + MEID + ").val() === true : "
+        "((" + CSV + ".exists() && " + CSV + ".val() !== 'ich') ? (root.child('idToUid').child(root.child('servers').child(" + CSV + ".val()).child('ownerId').val() + '').val() === auth.uid || "
+        + SM + ".child('p/manageMsg').val() === true || " + SM + ".child('p/admin').val() === true || (root.child('serverRoles').child(" + CSV + ".val()).child('everyone/perms/manageMsg').val() === true && " + SM + ".exists())) : "
+        + staff_of(MEID) + ")))")
+    msg = r['messages']['$key']['$msg']
+    msg['pin'] = {'.write': PIN_WHO, '.validate': 'newData.isNumber() && newData.val() > now - 120000 && newData.val() < now + 120000'}
+    ix = r['messages']['$key'].get('.indexOn', [])
+    if 'pin' not in ix:
+        r['messages']['$key']['.indexOn'] = list(ix) + ['pin']
+
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out
     # v1.19: merge chained child() calls into one path (root.child('uidToId').child(auth.uid) -> root.child('uidToId/'+auth.uid)).
@@ -835,6 +860,9 @@ def main():
         if need not in out:
             print('expected change missing: ' + need)
             sys.exit(1)
+    if out.count("toLowerCase() + ' ').matches(/") < 2:
+        print('the VUS block is missing')
+        sys.exit(1)
     if OLD_PIN in out:
         print('old extra-password check still present')
         sys.exit(1)

@@ -60,6 +60,7 @@ const Auth=ICH.Auth={
     $('#app').innerHTML='<div class="auth" id="authRoot">'+ART()+
       '<a class="auth-brand" aria-label="Itsuki’s Chat Hub">'+LOGO(36)+'<b>Itsuki’s Chat Hub</b></a>'+
       '<main class="auth-card mode-'+mode+'" id="authCard"><div class="ac-stage" id="acStage">'+cardHtml(mode,pre)+'</div></main>'+
+      (ICH.Legal?ICH.Legal.small('in-auth'):'')+
       '<p class="demo-hint"'+(mode==='login'&&ICH.MODE!=='online'?'':' hidden')+'>Preview account: <code>aniitsuki</code> / <code>demo1234</code></p></div>';
     document.body.classList.add('auth-ready');Auth.mode=mode;wire(mode);focusFirst();
   },

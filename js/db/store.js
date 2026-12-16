@@ -153,7 +153,7 @@ const Store={
   /* v1.11 speed: messages are indexed by channel once per change of the messages store (unread / mention counts used to
      copy and scan every cached message for every channel on every redraw) */
   byChannel(chId){return msgIndex().get(chId)||[]},
-  messages(chId){const me=Store.meId();return Store.byChannel(chId).filter(m=>!m.visibleTo||m.visibleTo===me)},
+  messages(chId){const me=Store.meId(),V=ICH.Vus;return Store.byChannel(chId).filter(m=>(!m.visibleTo||m.visibleTo===me)&&!(V&&V.isMsg(m)))},
   lastMessage(chId){let l=null;D().all('messages').forEach(m=>{if(m.chId===chId&&(!l||m.at>l.at))l=m});return l},
   reads(){return Store.pref('reads',{})},
   readBase(){return 0},
@@ -170,7 +170,7 @@ const Store={
   notifLevel(id,sid){const n=Store.notifOf(id);if(n.level)return n.level;if(sid&&sid!==id){const s=Store.notifOf(sid);if(s.level)return s.level}return 'all'},
   serverUnread(sid){let un=0,men=0;const lvl=Store.notifLevel(sid);Store.channels(sid).forEach(c=>{if(c.type==='category'||c.type==='voice'||Store.notifMuted(c.id))return;un+=Store.unreadCount(c.id);if(lvl!=='nothing'&&Store.notifLevel(c.id,sid)!=='nothing')men+=Store.mentionCount(c.id)});
     if(Store.notifMuted(sid))un=0;return {un,men}},
-  unreadCount(chId){const t=Store.readOf(chId),me=Store.meId();return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
+  unreadCount(chId){const t=Store.readOf(chId),me=Store.meId(),V=ICH.Vus;return Store.byChannel(chId).filter(m=>m.at>t&&!(V&&V.isMsg(m))&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
   /* v1.18.12: may this author's @everyone / @here notify people in this server? (ICH narrows it in ich111.js) */
   everyoneOk:(sid,authorId)=>true,
   mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),np=Store.pref('notif',{})||{},sid=c0&&c0.serverId;
@@ -180,6 +180,7 @@ const Store={
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
   sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){
     const me=Store.meId();text=(text||'').trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(chId)).trim();/* v1.15.3: pings -> <@id> */if(!text&&!(attach&&attach.length))return fail('Empty message');
+    if(ICH.Vus&&ICH.Vus.text(text))return fail(ICH.Vus.MSG);
     const maxLen=Store.limit('msgLength');if(text.length>maxLen)return fail('Messages are limited to '+maxLen.toLocaleString()+' characters'+(maxLen<4000?' (Nitro: 4,000).':'.'));
     const ch=D().get('channels',chId),dm=D().get('dms',chId);
     if(ch){const sid=ch.serverId;
@@ -213,7 +214,7 @@ const Store={
   dismissNotice(id){const m=D().get('messages',id);if(m&&m.ephemeral&&m.visibleTo===Store.meId())D().del('messages',id);return ok()},
   addIncoming(chId,authorId,text){const m={id:uid('m'),chId,authorId,at:now(),text,reactions:{},attach:[]};D().put('messages',m);
     const dm=D().get('dms',chId);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));return m},
-  editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(m.chId)).trim();if(!text)return fail('Message cannot be empty.');
+  editMessage(id,text){const m=D().get('messages',id);if(!m||m.authorId!==Store.meId())return fail('You can only edit your own messages.');text=text.trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(m.chId)).trim();if(!text)return fail('Message cannot be empty.');if(ICH.Vus&&ICH.Vus.text(text))return fail(ICH.Vus.MSG);
     D().put('messages',Object.assign({},m,{text,editedAt:now()}));return ok()},
   /* v1.19.2: can I delete this message? In Itsuki's Chat Hub staff go by rank, the same as the database rules:
      the owner deletes anything, admins anything but owners' and other admins', mods anything but staff's. */

@@ -239,3 +239,15 @@ pre.code[data-lang]{position:relative}
 /* v1.20.3 a reaction that isn't allowed (timed out / banned / locked) shakes */
 @keyframes rxNo{0%,100%{transform:translateX(0)}15%{transform:translateX(-5px) rotate(-6deg)}30%{transform:translateX(5px) rotate(6deg)}45%{transform:translateX(-4px) rotate(-4deg)}60%{transform:translateX(4px) rotate(4deg)}75%{transform:translateX(-2px)}}
 .rx-no{animation:rxNo .5s ease both!important;box-shadow:0 0 0 1px #f23f43 inset!important}
+/* v1.20.6: older stretches of a channel, like Discord: a "loading newer" row at the bottom, and the Jump To Present bar */
+.loadnewer{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px;color:var(--text-muted);font-size:13px}
+.jp-dock{position:relative;height:0;z-index:5}
+.jump-present{position:absolute;left:16px;right:16px;bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:6px 6px 6px 14px;border-radius:8px;background:var(--bg-floating,#111214);color:var(--text-normal,#dbdee1);font-size:13px;font-weight:600;
+  box-shadow:0 4px 14px rgba(0,0,0,.32);animation:jpIn .16s ease-out}
+.jump-present[hidden]{display:none}
+.jump-present span{opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jump-present button{flex:none;border:0;border-radius:4px;padding:6px 12px;background:var(--brand,#5865f2);color:#fff;font:600 13px var(--font);cursor:pointer}
+.jump-present button:hover{filter:brightness(1.1)}
+@keyframes jpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.jump-present{animation:none}}
