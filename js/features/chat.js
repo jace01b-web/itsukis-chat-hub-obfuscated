@@ -39,7 +39,9 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
      author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
-  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
+  /* v1.20.6: ...unless we know it was deleted (seen going, deleted by you, or the database says it isn't there) */
+  const RMg=ICH.MODE==='online'&&ICH.Remote,goneR=!r&&!!(RMg&&RMg.isGone&&RMg.isGone(m.replyTo));
+  if(!r&&!goneR&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){if(RMg&&RMg.checkGone)RMg.checkGone(m.chId,m.replyTo);const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
     return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
@@ -395,6 +397,7 @@ A.loadOlder=()=>{const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;i
 A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');
   /* v1.18.8: an original older than what's loaded: load older messages (100 at a time) until it turns up, then jump to it */
   if(!t&&!ICH.IDB.get('messages',id)){const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;tries=tries||0;
+    if(RM&&RM.isGone&&RM.isGone(id)){ICH.toast('Original message was deleted');return}
     if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
       clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
   if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};

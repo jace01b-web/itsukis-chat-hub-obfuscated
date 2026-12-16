@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.20.5+20261215.222902">
+<meta name="ich-build" content="1.20.6+20261216.024418">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3301,12 +3301,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.20.5';
+window.ICH.VERSION='1.20.6';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-15';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.20.5+20261215.222902';
-window.ICH.BUILD_N=20261215222902;
+window.ICH.BUILD_ID='1.20.6+20261216.024418';
+window.ICH.BUILD_N=20261216024418;
 
 </script>
 <script data-src="js/core/config.js">
@@ -4637,7 +4637,7 @@ function checkMine(id){const o=mine.get(id);if(!o)return;const last=ownAsk.get(i
     if(restOk()){try{x=await restCall(p,{ms:9000});how='https'}catch(e){how='https failed: '+(e&&(e.code||e.message))}}
     if(!isObj(x)){try{const v=await R.getT(p,9000);if(isObj(v)){x=v;how+=(how?', ':'')+'live read'}}catch(_){}}
     if(!mine.has(id))return;
-    if(!isObj(x)||x.senderId==null){if((how.startsWith('https')&&!/failed/.test(how))||!restOk()){ownNote(id+' gone from the database: removed');mine.delete(id);
+    if(!isObj(x)||x.senderId==null){if((how.startsWith('https')&&!/failed/.test(how))||!restOk()){ownNote(id+' gone from the database: removed');mine.delete(id);gone.add(id);goneAsk.set(id,'gone');
         const oo=raw.msgs['o:'+key];if(oo&&oo[id]){delete oo[id];pushMsgs(key,'o:'+key)}cache.messages.delete(id);emit('messages','del',id)}
       return}
     const lx=(raw.msgs['m:'+key]||{})[id];ownNote(id+' kept: listener '+(lx?'had at='+JSON.stringify(lx.at):'didn’t have it')+', database at='+x.at+' ('+how+')');
@@ -4662,6 +4662,24 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings),sending:pendingMsgs.has(mid)||undefined}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
+/* v1.20.6: replies to a deleted message kept showing the original's saved preview, because only the newest messages are
+   loaded and a missing original looked like an older one that just wasn't loaded yet. Now the page knows when one is gone:
+   - a message that drops out of the open channel while it's still inside the loaded window was deleted (live);
+   - you deleted it yourself;
+   - otherwise, for an original that isn't loaded, the database is asked once whether it still exists. */
+const gone=new Set(),goneAsk=new Map();
+function noteGone(prev,next){if(!isObj(prev)||!isObj(next))return;let lo=null;
+  for(const k in next){if(gone.delete(k))goneAsk.delete(k);const x=next[k];if(isObj(x)&&okAt(x.at)&&(lo===null||x.at<lo))lo=x.at}
+  if(lo===null)return;
+  for(const k in prev){if(k in next)continue;const x=prev[k];if(isObj(x)&&okAt(x.at)&&x.at>=lo&&!pendingMsgs.has(k)){gone.add(k);goneAsk.set(k,'gone')}}}
+function checkGone(key,id){if(!FB||!ME||!key||!id)return;id=String(id);if(gone.has(id))return;
+  const a=goneAsk.get(id);if(a==='here'||a==='gone'||a==='asking')return;if(typeof a==='number'&&Date.now()-a<30000)return;
+  goneAsk.set(id,'asking');const p='messages/'+key+'/'+id+'/senderId';
+  (async()=>{let v=null,known=false;
+    try{v=await R.getT(p,9000);known=true}catch(_){}
+    if(!known&&restOk()){try{v=await restCall(p,{ms:9000});known=true}catch(_){}}
+    if(!known){goneAsk.set(id,Date.now());return}
+    if(v==null){gone.add(id);goneAsk.set(id,'gone');emit('messages','sync','gone:'+key)}else goneAsk.set(id,'here')})()}
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
    a refused listener never comes back, so make sure first */
 const pendingDm=new Set();
@@ -4673,7 +4691,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
-  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed&&!m.sending).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
@@ -4800,7 +4818,7 @@ const MAP={
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had===has)return;const path='reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME;
         if(!has)out[path]=null;else rxAdd(path)});
       return out},
-    del(r){mine.delete(r.id);{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
+    del(r){mine.delete(r.id);if(!r.visibleTo&&!r.failed&&!r.local&&!r.ephemeral){gone.add(String(r.id));goneAsk.set(String(r.id),'gone')}{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&!a.re&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
       return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p)return null;if(r.id===OFFICIAL){/* v1.20.1: the official server's tag is saved online too (it was only kept in the owner's browser) */
@@ -5012,7 +5030,7 @@ function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length
   if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
   rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -5038,7 +5056,7 @@ function rxOut(v){const w=/^:(wf[a-z]{2,14}):$/.exec(v);if(w)return w[1];const m
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
@@ -7560,22 +7578,22 @@ function buildSkeleton(){
 const HOME_SVG='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-5.2l-4.3 3.6A1 1 0 0 1 8 20.8V18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm3 8.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm4 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm4 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>';
 Object.defineProperty(ICH,'APP_ICON',{get:()=>'<span class="appic">'+HOME_SVG.replace(/width="\d+" height="\d+"/,'width="16" height="16"')+'</span>'});
 function railHtml(){
-  const R=ICH.route,srv=S().serversOf();
-  const dmU=S().dms().filter(d=>!S().notifMuted(d.id)).map(d=>({d,n:S().unreadCount(d.id)})).filter(x=>x.n>0).sort((a,b)=>(b.d.lastAt||0)-(a.d.lastAt||0)).slice(0,6);
+  const R=ICH.route,srv=(()=>{try{return (S().serversOf()||[]).filter(s=>s&&s.id)}catch(e){console.error('[ich] rail servers',e);return []}})();
+  const dmU=(()=>{try{return S().dms().filter(d=>d&&d.id&&!S().notifMuted(d.id)).map(d=>({d,n:S().unreadCount(d.id)})).filter(x=>x.n>0).sort((a,b)=>(b.d.lastAt||0)-(a.d.lastAt||0)).slice(0,6)}catch(e){console.error('[ich] rail DMs',e);return []}})();
   let h='<div class="rail-scroll">';
   h+='<div class="rail-item'+(isHome()?' active':'')+'"><span class="pill"></span><button class="rbtn home" data-act="go" data-to="'+homeTarget(R)+'" data-tip="Direct Messages" data-tip-side="right" aria-label="Direct Messages">'+HOME_SVG+'</button></div>';
   /* unread DMs sit under the home button as avatars, like Discord */
-  dmU.forEach(({d,n})=>{const o=d.type==='dm'?S().user(S().dmOther(d)):null,nm=o?S().displayName(o.id):S().dmTitle(d);
-    h+='<div class="rail-item dmu unread" data-ctx="dm:'+d.id+'"><span class="pill"></span><button class="rbtn dmu-b" data-act="go" data-to="dm/'+d.id+'" data-tip="'+esc(nm)+'" data-tip-side="right" aria-label="'+esc(nm)+', '+n+' unread">'+(o?ui.avatar(o,40,{deco:false}):'<span class="gicon">'+icon('friends',20)+'</span>')+'</button><span class="nbadge">'+ui.cnt(n)+'</span></div>'});
+  dmU.forEach(({d,n})=>{try{const o=d.type==='dm'?S().user(S().dmOther(d)):null,nm=o?S().displayName(o.id):S().dmTitle(d);
+    h+='<div class="rail-item dmu unread" data-ctx="dm:'+d.id+'"><span class="pill"></span><button class="rbtn dmu-b" data-act="go" data-to="dm/'+d.id+'" data-tip="'+esc(nm)+'" data-tip-side="right" aria-label="'+esc(nm)+', '+n+' unread">'+(o?ui.avatar(o,40,{deco:false}):'<span class="gicon">'+icon('friends',20)+'</span>')+'</button><span class="nbadge">'+ui.cnt(n)+'</span></div>'}catch(e){console.error('[ich] rail DM',e)}});
   /* the star is FAVORITES (favorited DMs + channels), not Quests */
-  const fu=S().favoritesUnread();
+  let fu=0;try{fu=S().favoritesUnread()}catch(e){console.error('[ich] rail favorites',e)}
   h+='<div class="rail-item rfav'+(R.page==='favorites'?' active':'')+(fu&&R.page!=='favorites'?' unread':'')+'"><span class="pill"></span><button class="rbtn favbtn" data-act="go" data-to="favorites" data-tip="Favorites" data-tip-side="right" aria-label="Favorites">'+icon('starf',22)+'</button>'+(fu?'<span class="nbadge" id="favBadge">'+ui.cnt(fu)+'</span>':'')+'</div>';
   h+='<div class="rail-sep"></div>';
-  srv.forEach(s=>{
-    const {un,men}=S().serverUnread(s.id),mut=S().notifMuted(s.id);
+  srv.forEach(s=>{try{
+    const {un,men}=S().serverUnread(s.id)||{},mut=S().notifMuted(s.id);
     const act=R.page==='server'&&R.a===s.id;
     h+='<div class="rail-item srv'+(act?' active':'')+(un&&!act?' unread':'')+(mut?' muted':'')+'" data-sid="'+s.id+'" data-ctx="server:'+s.id+'"><span class="pill"></span><button class="rbtn" data-act="openServer" data-id="'+s.id+'" data-tip="'+esc(s.name)+'" data-tip-side="right" aria-label="'+esc(s.name)+'">'+ui.srvIcon(s,40)+'</button>'+(men?'<span class="nbadge">'+ui.cnt(men)+'</span>':'')+'</div>';
-  });
+  }catch(e){console.error('[ich] rail server',s&&s.id,e)}});
   h+='<div class="rail-item"><button class="rbtn add" data-act="createServer" data-tip="Add a Server" data-tip-side="right" aria-label="Add a Server">'+icon('railadd',22)+'</button></div>';
   h+='<div class="rail-item'+(R.page==='discover'?' active':'')+'"><span class="pill"></span><button class="rbtn add disc" data-act="go" data-to="discover" data-tip="Discover" data-tip-side="right" aria-label="Discover">'+icon('raildisc',22)+'</button></div>';
   return h+'</div>';
@@ -7599,38 +7617,42 @@ function dmRow(d,act,o2){
 function discSidebar(){return '<div class="disc-head"><h2>Discover</h2></div><div class="sb-nav"><button class="navrow active">'+icon('compass',20)+'<span class="nv-l">Servers</span></button><button class="navrow" data-act="go" data-to="quests/all">'+icon('quest',20)+'<span class="nv-l">Quests</span></button></div>'}
 /* ---------- home sidebar ---------- */
 function homeSidebar(){
-  const R=ICH.route,pend=S().incoming().length,pg=R.page;
+  const R=ICH.route,pend=(()=>{try{return (S().incoming()||[]).length}catch(e){console.error('[ich] sidebar requests',e);return 0}})(),pg=R.page;
   let h='<div class="sb-search"><button class="find" data-act="search">Find or start a conversation</button></div>';
   h+='<div class="sb-nav">';
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
   h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+ui.cnt(pend)+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
-    (()=>{const n=S().msgRequests?S().msgRequests().length:0;return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
+    (()=>{let n=0;try{n=S().msgRequests?(S().msgRequests()||[]).length:0}catch(e){console.error('[ich] sidebar msg requests',e)}return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
-    (()=>{const n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'};if(!n)return '';
+    (()=>{let n;try{n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'}}catch(e){console.error('[ich] sidebar xmas',e);n=null}if(!n)return '';
       return '<button class="navrow xmas-nav'+(pg==='christmas'?' active':'')+'" data-act="go" data-to="christmas"><span class="xmas-ic">'+(ICH.TREE_SVG||icon('gift',20))+'</span><span class="nv-l">Christmas</span><span class="chip xmas-soon'+(n.live?' live':'')+'">'+n.chip+'</span>'+(n.dot?'<i class="xm-navdot" aria-label="Rewards to claim"></i>':'')+'</button>'})();
   h+='</div><div class="sb-sep"></div><div class="sb-head"><span>Direct Messages</span><button class="ibtn sm" data-act="newDm" data-tip="Create DM" aria-label="Create DM">'+icon('plus',16)+'</button></div><div class="dm-list">';
   /* v1.20.3: Surge (the AI) is a DM: at the very top until you DM someone or message Surge, then in order like any DM;
      friends you add jump to the top too (a row appears for them even before you've messaged) */
-  const dms=S().dms(),me=S().meId(),bump=ICH.DmExtras?ICH.DmExtras.bumps():{},rows=[];
-  dms.forEach(d=>{const o=d.type==='dm'?S().dmOther(d):null;rows.push({d,at:Math.max(+d.lastAt||0,o!=null&&bump[o]||0),pin:!!d.pinned})});
-  Object.entries(bump).forEach(([uid,at])=>{if(rows.some(r=>r.d.type==='dm'&&String(S().dmOther(r.d))===String(uid)))return;const u=S().user(uid);if(u&&S().isFriend&&S().isFriend(me,uid))rows.push({friend:u,at,pin:false})});
-  const ai=ICH.DmExtras&&ICH.pages.ai?ICH.DmExtras.ai():null;if(ai)rows.push({ai:true,at:ai.top?Infinity:ai.at,pin:ai.top});
-  rows.sort((a,b)=>(b.ai&&b.pin?1:0)-(a.ai&&a.pin?1:0)||(b.pin-a.pin)||(b.at-a.at));
+  /* v1.20.6: the DM list crashed ("Cannot read properties of undefined (reading 'type')") for anyone with two or more
+     newly added friends they hadn't messaged yet: the second friend's check looked at the first friend's row, which has
+     no DM. Every step here now copes with odd data, and one bad DM / friend / Surge entry is skipped, not the whole list. */
+  const me=S().meId(),rows=[],safeT=(f,d)=>{try{const v=f();return v==null?d:v}catch(e){console.error('[ich] DM list',e);return d}};
+  const dms=safeT(()=>S().dms(),[]).filter(d=>d&&d.id),bump=safeT(()=>ICH.DmExtras?ICH.DmExtras.bumps():{},{}),dmWith=new Set();
+  dms.forEach(d=>{const o=d.type==='dm'?safeT(()=>S().dmOther(d),null):null;if(o!=null)dmWith.add(String(o));rows.push({d,at:Math.max(+d.lastAt||0,o!=null&&+bump[o]||0),pin:!!d.pinned})});
+  Object.entries(bump||{}).forEach(([uid,at])=>{if(dmWith.has(String(uid)))return;const u=safeT(()=>S().user(uid),null);if(u&&u.id!=null&&safeT(()=>S().isFriend&&S().isFriend(me,uid),false)){dmWith.add(String(uid));rows.push({friend:u,at:+at||0,pin:false})}});
+  const ai=safeT(()=>ICH.DmExtras&&ICH.pages.ai?ICH.DmExtras.ai():null,null);if(ai)rows.push({ai:true,at:ai.top?Infinity:(+ai.at||0),pin:!!ai.top});
+  rows.sort((a,b)=>(b.ai&&b.pin?1:0)-(a.ai&&a.pin?1:0)||((b.pin?1:0)-(a.pin?1:0))||((b.at||0)-(a.at||0)));
   rows.forEach(r=>{try{h+=r.ai?aiRow(pg==='ai'):r.friend?friendRow(r.friend):dmRow(r.d,pg==='dm'&&R.a===r.d.id)}catch(e){console.error('[ich] DM row',e)}});
   if(!rows.length)h+='<div class="muted pad">No conversations yet. Find a friend and say hi.</div>';
   return h+'</div>';
 }
 /* ---------- favorites sidebar (the rail star) ---------- */
 function favSidebar(){
-  const R=ICH.route,favs=S().favorites(),sel=R.a;
+  const R=ICH.route,favs=S().favorites()||[],sel=R.a;
   let h='<div class="srv-head fav-head"><span class="sh-name">'+icon('starf',18)+' Favorites</span><button class="ibtn sm" data-act="favAdd" data-tip="Add Favorite" aria-label="Add a favorite">'+icon('plus',18)+'</button></div><div class="ch-list fav-list">';
-  const dms=favs.filter(f=>f.kind==='dm').map(f=>Object.assign({},ICH.IDB.get('dms',f.id)));
-  dms.forEach(d=>{h+=dmRow(d,sel===d.id,{fav:true})});
-  const chans=favs.filter(f=>f.kind==='channel').map(f=>S().channel(f.id)).filter(Boolean),bySrv={};
+  const dms=favs.filter(f=>f&&f.kind==='dm').map(f=>ICH.IDB.get('dms',f.id)).filter(d=>d&&d.id).map(d=>Object.assign({},d));
+  dms.forEach(d=>{try{h+=dmRow(d,sel===d.id,{fav:true})}catch(e){console.error('[ich] favorite DM',e)}});
+  const chans=favs.filter(f=>f&&f.kind==='channel').map(f=>S().channel(f.id)).filter(Boolean),bySrv={};
   chans.forEach(c=>{(bySrv[c.serverId]=bySrv[c.serverId]||[]).push(c)});
-  Object.entries(bySrv).forEach(([sid,list])=>{const sv=S().server(sid);
+  Object.entries(bySrv).forEach(([sid,list])=>{const sv=S().server(sid);if(!sv)return;
     h+='<div class="cat fav-srv">'+ui.srvIcon(sv,16)+'<span>'+esc(sv.name)+'</span></div>';
     list.forEach(c=>{const un=S().unreadCount(c.id),ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
       h+='<div class="chrow'+(sel===c.id?' active':'')+(un&&c.type!=='voice'?' unread':'')+'" data-act="openFav" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span></div>'})});
@@ -7645,13 +7667,12 @@ function serverSidebar(){
   let h='<div class="srv-head'+(s.banner?' has-bn':'')+'"'+(s.banner?' style="--sbn:url('+esc(s.banner)+')"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
-  const evN=S().events(sid).filter(e=>e.at>Date.now()).length;
-  const bN=s.boosts||0,bL=S().boostLevel(sid),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));
+    const bN=+s.boosts||0,bL=Math.max(0,Math.min(3,+S().boostLevel(sid)||0)),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));
   h+='<button class="boostgoal'+(R.b==='@boosts'?' active':'')+'" data-act="go" data-to="server/'+sid+'/@boosts" aria-label="Boost Goal: '+bN+' of '+bGoal+' Boosts"><span class="bg-top"><b>'+(bL>=3?'Level 3':'Boost Goal')+'</b><span>'+bN+'/'+bGoal+' Boosts'+icon('right',14)+'</span></span><span class="bg-bar"><i style="width:'+bPct+'%"></i></span></button>';
   /* (the old Server Boosts row is now the Boost Goal bar above) */
   h+='<div class="sb-sep srv"></div><div class="ch-list">';
-  const collapsed=S().pref('collapsed',{}),hidden=S().hiddenChannels(),hideM=!!S().pref('hideMuted',{})[sid],chs=S().channels(sid).filter(c=>!hidden.includes(c.id)&&!(hideM&&c.type!=='category'&&S().notifMuted(c.id)&&R.b!==c.id));
-  const chRow=c=>{
+  const collapsed=S().pref('collapsed',{})||{},hidden=S().hiddenChannels(),hideM=!!(S().pref('hideMuted',{})||{})[sid],chs=(S().channels(sid)||[]).filter(c=>c&&c.id&&!(hidden||[]).includes(c.id)&&!(hideM&&c.type!=='category'&&S().notifMuted(c.id)&&R.b!==c.id));
+  const chRow=c=>{try{
     const cm=S().notifMuted(c.id),un=cm?0:S().unreadCount(c.id),men=S().notifLevel(c.id,sid)==='nothing'?0:S().mentionCount(c.id),act=R.b===c.id,ic=c.type==='voice'?'speaker':c.type==='announce'?'mega':'hash';
     const occ=c.type!=='voice'?[]:ICH.voiceOcc?ICH.voiceOcc(c.id):voice.channel===c.id?[me].concat(ICH.simVoice&&ICH.simVoice(c.id)||[]):[];
     let row='<div class="chrow'+(act?' active':'')+(un&&c.type!=='voice'?' unread':'')+(cm?' muted':'')+'" data-act="openChannel" data-id="'+c.id+'" data-ctx="channel:'+c.id+'" role="button" tabindex="0">'+icon(ic,20)+'<span class="chname">'+esc(c.name)+'</span>'+(men?'<span class="nbadge inline">'+ui.cnt(men)+'</span>':'')+
@@ -7660,7 +7681,7 @@ function serverSidebar(){
       (c.type==='voice'&&c.limit?'<span class="vpill" data-tip="'+occ.length+' of '+c.limit+' connected"><b>'+String(occ.length).padStart(2,'0')+'</b><i>'+String(c.limit).padStart(2,'0')+'</i></span>':'')+'</div>';
     if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u),vm=ICH.Voice&&ICH.Voice.memberOf?ICH.Voice.memberOf(u):null,mu=u===me?(voice.mute||voice.deaf):!!(vm&&vm.muted),de=u===me?voice.deaf:!!(vm&&vm.deaf);return '<div class="vmem" data-vu="'+esc(u)+'">'+ui.avatar(U,24,{deco:false})+'<span>'+esc(S().displayName(u))+'</span>'+(de?'<i>'+icon('deaf',12)+'</i>':mu?'<i>'+icon('micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
     return row;
-  };
+  }catch(e){console.error('[ich] channel row',c&&c.id,e);return ''}};
   chs.filter(c=>!c.parent&&c.type!=='category').forEach(c=>h+=chRow(c));
   chs.filter(c=>c.type==='category').forEach(cat=>{
     const col=collapsed[cat.id];
@@ -8432,7 +8453,9 @@ function replyPreview(m){
   const r=ICH.IDB.get('messages',m.replyTo);
   /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
      author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
-  if(!r&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
+  /* v1.20.6: ...unless we know it was deleted (seen going, deleted by you, or the database says it isn't there) */
+  const RMg=ICH.MODE==='online'&&ICH.Remote,goneR=!r&&!!(RMg&&RMg.isGone&&RMg.isGone(m.replyTo));
+  if(!r&&!goneR&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){if(RMg&&RMg.checkGone)RMg.checkGone(m.chId,m.replyTo);const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
     return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
   const ru=S().user(r.authorId),hid=S().hiddenKind(r),ping=m.mentionReply!==false;
@@ -8788,6 +8811,7 @@ A.loadOlder=()=>{const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;i
 A.jumpTo=(el,_e,tries)=>{ICH.popout.close();{const ms=$('#msgs');if(ms){ms.__pin=false;ms.__jump=true;setTimeout(()=>ms.__jump=false,600)}}const id=el.dataset.id,n=$('[data-mid="'+id+'"]');if(!n){st.limit=1e5;relist();}const t=$('[data-mid="'+id+'"]');
   /* v1.18.8: an original older than what's loaded: load older messages (100 at a time) until it turns up, then jump to it */
   if(!t&&!ICH.IDB.get('messages',id)){const c=ctxInfo(ICH.route),RM=ICH.MODE==='online'&&ICH.Remote;tries=tries||0;
+    if(RM&&RM.isGone&&RM.isGone(id)){ICH.toast('Original message was deleted');return}
     if(RM&&c&&c.id&&tries<30&&(RM.hasOlder(c.id)||!RM.isLoaded(c.id))){if(!tries)ICH.toast('Finding the original message…');if(RM.hasOlder(c.id))RM.loadOlder(c.id);
       clearTimeout(A.jumpTo._w);A.jumpTo._w=setTimeout(()=>{if(ctxInfo(ICH.route).id===c.id)A.jumpTo({dataset:{id}},null,tries+1)},700);return}}
   if(t){t.scrollIntoView({block:'center'});st.highlight=id;t.classList.add('hl');clearTimeout(A.jumpTo._t);A.jumpTo._t=setTimeout(()=>{st.highlight=null;const x=$('[data-mid="'+id+'"]');x&&x.classList.remove('hl')},1800)}else ICH.toast('Original message was deleted')};

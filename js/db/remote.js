@@ -268,7 +268,7 @@ function checkMine(id){const o=mine.get(id);if(!o)return;const last=ownAsk.get(i
     if(restOk()){try{x=await restCall(p,{ms:9000});how='https'}catch(e){how='https failed: '+(e&&(e.code||e.message))}}
     if(!isObj(x)){try{const v=await R.getT(p,9000);if(isObj(v)){x=v;how+=(how?', ':'')+'live read'}}catch(_){}}
     if(!mine.has(id))return;
-    if(!isObj(x)||x.senderId==null){if((how.startsWith('https')&&!/failed/.test(how))||!restOk()){ownNote(id+' gone from the database: removed');mine.delete(id);
+    if(!isObj(x)||x.senderId==null){if((how.startsWith('https')&&!/failed/.test(how))||!restOk()){ownNote(id+' gone from the database: removed');mine.delete(id);gone.add(id);goneAsk.set(id,'gone');
         const oo=raw.msgs['o:'+key];if(oo&&oo[id]){delete oo[id];pushMsgs(key,'o:'+key)}cache.messages.delete(id);emit('messages','del',id)}
       return}
     const lx=(raw.msgs['m:'+key]||{})[id];ownNote(id+' kept: listener '+(lx?'had at='+JSON.stringify(lx.at):'didn’t have it')+', database at='+x.at+' ('+how+')');
@@ -293,6 +293,24 @@ function msgRow(key,mid,x){const attach=[];arr(x.images).forEach(i=>{if(typeof i
   return {id:mid,chId:key,authorId:String(x.senderId),at,text:typeof x.text==='string'?ICH.wf(x.text):'',attach,reactions:rx,scan:typeof x.scan==='string'?x.scan:null,flag:typeof fl==='string'?fl:null,replyTo:isObj(x.replyTo)?String(x.replyTo.id):null,replyPv:isObj(x.replyTo)?{a:x.replyTo.senderId!=null?String(x.replyTo.senderId):'',t:typeof x.replyTo.preview==='string'?ICH.wf(x.replyTo.preview):''}:undefined,editedAt:N(x.editedAt)||undefined,sys:x.sys?String(x.sys):undefined,pings:arr(x.pings),sending:pendingMsgs.has(mid)||undefined}}
 function pushMsgs(key,seg){const v=raw.msgs[seg]||{};setSeg('messages',seg,Object.entries(v).filter(([,x])=>isObj(x)&&x.senderId!=null).map(([k,x])=>{wantUser(String(x.senderId));return msgRow(key,k,x)}))}
 const msgSubs=new Set(),prevSubs=new Set();
+/* v1.20.6: replies to a deleted message kept showing the original's saved preview, because only the newest messages are
+   loaded and a missing original looked like an older one that just wasn't loaded yet. Now the page knows when one is gone:
+   - a message that drops out of the open channel while it's still inside the loaded window was deleted (live);
+   - you deleted it yourself;
+   - otherwise, for an original that isn't loaded, the database is asked once whether it still exists. */
+const gone=new Set(),goneAsk=new Map();
+function noteGone(prev,next){if(!isObj(prev)||!isObj(next))return;let lo=null;
+  for(const k in next){if(gone.delete(k))goneAsk.delete(k);const x=next[k];if(isObj(x)&&okAt(x.at)&&(lo===null||x.at<lo))lo=x.at}
+  if(lo===null)return;
+  for(const k in prev){if(k in next)continue;const x=prev[k];if(isObj(x)&&okAt(x.at)&&x.at>=lo&&!pendingMsgs.has(k)){gone.add(k);goneAsk.set(k,'gone')}}}
+function checkGone(key,id){if(!FB||!ME||!key||!id)return;id=String(id);if(gone.has(id))return;
+  const a=goneAsk.get(id);if(a==='here'||a==='gone'||a==='asking')return;if(typeof a==='number'&&Date.now()-a<30000)return;
+  goneAsk.set(id,'asking');const p='messages/'+key+'/'+id+'/senderId';
+  (async()=>{let v=null,known=false;
+    try{v=await R.getT(p,9000);known=true}catch(_){}
+    if(!known&&restOk()){try{v=await restCall(p,{ms:9000});known=true}catch(_){}}
+    if(!known){goneAsk.set(id,Date.now());return}
+    if(v==null){gone.add(id);goneAsk.set(id,'gone');emit('messages','sync','gone:'+key)}else goneAsk.set(id,'here')})()}
 /* the database refuses to read a DM before you're in dmMembers, and a server channel before roomMembers has you -
    a refused listener never comes back, so make sure first */
 const pendingDm=new Set();
@@ -304,7 +322,7 @@ function watchMsgs(key){if(key&&FB){openKey=key;if(!rpT)rpSchedule()}if(!FB||!ke
   if(!msgLoaded.has(key))KV.get(ME+':msgs:'+key).then(rows=>{if(Array.isArray(rows)&&!msgLoaded.has(key)&&msgSubs.has(key)){setSeg('messages','c:'+key,rows.map(r=>Object.assign({},r,{cached:true})));emit('messages','cache',key)}});
   listenRaw('polls/'+key,v=>{raw.polls[key]=v||{};emit('messages','polls',key)});
   listenRaw('ich2/flags/'+key,v=>{raw.flags[key]=isObj(v)?v:{};const sg='m:'+key;if(raw.msgs[sg])pushMsgs(key,sg)});
-  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
+  const go=()=>{rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);const n=Object.keys(raw.msgs[seg]).length;msgMore[key]=n>=msgLimit[key];
       if(!msgLoaded.has(key)){msgLoaded.add(key);setSeg('messages','c:'+key,[])}rxWatch(key,seg);pushMsgs(key,seg);
       kvSave('msgs:'+key,()=>cache.messages?[...cache.messages.values()].filter(m=>m.chId===key&&!m.cached&&!m.failed&&!m.sending).sort((a,b)=>a.at-b.at).slice(-50):[],2500)},{last:msgLimit[key],byAt:true});
     };
@@ -431,7 +449,7 @@ const MAP={
       const a=r.reactions||{},b=p.reactions||{};new Set(Object.keys(a).concat(Object.keys(b))).forEach(e=>{const had=(b[e]||[]).includes(ME),has=(a[e]||[]).includes(ME);if(had===has)return;const path='reactions/'+key+'/'+r.id+'/'+enc(rxOut(e))+'/'+ME;
         if(!has)out[path]=null;else rxAdd(path)});
       return out},
-    del(r){mine.delete(r.id);{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
+    del(r){mine.delete(r.id);if(!r.visibleTo&&!r.failed&&!r.local&&!r.ephemeral){gone.add(String(r.id));goneAsk.set(String(r.id),'gone')}{const oo=raw.msgs['o:'+r.chId];if(oo&&oo[r.id])delete oo[r.id]}if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;
       (r.attach||[]).forEach(a=>{if(a.fid&&!a.re&&ICH.Files&&(r.authorId===ME||isOwnerId(ME)))setTimeout(()=>ICH.Files.del(a.fid),1500)});
       return {['messages/'+r.chId+'/'+r.id]:null}}},
   servers:{write(r,p){if(!p)return null;if(r.id===OFFICIAL){/* v1.20.1: the official server's tag is saved online too (it was only kept in the owner's browser) */
@@ -643,7 +661,7 @@ function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length
   if(unsubs.has(k)&&rxFrom[key]===from)return;if(unsubs.has(k))unlistenKey(k);rxFrom[key]=from;
   rawListen(k,(v,err)=>{if(err)return;raw.rx[key]=v||{};pushMsgs(key,seg);if(raw.msgs['p:'+key])pushMsgs(key,'p:'+key)},from?{from}:undefined)}
 function loadOlder(key){if(!msgSubs.has(key)||!msgMore[key])return false;msgLimit[key]+=100;const seg='m:'+key;
-  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;raw.msgs[seg]=v||{};pruneR(key);mineSeen(key);mineList(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
+  unlistenKey('messages/'+key);rawListen('messages/'+key,(v,err)=>{if(err)return;const was=raw.msgs[seg];raw.msgs[seg]=v||{};noteGone(was,raw.msgs[seg]);pruneR(key);mineSeen(key);mineList(key);msgMore[key]=Object.keys(raw.msgs[seg]).length>=msgLimit[key];rxWatch(key,seg);pushMsgs(key,seg)},{last:msgLimit[key],byAt:true});return true}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -669,7 +687,7 @@ function rxOut(v){const w=/^:(wf[a-z]{2,14}):$/.exec(v);if(w)return w[1];const m
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>!!msgMore[k],isLoaded:k=>msgLoaded.has(k),isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
