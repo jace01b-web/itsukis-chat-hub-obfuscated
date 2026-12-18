@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.0+20261218.192944">
+<meta name="ich-build" content="1.21.1+20261218.201647">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3353,6 +3353,7 @@ html.ich-away #ichPet *{animation-play-state:paused!important}
 .reduce-motion .pf-sakura::before,.ich-away .pf-sakura::before{animation:none}
 .sakura-h h2{color:#ffb7d5}
 .wn-card h3{font-size:18px!important;line-height:1.3}
+.snav-i.wn-new::after{content:'NEW';margin-left:auto;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:#f23f43;color:#fff}
 
 </style>
 </head>
@@ -3461,12 +3462,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.0';
+window.ICH.VERSION='1.21.1';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-18';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.0+20261218.192944';
-window.ICH.BUILD_N=20261218192944;
+window.ICH.BUILD_ID='1.21.1+20261218.201647';
+window.ICH.BUILD_N=20261218201647;
 
 </script>
 <script data-src="js/core/config.js">
@@ -4256,7 +4257,7 @@ const EVENT = {
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
   /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 30, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.20: 30 bonus tiers (51-80), was 10 */
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 50, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.21: 50 bonus tiers (51-100); v1.20: 30 (51-80) */
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
@@ -4330,6 +4331,9 @@ const ITEMS = {
   bb_wfaurora:       { type: 'bb', key: 'wfaurora', name: 'Aurora Bubble', desc: 'Northern-light green and violet on your chat messages.' },
   ns_wfice:          { type: 'ns', key: 'wfice', name: 'Glacier', desc: 'An icy blue-white shimmer.', anim: true },
   ns_wfrose:         { type: 'ns', key: 'wfrose', name: 'Rosefrost', desc: 'Pink and pearl, sparkling.', anim: true },
+  /* v1.21 tiers 81-100 */
+  bb_wfpurple:       { type: 'bb', key: 'wfpurple', name: 'Amethyst Bubble', desc: 'A deep purple glow on your chat messages.' },
+  th_wfamethyst:     { type: 'th', key: 'wfamethyst', name: 'Amethyst', desc: 'Glowing violet over a midnight purple.', grad: ['#b26bff', '#1d0b3a'] },
   bd_wf26:        { type: 'bd', key: 'wf26', name: 'Winterfest 2026', desc: 'You celebrated Winterfest 2026.' },
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
@@ -4376,6 +4380,10 @@ const FREE = {
   67: { o: 200 }, 68: { i: 'em_wffirework' }, 69: { o: 200 }, 70: { i: 'deco_wfxstar' }, 71: { o: 200 }, 72: { i: 'fx_wfcandle' },
   73: { o: 250 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 300 }, 78: { i: 'np_wfstarry' },
   79: { o: 300 }, 80: { i: 'deco_wfstarhalo' },
+  /* v1.21 tiers 81-100 (everyone): the purple Amethyst Bubble, Streak Freezes and the biggest Orb drops */
+  81: { o: 300 }, 82: { i: 'em_wfelf' }, 83: { o: 300 }, 84: { fz: 1 }, 85: { i: 'bb_wfpurple' }, 86: { o: 350 },
+  87: { i: 'fr_wfgold' }, 88: { o: 350 }, 89: { fz: 1 }, 90: { i: 'th_wfamethyst' }, 91: { o: 400 }, 92: { i: 'ns_wfaurora' },
+  93: { o: 400 }, 94: { fz: 1 }, 95: { i: 'fx_wfsparkle' }, 96: { o: 450 }, 97: { o: 450 }, 98: { fz: 1 }, 99: { o: 500 }, 100: { o: 1000 },
 };
 const GOLD = {
   1: { o: 100 }, 2: { i: 'em_wfpopper' }, 3: { o: 50 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 75 },
@@ -4391,6 +4399,10 @@ const GOLD = {
   58: { o: 200 }, 59: { i: 'th_wfrose' }, 60: { o: 250 }, 61: { o: 200 }, 62: { i: 'bb_wfaurora' }, 63: { o: 200 }, 64: { i: 'th_wfember' },
   65: { fz: 1 }, 66: { o: 250 }, 67: { i: 'ns_wfrose' }, 68: { o: 250 }, 69: { i: 'th_wfsilver' }, 70: { o: 300 }, 71: { o: 250 },
   72: { fz: 1 }, 73: { o: 300 }, 74: { o: 300 }, 75: { o: 350 }, 76: { fz: 1 }, 77: { o: 350 }, 78: { o: 400 }, 79: { o: 400 }, 80: { o: 750 },
+  /* v1.21 Gold tiers 81-100: the Amethyst Bubble early, the Amethyst theme, more looks and big Orbs */
+  81: { i: 'bb_wfpurple' }, 82: { o: 400 }, 83: { i: 'th_wfamethyst' }, 84: { o: 400 }, 85: { fz: 1 }, 86: { i: 'deco_wfsnowfall' },
+  87: { o: 450 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 450 }, 90: { fz: 1 }, 91: { o: 500 }, 92: { i: 'fr_wfornament' },
+  93: { o: 500 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 600 }, 97: { o: 600 }, 98: { fz: 1 }, 99: { o: 750 }, 100: { o: 1500 },
 };
 /* ================= quests ================= */
 /* daily pool: 3 of these per person per day (picked by the backend, so they can't be re-rolled). n = how many. */
@@ -4479,6 +4491,8 @@ const ROLES = {
   northstar: { name: 'North Star', color: '#ffd54a' },
   /* v1.20: light blue, only until the end of Christmas Day (wheel 4%, the Snowflake Shop, or given by 3000) */
   special:   { name: 'Special Snowflake', color: '#8fd8ff', until: ct(2026, 12, 26, 0, 0) },
+  /* v1.21: the Snowflake Shop's Hot Chocolate role */
+  cocoa:     { name: 'Hot Chocolate', color: '#b5713f' },
 };
 /* prizes: o = Orbs, s = Snowflakes, r = a winter role, i = an item (b = the badge key when the item is a badge) */
 const WHEEL_PRIZES = {
@@ -4515,10 +4529,10 @@ const wheelTable = () => { const out = { bx: {} }; WHEEL_SLOTS.forEach((p, i) =>
    you EARNED (sf); the shop spends from what's left (sf - sx). 3000's page writes the prices to xmas/sp (the rules read
    them there). key: 'r_<role>' for a role, else an item id. Prices are in Snowflakes. */
 const SHOP = {
-  r_special: 1200, r_snowangel: 1500, r_jollyelf: 1500, r_reindeer: 1800, r_sugarplum: 1800, r_frost: 2200, r_northstar: 3000,
+  r_special: 1200, r_snowangel: 1500, r_jollyelf: 1500, r_reindeer: 1800, r_sugarplum: 1800, r_frost: 2200, r_northstar: 3000, r_cocoa: 1600,
   em_wfbell: 250, em_wfmitten: 250, em_wfcane: 250, em_wfsock: 250, em_wfsled: 300, em_wfmoon: 300, em_wfwheel: 400, em_wfelf: 400,
   em_wfglobe: 300, em_wfmistletoe: 300, em_wfreindeer: 300, em_wfsantahat: 300,
-  deco_wfsnowfall: 1600, deco_wfwreath: 2200, deco_wfsleigh: 2600, np_wfgarland: 2000, fx_wffireworks: 2400, fr_wfornament: 1400, bb_wfgold: 1200,
+  deco_wfsnowfall: 1600, deco_wfwreath: 2200, deco_wfsleigh: 2600, np_wfgarland: 2000, fx_wffireworks: 2400, fr_wfornament: 1400, bb_wfgold: 1200, bb_wfpurple: 1500,
 };
 const XMAS = { SHOP, EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
   dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
@@ -10291,8 +10305,8 @@ Object.entries(LISTS).forEach(([t,list])=>list.forEach((it,i)=>{
   ITEMS.push({id:t+'_'+it.id,key:it.id,type:t,name:it.name,desc:it.desc||label+' for your profile.',label,cat,collection:coll,usd:usd/100,sale,orbPrice:ORB[t],art:{a:coll==='Pale Reverie'?'#312e81':'#3b0a14',b:coll==='Pale Reverie'?'#c4b5fd':'#f43f5e',seed:t+it.id}});
 }));
 ITEMS.push({id:'bundle_midnight',type:'bundle',name:'4pc Midnight Bundle',desc:'Signal Loss, Midnight Cat, Neon Rain and the Ember nameplate.',label:'Bundle',cat:'Bundles',collection:'Midnight Market',usd:16.99,sale:true,orbPrice:3200,includes:['deco_glitch','deco_ears','fx_rain','np_ember'],art:{a:'#111827',b:'#f43f5e',seed:'bundle1'}});
-/* v1.21: the Sakura Blossom bundle (the rules know its price and its five items) */
-ITEMS.push({id:'bundle_sakura',type:'bundle',name:'5pc Sakura Blossom Bundle',desc:'Sakura Drift, Sakura Fall, the Sakura nameplate, the Cherry Blossom frame and the Sakura Script name style.',label:'Bundle',cat:'Bundles',collection:'Sakura Blossom',usd:14.99,sale:true,orbPrice:3400,includes:['deco_sakura','fx_petals','np_sakura','fr_sakura','ns_sakura'],art:{a:'#4a1631',b:'#ffb7d5',seed:'bundle3'}});
+/* v1.21: the Sakura Blossom bundle: a regular, permanent shop item (not Winterfest, not a timed sale). The rules know its price and five items. */
+ITEMS.push({id:'bundle_sakura',type:'bundle',name:'5pc Sakura Blossom Bundle',desc:'Sakura Drift, Sakura Fall, the Sakura nameplate, the Cherry Blossom frame and the Sakura Script name style.',label:'Bundle',cat:'Bundles',collection:'Sakura Blossom',usd:14.99,sale:false,permanent:true,orbPrice:3400,includes:['deco_sakura','fx_petals','np_sakura','fr_sakura','ns_sakura'],art:{a:'#4a1631',b:'#ffb7d5',seed:'bundle3'}});
 ITEMS.push({id:'bundle_reverie',type:'bundle',name:'3pc Pale Reverie Bundle',desc:'Sakura Drift, Seraph and the Aurora nameplate.',label:'Bundle',cat:'Bundles',collection:'Pale Reverie',usd:12.99,sale:false,orbPrice:2500,includes:['deco_sakura','deco_halo','np_aurora'],art:{a:'#312e81',b:'#f0abfc',seed:'bundle2'}});
 /* v1.11: cosmetics are bought with Orbs only (2,000 Orbs = $10, bought from Suki) */
 const price=i=>i.orbPrice||0;
@@ -10530,7 +10544,7 @@ owner(){const me=S().meId();if(!S().isOwner(me))return '<h2>Owner Tools</h2><div
 };ICH.settingsSections=P;
 A.previewPlan=el=>{const r=S().setPreviewPlan(el.dataset.tier||null);if(!r.ok)return ICH.toast(r.error,'err');ICH.toast(el.dataset.tier?'Preview plan active: '+ICH.Entitlements.PLANS[el.dataset.tier].name:'Preview plan removed','ok')};
 let lastSec=null,lastHtml='',deferSoft=false;
-const secOf=R=>R.a&&P[R.a]?R.a:'account';
+const secOf=R=>R.a&&P[R.a]?R.a:(ICH.defaultSettingsSec&&P[ICH.defaultSettingsSec()]?ICH.defaultSettingsSec():'account');
 ICH.pages.settings={watch:['users','settings','accounts','blocks','backups','owners','entitlements','mutes','bans','wallet','inventory'],title:R=>icon('settings',16)+' User Settings',docTitle:()=>'Settings',top:()=>'',
   /* v1.11: background changes patch the open section instead of rebuilding the page, and never while you're typing in it */
   update(R,ch){if(ch&&!ch.has('*')&&!this.watch.some(k=>ch.has(k)))return true;return this.soft(R)},
@@ -14188,7 +14202,7 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
   return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
     '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
-    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50: more Orbs, emoji and decorations for everyone, and on Gold four themes, two chat bubbles and two name styles only Gold has. Everything you unlock is yours forever.</p>'+
+    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50: more Orbs, Streak Freezes, emoji, decorations and the purple Amethyst Bubble for everyone, and on Gold themes, chat bubbles and name styles only Gold has. Everything you unlock is yours forever.</p>'+
     (emo.length?'<div class="xm-emo"><b>Your Winterfest emoji</b><small>Tap one to add it to your message, or type its code.</small><div>'+emo.map(k=>'<button class="xm-emo-b" data-act="xmEmoji" data-k="'+k+'" data-tip=":'+k+':">'+ART().emoji(k,26)+'</button>').join('')+'</div></div>':'')+
     bubbleCard()}
 /* v1.14: pick any chat bubble you own (yours to keep after the event too) */
@@ -15852,6 +15866,11 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.1',date:'December 18, 2026',title:'The Pass really goes to 100, Sakura is a normal shop item',items:[
+    ['fix','The Christmas Pass stopped at tier 80 and the new rewards were missing: tiers 81–100 are here now on both tracks (Amethyst Bubble, Amethyst theme, Streak Freezes, up to 1,500 Orbs on Gold), and the Hot Chocolate role is in the Snowflake Shop.'],
+    ['fix','The Sakura Blossom Bundle is a regular Shop item you can buy any time, not a Winterfest or limited-time sale item.'],
+    ['new','After an update, Settings opens on What’s New (with a NEW tag) until you’ve looked. That’s saved to your account, so you only see it once, on any device.'],
+  ]},
   {v:'1.21.0',date:'December 18, 2026',title:'Voice messages, server stickers, channel permissions, Pass to 100',items:[
     ['new','Voice messages: press the mic in the message box, talk (up to 3 minutes), then Send. Works in DMs and servers.'],
     ['new','Stickers that work: a new ICH sticker pack everyone can use, plus server stickers. Server owners add them in Server Settings → Stickers. With Nitro or Nitro Basic you can use any server’s stickers anywhere.'],
@@ -15864,8 +15883,8 @@ window.ICH.UPDATE_LOG=[
     ['new','#polls works like #shitpost for polls: only staff and Supporters can make polls there, and everyone votes. In ICH, polls can only be made in #polls.'],
     ['new','Invite links are only for #promote-your-server in ICH. Anywhere else in ICH the link is taken out of your message when you send it.'],
     ['new','Login streaks: open ICH on days in a row to grow your 🔥 streak. It shows on your profile.'],
-    ['new','Christmas Pass goes to tier 100 (both tracks), with the purple Amethyst Bubble, the Amethyst theme, more Orbs and Streak Freezes. The Hot Chocolate role is in the Snowflake Shop.'],
-    ['new','The Sakura Blossom Bundle in the Shop: Sakura Drift, Sakura Fall, the Sakura nameplate, the new Cherry Blossom frame and the Sakura Script name style.'],
+    ['new','Christmas Pass tiers 81–100 (they arrived in 1.21.1).'],
+    ['new','The Sakura Blossom Bundle in the Shop (a regular item, not Winterfest): Sakura Drift, Sakura Fall, the Sakura nameplate, the new Cherry Blossom frame and the Sakura Script name style.'],
     ['new','What’s New (this page).'],
     ['fix','Sending a GIF or sticker while replying now sends it as a reply.'],
     ['fix','A channel sometimes opened looking empty (“Welcome to #channel”) on slow or school connections until you reloaded.'],
@@ -16260,9 +16279,22 @@ if(ICH.settingsSections){ICH.settingsSections.whatsnew=function(){const L=ICH.UP
   return '<h2>What’s New</h2><p class="muted">You’re on Itsuki’s Chat Hub <b>'+esc(ICH.VERSION||'')+'</b>'+(ICH.BUILD_ID?' <small>('+esc(ICH.BUILD_ID)+')</small>':'')+'.</p>'+
     L.map((e,i)=>'<div class="wn-card'+(i?'':' latest')+'"><div class="wn-h"><span class="wn-v">v'+esc(e.v)+'</span>'+(i?'':'<span class="chip ok">Latest</span>')+'<small>'+esc(e.date||'')+'</small></div><h3>'+esc(e.title||('Version '+e.v))+'</h3><ul class="wn-list">'+
       (e.items||[]).map(([k,t])=>'<li class="wn-'+esc(k)+'"><span class="wn-tag">'+(k==='fix'?'Fixed':k==='chg'?'Changed':'New')+'</span><span>'+esc(t)+'</span></li>').join('')+'</ul></div>').join('')}}
-/* say once that there's an update log */
-{const t=setInterval(()=>{if(!ICH.ready)return;clearInterval(t);const k='ich-seen-ver',v=String(ICH.VERSION||'');const old=lsGet(k,'');if(old===v)return;lsSet(k,v);
-  if(old)setTimeout(()=>ICH.toast('Itsuki’s Chat Hub updated to '+v+'. See what changed in Settings → What’s New.','ok'),4000)},800)}
+/* v1.21.1: after an update, Settings opens on What's New until you've looked at it. "Seen" is saved to your account
+   (pref seenVer = ich2/prefs/<you>/seenVer), so it follows you to other devices and browsers. */
+const VER=String(ICH.VERSION||'');let verReady=false;
+const unseen=()=>{if(!verReady||!S().meId())return false;const v=S().pref('seenVer',null);return v!==VER};
+ICH.defaultSettingsSec=()=>unseen()?'whatsnew':null;
+function markSeen(){if(!verReady||!unseen())return;try{S().setPref('seenVer',VER)}catch(_){}lsSet('ich-seen-ver',VER);setTimeout(()=>ICH.Shell&&ICH.Shell.renderChrome&&ICH.Shell.renderChrome(),50)}
+/* the gear opens What's New instead of My Account while there's an unseen update (on phones the list shows, with NEW on it) */
+{const _st=A.settings;A.settings=function(el){if(unseen()&&!(el&&el.dataset&&el.dataset.sec)&&innerWidth>900)return ICH.go('settings/whatsnew');return _st.apply(this,arguments)}}
+if(ICH.settingsSections){const P=ICH.settingsSections,_wn=P.whatsnew;P.whatsnew=function(){const h=_wn.apply(this,arguments);setTimeout(markSeen,800);return h}}
+/* a "NEW" dot on What's New in the settings list while it's unseen */
+setInterval(()=>{const b=document.querySelector('.snav-i[data-to="settings/whatsnew"]');if(b)b.classList.toggle('wn-new',unseen())},1000);
+{const t=setInterval(()=>{if(!ICH.ready)return;clearInterval(t);
+  /* give the account's settings a few seconds to arrive before deciding */
+  setTimeout(()=>{verReady=true;if(!unseen())return;
+    if(ICH.route&&ICH.route.page==='settings'&&!ICH.route.a)ICH.render();
+    ICH.toast('Itsuki’s Chat Hub updated to '+VER+'. Settings opens on What’s New so you can see what changed.','ok')},5000)},800)}
 })();
 
 </script>

@@ -101,3 +101,4 @@
 .reduce-motion .pf-sakura::before,.ich-away .pf-sakura::before{animation:none}
 .sakura-h h2{color:#ffb7d5}
 .wn-card h3{font-size:18px!important;line-height:1.3}
+.snav-i.wn-new::after{content:'NEW';margin-left:auto;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:#f23f43;color:#fff}

@@ -69,7 +69,14 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   tr.ich2.users=Object.assign({},tr.ich2.users,{102:{streak:'3,'+(today-1)}});
   /* ---------------- alice ---------------- */
   const a=await open(b,'alice',101);await watchToasts(a);
-  ok(await a.evaluate(()=>ICH.VERSION==='1.21.0'),'version 1.21.0');
+  ok(await a.evaluate(()=>ICH.VERSION==='1.21.1'),'version 1.21.1');
+  ok(await a.evaluate(()=>ICH.XMAS.MAX_TIER===100&&!!ICH.XMAS.rewardOf('g',100)&&!!ICH.XMAS.ITEMS.bb_wfpurple&&!!ICH.XMAS.ROLES.cocoa),'the page has the Pass to tier 100, the Amethyst Bubble and Hot Chocolate');
+  ok(await a.evaluate(()=>{const i=ICH.Shop&&ICH.Shop.items||[];const b=i.find(x=>x.id==='bundle_sakura');return !!b&&!b.sale&&!b.event}),'the Sakura bundle is a normal shop item (no sale timer, not an event item)');
+  await sleep(4500);await a.evaluate(()=>ICH.actions.settings());await sleep(1000);
+  ok(await a.evaluate(()=>location.hash==='#/settings/whatsnew'&&!!document.querySelector('.wn-card')),'after an update the gear opens What’s New');
+  await sleep(1500);ok(((sim.get('ich2/prefs/101/seenVer')||{}).value)==='1.21.1','…and “seen” is saved to the account');
+  await a.evaluate(()=>ICH.actions.exitSettings&&ICH.actions.exitSettings());await sleep(500);await a.evaluate(()=>ICH.actions.settings());await sleep(800);
+  ok(await a.evaluate(()=>location.hash==='#/settings/account'),'once seen, the gear opens My Account again');
   ok(await a.evaluate(()=>{const b=ICH.Remote.block('nope_never_loaded');return b.lo===-Infinity&&b.start===false}),'a channel with no live answer yet isn’t fixed as empty (empty-channel fix)');
   await go(a,'#/server/ich/global');await sleep(1500);
   await a.evaluate(()=>{const r=ICH.Store.sendMessage('global',{text:'come join https://itsuki.example/#/invite/AbCd123 it is fun'});window.__r1=r});await sleep(1500);
@@ -113,7 +120,7 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   ok(sim.update('u101',{'serverEmoji/s1/-Stk0000000000000001':{name:'clubwave',img:'data:image/png;base64,iVBORw0KGgo=',st:true,by:101,at:Date.now()}},Date.now()).ok,'(a server sticker is added)');changed(['serverEmoji/s1']);await sleep(900);
   ok(await a.evaluate(()=>ICH.Remote.stickersOf('s1').length===1&&!ICH.Remote.emojiOf('s1').length),'stickers are kept apart from emoji');
   await go(a,'#/settings/whatsnew');await sleep(900);
-  ok(await a.evaluate(()=>document.querySelectorAll('.wn-card').length>=2&&/1\.21\.0/.test(document.querySelector('.wn-card').innerText)),'Settings → What’s New lists the updates');
+  ok(await a.evaluate(()=>document.querySelectorAll('.wn-card').length>=2&&/1\.21\.1/.test(document.querySelector('.wn-card').innerText)),'Settings → What’s New lists the updates');
   await sleep(4000);ok(/^1,\d+$/.test(sim.tree.ich2.users['101']&&sim.tree.ich2.users['101'].streak||''),'login streak started ('+(sim.tree.ich2.users['101']||{}).streak+')');
   /* ---------------- bob (member) ---------------- */
   const bp=await open(b,'bob',102);await watchToasts(bp);

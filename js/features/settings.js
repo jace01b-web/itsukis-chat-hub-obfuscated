@@ -94,7 +94,7 @@ owner(){const me=S().meId();if(!S().isOwner(me))return '<h2>Owner Tools</h2><div
 };ICH.settingsSections=P;
 A.previewPlan=el=>{const r=S().setPreviewPlan(el.dataset.tier||null);if(!r.ok)return ICH.toast(r.error,'err');ICH.toast(el.dataset.tier?'Preview plan active: '+ICH.Entitlements.PLANS[el.dataset.tier].name:'Preview plan removed','ok')};
 let lastSec=null,lastHtml='',deferSoft=false;
-const secOf=R=>R.a&&P[R.a]?R.a:'account';
+const secOf=R=>R.a&&P[R.a]?R.a:(ICH.defaultSettingsSec&&P[ICH.defaultSettingsSec()]?ICH.defaultSettingsSec():'account');
 ICH.pages.settings={watch:['users','settings','accounts','blocks','backups','owners','entitlements','mutes','bans','wallet','inventory'],title:R=>icon('settings',16)+' User Settings',docTitle:()=>'Settings',top:()=>'',
   /* v1.11: background changes patch the open section instead of rebuilding the page, and never while you're typing in it */
   update(R,ch){if(ch&&!ch.has('*')&&!this.watch.some(k=>ch.has(k)))return true;return this.soft(R)},

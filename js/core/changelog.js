@@ -1,6 +1,11 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.1',date:'December 18, 2026',title:'The Pass really goes to 100, Sakura is a normal shop item',items:[
+    ['fix','The Christmas Pass stopped at tier 80 and the new rewards were missing: tiers 81–100 are here now on both tracks (Amethyst Bubble, Amethyst theme, Streak Freezes, up to 1,500 Orbs on Gold), and the Hot Chocolate role is in the Snowflake Shop.'],
+    ['fix','The Sakura Blossom Bundle is a regular Shop item you can buy any time, not a Winterfest or limited-time sale item.'],
+    ['new','After an update, Settings opens on What’s New (with a NEW tag) until you’ve looked. That’s saved to your account, so you only see it once, on any device.'],
+  ]},
   {v:'1.21.0',date:'December 18, 2026',title:'Voice messages, server stickers, channel permissions, Pass to 100',items:[
     ['new','Voice messages: press the mic in the message box, talk (up to 3 minutes), then Send. Works in DMs and servers.'],
     ['new','Stickers that work: a new ICH sticker pack everyone can use, plus server stickers. Server owners add them in Server Settings → Stickers. With Nitro or Nitro Basic you can use any server’s stickers anywhere.'],
@@ -13,8 +18,8 @@ window.ICH.UPDATE_LOG=[
     ['new','#polls works like #shitpost for polls: only staff and Supporters can make polls there, and everyone votes. In ICH, polls can only be made in #polls.'],
     ['new','Invite links are only for #promote-your-server in ICH. Anywhere else in ICH the link is taken out of your message when you send it.'],
     ['new','Login streaks: open ICH on days in a row to grow your 🔥 streak. It shows on your profile.'],
-    ['new','Christmas Pass goes to tier 100 (both tracks), with the purple Amethyst Bubble, the Amethyst theme, more Orbs and Streak Freezes. The Hot Chocolate role is in the Snowflake Shop.'],
-    ['new','The Sakura Blossom Bundle in the Shop: Sakura Drift, Sakura Fall, the Sakura nameplate, the new Cherry Blossom frame and the Sakura Script name style.'],
+    ['new','Christmas Pass tiers 81–100 (they arrived in 1.21.1).'],
+    ['new','The Sakura Blossom Bundle in the Shop (a regular item, not Winterfest): Sakura Drift, Sakura Fall, the Sakura nameplate, the new Cherry Blossom frame and the Sakura Script name style.'],
     ['new','What’s New (this page).'],
     ['fix','Sending a GIF or sticker while replying now sends it as a reply.'],
     ['fix','A channel sometimes opened looking empty (“Welcome to #channel”) on slow or school connections until you reloaded.'],

@@ -363,7 +363,20 @@ if(ICH.settingsSections){ICH.settingsSections.whatsnew=function(){const L=ICH.UP
   return '<h2>What’s New</h2><p class="muted">You’re on Itsuki’s Chat Hub <b>'+esc(ICH.VERSION||'')+'</b>'+(ICH.BUILD_ID?' <small>('+esc(ICH.BUILD_ID)+')</small>':'')+'.</p>'+
     L.map((e,i)=>'<div class="wn-card'+(i?'':' latest')+'"><div class="wn-h"><span class="wn-v">v'+esc(e.v)+'</span>'+(i?'':'<span class="chip ok">Latest</span>')+'<small>'+esc(e.date||'')+'</small></div><h3>'+esc(e.title||('Version '+e.v))+'</h3><ul class="wn-list">'+
       (e.items||[]).map(([k,t])=>'<li class="wn-'+esc(k)+'"><span class="wn-tag">'+(k==='fix'?'Fixed':k==='chg'?'Changed':'New')+'</span><span>'+esc(t)+'</span></li>').join('')+'</ul></div>').join('')}}
-/* say once that there's an update log */
-{const t=setInterval(()=>{if(!ICH.ready)return;clearInterval(t);const k='ich-seen-ver',v=String(ICH.VERSION||'');const old=lsGet(k,'');if(old===v)return;lsSet(k,v);
-  if(old)setTimeout(()=>ICH.toast('Itsuki’s Chat Hub updated to '+v+'. See what changed in Settings → What’s New.','ok'),4000)},800)}
+/* v1.21.1: after an update, Settings opens on What's New until you've looked at it. "Seen" is saved to your account
+   (pref seenVer = ich2/prefs/<you>/seenVer), so it follows you to other devices and browsers. */
+const VER=String(ICH.VERSION||'');let verReady=false;
+const unseen=()=>{if(!verReady||!S().meId())return false;const v=S().pref('seenVer',null);return v!==VER};
+ICH.defaultSettingsSec=()=>unseen()?'whatsnew':null;
+function markSeen(){if(!verReady||!unseen())return;try{S().setPref('seenVer',VER)}catch(_){}lsSet('ich-seen-ver',VER);setTimeout(()=>ICH.Shell&&ICH.Shell.renderChrome&&ICH.Shell.renderChrome(),50)}
+/* the gear opens What's New instead of My Account while there's an unseen update (on phones the list shows, with NEW on it) */
+{const _st=A.settings;A.settings=function(el){if(unseen()&&!(el&&el.dataset&&el.dataset.sec)&&innerWidth>900)return ICH.go('settings/whatsnew');return _st.apply(this,arguments)}}
+if(ICH.settingsSections){const P=ICH.settingsSections,_wn=P.whatsnew;P.whatsnew=function(){const h=_wn.apply(this,arguments);setTimeout(markSeen,800);return h}}
+/* a "NEW" dot on What's New in the settings list while it's unseen */
+setInterval(()=>{const b=document.querySelector('.snav-i[data-to="settings/whatsnew"]');if(b)b.classList.toggle('wn-new',unseen())},1000);
+{const t=setInterval(()=>{if(!ICH.ready)return;clearInterval(t);
+  /* give the account's settings a few seconds to arrive before deciding */
+  setTimeout(()=>{verReady=true;if(!unseen())return;
+    if(ICH.route&&ICH.route.page==='settings'&&!ICH.route.a)ICH.render();
+    ICH.toast('Itsuki’s Chat Hub updated to '+VER+'. Settings opens on What’s New so you can see what changed.','ok')},5000)},800)}
 })();

@@ -76,7 +76,7 @@ const EVENT = {
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
   /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 30, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.20: 30 bonus tiers (51-80), was 10 */
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 50, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.21: 50 bonus tiers (51-100); v1.20: 30 (51-80) */
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
@@ -150,6 +150,9 @@ const ITEMS = {
   bb_wfaurora:       { type: 'bb', key: 'wfaurora', name: 'Aurora Bubble', desc: 'Northern-light green and violet on your chat messages.' },
   ns_wfice:          { type: 'ns', key: 'wfice', name: 'Glacier', desc: 'An icy blue-white shimmer.', anim: true },
   ns_wfrose:         { type: 'ns', key: 'wfrose', name: 'Rosefrost', desc: 'Pink and pearl, sparkling.', anim: true },
+  /* v1.21 tiers 81-100 */
+  bb_wfpurple:       { type: 'bb', key: 'wfpurple', name: 'Amethyst Bubble', desc: 'A deep purple glow on your chat messages.' },
+  th_wfamethyst:     { type: 'th', key: 'wfamethyst', name: 'Amethyst', desc: 'Glowing violet over a midnight purple.', grad: ['#b26bff', '#1d0b3a'] },
   bd_wf26:        { type: 'bd', key: 'wf26', name: 'Winterfest 2026', desc: 'You celebrated Winterfest 2026.' },
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
@@ -196,6 +199,10 @@ const FREE = {
   67: { o: 200 }, 68: { i: 'em_wffirework' }, 69: { o: 200 }, 70: { i: 'deco_wfxstar' }, 71: { o: 200 }, 72: { i: 'fx_wfcandle' },
   73: { o: 250 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 300 }, 78: { i: 'np_wfstarry' },
   79: { o: 300 }, 80: { i: 'deco_wfstarhalo' },
+  /* v1.21 tiers 81-100 (everyone): the purple Amethyst Bubble, Streak Freezes and the biggest Orb drops */
+  81: { o: 300 }, 82: { i: 'em_wfelf' }, 83: { o: 300 }, 84: { fz: 1 }, 85: { i: 'bb_wfpurple' }, 86: { o: 350 },
+  87: { i: 'fr_wfgold' }, 88: { o: 350 }, 89: { fz: 1 }, 90: { i: 'th_wfamethyst' }, 91: { o: 400 }, 92: { i: 'ns_wfaurora' },
+  93: { o: 400 }, 94: { fz: 1 }, 95: { i: 'fx_wfsparkle' }, 96: { o: 450 }, 97: { o: 450 }, 98: { fz: 1 }, 99: { o: 500 }, 100: { o: 1000 },
 };
 const GOLD = {
   1: { o: 100 }, 2: { i: 'em_wfpopper' }, 3: { o: 50 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 75 },
@@ -211,6 +218,10 @@ const GOLD = {
   58: { o: 200 }, 59: { i: 'th_wfrose' }, 60: { o: 250 }, 61: { o: 200 }, 62: { i: 'bb_wfaurora' }, 63: { o: 200 }, 64: { i: 'th_wfember' },
   65: { fz: 1 }, 66: { o: 250 }, 67: { i: 'ns_wfrose' }, 68: { o: 250 }, 69: { i: 'th_wfsilver' }, 70: { o: 300 }, 71: { o: 250 },
   72: { fz: 1 }, 73: { o: 300 }, 74: { o: 300 }, 75: { o: 350 }, 76: { fz: 1 }, 77: { o: 350 }, 78: { o: 400 }, 79: { o: 400 }, 80: { o: 750 },
+  /* v1.21 Gold tiers 81-100: the Amethyst Bubble early, the Amethyst theme, more looks and big Orbs */
+  81: { i: 'bb_wfpurple' }, 82: { o: 400 }, 83: { i: 'th_wfamethyst' }, 84: { o: 400 }, 85: { fz: 1 }, 86: { i: 'deco_wfsnowfall' },
+  87: { o: 450 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 450 }, 90: { fz: 1 }, 91: { o: 500 }, 92: { i: 'fr_wfornament' },
+  93: { o: 500 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 600 }, 97: { o: 600 }, 98: { fz: 1 }, 99: { o: 750 }, 100: { o: 1500 },
 };
 /* ================= quests ================= */
 /* daily pool: 3 of these per person per day (picked by the backend, so they can't be re-rolled). n = how many. */
@@ -299,6 +310,8 @@ const ROLES = {
   northstar: { name: 'North Star', color: '#ffd54a' },
   /* v1.20: light blue, only until the end of Christmas Day (wheel 4%, the Snowflake Shop, or given by 3000) */
   special:   { name: 'Special Snowflake', color: '#8fd8ff', until: ct(2026, 12, 26, 0, 0) },
+  /* v1.21: the Snowflake Shop's Hot Chocolate role */
+  cocoa:     { name: 'Hot Chocolate', color: '#b5713f' },
 };
 /* prizes: o = Orbs, s = Snowflakes, r = a winter role, i = an item (b = the badge key when the item is a badge) */
 const WHEEL_PRIZES = {
@@ -335,10 +348,10 @@ const wheelTable = () => { const out = { bx: {} }; WHEEL_SLOTS.forEach((p, i) =>
    you EARNED (sf); the shop spends from what's left (sf - sx). 3000's page writes the prices to xmas/sp (the rules read
    them there). key: 'r_<role>' for a role, else an item id. Prices are in Snowflakes. */
 const SHOP = {
-  r_special: 1200, r_snowangel: 1500, r_jollyelf: 1500, r_reindeer: 1800, r_sugarplum: 1800, r_frost: 2200, r_northstar: 3000,
+  r_special: 1200, r_snowangel: 1500, r_jollyelf: 1500, r_reindeer: 1800, r_sugarplum: 1800, r_frost: 2200, r_northstar: 3000, r_cocoa: 1600,
   em_wfbell: 250, em_wfmitten: 250, em_wfcane: 250, em_wfsock: 250, em_wfsled: 300, em_wfmoon: 300, em_wfwheel: 400, em_wfelf: 400,
   em_wfglobe: 300, em_wfmistletoe: 300, em_wfreindeer: 300, em_wfsantahat: 300,
-  deco_wfsnowfall: 1600, deco_wfwreath: 2200, deco_wfsleigh: 2600, np_wfgarland: 2000, fx_wffireworks: 2400, fr_wfornament: 1400, bb_wfgold: 1200,
+  deco_wfsnowfall: 1600, deco_wfwreath: 2200, deco_wfsleigh: 2600, np_wfgarland: 2000, fx_wffireworks: 2400, fr_wfornament: 1400, bb_wfgold: 1200, bb_wfpurple: 1500,
 };
 const XMAS = { SHOP, EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
   dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
