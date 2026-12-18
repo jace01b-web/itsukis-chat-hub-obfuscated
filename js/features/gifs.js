@@ -125,7 +125,7 @@ async function sendFav(k,tile){const x=list().find(y=>y.k===k);if(!x)return;cons
     if(tile)tile.__busy=false;
     a={type:'gif',fid:x.f,name:x.t,size:+x.s||0,w:x.w||0,h:x.h||0,mime:'image/gif'};if(x.sv)a.sv=x.sv}
   else a={type:'gif',url:x.u,w:x.w||300,h:x.h||220,title:x.t,src:'giphy'};
-  ICH.popout.close();const r=S().sendMessage(c.id,{text:'',attach:[a]});if(!r.ok&&!r.undeliverable)ICH.toast(r.error,'err')}
+  ICH.popout.close();const rp=ICH.Chat.takeReply?ICH.Chat.takeReply(true):{};const r=S().sendMessage(c.id,Object.assign({text:'',attach:[a]},rp));if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');ICH.Chat.takeReply&&ICH.Chat.takeReply()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.expick [data-gfopen],.expick [data-gfback],.expick [data-gfsend]');if(!t)return;
   if(e.target.closest('[data-act="gifFav"]'))return;/* the star on a favorite: handled by A.gifFav */
   e.preventDefault();e.stopPropagation();const grid=t.closest('.ex-grid');

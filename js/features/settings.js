@@ -8,7 +8,7 @@ const NAV=[[null,[['account','Account','user'],['privacy','Data & Privacy','shie
   ['Billing',[['nitro','Nitro','nitro'],['boost','Server Boost','boost'],['gifts','Gift Inventory','gift'],['billing','Billing','shop']]],
   ['Experience',[['voice','Voice & Video','mic'],['appearance','Appearance','palette'],['cursor','Custom Cursor','cursor'],['accessibility','Accessibility','eye'],['system','System','keyboard'],['language','Language & Time','globe']]],
   ['Games & Apps',[['games','Registered Games','gamepad'],['activity','Activity Privacy','user'],['connections','Connected Apps','link']]],
-  [null,[['developer','Developer','text']]],
+  [null,[['whatsnew','What’s New','sparkle'],['developer','Developer','text']]],
   ['Owner',[['owner','Owner Tools','crown']]]];
 A.logout=A.logout||(()=>ICH.Auth.logout());
 const NAVLBL={profiles:'Profiles'};NAV.forEach(g=>g[1].forEach(([k,l])=>NAVLBL[k]=l));

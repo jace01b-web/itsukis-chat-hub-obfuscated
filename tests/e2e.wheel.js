@@ -57,7 +57,8 @@ const toasts=p=>p.evaluate(()=>(window.__toasts||[]).join(' | '));
     ok(cr.Elite.members[3000]===1&&cr['Old Timer'].members[3000]===1&&!(cr['Old Timer'].expires||{})[3000]&&cr.Elite.members[101]===1,'3000 is in every custom role (with no expiry), other members untouched');
     await sleep(1500);
     const names=await ps.evaluate(()=>ICH.Store.memberRoles('ich',ICH.Store.meId()).map(r=>r.name));
-    ok(['North Star','Snow Angel','Confetti Blast','Fire Flair','Elite','Old Timer','Owner'].every(n=>names.includes(n)),'they all show as 3000’s ICH roles ('+names.length+')');
+    /* v1.20.6: during the Christmas event 3000's Owner role is called Santa Suki */
+    ok(['North Star','Snow Angel','Confetti Blast','Fire Flair','Elite','Old Timer'].every(n=>names.includes(n))&&(names.includes('Owner')||names.includes('Santa Suki')),'they all show as 3000’s ICH roles ('+names.length+')');
     ok(!sim.update('u101',{'xmas/role/101/frost':true},Date.now()).ok,'nobody else can give themselves a winter role') }
   const p=await openPage(b,'alice');
   await go(p,'#/christmas');await sleep(4000);

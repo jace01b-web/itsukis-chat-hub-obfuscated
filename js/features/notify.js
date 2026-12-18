@@ -27,7 +27,9 @@ A.serverMenu=el=>{const sid=el.dataset.id,me=S().meId(),s=S().server(sid);if(!s)
    {label:'Notification Settings',icon:'bell',onClick:()=>notifModal(sid)},
    {label:'Hide Muted Channels',checked:hideMuted(sid),onClick:()=>toggleHideMuted(sid)},{sep:1},
    {label:'Edit Per-server Profile',icon:'edit',disabled:!can('changeNickname'),onClick:async()=>{const v=await ICH.modal.prompt({title:'Edit Per-server Profile',label:'Server Nickname',value:(S().member(sid,me)||{}).nick||'',max:32,placeholder:S().displayName(me)});if(v!==null)S().setNick(sid,me,v)}},
-   !off&&s.ownerId!==me&&{sep:1},!off&&s.ownerId!==me&&{label:'Leave Server',icon:'logout',danger:true,onClick:leave(s)},{sep:1},
+   !off&&s.ownerId!==me&&{sep:1},!off&&s.ownerId!==me&&{label:'Leave Server',icon:'logout',danger:true,onClick:leave(s)},
+   !off&&s.ownerId!==me&&{label:'Report Server',icon:'flag',danger:true,onClick:()=>ICH.Reports&&ICH.Reports.open('s',sid)},
+   !off&&s.ownerId!==me&&String(S().meId())===String(ICH.SUPER_ID||'3000')&&{label:'Delete Server',icon:'trash',danger:true,onClick:()=>ICH.Reports&&ICH.Reports.deleteServer(sid)},{sep:1},
    {label:'Copy Server Info',icon:'info',sub:copyMenu(s)}],{cls:'srvmenu'});
   const t=setInterval(()=>{if(!document.querySelector('.menu.srvmenu')){el.classList.remove('open');clearInterval(t)}},150)};
 /* ---------- right-click a server icon ---------- */
@@ -37,7 +39,9 @@ ICH.ctx.server=(id,e)=>{const s=S().server(id),me=S().meId();if(!s)return;const 
     muteItem(id,'Server'),{label:'Notification Settings',icon:'bell',sub:lvlItems(id).concat([{sep:1},{label:'More settings…',onClick:()=>notifModal(id)}])},{label:'Hide Muted Channels',checked:hideMuted(id),onClick:()=>toggleHideMuted(id)},{sep:1},
     (S().can(id,me,'manageServer')||S().can(id,me,'manageRoles'))&&{label:'Server Settings',icon:'settings',onClick:()=>ICH.go('serversettings/'+id+'/overview')},
     {label:'Move Up',icon:'up',onClick:()=>S().moveServer(id,-1)},{label:'Move Down',icon:'down',onClick:()=>S().moveServer(id,1)},
-    !off&&s.ownerId!==me&&{sep:1},!off&&s.ownerId!==me&&{label:'Leave Server',icon:'logout',danger:true,onClick:leave(s)},{sep:1},
+    !off&&s.ownerId!==me&&{sep:1},!off&&s.ownerId!==me&&{label:'Leave Server',icon:'logout',danger:true,onClick:leave(s)},
+    !off&&s.ownerId!==me&&{label:'Report Server',icon:'flag',danger:true,onClick:()=>ICH.Reports&&ICH.Reports.open('s',id)},
+    !off&&s.ownerId!==me&&String(S().meId())===String(ICH.SUPER_ID||'3000')&&{label:'Delete Server',icon:'trash',danger:true,onClick:()=>ICH.Reports&&ICH.Reports.deleteServer(id)},{sep:1},
     {label:'Copy Server ID',icon:'id',onClick:()=>ICH.copy(id).then(()=>ICH.toast('Copied ID','ok'))}],e.clientX,e.clientY)};
 /* ---------- right-click a channel / category: real muting ---------- */
 const _ch=ICH.ctx.channel;

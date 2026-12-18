@@ -209,7 +209,7 @@ SANTA = " && ".join(["newData.val() === " + OD + " + " + mx(CFG['santaSf']), "no
 CK = P + ".child('ck').val()"
 GOLD_OK = "(" + X + ".child('gold').child($id).exists() || root.child('mvp').child($id).exists() || $id === '3000')"
 RWK = X + ".child('rw').child(" + CK + ")"
-CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^([fg][0-9]{1,2}|x25)$/)", "(" + CK + " === 'x25' ? " + XDAY + " : true)", RWK + ".child('need').isNumber()",
+CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^([fg][0-9]{1,3}|x25)$/)", "(" + CK + " === 'x25' ? " + XDAY + " : true)", RWK + ".child('need').isNumber()",
                       RWK + ".child('need').val() <= " + n('sf'), "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
 CLAIM_NOW = changed('cls')
 # v1.18: sk (the wheel's Snowflakes) is new, so a state written before it existed may not have it yet
@@ -578,6 +578,144 @@ def compact(expr):
         return '.child(' + '+'.join(expr_parts) + ')'
     return _CHAIN.sub(merge, expr)
 
+def _close(s, i):
+    """index just past the bracket group opening at s[i] (quotes and regex literals are skipped)"""
+    depth, q, j = 0, None, i
+    while j < len(s):
+        c = s[j]
+        if q:
+            if c == '\\':
+                j += 2; continue
+            if c == q:
+                q = None
+        elif c in "'\"":
+            q = c
+        elif c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                return j + 1
+        j += 1
+    raise ValueError('unbalanced at %d' % i)
+
+
+def slim(doc):
+    """v1.21: the same rules in fewer bytes, so the new checks fit under Firebase's 256 KB.
+    1. messages .validate asked "is this an ICH channel?" three times in a row, `(!(ICH) || A) && (!(ICH) || B) &&
+       (!(ICH) || C)`; now once: `(!(ICH) || (A && B && C))`.
+    2. clauses that are always true are dropped: `(true) && `, `(... || true)`, `(... || !false)`."""
+    m = doc['rules']['messages']['$key']['$msg']
+    v = m['.validate']
+    key = "(!($key === 'global' ||"
+    starts = []
+    i = v.find(key)
+    while i >= 0:
+        starts.append(i); i = v.find(key, i + 1)
+    assert len(starts) == 3, 'expected the ICH check 3 times in messages .validate, found %d' % len(starts)
+    parts = []
+    for st in starts:
+        inner_open = st + 1                      # the "(" of "!(...)"
+        neg = v.index('(', inner_open + 1)       # "!(" -> the list's own bracket
+        lst_end = _close(v, neg)
+        assert v[lst_end:lst_end + 4] == ' || '
+        end = _close(v, st)
+        parts.append((st, end, v[neg:lst_end], v[lst_end + 4:end - 1]))
+    assert parts[0][2] == parts[1][2] == parts[2][2]
+    for a, b in zip(parts, parts[1:]):
+        assert v[a[1]:b[0]] == ' && ', 'the three ICH checks are not next to each other'
+    merged = '(!' + parts[0][2] + ' || (' + ' && '.join('(' + p[3] + ')' for p in parts) + '))'
+    m['.validate'] = v[:parts[0][0]] + merged + v[parts[2][1]:]
+    w = m['.write']
+    assert w.startswith('(true) && ')
+    w = w[len('(true) && '):]
+    dead = (" && (root.child('owners').child(newData.child('senderId').val() + '').val() === 1 || "
+            "root.child('secretowner').child(newData.child('senderId').val() + '').val() === 1 || true)")
+    assert w.count(dead) == 1
+    m['.write'] = w.replace(dead, '')
+    # 3. a run of 4+ `$key === 'a' || $key === 'b' || ...` becomes `$key.matches(/^(a|b|...)$/)` (only where the run is a
+    #    whole OR group: "(" or "|| " before it and ")" or " ||" after it, so && precedence can't change the meaning)
+    RUN = re.compile(r"\$key === '([a-z_]+)'(?: \|\| \$key === '[a-z_]+'){3,}")
+    def regexify(s):
+        out, i = [], 0
+        for mt in RUN.finditer(s):
+            a, b = mt.start(), mt.end()
+            pre, post = s[max(0, a - 3):a], s[b:b + 3]
+            if not (pre.endswith('(') or pre == '|| ') or not (post.startswith(')') or post == ' ||'):
+                continue
+            names = re.findall(r"\$key === '([a-z_]+)'", mt.group(0))
+            out.append(s[i:a]); out.append("$key.matches(/^(" + '|'.join(names) + ")$/)"); i = b
+        out.append(s[i:])
+        return ''.join(out)
+    def walk_all(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if isinstance(v, str) and k in ('.read', '.write', '.validate'):
+                    o[k] = regexify(v)
+                else:
+                    walk_all(v)
+    walk_all(doc)
+    t = m['text']['.validate']
+    dead2 = (" && ($key.beginsWith('dm_') || (root.child('owners').child((newData.parent().child('senderId').val() + '')).val() === 1 || "
+             "(newData.parent().child('senderId').val() + '') === '3000') || !false)")
+    assert t.count(dead2) == 1
+    m['text']['.validate'] = t.replace(dead2, '')
+
+
+# v1.21: "is $key an ICH channel?" (the built-in text channels and any channel recorded as ICH's). #promote-your-server is
+# left out on purpose: it is the one ICH channel where invite links may be posted.
+ICHX = ("($key.matches(/^(global|chill|winter|spam|gamenight|music|art|memes|suggestions|shitpost|polls|announcements)$/) || "
+        "root.child('channelServer/'+$key).val() === 'ich')")
+
+
+def v121(r):
+    """v1.21 additions (all small, to stay under 256 KB):
+    1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
+       text, new or edited. The page takes the link out before sending, so this only stops old or modified pages.
+    2. Polls in ICH only in #polls (polls/<key>/<msg>/q can't be made for another ICH channel), and in #polls only ICH staff
+       and Supporters may post one (everyone still votes).
+    3. Nitro trial: the banner image (avatars/<id>/b) is allowed during a running trial, like the animated avatar.
+    4. Pass claims up to tier 100 (f100 / g100).
+    5. Channels: slowmode in seconds (slow, 0-21600) and a 'polls' switch in channel permission overrides (ov).
+    6. Servers: a welcome message (wmsg) and an accent colour (acc). Server stickers: serverEmoji entries with st = true.
+    7. ich2/users/<id>/streak = "<days>,<day number>": the login streak shown on profiles.
+    8. The Sakura Blossom bundle (3,400 Orbs): Sakura Drift, Sakura Fall, the Sakura nameplate, the Cherry Blossom frame and
+       the Sakura Script name style."""
+    m = r['messages']['$key']['$msg']
+    m['text']['.validate'] += (" && !(" + ICHX + " && (newData.val().contains('invite/') || newData.val().contains('discord.gg/')))")
+    w = m['.write']
+    POLL_IN = "($key === 'polls' && (newData.child('text').isString() && newData.child('text').val().beginsWith('\U0001F4CA **') && !newData.child('images').exists() && !newData.child('files').exists()))"
+    assert w.count(POLL_IN) == 1, 'polls branch not found'
+    SUPP = "root.child('supporters').child(newData.child('senderId').val() + '').exists()"
+    m['.write'] = w.replace(POLL_IN, POLL_IN[:-1] + " && (" + SUPP + " || " + staff_of("newData.child('senderId').val() + ''") + "))")
+    q = r['polls']['$key']['$msg']['q']
+    q['.write'] = "(" + q['.write'] + ") && ($key === 'polls' || !" + ICHX + ")"
+    b = r['avatars']['$id']['b']
+    TRIAL = "(root.child('ich2/nitroTrial/'+$id).isNumber() && root.child('ich2/nitroTrial/'+$id).val() > now)"
+    assert b['.validate'].count("(root.child('mvp').child($id).exists() || $id === '3000')") == 1 or b['.validate'].count("root.child('mvp/'+$id).exists()") >= 1
+    b['.validate'] = b['.validate'].replace("$id === '3000') ||", "$id === '3000') || " + TRIAL + " ||", 1)
+    assert TRIAL in b['.validate'], 'banner trial clause not added'
+    ch = r['serverChannels']['$sid']['$cid']
+    ch['slow'] = {'.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() <= 21600'}
+    for k in ('allow', 'deny'):
+        ch['ov']['$rid'][k]['polls'] = {'.validate': 'newData.isBoolean()'}
+    sv = r['servers']['$sid']
+    sv['wmsg'] = {'.validate': 'newData.isString() && newData.val().length <= 200'}
+    sv['acc'] = {'.validate': "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"}
+    r['serverEmoji']['$sid']['$eid']['st'] = {'.validate': 'newData.isBoolean()'}
+    r['ich2']['users']['$id']['streak'] = {'.validate': "newData.isString() && newData.val().matches(/^[0-9]{1,5},[0-9]{1,6}$/)"}
+    it = r['ich2']['inventory']['$id']['$item']
+    t = it['.write']
+    assert t.count(": 999999999)") == 1
+    t = t.replace(": 999999999)", ": ($item === 'bundle_sakura' ? 3400 : 999999999))")
+    LAST = "newData.parent().parent().parent().child('orbs').child($id).child('last').val()"
+    assert t.count(LAST + " === 'bundle_reverie'") == 1
+    SAK = ("(" + LAST + " === 'bundle_sakura' && $item.matches(/^(deco_sakura|fx_petals|np_sakura|fr_sakura|ns_sakura)$/) && "
+           "newData.parent().child('bundle_sakura').exists() && !data.parent().child('bundle_sakura').exists())")
+    t = t.replace("(" + LAST + " === 'bundle_reverie'", SAK + " || (" + LAST + " === 'bundle_reverie'")
+    it['.write'] = t
+
+
 def main():
     doc = json.load(open(BASE, encoding='utf-8'))
     r = doc['rules']
@@ -587,7 +725,7 @@ def main():
         t = s
         if "$key === 'chill'" in t:
             # v1.18.9: + #spam, an ICH channel like #general (anyone posts; the wheel counts it)
-            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam' || $key === 'gamenight' || $key === 'music' || $key === 'art'")
+            t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam' || $key === 'gamenight' || $key === 'music' || $key === 'art' || $key === 'memes'")
         # v1.14.7: #suggestions is an ICH channel (read / presence / typing / reactions / protections like #promote-your-server)
         t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' ||")
         t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions')")
@@ -823,6 +961,28 @@ def main():
     if 'pin' not in ix:
         r['messages']['$key']['.indexOn'] = list(ix) + ['pin']
 
+    # v1.20.6 reports: anyone signed in can report a message, a server or a person, once each (the id starts with their
+    # account number), with a reason. Only the site owner (3000) can read them, and clear them.
+    RME = "(root.child('uidToId/'+auth.uid).val() + '')"
+    RSUP = "root.child('idToUid/3000').val() === auth.uid"
+    RS = lambda n: "newData.isString() && newData.val().length <= " + str(n)
+    r['reports'] = {
+        '.read': 'auth != null && ' + RSUP,
+        '$rid': {
+            '.write': "auth != null && (newData.exists() ? (!data.exists() && $rid.beginsWith(" + RME + " + '_') && root.child('banned').child(" + RME + ").val() !== true) : " + RSUP + ")",
+            '.validate': "newData.hasChildren(['k','by','at','r','t'])",
+            'k': {'.validate': "newData.isString() && newData.val().matches(/^[msu]$/)"},
+            'by': {'.validate': "newData.val() + '' === " + RME},
+            'at': {'.validate': 'newData.isNumber() && newData.val() <= now && newData.val() > now - 60000'},
+            'r': {'.validate': RS(500) + ' && newData.val().length > 2'},
+            't': {'.validate': RS(80)}, 'c': {'.validate': RS(80)}, 'g': {'.validate': RS(80)}, 'a': {'.validate': RS(20)},
+            'x': {'.validate': RS(500)},
+            '$other': {'.validate': False},
+        },
+    }
+
+    v121(r)
+
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out
     # v1.19: merge chained child() calls into one path (root.child('uidToId').child(auth.uid) -> root.child('uidToId/'+auth.uid)).
@@ -837,6 +997,7 @@ def main():
                 else:
                     compact_all(v)
     compact_all(doc)
+    slim(doc)
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
     bad = []

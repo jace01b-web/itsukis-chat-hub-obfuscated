@@ -19,10 +19,10 @@ const DECOS=[
  {id:'vines',name:'Overgrowth',desc:'A leafy vine with tiny blooms.'},
  {id:'starfall',name:'Starfall',desc:'A slowly turning constellation.'},
 ];
-const FRAMES=[{id:'none',name:'None'},{id:'gold',name:'Gilded Edge'},{id:'neon',name:'Night Drive'},{id:'glass',name:'Frosted Glass'},{id:'thorn',name:'Thornwork'},{id:'ember',name:'Cinder'}];
+const FRAMES=[{id:'none',name:'None'},{id:'gold',name:'Gilded Edge'},{id:'neon',name:'Night Drive'},{id:'glass',name:'Frosted Glass'},{id:'thorn',name:'Thornwork'},{id:'ember',name:'Cinder'},{id:'sakura',name:'Cherry Blossom',desc:'A pink blossom branch around the edge, petals drifting.'}];
 const EFFECTS=[{id:'none',name:'None'},{id:'moon',name:'Moonlit',desc:'A crescent moon and slow twinkles.'},{id:'sparkle',name:'Stardust',desc:'Twinkling stars drifting upward.'},{id:'shooting',name:'Shooting Stars',desc:'Streaks across a quiet sky.'},{id:'embers',name:'Rising Embers',desc:'Sparks float up and cool.'},{id:'snow',name:'First Snow',desc:'Soft flakes with depth.'},{id:'rain',name:'Neon Rain',desc:'Cyan and magenta downpour.'},{id:'petals',name:'Sakura Fall',desc:'Tumbling cherry blossom petals.'},{id:'fireflies',name:'Fireflies',desc:'Warm lights wandering at dusk.'},{id:'bubbles',name:'Deep Sea',desc:'Bubbles rising through light rays.'}];
 const NAMEPLATES=[{id:'none',name:'None'},{id:'aurora',name:'Aurora',desc:'Ribbons of polar light.'},{id:'ember',name:'Ember',desc:'Smouldering sparks.'},{id:'sakura',name:'Sakura',desc:'Blossoms on dusk pink.'},{id:'void',name:'Void',desc:'Deep space, one ringed world.'},{id:'circuit',name:'Circuit',desc:'Traces and glowing nodes.'},{id:'tide',name:'Low Tide',desc:'Layered waves.'},{id:'galaxy',name:'Galaxy',desc:'A spiral of stars.'},{id:'gold',name:'Gilded',desc:'Art-deco gold leaf.'}];
-const NAMESTYLES=[{id:'default',name:'Default'},{id:'neon',name:'Neon Red'},{id:'ice',name:'Ice Serif'},{id:'pixel',name:'Pixel'},{id:'gold',name:'Gold Leaf'},{id:'glitch',name:'Glitch'}];
+const NAMESTYLES=[{id:'default',name:'Default'},{id:'neon',name:'Neon Red'},{id:'ice',name:'Ice Serif'},{id:'pixel',name:'Pixel'},{id:'gold',name:'Gold Leaf'},{id:'glitch',name:'Glitch'},{id:'sakura',name:'Sakura Script',desc:'A soft cherry-blossom pink script.'}];
 const THEMES=[
  {id:'ember',name:'Ember',grad:['#1b0505','#c40000'],angle:180},{id:'ocean',name:'Ocean',grad:['#06142e','#1565c0'],angle:160},
  {id:'orchid',name:'Orchid',grad:['#2a0a3a','#d63384'],angle:150},{id:'forest',name:'Forest',grad:['#04170d','#2e8b57'],angle:170},

@@ -36,7 +36,7 @@ async function fill(grid,q){grid.dataset.giphy='1';delete grid.dataset.favs;grid
 new MutationObserver(()=>{const g=document.querySelector('.expick .ex-grid.gifs:not([data-giphy])');if(g){const note=g.nextElementSibling;if(note&&note.tagName==='SMALL')note.innerHTML='Powered by GIPHY';fill(g,($('#exq')||{}).value||'')}}).observe(document.documentElement,{childList:true,subtree:true});
 let t=null;document.addEventListener('input',e=>{if(e.target.id!=='exq')return;const g=document.querySelector('.expick .ex-grid.gifs');if(!g)return;e.stopImmediatePropagation();clearTimeout(t);t=setTimeout(()=>fill(g,e.target.value),450)},true);
 const sendG=b=>{const grid=b.closest('.ex-grid');const g=(grid.__list||[]).find(x=>x.id===b.dataset.gphy);if(!g)return;
-  const c=ICH.Chat.ctxInfo(ICH.route);ICH.popout.close();const r=S().sendMessage(c.id,{text:'',attach:[{type:'gif',url:g.url,w:g.w,h:g.h,title:g.title,src:'giphy'}]});if(!r.ok&&!r.undeliverable)ICH.toast(r.error,'err')};
+  const c=ICH.Chat.ctxInfo(ICH.route);ICH.popout.close();const rp=ICH.Chat.takeReply?ICH.Chat.takeReply(true):{};const r=S().sendMessage(c.id,Object.assign({text:'',attach:[{type:'gif',url:g.url,w:g.w,h:g.h,title:g.title,src:'giphy'}]},rp));if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');ICH.Chat.takeReply&&ICH.Chat.takeReply()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gphy]');if(!b||e.target.closest('[data-act="gifFav"]'))return;sendG(b)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-gphy]');if(!b||e.target!==b)return;e.preventDefault();sendG(b)});
 ICH.Giphy={fill};

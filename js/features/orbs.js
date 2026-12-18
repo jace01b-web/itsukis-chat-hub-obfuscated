@@ -8,7 +8,7 @@ const online=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.ready!==undefined&&
 const R=()=>ICH.Remote;
 const DAY=86400000,TRIAL_DAYS=3,NITRO_ORBS=1000;
 const PRICES={deco:1200,fx:900,np:700,fr:600,ns:450};
-const BUNDLES={bundle_midnight:3200,bundle_reverie:2500};
+const BUNDLES={bundle_midnight:3200,bundle_reverie:2500,bundle_sakura:3400};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
 /* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
 const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1)*(X.orbBoostAt?X.orbBoostAt(t):1):1}catch(_){return 1}};   /* v1.18.6: x the Christmas boost for Orbs (x3 from Dec 20, x15 on Christmas Day) */

@@ -46,7 +46,7 @@ const ICH_CHANNELS=[
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
-  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only: press + or the Create Poll button.',pollsOnly:true},
+  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Staff and Supporters make them, everyone votes.',pollsOnly:true},
   /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
   {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
@@ -57,15 +57,20 @@ const ICH_CHANNELS=[
   /* v1.20: two more community channels (the rules know these keys too) */
   {id:'music',cid:'music-suggestions',name:'music-suggestions',cat:'community',type:'text',pos:3.5,topic:'Share songs, albums and playlists. Links get a player when the site allows it.',music:true},
   {id:'art',cid:'art',name:'art',cat:'community',type:'text',pos:3.6,topic:'Post your art, edits and creations. Drawings, pixel art, builds, photos: show what you made.',art:true},
+  /* v1.21: #memes (the rules know this key too) */
+  {id:'memes',cid:'memes',name:'memes',cat:'community',type:'text',pos:3.7,topic:'Random memes, funny pics and GIFs. Same rules as #general: no NSFW, gore or slurs.',memes:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter','music','art'];
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter','music','art','memes'];
 const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
 const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));
 const PERM_MAP={admin:'administrator',view:'viewChannels',manageCh:'manageChannels',manageRoles:'manageRoles',manageSrv:'manageServer',invite:'createInvite',changeNick:'changeNickname',manageNick:'manageNicknames',kick:'kick',ban:'ban',timeout:'timeout',send:'sendMessages',files:'attachFiles',react:'addReactions',history:'readHistory',mentionAll:'mentionEveryone',manageMsg:'manageMessages',voiceJoin:'connect',voiceSpeak:'speak',voiceMute:'muteMembers',manageEmoji:'manageExpressions',manageEvents:'manageEvents',viewAudit:'viewAuditLog'};
 const REV_PERM=Object.fromEntries(Object.entries(PERM_MAP).map(([a,b])=>[b,a]));
+/* v1.21 channel overrides: ov/<role id>/{allow,deny}/<perm key> = true, only keys the rules know */
+const OV_KEYS=new Set(['view','send','files','react','history','mentionAll','polls']);
+const ovClean=ov=>{const o={};Object.entries(ov||{}).forEach(([rid,x])=>{if(!isObj(x)||!/^[A-Za-z0-9_-]{1,40}$/.test(rid))return;const e={};['allow','deny'].forEach(k=>{if(!isObj(x[k]))return;const m={};Object.entries(x[k]).forEach(([p,v])=>{if(v===true&&OV_KEYS.has(p))m[p]=true});if(Object.keys(m).length)e[k]=m});if(Object.keys(e).length)o[rid]=e});return Object.keys(o).length?o:null};
 const permsIn=p=>{const o={};if(isObj(p))Object.entries(p).forEach(([k,v])=>{if(v&&PERM_MAP[k])o[PERM_MAP[k]]=true});return o};
 const permsOut=p=>{const o={};Object.entries(p||{}).forEach(([k,v])=>{if(REV_PERM[k])o[REV_PERM[k]]=!!v});return o};
 const roleId=(sid,rid)=>rid==='everyone'?'r_everyone_'+sid:'r:'+sid+':'+rid;
@@ -109,7 +114,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   const aimg=av.a||(typeof st.avatar==='string'&&st.avatar?st.avatar:''),agif=typeof av.g==='string'&&av.g?av.g:null;
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
-    nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',
+    nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',streak:typeof x.streak==='string'&&/^\d{1,5},\d{1,6}$/.test(x.streak)?x.streak:'',
     deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
     badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
@@ -144,7 +149,9 @@ const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEac
    Nitro / Nitro Basic are badges, not roles. */
 const FLAIRS=[['confetti','Confetti Blast','#ff5fc0'],['gold','Golden Flair','#e6a91f'],['rainbow','Rainbow Flair','#5aa9ff'],['crown','Crown Flair','#8b78ff'],['neon','Neon Flair','#27d8f0'],['lucky','Lucky Flair','#22a95e'],['ice','Ice Flair','#3f86f5'],['fire','Fire Flair','#ff4a0f']];
 const crList=()=>Object.entries(raw.croles||{}).filter(([k,v])=>isObj(v)&&/^(?=.*[^\s])[A-Za-z0-9 _-]{1,40}$/.test(k)).map(([k,v])=>({id:k,name:String(v.name==null?k:v.name).trim().slice(0,24)||k,color:/^#[0-9a-fA-F]{3,8}$/.test(v.color||'')?v.color:'#7c6cff',rank:Number(v.rank)||0,members:isObj(v.members)?v.members:{},expires:isObj(v.expires)?v.expires:{}})).sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name));
-function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push('ich_owner');else if(isAdminId(id))out.push('ich_admin');else if(isModId(id))out.push('ich_mod');
+/* v1.20.6: during the Christmas event the site owner's (3000) Owner role is "Santa Suki" (same powers); other owners keep Owner */
+const santaFor=id=>winterOn()&&String(id)===String(ICH.SUPER_ID||'3000');
+function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push(santaFor(id)?'ich_santa':'ich_owner');else if(isAdminId(id))out.push('ich_admin');else if(isModId(id))out.push('ich_mod');
   const now=Date.now()+SKEW;crList().forEach(r=>{const m=r.members[id];if((m===1||m===true)&&!(typeof r.expires[id]==='number'&&r.expires[id]<=now))out.push('ich_cr_'+r.id.replace(/\s+/g,'_'))});
   const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
   /* v1.18: winter roles won on the Christmas Wheel (xmas/role/<id>/<role> = true) */
@@ -159,13 +166,15 @@ function buildOfficial(){const sid=OFFICIAL;
     tag:raw.ichTag&&typeof raw.ichTag.t==='string'&&/^[A-Za-z0-9]{2,4}$/.test(raw.ichTag.t)?raw.ichTag.t.toUpperCase():(raw.ichTag&&raw.ichTag.t===''?'':'SUKI'),tagE:raw.ichTag&&typeof raw.ichTag.e==='string'?ICH.cut(raw.ichTag.e,16):(raw.ichTag&&raw.ichTag.t?'':'🌸'),tagC:raw.ichTag&&typeof raw.ichTag.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(raw.ichTag.c)?raw.ichTag.c:(raw.ichTag&&raw.ichTag.t?'':'#ff8fc8')}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
     /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
        accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */
     {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
+    ...(winterOn()?[{id:'ich_santa',serverId:sid,name:'Santa Suki',color:'#e8323c',pos:1001,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true},winter:true}]:[]),
+
     {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
@@ -186,7 +195,9 @@ function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.ass
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
   return {id:sid,name:nm,ownerId:String(s.ownerId),boosts:boostCount(sid),createdAt:N(s.createdAt)||0,desc:s.desc||(d&&d.desc)||'',icon:ico,community:!!d,tags:d&&d.tags||'',category:d&&d.cat||'',memberCount:d&&d.members||undefined,sys:s.sys||null,welcome:s.welcome,
     /* v1.20: banner, default notifications, the server tag (clan tag) */
-    priv:s.priv===true,banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):'',tagC:typeof s.tagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.tagC)?s.tagC:''}}
+    priv:s.priv===true,banner:typeof s.banner==='string'&&s.banner?s.banner:'',defNotif:s.defNotif==='mentions'?'mentions':'all',tag:typeof s.tag==='string'&&/^[A-Za-z0-9]{2,4}$/.test(s.tag)?s.tag.toUpperCase():'',tagE:typeof s.tagE==='string'?ICH.cut(s.tagE,16):'',tagC:typeof s.tagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.tagC)?s.tagC:'',
+    /* v1.21: welcome message, accent colour, rules shown to new members */
+    wmsg:typeof s.wmsg==='string'?ICH.cut(s.wmsg,200):'',acc:typeof s.acc==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.acc)?s.acc:'',srules:typeof s.srules==='string'?ICH.cut(s.srules,2000):'',screenOn:s.screenOn===true}}
 /* ICH strays (the accidental #general-2 and the like): same test as v54's DModel.isIchStray - a record under
  * serverChannels/ich that copies a builtin's name (optionally with -N) or points at a builtin's history.
  * Builtin override records (cid = builtin id) are hidden too: they are settings for a builtin, not channels. */
@@ -208,7 +219,7 @@ function channelRows(sid){const out=[];const cs=raw.chans[sid]||{},ks=raw.cats[s
     if((c==='text'||c==='voice')&&sid!==OFFICIAL){if(!made.has(c)){made.add(c);out.push({id:catId(sid,c),catId:c,serverId:sid,name:c==='text'?'Text Channels':'Voice Channels',type:'category',pos:c==='text'?0:1,parent:null,virtual:true})}return catId(sid,c)}
     return sid===OFFICIAL?catId(sid,c):null};
   Object.entries(cs).forEach(([cid,x])=>{if(!isObj(x)||isJunk(sid,cid,x))return;const key=x.key||cid;const t=String(x.type||'text');
-    out.push({id:key,cid,serverId:sid,name:String(x.name||cid),type:t==='voice'?'voice':(t==='announce'||t==='news')?'announce':'text',pos:N(x.pos)||0,parent:parentOf(x.cat),topic:String(x.topic||''),nsfw:!!x.nsfw,ov:x.ov||null})});
+    out.push({id:key,cid,serverId:sid,name:String(x.name||cid),type:t==='voice'?'voice':(t==='announce'||t==='news')?'announce':'text',pos:N(x.pos)||0,parent:parentOf(x.cat),topic:String(x.topic||''),nsfw:!!x.nsfw,ov:isObj(x.ov)?x.ov:null,slowS:Math.max(0,Math.min(21600,Math.round(N(x.slow)||0)))})});
   return out}
 const srvSubs=new Set();
 function watchServer(sid){if(srvSubs.has(sid)||sid===OFFICIAL)return;srvSubs.add(sid);watchEmoji(sid);watchBoosts(sid);
@@ -467,6 +478,12 @@ const MAP={
       if((r.defNotif||'all')!==(p.defNotif||'all'))out['servers/'+r.id+'/defNotif']=r.defNotif==='mentions'?'mentions':null;
       if((r.tag||'')!==(p.tag||''))out['servers/'+r.id+'/tag']=r.tag||null;
       if((r.tagE||'')!==(p.tagE||''))out['servers/'+r.id+'/tagE']=r.tagE||null;if((r.tagC||'')!==(p.tagC||''))out['servers/'+r.id+'/tagC']=r.tagC||null;if((ri.text||'')!==(pi.text||'')&&!ri.img)out['servers/'+r.id+'/icon']=String(ri.text||'').slice(0,8);
+      /* v1.21: welcome message (wmsg + the channel it goes to: sys, on/off: welcome), accent colour, rules screen */
+      [['wmsg',200],['srules',2000]].forEach(([k,n])=>{if((r[k]||'')!==(p[k]||''))out['servers/'+r.id+'/'+k]=String(r[k]||'').slice(0,n)||null});
+      if((r.sys||'')!==(p.sys||''))out['servers/'+r.id+'/sys']=r.sys?String(r.sys).slice(0,64):null;
+      if(!!r.welcome!==!!p.welcome)out['servers/'+r.id+'/welcome']=r.welcome?true:null;
+      if(!!r.screenOn!==!!p.screenOn)out['servers/'+r.id+'/screenOn']=r.screenOn?true:null;
+      if((r.acc||'')!==(p.acc||''))out['servers/'+r.id+'/acc']=/^#[0-9a-fA-F]{6}$/.test(r.acc||'')?r.acc:null;
       if(!!r.community!==!!p.community||(r.community&&((r.desc||'')!==(p.desc||'')||r.name!==p.name))){out['serverDiscovery/'+r.id]=r.community?{name:String(r.name).slice(0,40),desc:String(r.desc||'').slice(0,200),icon:String(ri.text||'').slice(0,8),at:Date.now(),members:Object.values(Object.fromEntries([...cache.members].filter(([k])=>k.startsWith(r.id+':')))).length}:null}
       return out},
     del(r){return r.id===OFFICIAL?null:{['servers/'+r.id]:null,['serverDiscovery/'+r.id]:null}}},
@@ -476,7 +493,13 @@ const MAP={
       const cat=r.parent?String(r.parent).replace(/^cat:[^:]+:/,''):null;
       const v={name:String(r.name).slice(0,40),key:r.id,type:r.type==='voice'?'voice':r.type==='announce'?'announce':'text',pos:N(r.pos)||0,topic:String(r.topic||'').slice(0,200)};if(cat)v.cat=cat;
       const out={};if(!p){out['channelServer/'+r.id]=sid;out['serverChannels/'+sid+'/'+cid]=v}else Object.keys(v).forEach(k=>{const pv={name:p.name,key:p.id,type:p.type==='voice'?'voice':p.type==='announce'?'announce':'text',pos:N(p.pos)||0,topic:String(p.topic||''),cat:p.parent?String(p.parent).replace(/^cat:[^:]+:/,''):undefined};if(pv[k]!==v[k])out['serverChannels/'+sid+'/'+cid+'/'+k]=v[k]});
-      if(p&&p.parent&&!r.parent)out['serverChannels/'+sid+'/'+cid+'/cat']=null;return out},
+      if(p&&p.parent&&!r.parent)out['serverChannels/'+sid+'/'+cid+'/cat']=null;
+      /* v1.21: per-channel role permissions (ov) and slowmode in seconds (slow) */
+      const ovs=x=>JSON.stringify(isObj(x)?x:null),sl=x=>Math.max(0,Math.min(21600,Math.round(N(x&&x.slowS)||0)));
+      if(ovs(r.ov)!==ovs(p&&p.ov))out['serverChannels/'+sid+'/'+cid+'/ov']=isObj(r.ov)&&Object.keys(r.ov).length?ovClean(r.ov):null;
+      if(sl(r)!==sl(p))out['serverChannels/'+sid+'/'+cid+'/slow']=sl(r)||null;
+      if(!p){delete out['serverChannels/'+sid+'/'+cid+'/ov'];delete out['serverChannels/'+sid+'/'+cid+'/slow'];if(isObj(r.ov)&&Object.keys(r.ov).length)v.ov=ovClean(r.ov);if(sl(r))v.slow=sl(r)}
+      return out},
     after(op,r){if(op==='put'&&r.type!=='category'&&!r.builtin)setTimeout(()=>R.update({['roomMembers/'+r.id+'/'+ME]:true}).catch(()=>{}),400)},
     del(r){if(r.builtin)return null;if(r.type==='category')return {['serverCats/'+r.serverId+'/'+(r.catId||String(r.id).replace(/^cat:[^:]+:/,''))]:null};return {['serverChannels/'+r.serverId+'/'+(r.cid||r.id)]:null,['channelServer/'+r.id]:null}}},
   roles:{write(r,p){if(r.serverId===OFFICIAL)return null;const rid=r.rid||ridOf(r.serverId,r.id);const v={name:String(r.name).slice(0,40),color:String(r.color||''),pos:rid==='everyone'?0:Math.max(1,N(r.pos)||1),perms:permsOut(r.perms),hoist:!!r.hoist,mentionable:!!r.mentionable};
@@ -674,9 +697,16 @@ function rxWatch(key,seg){const ks=Object.keys(raw.msgs[seg]||{}),from=ks.length
 const HP=50,blk={},histBusy=new Set();
 function liveInfo(key){const m=raw.msgs['m:'+key]||{};let lo=null,n=0;for(const k in m){const x=m[k];if(!isObj(x)||x.senderId==null)continue;n++;const a=N(x.at);if(okAt(a)&&(lo===null||a<lo))lo=a}
   return {lo,n,full:n>=(msgLimit[key]||HP)}}
-function blockOf(key){if(blk[key])return blk[key];const L=liveInfo(key);const b={lo:L.lo===null?Infinity:L.lo,hi:Infinity,start:msgLoaded.has(key)&&!L.full};if(msgLoaded.has(key))blk[key]=b;return b}
+/* v1.21: "sometimes a channel opens empty". On a slow / compatible-mode connection the quick HTTPS check could mark a channel
+   loaded before the live listener had answered. The window was then fixed as "nothing loaded, nothing older" (lo = Infinity,
+   start = true) and the first live answer (was = undefined) returned before widening it, so every message stayed outside the
+   window and the channel showed only "Welcome to #channel" until a reload. Now no window is fixed before the live answer,
+   and the live answer always widens it. */
+function blockOf(key){if(blk[key])return blk[key];if(raw.msgs['m:'+key]===undefined)return {lo:-Infinity,hi:Infinity,start:false};
+  const L=liveInfo(key);const b={lo:L.lo===null?Infinity:L.lo,hi:Infinity,start:msgLoaded.has(key)&&!L.full};if(msgLoaded.has(key))blk[key]=b;return b}
 function onLive(key,was,now){const L=liveInfo(key);let b=blk[key];
   if(!b){blk[key]=b={lo:L.lo===null?Infinity:L.lo,hi:Infinity,start:!L.full};return}
+  if(b.hi===Infinity&&L.lo!==null&&L.lo<b.lo){b.lo=L.lo;if(!isObj(was))b.start=!L.full}
   if(b.hi!==Infinity){if(L.lo!==null&&b.hi>=L.lo){b.hi=Infinity;emit('messages','sync','join:'+key)}return}
   if(!L.full)b.start=true;
   /* joined: messages paged out of the live 50 (not deleted) are kept in the history segment */
@@ -752,7 +782,9 @@ function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)
 const emoSubs=new Set();
 const safeEmoImg=s=>typeof s==='string'&&s.length>30&&s.length<=120000&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
 function watchEmoji(sid){if(!FB||!sid||sid===OFFICIAL||emoSubs.has(sid))return;emoSubs.add(sid);listenRaw('serverEmoji/'+sid,v=>{raw.emoji[sid]=v||{};emit('emoji','emoji',sid)})}
-function emojiOf(sid){return Object.entries(raw.emoji[sid]||{}).map(([id,e])=>Object.assign({id,sid},e)).filter(e=>/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
+function emojiOf(sid){return Object.entries(raw.emoji[sid]||{}).map(([id,e])=>Object.assign({id,sid},e)).filter(e=>!e.st&&/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img)).sort((a,b)=>String(a.name).localeCompare(String(b.name)))}
+/* v1.21 server stickers: serverEmoji/<sid>/<id> with st: true (kept out of the emoji lists) */
+function stickersOf(sid){return Object.entries(raw.emoji[sid]||{}).map(([id,e])=>Object.assign({id,sid},e)).filter(e=>e&&e.st===true&&/^[a-zA-Z0-9_]{2,32}$/.test(String(e.name||''))&&safeEmoImg(e.img)).sort((a,b)=>(N(a.at)||0)-(N(b.at)||0))}
 /* v1.9.5 custom emoji REACTIONS. The rules only accept reaction keys that are a unicode emoji or 1-20 of [0-9a-zA-Z_+-],
    so '<:name:sid:id>' was refused (the reaction vanished and its code stuck around on screen). A custom emoji is now
    stored under its id alone (a 20-character push id, which the rules already allow) and turned back into
@@ -769,7 +801,7 @@ function rxOut(v){const w=/^:(wf[a-z]{2,14}):$/.exec(v);if(w)return w[1];const m
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>msgLoaded.has(k)&&!blockOf(k).start,isLoaded:k=>msgLoaded.has(k),older,newer,around,present,pinsOf,scan,block:k=>{const b=blockOf(k);return {lo:b.lo,hi:b.hi,start:b.start,joined:b.hi===Infinity,busy:histBusy.has('o'+k)||histBusy.has('n'+k)||histBusy.has('a'+k),busyOld:histBusy.has('o'+k),busyNew:histBusy.has('n'+k)}},isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>msgLoaded.has(k)&&!blockOf(k).start,isLoaded:k=>msgLoaded.has(k),older,newer,around,present,pinsOf,scan,block:k=>{const b=blockOf(k);return {lo:b.lo,hi:b.hi,start:b.start,joined:b.hi===Infinity,busy:histBusy.has('o'+k)||histBusy.has('n'+k)||histBusy.has('a'+k),busyOld:histBusy.has('o'+k),busyNew:histBusy.has('n'+k)}},isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,stickersOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
@@ -918,6 +950,8 @@ R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[s
 /* v1.12: small live listeners for the event page (cleared on sign-out like every other listener) */
 R.listenRaw=(path,cb)=>listenRaw(path,cb,null,'x:'+path);
 R.unlisten=path=>{const k='x:'+path,u=unsubs.get(k);if(u){try{u()}catch(_){}unsubs.delete(k)}};
+/* v1.20.6: the event also starts / ends by the clock: rebuild the official server's roles and channels when it does */
+{let wasW=null;setInterval(()=>{if(!ME)return;const w=winterOn();if(wasW!==null&&w!==wasW){buildOfficial();if(w)watchPreview('winter')}wasW=w},60000)}
 R.setXmasLive=function(v){const before=winterOn();R.xmasLive=v&&typeof v==='object'?v:null;if(winterOn()!==before&&ME){buildOfficial();if(winterOn())watchPreview('winter')}};
 R.findLegacyName=async name=>{const k=String(name||'').trim().toLowerCase();if(!k||!FB)return null;let id=raw.names[k];if(id==null){try{id=await R.get('usernames/'+k)}catch(_){}}if(id==null)return null;id=String(id);wantUser(id);
   for(let i=0;i<30&&!cache.users.has(id);i++)await new Promise(r=>setTimeout(r,100));return id};

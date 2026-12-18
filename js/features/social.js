@@ -67,7 +67,8 @@ ICH.ctx.user=(id,e)=>{const u=S().user(id),me=S().meId();if(!u)return;const isMe
    !isMe&&!fr&&{label:'Add Friend',icon:'userplus',onClick:()=>{const r=S().sendFriendRequest(u.username,'');ICH.toast(r.ok?'Friend request sent':r.error,r.ok?'ok':'err')}},
    !isMe&&fr&&{label:'Remove Friend',icon:'x',danger:true,onClick:async()=>{if(await ICH.modal.confirm({title:'Remove '+u.display+'?',text:'You will no longer be friends.',ok:'Remove Friend',danger:true}))S().removeFriend(id)}},
    !isMe&&{label:S().isIgnored(id)?'Unignore':'Ignore',icon:'eyeoff',onClick:()=>Social.toggleIgnore(id)},
-   !isMe&&(S().iBlocked(id)||!S().isOwner(id))&&{label:S().iBlocked(id)?'Unblock':'Block',icon:'ban',danger:!S().iBlocked(id),onClick:()=>Social.toggleBlock(id)},{sep:1},
+   !isMe&&(S().iBlocked(id)||!S().isOwner(id))&&{label:S().iBlocked(id)?'Unblock':'Block',icon:'ban',danger:!S().iBlocked(id),onClick:()=>Social.toggleBlock(id)},
+   !isMe&&{label:'Report',icon:'flag',danger:true,onClick:()=>ICH.Reports&&ICH.Reports.open('u',id)},{sep:1},
    {label:'Copy User ID',icon:'id',onClick:()=>ICH.copy(id).then(()=>ICH.toast('Copied User ID','ok'))}],e.clientX,e.clientY)};
 Social.toggleBlock=async function(id){const u=S().user(id);if(S().iBlocked(id)){S().unblock(id);return ICH.toast('Unblocked '+S().displayName(id),'ok')}
   if(S().isOwner(id)&&!S().iBlocked(id))return ICH.toast('ICH owners can\u2019t be blocked.','err');if(await ICH.modal.confirm({title:'Block \u2018'+S().displayName(id)+'\u2019?',text:'They won\u2019t be able to message you or send you friend requests, and their messages will be hidden behind \u201cblocked messages\u201d. Blocking also removes them as a friend. They won\u2019t be notified.',ok:'Block',danger:true})){S().block(id);ICH.toast('Blocked '+S().displayName(id))}};

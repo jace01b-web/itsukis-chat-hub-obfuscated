@@ -219,9 +219,10 @@ const Store={
   /* v1.19.2: can I delete this message? In Itsuki's Chat Hub staff go by rank, the same as the database rules:
      the owner deletes anything, admins anything but owners' and other admins', mods anything but staff's. */
   canDeleteMsg(m){if(!m)return false;const me=Store.meId();if(m.authorId===me||(m.ephemeral&&m.visibleTo===me))return true;
+    if(String(me)===String(ICH.SUPER_ID||'3000')&&!m.ephemeral&&!m.visibleTo)return true;/* v1.20.6: the site owner can delete any message */
     const sid=Store.channelServerId(m.chId);if(!sid||!Store.can(sid,me,'manageMessages'))return false;
     const R=ICH.Remote,OFF=R&&R.OFFICIAL;if(!OFF||sid!==OFF)return true;
-    const rank=id=>{try{const ids=Store.memberRoles(sid,id).map(r=>r.id);return ids.includes('ich_owner')?3:ids.includes('ich_admin')?2:ids.includes('ich_mod')?1:0}catch(_){return 0}};
+    const rank=id=>{try{const ids=Store.memberRoles(sid,id).map(r=>r.id);return ids.includes('ich_owner')||ids.includes('ich_santa')?3:ids.includes('ich_admin')?2:ids.includes('ich_mod')?1:0}catch(_){return 0}};
     const mine=rank(me);return mine>=3||rank(m.authorId)<mine},
   deleteMessage(id){const m=D().get('messages',id);if(!m)return fail('Gone');const me=Store.meId();let allowed=Store.canDeleteMsg(m);
     const sid=Store.channelServerId(m.chId);
@@ -276,7 +277,7 @@ const Store={
   },
   defaultPerms:()=>({viewChannels:true,createInvite:true,changeNickname:true,sendMessages:true,embedLinks:true,attachFiles:true,addReactions:true,connect:true,speak:true,video:true}),
   updateServer(sid,p){if(!Store.can(sid,Store.meId(),'manageServer'))return fail('You need Manage Server.');const s=Store.server(sid);D().put('servers',Object.assign({},s,p));Store.logMod(sid,'server_update',Store.meId(),'Updated server settings');return ok()},
-  deleteServer(sid){const s=Store.server(sid);if(!s||s.ownerId!==Store.meId())return fail('Only the server owner can delete a server.');
+  deleteServer(sid){const s=Store.server(sid);if(!s||(s.ownerId!==Store.meId()&&String(Store.meId())!==String(ICH.SUPER_ID||'3000')))return fail('Only the server owner can delete a server.');if(s.official)return fail('The official server can’t be deleted.');
     ['channels','members','roles','bans','mutes','invites','modLog'].forEach(st=>D().where(st,x=>x.serverId===sid).forEach(x=>D().del(st,x.id)));
     D().all('messages').filter(m=>Store.channelServerId(m.chId)===sid).forEach(m=>D().del('messages',m.id));D().del('servers',sid);return ok()},
   leaveServer(sid){const s=Store.server(sid),me=Store.meId();if(s.ownerId===me)return fail('Transfer ownership or delete the server before leaving.');D().del('members',sid+':'+me);return ok()},

@@ -207,7 +207,7 @@ function composerHtml(ctx){
   if(dis)return '<div class="composer disabled">'+h+'<div class="cin"><span class="lockmsg">'+icon('lock',16)+' '+esc(dis)+'</span></div></div>';
   if(Chat.note)h=Chat.note(ctx)+h;
   if(ctx.dm&&Chat.dmNote)h=Chat.dmNote(ctx)+h;
-  return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr"><button class="cbtn cgift" data-act="giftHere" data-tip="Send a gift" aria-label="Send a gift">'+icon('gift',22)+'</button><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn capps" data-act="appsMenu" data-tip="Apps" aria-label="Apps">'+icon('grid',22)+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
+  return '<div class="composer">'+h+'<div class="cin"><button class="cbtn cplus" data-act="plusMenu" aria-label="Upload a file or create a poll">'+CI.plus+'</button><textarea id="composer" rows="1" placeholder="'+esc(ph)+'" aria-label="'+esc(ph)+'" maxlength="'+S().limit('msgLength')+'">'+esc(draft?draft.text:'')+'</textarea><div class="cr">'+(ICH.VoiceMsg&&ICH.VoiceMsg.ok()?'<button class="cbtn cmic" data-act="voiceRec" data-tip="Record a voice message" aria-label="Record a voice message">'+icon('mic',22)+'</button>':'')+'<button class="cbtn cgift" data-act="giftHere" data-tip="Send a gift" aria-label="Send a gift">'+icon('gift',22)+'</button><button class="cbtn" data-act="picker" data-tab="gif" data-tip="Open GIF picker" aria-label="GIF">'+CI.gif+'</button><button class="cbtn" data-act="picker" data-tab="sticker" data-tip="Open sticker picker" aria-label="Stickers">'+CI.sticker+'</button><button class="cbtn" data-act="picker" data-tab="emoji" data-tip="Select emoji" aria-label="Emoji">'+CI.emoji+'</button><button class="cbtn capps" data-act="appsMenu" data-tip="Apps" aria-label="Apps">'+icon('grid',22)+'</button><button class="cbtn sendbtn" data-act="sendMsg" data-tip="Send" aria-label="Send message">'+CI.send+'</button></div></div><input type="file" id="fileIn" hidden multiple></div>';
 }
 /* ---------- top bar / aside ---------- */
 function topDM(ctx){
@@ -414,6 +414,7 @@ function addFiles(files){
   });
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
+Chat.lastPending=()=>st.pending[st.pending.length-1]||null;
 function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 /* v1.20.6: search looks further back than what's loaded: older messages are read from the database 200 at a time (up to
    about 2,000 back) until 25 matches turn up; clicking a result jumps there and loads the messages around it */
@@ -468,6 +469,9 @@ A.rmPending=el=>{const a=st.pending.splice(+el.dataset.id,1)[0];dropPreview(a);r
 A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
+/* v1.21: GIFs, stickers and voice messages sent while replying go out as replies (peek = read without clearing) */
+Chat.takeReply=peek=>{const o=st.replyTo?{replyTo:st.replyTo,mentionReply:st.replyMention}:{};if(!peek&&st.replyTo){st.replyTo=null;recomposer()}return o};
+Chat.putReply=o=>{if(o&&o.replyTo&&!st.replyTo){st.replyTo=o.replyTo;st.replyMention=o.mentionReply!==false;recomposer()}};
 A.loadOlder=()=>Chat.loadUp();
 A.loadNewer=()=>Chat.loadDown();
 const cssEsc=x=>window.CSS&&CSS.escape?CSS.escape(x):String(x).replace(/"/g,'\\"');
@@ -542,7 +546,7 @@ function msgMenu(id,x,y,anchor){
     {label:'Mark Unread',icon:'markunread',onClick:()=>A.markUnread({dataset:{id}})},
     {label:'Copy Message Link',icon:'link',onClick:()=>A.copyMsgLink({dataset:{id}})},{sep:1},
     canDel&&{label:'Delete Message',icon:'trash',danger:true,onClick:()=>confirmDelete(id,false)},
-    !mine&&{label:'Report Message',icon:'flag',danger:true,onClick:()=>ICH.toast('Report recorded locally (demo). Nothing was sent anywhere.')},{sep:1},{label:'Copy Message ID',icon:'id',onClick:()=>A.copyMsgId({dataset:{id}})}];
+    !mine&&{label:'Report Message',icon:'flag',danger:true,onClick:()=>ICH.Reports?ICH.Reports.open('m',id):ICH.toast('Reports need the online site.')},{sep:1},{label:'Copy Message ID',icon:'id',onClick:()=>A.copyMsgId({dataset:{id}})}];
   anchor?ICH.menu.openFor(anchor,items,{align:'right'}):ICH.menu.open(items,x,y);
 }
 function failMenu(id,x,y,anchor){const items=[{header:'Message failed to send'},{label:'Retry',icon:'reply',onClick:()=>A.retryMsg({dataset:{id}})},{label:'Delete Message',icon:'trash',danger:true,onClick:()=>confirmDelete(id,true)}];anchor?ICH.menu.openFor(anchor,items,{align:'left'}):ICH.menu.open(items,x,y)}
@@ -601,7 +605,7 @@ A.picker=el=>{
   let tab=el.dataset.tab;const p=ICH.popout.open('<div class="expick"></div>',el,{place:'top',cls:'expop'});
   const place=()=>{const c=(el.closest('.composer')||el).getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(8,Math.min(c.right-w,innerWidth-w-8))+'px';p.style.top=Math.max(8,c.top-h-8)+'px'};
   const draw=()=>{p.querySelector('.expick').innerHTML='<div class="ex-tabs">'+['gif','sticker','emoji'].map(t=>'<button class="tab'+(tab===t?' active':'')+'" data-t="'+t+'">'+({gif:'GIFs',sticker:'Stickers',emoji:'Emoji'})[t]+'</button>').join('')+'</div>'+(tab==='emoji'?'':'<input class="input" id="exq" placeholder="Search" aria-label="Search">')+
-    (tab==='emoji'?ICH.EmojiPicker.html():tab==='gif'?'<div class="ex-grid gifs">'+GIFS.map(([l,h])=>'<button class="gifbtn" data-g="'+l+'" data-h="'+h+'" style="--h:'+h+'"><b>'+l+'</b><i>GIF</i></button>').join('')+'</div><small class="muted">Locally generated placeholders. No GIF service is contacted.</small>':'<div class="ex-grid stickers">'+STICKERS.map(([l,o])=>'<button data-s="'+l+'" aria-label="'+l+'"><img src="'+ICH.Art.promo({a:o.a,b:o.b,seed:l,w:120,h:120,glyph:o.g,gs:.9,gx:14,gy:14,n:4})+'" alt=""></button>').join('')+'</div>')};
+    (tab==='emoji'?ICH.EmojiPicker.html():tab==='gif'?'<div class="ex-grid gifs">'+GIFS.map(([l,h])=>'<button class="gifbtn" data-g="'+l+'" data-h="'+h+'" style="--h:'+h+'"><b>'+l+'</b><i>GIF</i></button>').join('')+'</div><small class="muted">Locally generated placeholders. No GIF service is contacted.</small>':(ICH.Stickers?ICH.Stickers.pickerHtml(ctxInfo(ICH.route)):'<div class="ex-grid stickers">'+STICKERS.map(([l,o])=>'<button data-s="'+l+'" aria-label="'+l+'"><img src="'+ICH.Art.promo({a:o.a,b:o.b,seed:l,w:120,h:120,glyph:o.g,gs:.9,gx:14,gy:14,n:4})+'" alt=""></button>').join('')+'</div>'))};
   const ins=v=>{const t=$('#composer');if(/^<:/.test(v)&&ICH.Emoji)v=ICH.Emoji.toText(v)+' ';if(t){t.setRangeText(v,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));t.focus()}};
   let bound=false;const bindE=()=>{if(tab==='emoji'&&!bound){bound=true;ICH.EmojiPicker.bind(p,(v,e)=>{ins(v);if(!e.shiftKey)ICH.popout.close()})}};
   /* v1.15.3: the offline preview's GIF grid gets the Favorites tile too (online, giphy.js adds it to the trending list) */
@@ -610,9 +614,10 @@ A.picker=el=>{
   ICH.on(p,'click','.ex-tabs .tab',b=>{tab=b.dataset.t;draw();favTile();place();bindE()});
   ICH.on(p,'click','[data-g]',b=>{ICH.popout.close();send({attach:[{type:'gif',label:b.dataset.g,hue:+b.dataset.h}]})});
   ICH.on(p,'click','[data-s]',b=>{const o=STICKERS.find(s=>s[0]===b.dataset.s);ICH.popout.close();send({attach:[{type:'sticker',label:o[0],a:o[1].a,b:o[1].b,g:o[1].g}]})});
-  p.addEventListener('input',e=>{if(e.target.id==='exq'){const q=e.target.value.toLowerCase();p.querySelectorAll('[data-g],[data-s],[data-e]').forEach(b=>b.hidden=q&&!((b.dataset.g||b.dataset.s||b.dataset.e)+'').includes(q))}});
+  p.addEventListener('input',e=>{if(e.target.id==='exq'){const q=e.target.value.toLowerCase();p.querySelectorAll('[data-g],[data-s],[data-e],[data-stk]').forEach(b=>b.hidden=q&&!((b.dataset.g||b.dataset.s||b.dataset.e||b.dataset.q||'')+'').toLowerCase().includes(q))}});
 };
-function send(o){const c=ctxInfo(ICH.route),r=S().sendMessage(c.id,Object.assign({text:''},o));if(!r.ok)return ICH.toast(r.error,'err');Chat.simReply(c.id)}
+function send(o){const c=ctxInfo(ICH.route),rp=Chat.takeReply(true),r=S().sendMessage(c.id,Object.assign({text:''},rp,o));if(!r.ok){Chat.putReply(rp);return ICH.toast(r.error,'err')}Chat.takeReply();Chat.simReply(c.id)}
+Chat.send=send;
 /* ---------- simulated replies (demo only; toggle in Settings > Advanced) ---------- */
 Chat.simReply=function(chId){
   if(!S().prefOf('global','demoReplies',true)&&!ICH.IDB.get('settings','global:demoReplies').value)return;

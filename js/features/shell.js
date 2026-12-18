@@ -101,7 +101,8 @@ function serverSidebar(){
   const R=ICH.route,sid=R.a,s=S().server(sid),me=S().meId();
   if(!s)return '';
   const member=S().isMember(sid,me)&&!S().isBanned(sid,me);
-  let h='<div class="srv-head'+(s.banner?' has-bn':'')+'"'+(s.banner?' style="--sbn:url('+esc(s.banner)+')"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
+  const acc=/^#[0-9a-fA-F]{6}$/.test(s.acc||'')?s.acc:'';/* v1.21: the server's accent colour */
+  let h='<div class="srv-head'+(s.banner?' has-bn':'')+(acc?' has-acc':'')+'"'+(s.banner||acc?' style="'+(s.banner?'--sbn:url('+esc(s.banner)+');':'')+(acc?'--sacc:'+acc:'')+'"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
     const bN=+s.boosts||0,bL=Math.max(0,Math.min(3,+S().boostLevel(sid)||0)),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));

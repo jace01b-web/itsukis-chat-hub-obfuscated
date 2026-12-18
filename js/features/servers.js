@@ -49,6 +49,7 @@ V.memberList=function(sid){
 };
 ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};
+V.memberMenu=(sid,uid,e)=>memberMenu(sid,uid,e);
 function memberMenu(sid,uid,e){
   const me=S().meId(),u=S().user(uid),muted=S().isMuted(sid,uid),canMod=S().canManageMember(sid,me,uid);
   const canRoles=S().can(sid,me,'manageRoles')&&(canMod||uid===me);/* v1.15.2: your own roles too (below your highest), like Discord */
@@ -61,7 +62,8 @@ function memberMenu(sid,uid,e){
         !off&&{label:'Kick '+nm,icon:'logout',danger:true,disabled:self||!S().can(sid,me,'kick')||!canMod,onClick:()=>V.modDialog(sid,uid,'kick')},
         banned?{label:off?'Unban (let them chat)':'Unban',icon:'ban',disabled:!S().can(sid,me,'ban'),onClick:()=>{const r=S().unbanMember(sid,uid);r.ok?ICH.toast('Unbanned','ok'):ICH.toast(r.error,'err')}}
           :{label:off?'Ban '+nm+' from Chatting':'Ban '+nm,icon:'ban',danger:true,disabled:self||!S().can(sid,me,'ban')||!canMod,onClick:()=>V.modDialog(sid,uid,'ban')}]})(),
-    {sep:1},{label:'Copy User ID',icon:'id',onClick:()=>ICH.copy(uid)}].flat(),e.clientX,e.clientY)}
+    uid!==me&&{label:'Report',icon:'flag',danger:true,onClick:()=>ICH.Reports&&ICH.Reports.open('u',uid)},
+    {sep:1},{label:'Copy User ID',icon:'id',onClick:()=>ICH.copy(uid)}].flat().filter(Boolean),e.clientX,e.clientY)}
 /* Discord-style Timeout / Kick / Ban. In ICH: timeouts (mods+) go up to 7 days; a ban (admins+) only stops them chatting in ICH. */
 const TIMEOUTS=[['60 secs',60e3],['5 mins',5*60e3],['10 mins',10*60e3],['1 hour',3600e3],['1 day',864e5],['1 week',6048e5]];
 V.modDialog=function(sid,uid,kind){
@@ -161,20 +163,37 @@ ICH.pages.discover={watch:['servers','members','bans','users'],title:()=>icon('c
 A.dcat=el=>{dcat=el.dataset.k;ICH.render()};
 A.tryJoin=el=>{const r=S().joinPublic(el.dataset.id);if(r.ok){ICH.toast('Joined '+r.server.name,'ok');A.openServer({dataset:{id:r.server.id}})}else if(r.state==='banned'){const s=S().server(el.dataset.id);ICH.go('server/'+s.id)}else ICH.toast(r.error,'err')};
 /* ---------- server settings ---------- */
-const SSEC=[['overview','Overview','settings'],['tag','Server Tag','badge'],['roles','Roles','shield'],['members','Members','friends'],['channels','Channels','hash'],['invites','Invites','link'],['emoji','Emoji','smile'],['moderation','Moderation','ban'],['bans','Bans','ban'],['audit','Audit Log','file']];
+const SSEC=[['overview','Overview','settings'],['welcome','Welcome & Rules','sparkle'],['tag','Server Tag','badge'],['roles','Roles','shield'],['members','Members','friends'],['channels','Channels','hash'],['invites','Invites','link'],['emoji','Emoji','smile'],['stickers','Stickers','image'],['moderation','Moderation','ban'],['bans','Bans','ban'],['audit','Audit Log','file']];
 let roleSel=null;
+/* v1.21: "Server Settings keeps going in and out": every redraw (someone came online, a member list update) rebuilt the
+   whole window, and the window's open animation (fade + scale) played again each time, several times a second on a busy
+   server. Now a redraw only swaps the open section's contents (never while you're typing in it); the window stays put. */
+let ssLast='',ssDefer=false;
 ICH.pages.serversettings={watch:['emoji','settings','servers','roles','members','bans','mutes','invites','modLog','channels','users'],
+  update(R,ch){if(ch&&!ch.has('*')&&!this.watch.some(k=>ch.has(k)||(k==='users'&&ch.has('presence'))))return true;return this.bgSoft(R)},
+  /* background redraws only (an explicit ICH.render() after something you did still rebuilds the section) */
+  bgSoft(R){const page=$('#page'),shell=page&&$('.settings-shell',page);if(!shell||shell.dataset.sid!==R.a||shell.dataset.sec!==(SS[R.b]?R.b:'overview'))return false;
+    const inner=$('.sinner',shell);if(!inner)return false;const ae=document.activeElement;
+    if(ae&&inner.contains(ae)&&(/^(TEXTAREA|SELECT)$/.test(ae.tagName)||(ae.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|color)$/.test(ae.type)))){
+      if(!ssDefer){ssDefer=true;ae.addEventListener('blur',()=>{ssDefer=false;setTimeout(()=>{if(ICH.route.page==='serversettings')ICH.refresh(['servers'])},0)},{once:true})}return true}
+    if(ICH.modal&&ICH.modal.count&&ICH.modal.count())return true;
+    const s=S().server(R.a);if(!s)return true;let html;try{html=SS[SS[R.b]?R.b:'overview'](s)}catch(e){console.error('[server settings]',e);return true}
+    if(html===ssLast)return true;ssLast=html;const body=$('.sbody',shell),top=body?body.scrollTop:0;inner.innerHTML=html;if(body)body.scrollTop=top;
+    try{this.mount(R,page)}catch(e){console.error(e)}return true},
   title:R=>{const s=S().server(R.a);return icon('settings',16)+' '+(s?esc(s.name):'')+' Settings'},docTitle:()=>'Server Settings',top:()=>'',
   main(R){const s=S().server(R.a),me=S().meId();if(!s)return ui.empty('settings','Not found','');
     const allowed=S().can(s.id,me,'manageExpressions')||S().can(s.id,me,'manageServer')||S().can(s.id,me,'manageRoles')||S().can(s.id,me,'ban')||S().can(s.id,me,'viewAuditLog')||S().can(s.id,me,'kick');
     if(!allowed)return '<div class="banned"><div class="banned-card"><h2>No access</h2><p>You need a moderation or management permission in '+esc(s.name)+'.</p><button class="btn primary" data-act="go" data-to="server/'+s.id+'">Back</button></div></div>';
-    const sec=R.b||'overview';
-    return '<div class="settings-shell"><nav class="snav"><div class="snav-h">'+esc(s.name).toUpperCase()+'</div>'+SSEC.map(([k,l,i])=>'<button class="snav-i'+(sec===k?' active':'')+'" data-act="go" data-to="serversettings/'+s.id+'/'+k+'">'+icon(i,16)+l+'</button>').join('')+'<div class="snav-sep"></div>'+(s.ownerId===me?'<button class="snav-i danger" data-act="delServer" data-id="'+s.id+'">'+icon('trash',16)+'Delete Server</button>':'')+'</nav><div class="sbody" data-keep="sbody"><div class="sinner">'+SS[sec](s)+'</div><button class="esc-btn" data-act="go" data-to="server/'+s.id+'" aria-label="Close settings">'+icon('x',20)+'<small>ESC</small></button></div></div>'},
-  mount(R,p){if(ICH.bindServerEmoji)ICH.bindServerEmoji(p,R.a);const i=$('#ovName',p);if(i){const save=()=>{const r=S().updateServer(R.a,{name:i.value.trim()||S().server(R.a).name,desc:$('#ovDesc',p).value});r.ok?ICH.toast('Saved','ok'):ICH.toast(r.error,'err')};$('#ovSave',p).onclick=save}
+    const sec=SS[R.b]?R.b:'overview';ssLast=SS[sec](s);
+    const again=!!document.querySelector('#page .settings-shell[data-sid="'+s.id+'"]');
+    return '<div class="settings-shell'+(again?' noanim':'')+'" data-sid="'+esc(s.id)+'" data-sec="'+sec+'"><nav class="snav"><div class="snav-h">'+esc(s.name).toUpperCase()+'</div>'+SSEC.map(([k,l,i])=>'<button class="snav-i'+(sec===k?' active':'')+'" data-act="go" data-to="serversettings/'+s.id+'/'+k+'">'+icon(i,16)+l+'</button>').join('')+'<div class="snav-sep"></div>'+(s.ownerId===me?'<button class="snav-i danger" data-act="delServer" data-id="'+s.id+'">'+icon('trash',16)+'Delete Server</button>':'')+'</nav><div class="sbody" data-keep="sbody"><div class="sinner">'+ssLast+'</div><button class="esc-btn" data-act="go" data-to="server/'+s.id+'" aria-label="Close settings">'+icon('x',20)+'<small>ESC</small></button></div></div>'},
+  mount(R,p){if(ICH.bindServerEmoji)ICH.bindServerEmoji(p,R.a);if(ICH.SrvX&&ICH.SrvX.mount)ICH.SrvX.mount(R,p);const i=$('#ovName',p);if(i){const save=()=>{const r=S().updateServer(R.a,{name:i.value.trim()||S().server(R.a).name,desc:$('#ovDesc',p).value});r.ok?ICH.toast('Saved','ok'):ICH.toast(r.error,'err')};$('#ovSave',p).onclick=save}
     const q=$('#memQ',p);if(q)q.oninput=()=>$$('.mmrow',p).forEach(r=>r.hidden=!r.dataset.q.includes(q.value.toLowerCase()));
     const rn=$('#roleName',p);if(rn){const R2=()=>{const r=S().role(roleSel);return r};rn.onchange=()=>{const x=S().updateRole(roleSel,{name:rn.value});if(!x.ok)ICH.toast(x.error,'err')};
       const rc=$('#roleColor',p);rc&&(rc.onchange=()=>{const x=S().updateRole(roleSel,{color:rc.value});if(!x.ok)ICH.toast(x.error,'err')});const rd=$('#roleDesc',p);rd&&(rd.onchange=()=>S().updateRole(roleSel,{desc:rd.value}))}}};
 const SS={
+welcome(s){return ICH.SrvX?ICH.SrvX.welcomePage(s):''},
+stickers(s){return ICH.SrvX?ICH.SrvX.stickerPage(s):''},
 tag(s){return V.tagPage?V.tagPage(s):''},
 emoji(s){return ICH.serverEmojiSection?ICH.serverEmojiSection(s):''},
 overview(s){const me=S().meId(),can=S().can(s.id,me,'manageServer');return '<h2>Server Overview</h2><div class="ov"><div class="ov-icon">'+ui.srvIcon(s,88)+(can?'<div class="ov-ibtns"><label class="btn secondary sm">'+icon('upload',14)+' Change Icon<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-srvimg="icon" hidden></label>'+(s.icon&&s.icon.img?'<button class="btn ghost sm" data-act="srvImgRm" data-k="icon">Remove</button>':'')+'</div>':'')+'</div><div class="ov-f"><label class="lbl">Server name</label><input class="input" id="ovName" value="'+esc(s.name)+'" '+(can?'':'disabled')+' maxlength="100"><label class="lbl">Description</label><textarea class="input" id="ovDesc" rows="3" '+(can?'':'disabled')+' maxlength="300">'+esc(s.desc||'')+'</textarea><label class="chk"><input type="checkbox" '+(s.community?'checked':'')+' '+(can&&!s.priv?'':'disabled')+' data-act="toggleCommunity" data-id="'+s.id+'"> Community / listed in Discover'+(s.priv?' <small class="muted">(not while the server is private)</small>':'')+'</label>'+(can?'<button class="btn success" id="ovSave">Save Changes</button>':'<p class="muted">You need Manage Server to edit this.</p>')+'</div></div>'+
