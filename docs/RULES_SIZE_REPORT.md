@@ -5,9 +5,9 @@
 | | Size | Of Firebase's 256 KB |
 |---|---|---|
 | v1.21.1 (what you're running now): `firebase/backup/rules.v1.21.1-original.json` | 259,822 bytes (253.7 KB) | 99.1% |
-| v1.21.2 (`firebase/rules.json`) | 244,851 bytes (239.1 KB) | 93.4% |
+| v1.21.2 (`firebase/rules.json`) | 247,374 bytes (241.6 KB) | 94.4% |
 
-That's 14.6 KB smaller even with #reports added (the space removal alone saved 16.6 KB), and 16.9 KB of room left.
+That's 12.1 KB smaller even with #reports and #staff-polls added (the space removal alone saved 16.6 KB), and 14.4 KB of room left.
 
 ## What changed
 
@@ -31,24 +31,21 @@ spaces. It also confirmed that every `/` in the rules belongs to a regex and eve
 
 ### 2. What changed on purpose (you asked for these)
 
-A meaning-by-meaning comparison with v1.21.1 finds 12 rules that differ, plus one new timer folder:
+A meaning-by-meaning comparison with v1.21.1 finds 14 rules that differ, plus one new timer folder:
 
 - **#reports (10 rules + `ich2/slow/reports`)**: the new channel was added to the same lists #suggestions is in: who can read
   it, post, type, react, the "it's an ICH channel" checks, and the 6-hour timer. A check that strips `reports` out of each of
   these rules gets back exactly the v1.21.1 rule, so nothing else in them changed. `ich2/slow/reports` is an exact copy of
   `ich2/slow/suggestions`.
-- **Who can post a poll in #polls (`messages/$key/$msg/.write`)**:
-
-| Who | v1.21.1 | v1.21.2 |
-|---|---|---|
-| 3000, owners, secret owners, admins, mods (role saved as `1`) | can post polls | can post polls |
-| The same roles saved as `true` | **refused** | can post polls |
-| Supporters | could post polls | **can't** (mods and up only) |
-| Members | can't | can't |
-
+- **Polls (`messages/$key/$msg/.write`)**: #polls takes polls from **anyone** (as in v1.21.0 and before). New **#staff-polls**
+  (key `staffpolls`) takes polls only from mods and up: owners, secret owners, admins, mods, with the role saved as `1` or
+  `true` (v1.21.1 only accepted `1` for its staff checks).
+- **#staff-polls is staff-only everywhere**: reading its messages (`messages/$key/.read`), reading its polls
+  (`polls/$key/.read`) and voting (`polls/$key/$msg/v/$uid/.write`) all require mods and up. Every other channel reads and votes
+  exactly as before.
 - **Where a poll's answers can be attached (`polls/$key/$msg/q/.write`)**: in ICH, before only in #polls; now also in any other
-  ICH channel **for mods and up** (that's how 3000 can poll anywhere). Members still can't attach one in any ICH channel. DMs and
-  your own servers are unchanged. Voting is unchanged: everyone can vote.
+  ICH channel **for mods and up** (that's how 3000 can poll anywhere). Members still can't attach one outside #polls in ICH. DMs
+  and your own servers are unchanged.
 
 ### 3. Nothing else
 
@@ -58,9 +55,9 @@ No permission was moved to a parent path, nothing was removed, and nothing becam
 
 - All 14 rule test suites (491 checks) against the new file: owners, admins, mods, members, bans, mutes, DMs, groups,
   channels, pins, reports, polls, shop / Orbs / Winterfest, files, theme, etc. All pass.
-- `rules.v121` (58) also checks roles saved as `true` / `false`, Supporters can't post polls, staff polls in #general, and
+- `rules.v121` (71) also checks #staff-polls (members can't read, post or vote; staff can), members polling in #polls, roles saved as `true` / `false`, Supporters can't post polls, staff polls in #general, and
   #reports' 6-hour limit (refused at 1 minute and 5.9 hours, allowed after 6, per person, 3000 exempt).
-- Browser tests with the new rules: `e2e.v121` 50, `e2e.v1212` 29, `e2e.polls` 28,
+- Browser tests with the new rules: `e2e.v121` 50, `e2e.v1212` 29, `e2e.polls` 37,
   `e2e.profile20` 16, `e2e.santa` 7, `e2e.sidebar206` 17, `e2e.reports` 24, `e2e.history` 31. All pass.
 - These use the project's own rules simulator (`tests/rulesim.js`), not Google's Firebase Emulator: the emulator couldn't be
   downloaded here. To check with it yourself: `npm i -g firebase-tools`, then `firebase emulators:start --only database`

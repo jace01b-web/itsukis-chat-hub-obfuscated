@@ -55,15 +55,15 @@ const D={viewport:{width:1280,height:800}};
    ok(!!k2,'slow connection: the poll message arrives');ok(!!(k2&&sim.get('polls/polls/'+k2+'/q')),'slow connection: the poll still gets its answers (it used to give up after ~4 s)')}
   /* alice: a member */
   const a=await open(b,D,false,'alice');
-  ok(await a.evaluate(()=>/Only mods and up can create polls/.test((document.querySelector('.cin')||{}).textContent||'')),'a member sees “Only mods and up can create polls”');
-  ok(await a.evaluate(()=>!document.querySelector('.cin [data-act="createPoll"]')),'...and no Create Poll button');
+  ok(await a.evaluate(()=>!!document.querySelector('.cin [data-act="createPoll"]')),'v1.21.2: a member gets Create Poll in #polls (anyone can make one there)');
+
   await a.waitForSelector('.poll .poll-opt, .poll [data-act="pollVote"]',{timeout:8000}).catch(()=>{});
   const opt=await a.$('[data-act="pollVote"]');ok(!!opt,'the member sees the mod’s poll');
   if(opt){await opt.click();await sleep(1500);ok(!!sim.get('polls/polls/'+mk+'/v/101'),'...and can vote on it')}
-  ok(!(await a.evaluate(()=>ICH.Store.sendMessage(ICH.route.b,{text:'\u{1F4CA} **Sneaky?**\n1. a\n2. b'}).ok)),'a member can’t post a poll by sending the text either');
+  ok(await a.evaluate(()=>ICH.Store.sendMessage(ICH.route.b,{text:'\u{1F4CA} **Member poll?**\n1. a\n2. b'}).ok),'a member can post a poll in #polls');
   /* cara: a Supporter */
   const c=await open(b,D,false,'cara');
-  ok(await c.evaluate(()=>!document.querySelector('.cin [data-act="createPoll"]')),'a Supporter no longer gets Create Poll (mods and up only)');
+  ok(await c.evaluate(()=>!!document.querySelector('.cin [data-act="createPoll"]')),'a Supporter gets Create Poll in #polls');
   const o2=await c.$('[data-act="pollVote"]');if(o2){await o2.click();await sleep(1500)}ok(!!sim.get('polls/polls/'+mk+'/v/103'),'a Supporter can vote');
   /* v1.21.2: 3000 (and mods) can make polls anywhere in ICH; it shows for them with vote buttons */
   const o=await open(b,D,false,'suki');
@@ -83,7 +83,7 @@ const D={viewport:{width:1280,height:800}};
   /* a member in #general: refused, told why */
   await a.evaluate(()=>location.hash='#/server/ich/global');await sleep(1500);await a.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
   await a.click('.cplus');await sleep(400);{const it=await a.$$('.menu button,.menu [role=menuitem]');for(const x of it)if(/Create Poll/.test(await x.innerText())){await x.click();break}}await sleep(400);
-  ok(await a.evaluate(()=>!document.querySelector('#pcQ')&&[...document.querySelectorAll('.toast')].some(t=>/only mods and up can make polls/i.test(t.textContent))),'a member in #general is told only mods and up can make polls');
+  ok(await a.evaluate(()=>!document.querySelector('#pcQ')&&[...document.querySelectorAll('.toast')].some(t=>/polls go in #polls/i.test(t.textContent))),'a member in #general is told polls go in #polls (staff can make them anywhere)');
   /* v1.21.2: #reports */
   await a.evaluate(()=>location.hash='#/server/ich/global');await sleep(800);
   ok(await a.evaluate(()=>{const l=[...document.querySelectorAll('.chrow,.ch-item,[data-ch]')].map(e=>e.textContent.trim());return l.some(t=>/^#?\s*reports/i.test(t))||!!ICH.Store.channel('reports')}),'#reports is in the channel list');
@@ -95,5 +95,18 @@ const D={viewport:{width:1280,height:800}};
   ok(await a.evaluate(()=>[...document.querySelectorAll('.msg')].some(m=>m.innerText.includes('GIF picker is broken'))),'...and shows in #reports');
   ok(await a.evaluate(()=>/You can post again in/i.test((document.querySelector('#composerWrap')||document.body).innerText)),'after posting, the message box says when you can post again');
   ok(!(await a.evaluate(()=>ICH.Store.sendMessage('reports',{text:'second report'}).ok)),'a second report right away is refused');
+  /* v1.21.2: #staff-polls (mods and up only) and the Support category */
+  ok(await a.evaluate(()=>!ICH.Store.channel('staffpolls')&&![...document.querySelectorAll('.chrow,.ch-item,[data-ch]')].some(e=>/staff-polls/.test(e.textContent))),'a member doesn’t see #staff-polls');
+  ok(!(await a.evaluate(()=>ICH.Store.sendMessage('staffpolls',{text:'\u{1F4CA} **Sneak?**\n1. a\n2. b'}).ok)),'a member can’t post in #staff-polls');
+  await m.evaluate(()=>location.hash='#/server/ich/global');await sleep(800);
+  ok(await m.evaluate(()=>!!ICH.Store.channel('staffpolls')),'a mod sees #staff-polls');
+  await m.evaluate(()=>location.hash='#/server/ich/staffpolls');await sleep(1500);await m.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
+  ok(await m.evaluate(()=>/Staff only/.test((document.querySelector('#composerWrap')||document.body).innerText)&&!!document.querySelector('.cin [data-act="createPoll"]')),'#staff-polls says it’s staff only, with Create Poll');
+  await m.click('.cin [data-act="createPoll"]');await sleep(500);await m.fill('#pcQ','Staff vote?');{const i5=await m.$$('#pcOpts input');await i5[0].fill('Yes');await i5[1].fill('No')}await m.click('#pcPost');await sleep(3500);
+  {const ms=sim.get('messages/staffpolls')||{},k=Object.keys(ms).find(x=>/Staff vote/.test(ms[x].text||''));ok(!!k&&!!sim.get('polls/staffpolls/'+k+'/q'),'a mod’s poll in #staff-polls is saved with its answers')}
+  await o.evaluate(()=>location.hash='#/server/ich/staffpolls');await sleep(1800);
+  {const v=await o.$('[data-act="pollVote"]');ok(!!v,'3000 sees the staff poll');if(v){await v.click();await sleep(1200)}ok(!!Object.keys(sim.get('polls/staffpolls')||{}).some(k=>sim.get('polls/staffpolls/'+k+'/v/3000')),'...and votes on it')}
+  ok(await o.evaluate(()=>{const ch=ICH.Store.channel('reports'),cat=ch&&ICH.Store.channel(ch.parent);return !!cat&&cat.name==='Support'}),'#reports is in its own Support category');
+  ok(a.__errs.length===0,'no page errors for a member ('+a.__errs.join('; ')+')');ok(m.__errs.length===0,'no page errors for a mod ('+m.__errs.join('; ')+')');
   ok(o.__errs.length===0,'no page errors for 3000 ('+o.__errs.join('; ')+')');
   console.log('\n'+pass+' passed, '+fail+' failed');if(fail)console.log(fails.join('\n'));await b.close();process.exit(fail?1:0)})();

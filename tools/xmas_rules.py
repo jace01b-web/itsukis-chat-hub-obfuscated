@@ -669,7 +669,7 @@ def slim(doc):
 
 # v1.21: "is $key an ICH channel?" (the built-in text channels and any channel recorded as ICH's). #promote-your-server is
 # left out on purpose: it is the one ICH channel where invite links may be posted.
-ICHX = ("($key.matches(/^(global|chill|winter|spam|gamenight|music|art|memes|suggestions|reports|shitpost|polls|announcements)$/) || "
+ICHX = ("($key.matches(/^(global|chill|winter|spam|gamenight|music|art|memes|suggestions|reports|shitpost|polls|staffpolls|announcements)$/) || "
         "root.child('channelServer/'+$key).val() === 'ich')")
 
 
@@ -691,10 +691,18 @@ def v121(r):
     w = m['.write']
     POLL_IN = "($key === 'polls' && (newData.child('text').isString() && newData.child('text').val().beginsWith('\U0001F4CA **') && !newData.child('images').exists() && !newData.child('files').exists()))"
     assert w.count(POLL_IN) == 1, 'polls branch not found'
-    # v1.21.2: only mods and up (owners, secret owners, admins, mods; Supporters no longer). A role may be stored as 1 or as
-    # true (the page counts both as staff), so both are accepted here: with only 1 accepted, staff saved as true saw the
-    # Create Poll button and then had every poll refused.
-    m['.write'] = w.replace(POLL_IN, POLL_IN[:-1] + " && " + mod_up("newData.child('senderId').val() + ''") + ")")
+    # v1.21.2: #polls takes polls from anyone again; #staff-polls (key staffpolls) takes them only from mods and up (owners,
+    # secret owners, admins, mods, the role saved as 1 or true: the page counts both as staff).
+    STAFF_IN = POLL_IN.replace("($key === 'polls' &&", "($key === 'staffpolls' &&", 1)[:-1] + " && " + mod_up("newData.child('senderId').val() + ''") + ")"
+    m['.write'] = w.replace(POLL_IN, "(" + POLL_IN + " || " + STAFF_IN + ")")
+    # ...and only they can read it, read its polls and vote in it
+    MODME = "(auth != null && " + mod_up(ME) + ")"
+    k = r['messages']['$key']
+    k['.read'] = "($key === 'staffpolls' ? " + MODME + " : (" + k['.read'] + "))"
+    pk = r['polls']['$key']
+    pk['.read'] = "(" + pk['.read'] + ") && ($key !== 'staffpolls' || " + MODME + ")"
+    pv = r['polls']['$key']['$msg']['v']['$uid']
+    pv['.write'] = "(" + pv['.write'] + ") && ($key !== 'staffpolls' || " + MODME + ")"
     q = r['polls']['$key']['$msg']['q']
     # v1.21.2: mods and up (3000 included) may attach a poll in any ICH channel; everyone else only in #polls (where only mods
     # and up can post one), so in ICH members still never make polls

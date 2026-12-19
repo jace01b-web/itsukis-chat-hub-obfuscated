@@ -88,9 +88,9 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   ok(await a.evaluate(()=>!!ICH.Store.channels('ich').find(c=>c.id==='memes')),'#memes is in ICH');
   ok(await a.evaluate(()=>ICH.Store.sendMessage('memes',{text:'lol meme'}).ok),'#memes takes messages');await sleep(1200);
   ok(Object.values(sim.tree.messages.memes||{}).some(m=>m.text==='lol meme'),'…and the database took it');
-  ok(await a.evaluate(()=>{const r=ICH.Store.sendMessage('global',{text:'\u{1F4CA} **Q?**\n1. a\n2. b'});return !r.ok&&/only mods and up/i.test(r.error)}),'v1.21.2: a member can’t make polls in #general (only mods and up)');
+  ok(await a.evaluate(()=>{const r=ICH.Store.sendMessage('global',{text:'\u{1F4CA} **Q?**\n1. a\n2. b'});return !r.ok&&/polls go in #polls/i.test(r.error)}),'v1.21.2: a member can’t make polls in #general (polls go in #polls)');
   await go(a,'#/server/ich/polls');await sleep(1200);
-  ok(await a.evaluate(()=>/Only mods and up/.test(document.querySelector('#composerWrap').innerText)&&!document.querySelector('#composerWrap [data-act=createPoll]')),'#polls: a member sees “only mods and up”, no Create Poll');
+  ok(await a.evaluate(()=>!!document.querySelector('#composerWrap [data-act=createPoll]')),'#polls: v1.21.2: a member gets Create Poll (anyone can make one)');
   /* sticker + reply with a GIF */
   await go(a,'#/server/ich/global');await sleep(800);
   await a.evaluate(()=>ICH.Chat.send({text:'<s:gg>'}));await sleep(1500);
@@ -147,7 +147,7 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   sim.tree.users['104']=sim.tree.users['104']||{username:'dan',createdAt:T};
   const d=await open(b,'dan',104);
   await go(d,'#/server/ich/polls');await sleep(1200);
-  ok(await d.evaluate(()=>!document.querySelector('#composerWrap [data-act=createPoll]')),'#polls: v1.21.2: a Supporter no longer gets Create Poll (mods and up only)');
+  ok(await d.evaluate(()=>!!document.querySelector('#composerWrap [data-act=createPoll]')),'#polls: a Supporter gets Create Poll');
   await d.evaluate(()=>ICH.Store.joinPublic('s1'));let w=null;for(let i=0;i<16&&!w;i++){await sleep(700);w=Object.values(sim.tree.messages.k_s1c1).find(m=>m.senderId==104&&/^\u2063/.test(m.text||''))}
   if(!w)console.log('DEBUG',JSON.stringify(await d.evaluate(()=>{const s=ICH.Store.server('s1');return {s:s&&{welcome:s.welcome,sys:s.sys,wmsg:s.wmsg},mem:ICH.Store.isMember('s1',ICH.Store.meId()),ch:!!ICH.Store.channel('k_s1c1'),ls:Object.keys(localStorage).filter(k=>/welcom/.test(k)),wrapped:String(ICH.Store.joinPublic).slice(0,80)}})),JSON.stringify(sim.tree.messages.k_s1c1));
   ok(!!w&&/Hi <@104>, welcome to Club!/.test(w.text),'joining posts the welcome message ('+(w&&w.text)+')');

@@ -41,15 +41,17 @@ const OFFICIAL='ich';
 const ICH_CHANNELS=[
   {id:'global',cid:'general',name:'general',cat:'text',type:'text',pos:0,topic:'The main chat. Everyone is here.'},
   {id:'announcements',cid:'announcements',name:'announcements',cat:'text',type:'announce',pos:1,topic:'Updates from the owners.',locked:true,gate:'owner'},
-  /* v1.21.2: #reports, near the top so people find it: bugs, problems with the site and rule-breakers. 1 message every 6 hours,
+  /* v1.21.2: #reports, in its own Support category: bugs, problems with the site and rule-breakers. 1 message every 6 hours,
      like #suggestions (the rules keep the timer in ich2/slow/reports). Reporting someone privately is still Report on a message. */
-  {id:'reports',cid:'reports',name:'reports',cat:'text',type:'text',pos:1.5,topic:'Report bugs, problems with the site and rule-breakers. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One report per message: what happened, where, and who (a screenshot helps). To report someone privately, use Report on their message instead.'},
+  {id:'reports',cid:'reports',name:'reports',cat:'support',type:'text',pos:0,topic:'Report bugs, problems with the site and rule-breakers. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One report per message: what happened, where, and who (a screenshot helps). To report someone privately, use Report on their message instead.'},
   {id:'shitpost',cid:'shitpost',name:'shitpost',cat:'text',type:'text',pos:2,topic:'Staff post, everyone reads.',locked:true,gate:'staff'},
   /* v1.11: the VIP / MVP lounges are gone; three community channels instead (the database rules know these keys too) */
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
-  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Mods and up make them, everyone votes.',pollsOnly:true},
+  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Anyone can make one, everyone votes.',pollsOnly:true},
+  /* v1.21.2: #staff-polls, only mods, admins and owners see it, make polls in it and vote (gate 'mod'; the rules check it too) */
+  {id:'staffpolls',cid:'staff-polls',name:'staff-polls',cat:'community',type:'text',pos:0.1,topic:'Staff only: polls for mods, admins and owners to vote on.',pollsOnly:true,gate:'mod',staffPolls:true},
   /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
   {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
@@ -63,8 +65,8 @@ const ICH_CHANNELS=[
   /* v1.21: #memes (the rules know this key too) */
   {id:'memes',cid:'memes',name:'memes',cat:'community',type:'text',pos:3.7,topic:'Random memes, funny pics and GIFs. Same rules as #general: no NSFW, gore or slurs.',memes:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
-const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','reports','winter','music','art','memes'];
+const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['support','Support',2],['voice','Voice Channels',3]];   /* v1.21.2: Support (#reports) */
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','reports','staffpolls','winter','music','art','memes'];
 const SLOW_KEYS=new Set(['promote','suggestions','reports']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
@@ -94,6 +96,7 @@ const raw={rxh:{},contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lro
 const isOwnerId=id=>raw.owners[id]===1||raw.owners[id]===true||String(id)===String(ICH.SUPER_ID||'3000');
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
+const modUp=id=>isOwnerId(id)||isAdminId(id)||isModId(id);   /* v1.21.2: who sees #staff-polls */
 const mvpOn=id=>{const v=raw.mvp[id];return v===true||v===1||(typeof v==='number'&&v>0)};
 const vipOn=id=>{const v=raw.vip[id];return !!(v&&(v.perm===true||(typeof v.until==='number'&&v.until>Date.now()+SKEW)))};
 const firstOwner=()=>Object.keys(raw.owners).filter(isOwnerId).sort((a,b)=>a-b)[0]||'1';
@@ -167,9 +170,9 @@ function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:Object.keys(raw.names).length||undefined,
     /* v1.20.1: ICH's own tag is [SUKI] with a blossom until an owner changes it */
     tag:raw.ichTag&&typeof raw.ichTag.t==='string'&&/^[A-Za-z0-9]{2,4}$/.test(raw.ichTag.t)?raw.ichTag.t.toUpperCase():(raw.ichTag&&raw.ichTag.t===''?'':'SUKI'),tagE:raw.ichTag&&typeof raw.ichTag.e==='string'?ICH.cut(raw.ichTag.e,16):(raw.ichTag&&raw.ichTag.t?'':'🌸'),tagC:raw.ichTag&&typeof raw.ichTag.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(raw.ichTag.c)?raw.ichTag.c:(raw.ichTag&&raw.ichTag.t?'':'#ff8fc8')}]);
-  const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):true;
+  const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):g==='mod'?modUp(me):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,staffPolls:!!c.staffPolls,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
@@ -868,7 +871,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   /* v1.19: my group chats */
   listenRaw('userRooms/'+ME,(v,err)=>{if(err)return;raw.urooms={};Object.entries(v||{}).forEach(([k,x])=>{if(x===true&&/^gdm_/.test(k))raw.urooms[k]=true});
     Object.keys(raw.urooms).forEach(watchRoom);[...roomSubs].forEach(k=>{if(!raw.urooms[k])unwatchRoom(k)});dmRows()});
-  ICH_TEXT_KEYS.filter(k=>k!=='winter'||winterOn()).forEach(watchPreview);
+  ICH_TEXT_KEYS.filter(k=>(k!=='winter'||winterOn())&&(k!=='staffpolls'||modUp(ME))).forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});

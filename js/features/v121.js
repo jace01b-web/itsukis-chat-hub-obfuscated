@@ -36,7 +36,10 @@ const INV_MSG='Invite link removed: in Itsuki’s Chat Hub, invite links only go
 /* ================================ ICH: polls only in #polls, made by mods and up ================================ */
 /* v1.21.2: mods, admins and owners only (Supporters could in v1.21.1). The same people the database rules let post one. */
 const canPollICH=id=>!ONLINE||!!(ICH.ichRole&&ICH.ichRole(id));
-ICH.canPollICH=canPollICH;
+/* v1.21.2: in ICH anyone can make a poll in #polls; mods and up can also make them in #staff-polls and any other channel */
+const pollHere=(c,id)=>!c||!isICH(c)||c.id==='polls'||canPollICH(id);
+const POLL_NO='In Itsuki’s Chat Hub, polls go in #polls (anyone can make one there). Mods and up can make them anywhere.';
+ICH.canPollICH=canPollICH;ICH.pollHere=pollHere;
 
 /* ================================ channel permissions (your own servers) ================================ */
 /* ov/<role>/{allow,deny}/<key>: the keys the rules know, and what they switch */
@@ -88,7 +91,7 @@ function _mgr(sid,me){try{const p=S().perms(sid,me);return !!(p.administrator||p
 {const St=S(),_send=St.sendMessage;St.sendMessage=function(chId,o){o=Object.assign({},o||{});const c=chOf(chId),me=St.meId();
   if(c&&invBlocked(c)&&hasInv(o.text)){const t=stripInv(o.text);if(!t&&!(o.attach&&o.attach.length))return fail('Invite links can only be posted in #promote-your-server.');o.text=t;setTimeout(()=>ICH.toast(INV_MSG),0)}
   /* v1.21.2: mods and up (3000 included) can make polls in any ICH channel; members can't make them in ICH (they vote) */
-  if(c&&isICH(c)&&isPollBody(o.text)&&!canPollICH(me))return fail(c.id==='polls'?'Only mods and up can make polls in #polls. Everyone can vote on them.':'In Itsuki’s Chat Hub only mods and up can make polls. Everyone can vote on them.');
+  if(c&&isICH(c)&&isPollBody(o.text)&&!pollHere(c,me))return fail(POLL_NO);
   if(c&&!isICH(c)&&c.serverId&&!welcomeBypass){const p=chPerms(c,me);
     if(!p.viewChannels||!p.sendMessages)return fail('You do not have permission to send messages in #'+c.name+'.');
     if(o.attach&&o.attach.length&&!p.attachFiles)return fail('You can’t attach files in #'+c.name+'.');
@@ -102,7 +105,7 @@ function _mgr(sid,me){try{const p=S().perms(sid,me);return !!(p.administrator||p
   if(c&&!isICH(c)&&isObj(c.ov)){const mine=(m.reactions&&m.reactions[emoji]||[]).includes(St.meId());if(!mine&&!chAllowed(c,St.meId(),'react'))return fail('Reactions are turned off in #'+c.name+' for your role.')}
   return _rx.apply(this,arguments)}}
 if(A.createPoll){const _cp=A.createPoll;A.createPoll=function(){const c=ctxNow(),ch=c&&c.ch,me=S().meId();
-  if(ch&&isICH(ch)){if(!canPollICH(me))return ICH.toast(ch.id==='polls'?'Only mods and up can make polls in #polls. You can still vote on them.':'In Itsuki’s Chat Hub only mods and up can make polls. You can still vote on them.','err')}
+  if(ch&&isICH(ch)){if(!pollHere(ch,me))return ICH.toast(POLL_NO,'err')}
   else if(ch&&ch.serverId&&!chAllowed(ch,me,'polls'))return ICH.toast('Polls are turned off in #'+ch.name+' for your role.','err');
   return _cp.apply(this,arguments)}}
 
@@ -110,8 +113,8 @@ if(A.createPoll){const _cp=A.createPoll;A.createPoll=function(){const c=ctxNow()
 if(ICH.Chat){const Chat=ICH.Chat;
   const _g=Chat.gate;Chat.gate=function(ctx){const c=ctx&&ctx.ch,me=S().meId();
     const g=_g?_g.apply(this,arguments):null;
-    if(c&&isICH(c)&&c.pollsOnly&&ONLINE&&!canPollICH(me)&&(!g||typeof g==='object'))
-      return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>Only mods and up can create polls in #'+esc(c.name)+'.</b><small>Everyone can vote: pick an answer on any poll above.</small></span></div>'};
+    if(c&&isICH(c)&&c.pollsOnly&&ONLINE&&!pollHere(c,me)&&(!g||typeof g==='object'))
+      return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>Only mods and up can use #'+esc(c.name)+'.</b><small>Everyone can vote: pick an answer on any poll above.</small></span></div>'};
     if(g)return g;
     if(c&&!isICH(c)&&c.serverId){const left=slowLeft(c,me);if(left>0)return 'Slowmode is on. You can send another message in '+fmtS(left)+'.'}
     return null};

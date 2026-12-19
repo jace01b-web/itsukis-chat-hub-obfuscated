@@ -44,13 +44,29 @@ ok(!sim.update('u101', { ['messages/global/' + e.k + '/text']: 'now #/invite/abc
 console.log('polls');
 const P = '\u{1F4CA} **Pizza or tacos?**\n1. Pizza\n2. Tacos';
 const pollQ = { text: 'Pizza or tacos?', opts: { 0: 'Pizza', 1: 'Tacos' }, at: T0 };
-ok(!post(sim, 101, 'polls', P).ok, 'a member can’t post a poll in #polls');
-ok(!post(sim, 103, 'polls', P).ok, 'v1.21.2: a Supporter can’t either (mods and up only)');
+ok(post(sim, 101, 'polls', P).ok, 'v1.21.2: a member can post a poll in #polls again (anyone can)');
+ok(post(sim, 103, 'polls', P).ok, '...and a Supporter');
 const ps = post(sim, 102, 'polls', P);ok(ps.ok, 'a mod can post a poll in #polls');
 ok(sim.update('u102', { ['polls/polls/' + ps.k + '/q']: pollQ }, at()).ok, '...and attach its poll');
 const pm = post(sim, 3000, 'polls', P);ok(pm.ok, '3000 can post a poll in #polls');
 ok(sim.update('u101', { ['polls/polls/' + ps.k + '/v/101']: '1' }, at()).ok, 'anyone can vote');
 ok(sim.update('u103', { ['polls/polls/' + ps.k + '/v/103']: '0' }, at()).ok, '...Supporters too');
+{ /* v1.21.2: #staff-polls (key staffpolls): only mods and up see it, post polls in it and vote */
+  const t = makeSim(RULES, seed());
+  ok(!post(t, 101, 'staffpolls', P).ok, '#staff-polls: a member can’t post');
+  ok(!post(t, 103, 'staffpolls', P).ok, '#staff-polls: a Supporter can’t post');
+  const sp = post(t, 102, 'staffpolls', P); ok(sp.ok, '#staff-polls: a mod can post a poll');
+  ok(t.update('u102', { ['polls/staffpolls/' + sp.k + '/q']: pollQ }, at()).ok, '#staff-polls: ...and attach its answers');
+  ok(!post(t, 102, 'staffpolls', 'just chatting').ok, '#staff-polls only takes polls');
+  ok(post(t, 3000, 'staffpolls', P).ok, '#staff-polls: 3000 can post');
+  ok(!t.read('u101', 'messages/staffpolls', at()), '#staff-polls: a member can’t read the messages');
+  ok(t.read('u102', 'messages/staffpolls', at()), '#staff-polls: a mod can read them');
+  ok(!t.read('u101', 'polls/staffpolls', at()), '#staff-polls: a member can’t read the polls');
+  ok(t.read('u102', 'polls/staffpolls', at()), '#staff-polls: a mod can read the polls');
+  ok(!t.update('u101', { ['polls/staffpolls/' + sp.k + '/v/101']: '0' }, at()).ok, '#staff-polls: a member can’t vote');
+  ok(t.update('u3000', { ['polls/staffpolls/' + sp.k + '/v/3000']: '0' }, at()).ok, '#staff-polls: staff vote');
+  ok(t.read('u101', 'messages/polls', at()) && t.read('u101', 'messages/global', at()), 'members still read #polls and #general');
+}
 { /* v1.21.2: mods and up can attach a poll in any ICH channel; members only... nowhere in ICH (and not in #polls) */
   const t = makeSim(RULES, seed());
   const g1 = post(t, 102, 'global', P); ok(t.update('u102', { ['polls/global/' + g1.k + '/q']: pollQ }, at()).ok, 'v1.21.2: a mod can attach a poll in #general');
@@ -76,11 +92,11 @@ ok(sim.update('u103', { ['polls/polls/' + ps.k + '/v/103']: '0' }, at()).ok, '..
 }
 { /* v1.21.2: staff saved as true (not 1) were refused every poll even though the page showed them Create Poll */
   const t = makeSim(RULES, seed({ mods: { 102: true }, admin: { 103: true }, owners: { 101: true }, supporters: {} }));
-  ok(post(t, 102, 'polls', P).ok, 'a mod saved as true can post a poll in #polls');
-  ok(post(t, 103, 'polls', P).ok, 'an admin saved as true can post a poll in #polls');
-  ok(post(t, 101, 'polls', P).ok, 'an owner saved as true can post a poll in #polls');
+  ok(post(t, 102, 'staffpolls', P).ok, 'a mod saved as true can post a poll in #staff-polls');
+  ok(post(t, 103, 'staffpolls', P).ok, 'an admin saved as true can post a poll in #staff-polls');
+  ok(post(t, 101, 'staffpolls', P).ok, 'an owner saved as true can post a poll in #staff-polls');
   const t2 = makeSim(RULES, seed({ mods: { 102: false }, supporters: {} }));
-  ok(!post(t2, 102, 'polls', P).ok, 'a role saved as false doesn’t count');
+  ok(!post(t2, 102, 'staffpolls', P).ok, 'a role saved as false doesn’t count');
   ok(!post(t, 102, 'polls', 'just chatting').ok, '#polls still only takes polls, even from staff');
 }
 const g = post(sim, 101, 'global', P);ok(g.ok, '(the poll-looking text itself posts in #general)');

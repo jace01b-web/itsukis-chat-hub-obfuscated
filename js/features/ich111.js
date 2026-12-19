@@ -123,7 +123,7 @@ function watchSlow(k){if(!ONLINE||!R()||!R().ready)return;const w=slow[k]||(slow
 const slowAt=k=>(slow[k]&&slow[k].at)||0;
 function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me=S().meId(),role=ichRole(me);
   if(ONLINE&&!role){const l=activeLock();if(l)return lockText(l)}/* staff are never locked by someone else's punishment */
-  if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>Ask the community something. Everyone can vote; results show after you vote.</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
+  if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>'+(c.staffPolls?'Staff only: ask the other mods, admins and owners something. Only staff see this channel.':'Ask the community something. Everyone can vote; results show after you vote.')+'</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
   if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
