@@ -172,7 +172,8 @@ const Store={
     if(Store.notifMuted(sid))un=0;return {un,men}},
   unreadCount(chId){const t=Store.readOf(chId),me=Store.meId(),V=ICH.Vus;return Store.byChannel(chId).filter(m=>m.at>t&&!(V&&V.isMsg(m))&&m.authorId!==me&&!m.sys&&!m.visibleTo&&!Store.hiddenKind(m)&&!(D().get('users',m.authorId)||{}).deleted).length},
   /* v1.18.12: may this author's @everyone / @here notify people in this server? (ICH narrows it in ich111.js) */
-  everyoneOk:(sid,authorId)=>true,
+  /* v1.21.3: in servers only the server owner, admins and roles with 'Mention @everyone, @here, and All Roles' ping everyone (DMs and groups: anyone) */
+  everyoneOk:(sid,authorId)=>!sid||!Store.server(sid)||Store.can(sid,authorId,'mentionEveryone'),
   mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),np=Store.pref('notif',{})||{},sid=c0&&c0.serverId;
     /* v1.20: @everyone / @here and @you are switched separately (Settings > Notifications), on top of each server's own setting */
     const ne=(c0&&Store.notifOf(c0.serverId).noEveryone)||np.everyone===false;if(np.mentions===false&&ne)return 0;const you=np.mentions!==false;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b','i'),ev=/@(everyone|here)\b/i;return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&((you&&re.test(m.text||''))||(!ne&&ev.test(m.text||'')&&Store.everyoneOk(sid,m.authorId))||(you&&Store.repliesToMe(m)))).length},

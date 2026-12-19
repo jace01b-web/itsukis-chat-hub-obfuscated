@@ -54,7 +54,7 @@ function md(text,opts){
     if(!sup)for(;;){const t=/(?:[.,:;!?]|&quot;|&#39;|&gt;)$/.exec(u);if(t){tail=t[0]+tail;u=u.slice(0,-t[0].length);continue}
       if(/[)\]]$/.test(u)){const c=u.slice(-1),o=c===')'?'(':'[';if(u.split(o).length<u.split(c).length){tail=c+tail;u=u.slice(0,-1);continue}}break}
     return put('<a class="lnk" href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>')+tail});
-  const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return pre+'<span class="at-mention">@'+n+'</span>';
+  const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n)){/* v1.21.3: like Discord, it's plain text when the author may not ping everyone */const St=ICH.Store,o=opts||{};if(o.emoAuthor&&St&&St.everyoneOk&&!St.everyoneOk(o.emoSid,o.emoAuthor))return m;return pre+'<span class="at-mention">@'+n+'</span>'}
     const St=ICH.Store;if(!St)return m;let u=St.userByName(n),tail='';if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=St.userByName(t);if(u)tail=n.slice(t.length)}}
     return u?pre+'<span class="at-mention" data-act="profile" data-id="'+u.id+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'+tail:m});
   const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);

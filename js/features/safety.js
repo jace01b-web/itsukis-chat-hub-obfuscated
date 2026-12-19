@@ -74,8 +74,8 @@ const WORDS=/\b(nsfw|nudes?|porn\w*|hentai|onlyfans|weed|marijuana|cannabis|thc|
 const sensitiveText=t=>WORDS.test(String(t||''));
 /* the sender: check pictures before sending. Resolves to "c,n,..." or null (couldn't check: the viewers will). */
 async function scanList(srcs,text){if(!srcs||!srcs.length)return null;const words=sensitiveText(text);
-  try{const work=(async()=>{const r=[];for(const s of srcs.slice(0,5)){const v=await check(s);r.push(v==='c'&&words?'d':v)}return r.join(',')})();
-    return await Promise.race([work,new Promise(r=>setTimeout(()=>r(null),model?6000:15000))])}catch(_){return words?srcs.slice(0,5).map(()=>'d').join(','):null}}
+  try{const work=(async()=>{const r=[];for(const s of srcs.slice(0,10)){const v=await check(s);r.push(v==='c'&&words?'d':v)}return r.join(',')})();
+    return await Promise.race([work,new Promise(r=>setTimeout(()=>r(null),model?6000:15000))])}catch(_){return words?srcs.slice(0,10).map(()=>'d').join(','):null}}
 /* ---------- viewer side ---------- */
 const CK='ich_imgscan_v1';
 const cache=(()=>{try{return JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(_){return {}}})();

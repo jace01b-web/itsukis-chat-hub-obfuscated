@@ -312,7 +312,7 @@ const C=ICH.Catalog,LIST={deco:C.DECOS,fx:C.EFFECTS,np:C.NAMEPLATES,ns:C.NAMESTY
 Object.entries(X.ITEMS).forEach(([itemId,it])=>{const row={id:it.key,name:it.name,desc:it.desc,event:X.EVENT.id};
   if(LIST[it.type]&&!LIST[it.type].some(x=>x.id===it.key))LIST[it.type].push(row);
   else if(it.type==='th'&&!C.THEMES.some(x=>x.id===it.key))C.THEMES.push(Object.assign(row,{grad:it.grad,angle:180}))});
-const BADGE_COL={wf26:'#4fd18b',wf26gold:'#f0b232',wf26silver:'#c8d0db',wf26bronze:'#cd7f32'};
+const BADGE_COL={wf26:'#4fd18b',wf26gold:'#f0b232',wf26silver:'#c8d0db',wf26bronze:'#cd7f32',wf26top10:'#6fc3ff',wf26week:'#b98cff',wf26mvp:'#f4f8ff'};
 /* v1.14.1: previews that look like the real thing in a small card: a member-list row for nameplates, a profile card for
    themes and effects, a chat line for bubbles, your own name for name styles */
 const BB={wfpurple:['linear-gradient(90deg,rgba(168,85,247,.36),rgba(168,85,247,.08) 70%)','#a855f7'],wfxmas:['linear-gradient(90deg,rgba(200,16,46,.34),rgba(31,138,72,.22) 70%)','#e3263d'],wfsnow:['linear-gradient(90deg,rgba(127,199,255,.32),rgba(127,199,255,.08) 70%)','#7fc7ff'],wfgold:['linear-gradient(90deg,rgba(240,178,50,.34),rgba(240,178,50,.08) 70%)','#f0b232'],wfrose:['linear-gradient(90deg,rgba(255,111,159,.34),rgba(255,111,159,.08) 70%)','#ff6f9f'],wfaurora:['linear-gradient(90deg,rgba(77,255,181,.28),rgba(138,125,255,.22) 70%)','#4dffb5']};

@@ -3,25 +3,27 @@
    Everything that moves there is either drawn by the graphics card (no repainting at all) or kept to a small budget of
    things on screen, and the lag watchdog calms it down (html.anim-calm) or stops it (html.anim-still) if it ever stutters. */
 
-/* ---------- nameplates: the pattern slides on the graphics card ----------
+/* ---------- nameplates: the pattern slides on the graphics card (every device, v1.21.3) ----------
+   html.mo-np is set on every device (computers with a mouse too, since v1.21.3) unless Reduce Motion or the watchdog's last
+   step is on.
    The old drift moved background-position, which repaints the plate every frame; that's why lists only played it on hover.
    Here the pattern is one tile wider than the plate and slides one tile per loop with transform (no repaint, no jump), under
    a still mask that fades it out behind the name, exactly like before. Plates on screen move all the time. */
 .npbg>.npm{display:none}
-html.mo-smooth .npbg::before{display:none}
-html.mo-smooth .npbg>.npm{display:block;position:absolute;inset:0;overflow:hidden;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%);mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%)}
-html.mo-smooth .npbg>.npm>b{position:absolute;top:0;bottom:0;left:0;width:calc(100% + var(--np-w,400px));background:var(--np-pat) 0 var(--np-y,50%)/var(--np-size) repeat-x;animation:np-slide var(--np-dur,40s) linear infinite;will-change:transform}
+html.mo-np .npbg::before{display:none}
+html.mo-np .npbg>.npm{display:block;position:absolute;inset:0;overflow:hidden;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%);mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%)}
+html.mo-np .npbg>.npm>b{position:absolute;top:0;bottom:0;left:0;width:calc(100% + var(--np-w,400px));background:var(--np-pat) 0 var(--np-y,50%)/var(--np-size) repeat-x;animation:np-slide var(--np-dur,40s) linear infinite;will-change:transform}
 /* (motion.js gives each plate its own np-s-<id> slide with a fixed distance; np-slide is the fallback) */
 @keyframes np-slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--np-w,400px)),0,0)}}
 /* Winterfest plates: the bulbs / stars twinkle with opacity (graphics card) instead of a glow filter (repaint) */
-html.mo-smooth .npbg-wflights>.npm{animation:np-bulbs 1.2s steps(2) infinite}
+html.mo-np .npbg-wflights>.npm{animation:np-bulbs 1.2s steps(2) infinite}
 @keyframes np-bulbs{0%{opacity:.72}50%{opacity:1}}
-html.mo-smooth .npbg-wfstarry>.npm{animation:np-stars 2.6s ease-in-out infinite}
+html.mo-np .npbg-wfstarry>.npm{animation:np-stars 2.6s ease-in-out infinite}
 @keyframes np-stars{50%{opacity:.55}}
 /* only plates you can see move (js/features/motion.js marks them .mo-vis); the shine stays hidden on the ones that don't */
-html.mo-smooth .npbg:not(.mo-vis)>.npm,html.mo-smooth .npbg:not(.mo-vis)>.npm>b,html.mo-smooth .npbg:not(.mo-vis)>i{animation-play-state:paused}
-html.mo-smooth .npbg.mo-vis>.npm,html.mo-smooth .npbg.mo-vis>.npm>b,html.mo-smooth .npbg.mo-vis>i{animation-play-state:running;visibility:visible}
-html.mo-smooth .npbg:not(.mo-vis)>i{visibility:hidden}
+html.mo-np .npbg:not(.mo-vis)>.npm,html.mo-np .npbg:not(.mo-vis)>.npm>b,html.mo-np .npbg:not(.mo-vis)>i{animation-play-state:paused}
+html.mo-np .npbg.mo-vis>.npm,html.mo-np .npbg.mo-vis>.npm>b,html.mo-np .npbg.mo-vis>i{animation-play-state:running;visibility:visible}
+html.mo-np .npbg:not(.mo-vis)>i{visibility:hidden}
 .reduce-motion .npbg>.npm,.reduce-motion .npbg>.npm>b,.anim-still .npbg>.npm,.anim-still .npbg>.npm>b{animation:none!important}
 @media (prefers-reduced-motion:reduce){.npbg>.npm,.npbg>.npm>b{animation:none!important}}
 

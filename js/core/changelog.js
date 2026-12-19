@@ -1,6 +1,30 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.3',date:'December 19, 2026',title:'Christmas music, bigger leaderboard prizes, Secret Santa fixes, up to 10 pictures and a picture gallery',items:[
+    ['new','Christmas music: 9 songs play softly in the background during Winterfest. A random song at a time, and none repeats until all 9 have played. Songs crossfade smoothly into each other.'],
+    ['new','The music fades out and pauses when you leave the tab, when another video or sound plays, or when you join a voice channel, and fades back in right where it stopped. With the site open in two windows, only the one you used last plays.'],
+    ['new','Winterfest → Settings (or the Music button at the top of Winterfest): turn the music on or off, set the volume, skip forward or back, or pick any song. Also in Settings → Appearance → Holiday. Your choice is saved to your account.'],
+    ['new','Leaderboard prizes, paid straight to your Orbs. Every week: #1 gets 3,000 Orbs and the new Weekly Champion badge, #2 2,000, #3 1,500, #4–10 750 and #11–25 300. Weeks that already ended get paid too.'],
+    ['new','When Winterfest ends: #1 gets 20,000 Orbs plus the Gold Snowflake, #2 12,000 plus Silver, #3 8,000 plus Bronze, #4–10 4,000 plus the new Top 10 Snowflake badge, #11–25 2,000 and #26–50 1,000. The top snowball thrower gets 5,000 Orbs and the new Snowball MVP badge (#2 3,000, #3 2,000, #4–10 750).'],
+    ['new','The leaderboard shows each board’s prizes and what you’d win where you are right now. Winners get a message when they’re paid.'],
+    ['fix','Secret Santa: after you sent your gift, the page still showed the “Wrap and send” form, and sending again was refused. It now shows your gift right away.'],
+    ['fix','Secret Santa: the gift amount no longer jumps back to 100 while you’re choosing it. There are quick 100 / 250 / 500 buttons, the button shows the amount, and you can’t pick more Orbs than you have.'],
+    ['fix','Secret Santa: once your match opens your gift, you see “They opened it!” (it always said “waiting under the tree”). The Snowflakes shown include the Christmas boost, and it loads much faster.'],
+    ['new','Send up to 10 pictures and files in one message, like Discord. Before, only the first 5 you picked were sent and the rest were quietly dropped.'],
+    ['new','Attachments sit above the message box as Discord’s cards: a big preview, the file name, and View / Remove on the corner. Click a picture to look at it before you send it.'],
+    ['new','The picture viewer is a gallery: arrows on the sides (or ← →, or swipe on a phone), “3 / 10”, and a strip of the other pictures to jump to. Works for a message’s pictures and for the ones you’re about to send.'],
+    ['new','Messages with 6 to 10 pictures use Discord’s layouts (3×3 for nine, one wide on top for seven and ten…).'],
+    ['new','Emoji use Discord’s exact names: :slight_smile:, :thumbsup:, :hugging:, :flag_us:… Skin tones work like Discord’s too (:thumbsup_tone3:), in typing, :suggestions and the picker. The regional indicator letters (:regional_indicator_a:) are back.'],
+    ['fix','Videos no longer kick you out of full screen after a few seconds (the page used to redraw underneath and pull the video out). What came in while you watched shows up when you leave full screen.'],
+    ['new','A full-screen video plays on repeat.'],
+    ['new','Nameplates keep moving on computers too, not just phones and Chromebooks. Your graphics card moves them, so they cost almost nothing.'],
+    ['new','#staff-polls is open to everyone: staff make the polls there, and everyone votes. It used to be hidden from members, so mentioning it showed #deleted-channel.'],
+    ['new','Bigger uploads: 20 MB without a plan (was 10 MB), 50 MB with Nitro Basic, and 100 MB with Nitro (Nitro’s files used to stop at 50 MB).'],
+    ['new','The site owner can upload files, avatars and banners of any size.'],
+    ['new','Server roles get Discord’s “Mention @everyone, @here, and All Roles” permission. Without it, @everyone and @here stay plain text and notify no one (the server owner and Administrators always can).'],
+    ['change','In Itsuki’s Chat Hub only mods, admins and owners can ping @everyone and @here. From anyone else it’s plain text and pings no one.'],
+  ]},
   {v:'1.21.2',date:'December 18, 2026',title:'#reports, #staff-polls, polls fixed, animations on phones and Chromebooks, phone fixes',items:[
     ['new','#reports: a new channel in its own Support category for bugs, problems with the site and rule-breakers. One message every 6 hours each, like #suggestions. To report someone privately, use Report on their message instead.'],
     ['new','#staff-polls: a polls channel only mods, admins and owners can see. Staff make polls there and vote on them.'],

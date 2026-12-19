@@ -16,6 +16,10 @@
 const ICH=window.ICH;
 const ONLINE=ICH.MODE==='online',R=()=>ICH.Remote;
 const CHUNK=524288,MAX=52428800,MAX_PIECES=100,CACHE_MAX=300*1048576;
+/* v1.21.3: the site owner (3000, hard-coded) uploads any size: up to 9,999 pieces (~5 GB, what the rules allow 3000) */
+const OWNER=()=>{try{return String(ICH.Store.meId())===String(ICH.SUPER_ID||'3000')}catch(_){return false}},OWN_MAX=9999*CHUNK,
+  /* ...everyone else: their plan's limit (20 MB / Nitro Basic 50 MB / Nitro 100 MB), never more than the rules allow (100 MB) */
+  maxFor=()=>{if(OWNER())return OWN_MAX;let mb=50;try{mb=+ICH.Entitlements.limit(ICH.Store.meId(),'uploadMB')||50}catch(_){}return Math.min(mb,100)*1048576};
 const FID=/^[A-Za-z0-9_-]{16,32}$/;
 
 /* ---------- this device's copy ---------- */
@@ -63,7 +67,7 @@ function keepBlob(fid,blob,meta){if(!urls.has(fid)){urls.set(fid,URL.createObjec
 /* upload one file -> its fid. info: {poster} (a small JPEG data URL for videos). onProg(0..1) */
 async function put(blob,info,onProg){info=info||{};
   if(!blob||!blob.size)throw Object.assign(new Error('That file is empty.'),{file:true});
-  if(blob.size>MAX)throw Object.assign(new Error('Files can be 50 MB at most.'),{file:true});
+  if(blob.size>maxFor())throw Object.assign(new Error('Files can be '+Math.round(maxFor()/1048576)+' MB at most.'),{file:true});
   const fid=newId(),n=Math.max(1,Math.ceil(blob.size/CHUNK));
   const name=String(info.name||blob.name||'file').replace(/[\u0000-\u001f]/g,'').slice(0,120)||'file';
   const meta={by:Number(meId()),name,size:blob.size,type:String(blob.type||'application/octet-stream').slice(0,100),n};
@@ -102,7 +106,7 @@ function url(fid,onProg){if(!FID.test(String(fid||'')))return Promise.reject(new
   const pr=(async()=>{const c=await idb.get(fid);
     if(c&&c.b){const typed=c.b.type===safeType(c.m&&c.m.type)?c.b:new Blob([c.b],{type:safeType(c.m&&c.m.type)});remember(fid,c.b.size);tell(1);return keepBlob(fid,typed,c.m)}
     if(!ONLINE)throw new Error('This file isn’t on this device.');
-    const m=await meta(fid),n=Math.min(MAX_PIECES,Math.max(1,+m.n||1)),parts=new Array(n);let got=0;
+    const m=await meta(fid),n=Math.min(String(m.by)===String(ICH.SUPER_ID||'3000')?9999:MAX_PIECES*2,/* Nitro files go to 200 pieces */Math.max(1,+m.n||1)),parts=new Array(n);let got=0;
     await pool(4,n,async i=>{let v=null,err=null;for(let t=0;t<3;t++){try{v=await R().get('ich2/files/'+fid+'/c/'+i);err=null;break}catch(e){err=e;await new Promise(z=>setTimeout(z,1200*(t+1)))}}
       if(err)throw err;if(typeof v!=='string')throw new Error('Part of this file is missing.');parts[i]=bytesOf(v);got++;tell(got/n)});
     const blob=new Blob(parts,{type:safeType(m.type)});
@@ -121,6 +125,6 @@ function kindOf(file){const t=String(file.type||'').toLowerCase(),n=String(file.
   if(/^audio\//.test(t)||/\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba)$/.test(n))return 'audio';
   return 'file'}
 
-ICH.Files={CHUNK,MAX,MAX_MB:MAX/1048576,FID,stage,stagedOf,put,putStaged,meta,url,del,cachedUrl,cachedMeta,fmtSize,kindOf,safeType,
+ICH.Files={CHUNK,MAX,MAX_MB:MAX/1048576,maxFor,isOwner:OWNER,FID,stage,stagedOf,put,putStaged,meta,url,del,cachedUrl,cachedMeta,fmtSize,kindOf,safeType,
   onProgress:f=>{progListeners.add(f);return ()=>progListeners.delete(f)},newId};
 })();

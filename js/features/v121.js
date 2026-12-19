@@ -44,7 +44,7 @@ ICH.canPollICH=canPollICH;ICH.pollHere=pollHere;
 /* ================================ channel permissions (your own servers) ================================ */
 /* ov/<role>/{allow,deny}/<key>: the keys the rules know, and what they switch */
 const OVP={view:'viewChannels',send:'sendMessages',files:'attachFiles',polls:'createPolls',react:'addReactions',mentionAll:'mentionEveryone'};
-const OVL=[['view','View Channel','Off: the channel is hidden from the channel list for this role.'],['send','Send Messages','Off: they can read but not post here.'],['files','Attach Files','Pictures, GIF files, videos, audio, voice messages.'],['polls','Create Polls','Off: no new polls in this channel (voting still works).'],['react','Add Reactions','Off: they can’t add new reactions.'],['mentionAll','Mention @everyone','Whether their @everyone / @here pings.']];
+const OVL=[['view','View Channel','Off: the channel is hidden from the channel list for this role.'],['send','Send Messages','Off: they can read but not post here.'],['files','Attach Files','Pictures, GIF files, videos, audio, voice messages.'],['polls','Create Polls','Off: no new polls in this channel (voting still works).'],['react','Add Reactions','Off: they can’t add new reactions.'],['mentionAll','Mention @everyone, @here, and All Roles','Off: their @everyone / @here stays plain text and pings no one here.']];
 const ridOf=r=>r&&(r.pos===0?'everyone':String(r.rid||r.id));
 const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 function chPerms(c,u){const sid=c.serverId,s=S().server(sid);let base={};try{base=Object.assign({},S().perms(sid,u))}catch(_){}
@@ -114,7 +114,7 @@ if(ICH.Chat){const Chat=ICH.Chat;
   const _g=Chat.gate;Chat.gate=function(ctx){const c=ctx&&ctx.ch,me=S().meId();
     const g=_g?_g.apply(this,arguments):null;
     if(c&&isICH(c)&&c.pollsOnly&&ONLINE&&!pollHere(c,me)&&(!g||typeof g==='object'))
-      return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>Only mods and up can use #'+esc(c.name)+'.</b><small>Everyone can vote: pick an answer on any poll above.</small></span></div>'};
+      return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>Only mods and up can make polls in #'+esc(c.name)+'.</b><small>Everyone can vote: pick an answer on any poll above.</small></span></div>'};
     if(g)return g;
     if(c&&!isICH(c)&&c.serverId){const left=slowLeft(c,me);if(left>0)return 'Slowmode is on. You can send another message in '+fmtS(left)+'.'}
     return null};

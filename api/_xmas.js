@@ -200,6 +200,7 @@ async function score({ budgetMs = 4000, force = false } = {}) {
     const r = await scanChat(lv, t);
     await santaPair(t).catch(e => console.error('[xmas] pair', e && e.message));
     await refreshTop(t).catch(e => console.error('[xmas] top', e && e.message));
+    await payWeeks(t, lv).catch(e => console.error('[xmas] week prizes', e && e.message));
     await scanServers(t).catch(e => console.error('[xmas] servers', e && e.message));
     return r;
   })();
@@ -478,17 +479,46 @@ async function scanServers(t) {
   return 1;
 }
 /* after the event: top-3 badges, open any Secret Santa gifts nobody opened. Runs once. */
+/* v1.21.3 leaderboard prizes: E.lbPrizes rows [from, to, Orbs, item]. The page shows the same table. */
+const prizeOf = (tab, rank) => { for (const [a, b, o, i] of ((E.lbPrizes || {})[tab] || [])) if (rank >= a && rank <= b) return { o: num(o), i: i || null }; return null };
+function addPrizes(pay, list, tab) {
+  list.forEach((x, k) => { const p = prizeOf(tab, k + 1); if (!p) return; const e = pay[x.id] || (pay[x.id] = { o: 0, items: [], rank: 0, tab: '' });
+    e.o += p.o; if (p.i) e.items.push(p.i); if (!e.rank || tab !== 'hits') { e.rank = k + 1; e.tab = tab } });
+}
+async function payPrizes(pay, src, code, t) {
+  const ts = Number(t).toString(36);
+  for (const [id, e] of Object.entries(pay)) {
+    for (const it of e.items) await giveItem(id, it, src);
+    if (e.o > 0) { await orbsAdd(id, e.o); await ref('ich2/orbs/' + id + '/last').set(('lb:' + code + ':' + (e.tab === 'hits' ? 'h' : '') + e.rank + ':' + e.o + ':' + ts).slice(0, 40)) }
+  }
+}
+/* every finished week of the event, each paid once (a transaction claims it) */
+async function payWeeks(t, lv) {
+  const start = num(lv && lv.start) || E.start, end = num(lv && lv.end) || E.end, first = X.weekKey(start), endW = X.weekKey(end);
+  const last = t > end ? endW : Math.min(endW, X.weekKey(t) - 1); if (last < first) return;
+  const excl = await L.get('xmas/removed') || {};
+  for (let w = first; w <= last; w++) {
+    let go = false; await ref('xmas/wpay/' + w).transaction(cur => { if (cur) return; go = true; return { at: t } });
+    if (!go) continue;
+    const list = await topOf('xmas/lb/wk/' + w, excl), pay = {}; addPrizes(pay, list, 'wk');
+    await payPrizes(pay, 'week', 'w' + (w - first + 1), t);
+    await ref('xmas/wpay/' + w).update({ top: list.slice(0, 10).map(x => ({ id: x.id, u: x.u, n: x.n })) });
+  }
+}
 async function finalize(t) {
   let go = false; await ref('xmas/final').transaction(cur => { if (cur) return; go = true; return { at: t } });
   if (!go) return null;
   const top = await refreshTop(t, true), excl = await L.get('xmas/removed') || {};
-  const best = (top && top.all || []).filter(x => !excl[x.id]).slice(0, 3);
-  const badges = ['bd_wf26gold', 'bd_wf26silver', 'bd_wf26bronze'];
-  for (let i = 0; i < best.length; i++) await giveItem(best[i].id, badges[i], 'top3');
+  const all = (top && top.all || []).filter(x => !excl[x.id]), best = all.slice(0, 3);
+  /* v1.21.3: the prizes in E.lbPrizes (Orbs + badges for the top 50 and the top snowball throwers), and any unpaid week */
+  const pay = {}; addPrizes(pay, (top && top.hits || []).filter(x => !excl[x.id]), 'hits'); addPrizes(pay, all, 'all');
+  /* unpaid weeks first, so the end-of-event notice is the one people see */
+  await payWeeks(t, await live()).catch(e => console.error('[xmas] week prizes', e && e.message));
+  await payPrizes(pay, 'top', 'e', t);
   const gifts = await L.get('xmas/santa/g') || {};
   for (const [, g] of Object.entries(gifts)) if (g && g.st === 'held') await santaOpenFor(String(g.to), t, true).catch(() => null);
   await ref('xmas/pub/final').set({ at: t, top3: best.map(x => ({ id: x.id, u: x.u, n: x.n })) });
-  await L.autoLog({ kind: 'xmas', why: 'Winterfest ended: top-3 badges given' });
+  await L.autoLog({ kind: 'xmas', why: 'Winterfest ended: leaderboard prizes given' });
   return best;
 }
 

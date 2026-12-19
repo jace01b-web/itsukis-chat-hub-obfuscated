@@ -19,7 +19,7 @@ function imagesHtml(m,imgs){const n=imgs.length,S2=ICH.Safety;
     return '<div class="att img gcell'+(st==='ok'?'':' sens sens-'+st)+'" data-act="'+(st==='ok'?'lightbox':'unblur')+'" data-src="'+esc(src)+'" data-mid="'+esc(m.id)+'" data-i="'+i+'"><img src="'+esc(src)+'" alt="'+esc(a.name||'image')+'" loading="lazy" decoding="async">'+
       (st==='ok'?'':'<span class="sens-cover"><span class="sens-pill">'+icon(st==='pending'?'eye':'eyeoff',16)+(st==='pending'?'Checking image…':'Sensitive content')+'</span>'+(st==='pending'?'':'<small>Click to show</small>')+'</span>')+'</div>'};
   if(n===1){const a=imgs[0];return '<div class="att-grid g1" style="--mw:'+Math.min(a.w||400,420)+'px">'+cell(a,0)+'</div>'}
-  return '<div class="att-grid g'+Math.min(n,5)+'">'+imgs.slice(0,10).map(cell).join('')+'</div>'}
+  return '<div class="att-grid g'+Math.min(n,10)+'">'+imgs.slice(0,10).map(cell).join('')+'</div>'}   /* v1.21.3: Discord's layouts up to 10 (css/gallery.css) */
 Chat.imagesHtml=imagesHtml;
 function attachList(m){const imgs=(m.attach||[]).filter(a=>a.type==='image'&&a.src),rest=(m.attach||[]).filter(a=>!(a.type==='image'&&a.src));
   return (imgs.length?imagesHtml(m,imgs):'')+rest.map(a=>attachHtml(a,m,(m.attach||[]).indexOf(a))).join('')}
@@ -191,7 +191,17 @@ const CI={
  emoji:'<span class="cemo" aria-hidden="true">😀</span>',
  send:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>'};
 /* v1.19.4: pictures show straight away from the file itself (no huge data: text in the page); they're shrunk in the background */
-function pendHtml(){if(!st.pending.length)return '';return '<div class="pendbar">'+st.pending.map((a,i)=>'<div class="pend'+(a.shrinking?' busy':'')+'">'+(a.type==='image'?'<img src="'+esc(a.preview||a.src||'')+'" alt="" decoding="async">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',28))+'<span>'+esc(a.name)+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</span><button class="ibtn sm" data-act="rmPending" data-id="'+i+'" aria-label="Remove attachment">'+icon('x',12)+'</button></div>').join('')+'</div>'}
+/* v1.21.3: attachments sit above the message box as Discord's cards: a big preview (click a picture to look at it, with arrows
+   between them), the file name, and a little toolbar on the corner to view or remove it. Up to 10. */
+function pendHtml(){if(!st.pending.length)return '';const imgN=st.pending.filter(a=>a.type==='image').length;
+  return '<div class="pendbar cards">'+st.pending.map((a,i)=>{const img=a.type==='image',src=img?(a.preview||a.src||''):'';
+    return '<div class="pcard-a'+(a.shrinking||a.probing?' busy':'')+'">'+
+      '<div class="pa-media'+(img||(a.up&&ICH.Media&&a.type!=='file')?'':' file')+'"'+(img?' data-act="viewPending" data-id="'+i+'" role="button" tabindex="0" aria-label="Look at '+esc(a.name||'picture')+'"':'')+'>'+
+        (img?'<img src="'+esc(src)+'" alt="" decoding="async">':a.up&&ICH.Media?ICH.Media.pendThumb(a):icon('file',40))+'</div>'+
+      '<div class="pa-name" title="'+esc(a.name)+'">'+esc(a.name||'image')+(a.up&&ICH.Files?'<small>'+ICH.Files.fmtSize(a.size)+'</small>':'')+'</div>'+
+      '<div class="pa-tools">'+(img&&imgN?'<button type="button" data-act="viewPending" data-id="'+i+'" data-tip="View" aria-label="View attachment">'+icon('eye',18)+'</button>':'')+
+        '<button type="button" class="danger" data-act="rmPending" data-id="'+i+'" data-tip="Remove Attachment" aria-label="Remove attachment">'+icon('trash',18)+'</button></div></div>'}).join('')+
+    '<span class="pa-count">'+st.pending.length+' / 10</span></div>'}
 function repend(){const c=ctxInfo(ICH.route),w=$('#composerWrap');if(!w)return;const comp=w.querySelector(':scope>.composer'),cin=comp&&comp.querySelector(':scope>.cin');if(!cin)return recomposer();
   const nh=pendHtml(),old=comp.querySelector(':scope>.pendbar');if(old){if(nh)old.outerHTML=nh;else old.remove()}else if(nh)cin.insertAdjacentHTML('beforebegin',nh);
   try{w.__h=composerHtml(c)}catch(_){}}
@@ -372,6 +382,10 @@ function patchListFull(m,html){const t=document.createElement('template');t.inne
 function repaint(m,c){const att=isAttached(c&&c.id);let pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;if(!att)pin=false;
   if(pin&&c&&c.id){const v=viewOf(c.id);if(v.lo!=null&&S().messages(c.id).filter(x=>x.at>=v.lo).length>DEF_N+STEP*2)v.lo=null}
   const a=pin?null:anchorOf(m);
+  /* v1.21.3: while a video in this list is full screen, the list waits: redrawing would take the video out of the page for a
+     moment, and the browser leaves full screen when that happens (videos "kicked you out" after a few seconds). js/features/
+     media.js redraws as soon as you leave full screen. */
+  {const fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe&&m.contains(fe)){m.__fsLater=true;return}}
   const html=listHtml(c);if(html===m.__html&&m.children.length)return;m.__html=html;
   if(!m.children.length||m.querySelector(':scope>.skel')){m.innerHTML=html;stampRows(m,html)}else{patchList(m,html);stampRows(m)}
   if(ICH.Media)try{ICH.Media.hydrate(m)}catch(_){}
@@ -396,18 +410,21 @@ function addFiles(files){
   const c=ctxInfo(ICH.route);if(c.ch&&!S().can(c.ch.serverId,S().meId(),'attachFiles'))return ICH.toast('You do not have permission to attach files here.','err');
   /* the picture checker loads once the page is idle, so the attachment shows first */
   if(ICH.Safety&&files.some(f=>/^image\//.test(f.type))){const idle=window.requestIdleCallback||(fn=>setTimeout(fn,400));idle(()=>{try{ICH.Safety.load().catch(()=>{})}catch(_){}},{timeout:2500})}/* v1.11: start loading the image checker while you type */
-  files.slice(0,5).forEach(f=>{
-    const mb=S().limit('uploadMB');if(f.size>mb*1048576)return ICH.toast(f.name+' is larger than your '+mb+' MB upload limit'+(mb<500?' (Nitro raises it)':''),'err');
+  /* v1.21.3: up to 10 attachments in one message, like Discord (only the first 5 were taken before: the rest were dropped) */
+  const room=10-st.pending.length;if(files.length>room)ICH.toast(room>0?'You can attach up to 10 files. The first '+room+' were added.':'You can attach up to 10 files.','err');
+  files.slice(0,Math.max(0,room)).forEach(f=>{
+    const own=String(S().meId())===String(ICH.SUPER_ID||'3000');/* v1.21.3: the owner uploads any size */
+    const mb=S().limit('uploadMB');if(!own&&f.size>mb*1048576)return ICH.toast(f.name+' is larger than your '+mb+' MB upload limit'+(mb<100?' (Nitro raises it to 100 MB)':''),'err');
     /* v1.15: GIFs keep their animation, and videos, audio and any other file can be sent (js/db/files.js) */
     const FL=ICH.Files,kind=FL?FL.kindOf(f):'file';
     if(kind==='gif'||!/^image\/(png|jpe?g|webp)$/.test(f.type)){
       if(!FL)return ICH.toast('Files can’t be sent here.','err');
-      if(f.size>FL.MAX)return ICH.toast(f.name+' is larger than '+FL.MAX_MB+' MB, the most one file can be.','err');
-      if(st.pending.filter(a=>a.up).length>=5)return ICH.toast('You can send up to 5 files in one message.','err');
+      if(f.size>(FL.maxFor?FL.maxFor():FL.MAX))return ICH.toast(f.name+' is larger than '+(own?'5 GB':Math.round((FL.maxFor?FL.maxFor():FL.MAX)/1048576)+' MB')+', the most one file can be.','err');
+      if(st.pending.length>=10)return ICH.toast('You can attach up to 10 files.','err');
       const a={type:kind,up:FL.stage(f),name:String(f.name||'file').slice(0,120),size:f.size,mime:String(f.type||'').slice(0,100)};st.pending.push(a);repend();
       if(ICH.Media&&kind!=='file'){a.probing=ICH.Media.probe(a).then(()=>{a.probing=null;if(st.pending.includes(a))repend()})}
       return}
-    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){if(st.pending.length>=10)return ICH.toast('That’s a lot of attachments. Send these first.','err');
+    if(/^image\/(png|jpe?g|webp|gif)$/.test(f.type)){if(st.pending.length>=10)return ICH.toast('You can attach up to 10 files.','err');
       const a={type:'image',name:f.name,preview:null,shrinking:null};try{a.preview=URL.createObjectURL(f)}catch(_){}
       a.shrinking=shrinkImage(f).then(x=>{a.src=x.src;a.w=x.w;a.h=x.h;a.shrinking=null;if(st.pending.includes(a))repend()},()=>{a.shrinking=null;const i=st.pending.indexOf(a);if(i>=0){st.pending.splice(i,1);dropPreview(a);repend()}ICH.toast('Could not read '+f.name,'err')});
       st.pending.push(a);repend()}
@@ -446,7 +463,7 @@ A.sendMsg=()=>{
     const pr=st.pending.filter(a=>a.probing||a.shrinking);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>(a.probing||a.shrinking).catch(()=>{}))).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
     const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.thumb&&a.sv===undefined);
     if(vis.length&&ICH.Safety&&!st.mscan){st.mscan=true;busy(true);const ch0=c.id;
-      ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,5),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
+      ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,10),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
     if(st.mscan)return}
   const imgs=st.pending.filter(a=>a.type==='image'&&a.src);
   if(imgs.length&&ICH.Safety&&!st.scanning&&st.scan===undefined){st.scanning=true;const btn=document.querySelector('.composer .sendbtn');if(btn)btn.classList.add('busy');
@@ -466,6 +483,10 @@ A.attach=()=>{const f=$('#fileIn');f&&f.click()};
 A.giftHere=()=>{if(ICH.noPayments)ICH.noPayments('Nitro as a gift');else ICH.go('nitro')};
 A.appsMenu=el=>ICH.menu.openFor(el,[{header:'Apps'},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll&&A.createPoll()},{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'GIFs',icon:'gif',onClick:()=>A.picker(document.querySelector('.composer [data-tab=gif]')||el)},{label:'Stickers',icon:'smile',onClick:()=>A.picker(document.querySelector('.composer [data-tab=sticker]')||el)}],{up:true,align:'right',cls:'plusmenu'});
 A.rmPending=el=>{const a=st.pending.splice(+el.dataset.id,1)[0];dropPreview(a);repend()};
+/* look at an attachment before sending it: every picture you've attached, with arrows between them */
+A.viewPending=el=>{const i=+el.dataset.id,imgs=st.pending.map((a,j)=>({a,j})).filter(o=>o.a.type==='image'&&(o.a.preview||o.a.src));if(!imgs.length)return;
+  const at=Math.max(0,imgs.findIndex(o=>o.j===i));const list=imgs.map(o=>({src:o.a.preview||o.a.src,kind:'image',name:o.a.name||''}));
+  ICH.Viewer.open({src:list[at].src,kind:'image',name:list[at].name,list,index:at})};
 A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
@@ -520,7 +541,10 @@ A.reactPick=el=>{const id=el.dataset.id;const menu=ICH.popout.open('<div class="
 A.spoiler=el=>el.classList.toggle('shown');
 /* v1.15.3: the viewer (js/features/gifs.js): no close button, click off the picture to close; Download underneath */
 A.lightbox=el=>{const m=el.dataset.mid&&ICH.IDB.get('messages',el.dataset.mid),imgs=m?(m.attach||[]).filter(a=>a.type==='image'&&a.src):[],a=imgs[+el.dataset.i||0];
-  ICH.Viewer.open({src:el.dataset.src,kind:'image',name:a&&a.src===el.dataset.src?a.name:''})};
+  /* v1.21.3: a message with several pictures opens as a gallery (only the ones you can see: not hidden as sensitive) */
+  const S2=ICH.Safety,vis=imgs.map((x,i)=>({x,i})).filter(o=>!S2||!S2.state||S2.state(m,o.i,o.x.src)==='ok'||o.x.src===el.dataset.src);
+  const list=vis.map(o=>({src:o.x.src,kind:'image',name:o.x.name||''})),at=Math.max(0,vis.findIndex(o=>o.i===(+el.dataset.i||0)));
+  ICH.Viewer.open({src:el.dataset.src,kind:'image',name:a&&a.src===el.dataset.src?a.name:'',list,index:at})};
 /* a GIPHY GIF in a message opens in the viewer too */
 A.gifView=el=>{const box=el.closest('.gifimg');if(!box||box.classList.contains('gif-dead'))return;const im=box.querySelector('img');if(!im)return;
   const mk=box.dataset.mk||'',i=mk.lastIndexOf(':'),m=i>0?ICH.IDB.get('messages',mk.slice(0,i)):null,a=m?(m.attach||[])[+mk.slice(i+1)]:null;

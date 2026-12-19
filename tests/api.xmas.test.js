@@ -290,6 +290,12 @@ const score = async () => { T += 20e3; const r = await XM.score({ force: true, b
   const winners = (db.read('xmas/pub/final').top3 || []).map(x => x.id);
   ok(winners.length && !winners.includes('104') && !winners.includes('102'), 'top-3 skips staff and removed people');
   ok(db.read('ich2/inventory/' + winners[0] + '/bd_wf26gold'), 'the #1 gets the Gold Snowflake badge');
+  /* v1.21.3 leaderboard prizes */
+  ok(String(db.read('ich2/orbs/' + winners[0] + '/last') || '').startsWith('lb:e:1:'), 'the #1 is told about the prize (wallet tag lb:e:1:...)');
+  ok(Number(String(db.read('ich2/orbs/' + winners[0] + '/last')).split(':')[3]) >= X.EVENT.lbPrizes.all[0][2], 'the #1 gets at least ' + X.EVENT.lbPrizes.all[0][2] + ' Orbs');
+  ok(db.read('ich2/users/' + winners[0] + '/badges/wf26gold') === 'wf26gold', 'the Gold Snowflake shows on the profile');
+  const wp = db.read('xmas/wpay') || {};
+  ok(Object.keys(wp).length >= 1 && Object.values(wp).every(w => w && w.at), 'every finished week is paid once (' + Object.keys(wp).join(',') + ')');
   c = await call(winners[0], { a: 'claimAll' }); ok(c.ok, 'claiming still works during the recap');
 
   /* ---------- wiring: the auto-mod pass and the session handshake ---------- */

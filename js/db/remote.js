@@ -50,8 +50,8 @@ const ICH_CHANNELS=[
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
   {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Anyone can make one, everyone votes.',pollsOnly:true},
-  /* v1.21.2: #staff-polls, only mods, admins and owners see it, make polls in it and vote (gate 'mod'; the rules check it too) */
-  {id:'staffpolls',cid:'staff-polls',name:'staff-polls',cat:'community',type:'text',pos:0.1,topic:'Staff only: polls for mods, admins and owners to vote on.',pollsOnly:true,gate:'mod',staffPolls:true},
+  /* v1.21.3: #staff-polls, polls from the staff: everyone sees it and votes, only mods, admins and owners make polls (the rules check it) */
+  {id:'staffpolls',cid:'staff-polls',name:'staff-polls',cat:'community',type:'text',pos:0.1,topic:'Polls from the staff. Everyone votes; only mods, admins and owners make polls here.',pollsOnly:true,staffPolls:true},
   /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
   {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
@@ -443,13 +443,13 @@ const MAP={
         .catch(e=>{console.error('[ich] group',e);ICH.toast&&ICH.toast('Couldn’t set up the group. Try again.','err')}),0)},
     del(){return null}},
   messages:{write(r,p){if(r.visibleTo||r.failed||r.local||r.ephemeral)return null;const key=r.chId;if(p&&p.failed)p=null;/* Retry on a failed message = a new send */
-      if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=ICH.wf(r.text);if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,4}$/.test(r.scan))m.scan=r.scan;
-        const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,5),files=[];
+      if(!p){const m={senderId:N(r.authorId)};if(r.text)m.text=ICH.wf(r.text);if(typeof r.scan==='string'&&/^[cnd](,[cnd]){0,9}$/.test(r.scan))m.scan=r.scan;
+        const imgs=(r.attach||[]).filter(a=>a.type==='image'&&a.src).map(a=>a.src).slice(0,10),files=[];/* v1.21.3: 10, like Discord */
         /* v1.15: uploads (a.up = picked in the composer, a.fid = already stored, e.g. forwarded) keep their place in the list */
         const ups=[];
         (r.attach||[]).forEach(a=>{if(a.up||a.fid){ups.push(files.length);files.push(a);return}
           if(a.type==='gif'&&a.url)files.push({url:a.url,name:ICH.cut(a.title||'GIF',120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:ICH.cut(a.name||'file',120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
-        if(files.length)m.files=files.slice(0,5);
+        if(files.length)m.files=files.slice(0,10);
         if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:ICH.cut(t.text||'',200)}}
         if(!m.text&&!imgs.length&&!m.files)return null;
         /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
@@ -871,7 +871,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;
   /* v1.19: my group chats */
   listenRaw('userRooms/'+ME,(v,err)=>{if(err)return;raw.urooms={};Object.entries(v||{}).forEach(([k,x])=>{if(x===true&&/^gdm_/.test(k))raw.urooms[k]=true});
     Object.keys(raw.urooms).forEach(watchRoom);[...roomSubs].forEach(k=>{if(!raw.urooms[k])unwatchRoom(k)});dmRows()});
-  ICH_TEXT_KEYS.filter(k=>(k!=='winter'||winterOn())&&(k!=='staffpolls'||modUp(ME))).forEach(watchPreview);
+  ICH_TEXT_KEYS.filter(k=>k!=='winter'||winterOn()).forEach(watchPreview);
   /* channels owners added to the official server (v54 kept them in serverChannels/ich) */
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
@@ -934,7 +934,8 @@ R.leaveGroup=async function(k){const rm=raw.rooms[k],mem=Object.keys(raw.rmem[k]
 R.myBoosts=()=>Object.assign({},raw.slots[ME]||{});
 R.boostCount=boostCount;R.nitroOn=nitroOn;
 /* v1.18.12: @everyone / @here in ICH: Nitro (incl. a trial), Nitro Basic, and mods and up */
-R.canEveryone=id=>{id=String(id);return nitroOn(id)||vipOn(id)||isOwnerId(id)||isAdminId(id)||isModId(id)};
+/* v1.21.3: only mods and up ping @everyone / @here in ICH (it used to include Nitro and Nitro Basic) */
+R.canEveryone=id=>modUp(String(id));
 R.boost=function(sid,slot){slot=String(slot);const cur=(raw.slots[ME]||{})[slot],p={['ich2/boostSlots/'+ME+'/'+slot]:sid,['ich2/boosts/'+sid+'/'+ME+'_'+slot]:true};if(cur&&cur!==sid)p['ich2/boosts/'+cur+'/'+ME+'_'+slot]=null;return R.update(p)};
 R.unboost=function(slot){slot=String(slot);const cur=(raw.slots[ME]||{})[slot],p={['ich2/boostSlots/'+ME+'/'+slot]:null};if(cur)p['ich2/boosts/'+cur+'/'+ME+'_'+slot]=null;return R.update(p)};
 R.trialOf=id=>{const u=raw.trial[id];return typeof u==='number'&&u>Date.now()+SKEW?u-SKEW:0};

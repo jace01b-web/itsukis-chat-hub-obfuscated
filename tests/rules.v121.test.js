@@ -51,7 +51,27 @@ ok(sim.update('u102', { ['polls/polls/' + ps.k + '/q']: pollQ }, at()).ok, '...a
 const pm = post(sim, 3000, 'polls', P);ok(pm.ok, '3000 can post a poll in #polls');
 ok(sim.update('u101', { ['polls/polls/' + ps.k + '/v/101']: '1' }, at()).ok, 'anyone can vote');
 ok(sim.update('u103', { ['polls/polls/' + ps.k + '/v/103']: '0' }, at()).ok, '...Supporters too');
-{ /* v1.21.2: #staff-polls (key staffpolls): only mods and up see it, post polls in it and vote */
+{ /* v1.21.3: the owner (3000) uploads any size; everyone else keeps 50 MB / 100 pieces */
+  const t = makeSim(RULES, seed());
+  const meta = (id, fid, size) => t.update('u' + id, { ['ich2/files/' + fid + '/m']: { by: id, name: 'big.mp4', size, type: 'video/mp4', n: Math.ceil(size / 524288), at: { '.sv': 'timestamp' } } }, at());
+  ok(meta(3000, 'OwnerBigFile00000001', 200 * 1048576).ok, '3000 can store a 200 MB file');
+  ok(meta(3000, 'OwnerHugeFile0000002', 4 * 1073741824).ok, '3000 can store a 4 GB file');
+  ok(!meta(3000, 'OwnerTooBig000000003', 6 * 1073741824).ok, '...but not over ~5 GB');
+  ok(!meta(101, 'MemberBigFile0000001', 200 * 1048576).ok, 'a member can’t store a 200 MB file');
+  ok(meta(101, 'MemberOkFile00000001', 40 * 1048576).ok, 'a member can still store 40 MB');
+  const tn = makeSim(RULES, seed({ mvp: { 102: true } }));
+  const metaN = (id, fid, size) => tn.update('u' + id, { ['ich2/files/' + fid + '/m']: { by: id, name: 'n.mp4', size, type: 'video/mp4', n: Math.ceil(size / 524288), at: { '.sv': 'timestamp' } } }, at());
+  ok(metaN(102, 'NitroFile0000000001', 95 * 1048576).ok, 'Nitro can store a 95 MB file');
+  ok(!metaN(102, 'NitroFile0000000002', 120 * 1048576).ok, '...but not 120 MB');
+  ok(tn.update('u102', { 'ich2/files/NitroFile0000000001/c/150': 'x' }, at()).ok, 'Nitro can write piece 150');
+  ok(!metaN(101, 'FreeFile00000000001', 60 * 1048576).ok, 'without Nitro, not 60 MB');
+  ok(t.update('u3000', { 'ich2/files/OwnerBigFile00000001/c/350': 'x' }, at()).ok, '3000 can write piece 350');
+  ok(!t.update('u101', { 'ich2/files/MemberOkFile00000001/c/150': 'x' }, at()).ok, 'a member can’t write piece 150');
+  ok(t.update('u101', { 'ich2/files/MemberOkFile00000001/c/79': 'x' }, at()).ok, 'a member can write piece 79');
+  const gif = n => 'data:image/gif;base64,' + 'A'.repeat(n);
+  ok(t.update('u3000', { 'avatars/3000/g': gif(6000000) }, at()).ok, '3000 can save a ~6 MB animated avatar');
+}
+{ /* #staff-polls (key staffpolls): v1.21.3: everyone reads it and votes; only mods and up post polls */
   const t = makeSim(RULES, seed());
   ok(!post(t, 101, 'staffpolls', P).ok, '#staff-polls: a member can’t post');
   ok(!post(t, 103, 'staffpolls', P).ok, '#staff-polls: a Supporter can’t post');
@@ -59,11 +79,13 @@ ok(sim.update('u103', { ['polls/polls/' + ps.k + '/v/103']: '0' }, at()).ok, '..
   ok(t.update('u102', { ['polls/staffpolls/' + sp.k + '/q']: pollQ }, at()).ok, '#staff-polls: ...and attach its answers');
   ok(!post(t, 102, 'staffpolls', 'just chatting').ok, '#staff-polls only takes polls');
   ok(post(t, 3000, 'staffpolls', P).ok, '#staff-polls: 3000 can post');
-  ok(!t.read('u101', 'messages/staffpolls', at()), '#staff-polls: a member can’t read the messages');
+  ok(t.read('u101', 'messages/staffpolls', at()), '#staff-polls: a member can read the messages (v1.21.3)');
   ok(t.read('u102', 'messages/staffpolls', at()), '#staff-polls: a mod can read them');
-  ok(!t.read('u101', 'polls/staffpolls', at()), '#staff-polls: a member can’t read the polls');
+  ok(t.read('u101', 'polls/staffpolls', at()), '#staff-polls: a member can read the polls');
   ok(t.read('u102', 'polls/staffpolls', at()), '#staff-polls: a mod can read the polls');
-  ok(!t.update('u101', { ['polls/staffpolls/' + sp.k + '/v/101']: '0' }, at()).ok, '#staff-polls: a member can’t vote');
+  ok(t.update('u101', { ['polls/staffpolls/' + sp.k + '/v/101']: '0' }, at()).ok, '#staff-polls: a member can vote');
+  ok(!t.update('u101', { ['polls/staffpolls/' + sp.k + '/v/102']: '0' }, at()).ok, '#staff-polls: ...but not for someone else');
+  ok(!t.read(null, 'messages/staffpolls', at()), '#staff-polls: not readable signed out');
   ok(t.update('u3000', { ['polls/staffpolls/' + sp.k + '/v/3000']: '0' }, at()).ok, '#staff-polls: staff vote');
   ok(t.read('u101', 'messages/polls', at()) && t.read('u101', 'messages/global', at()), 'members still read #polls and #general');
 }

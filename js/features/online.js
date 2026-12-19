@@ -456,6 +456,11 @@ A.otGiftOnline=async()=>{if(!superOnly())return;const amt=Math.round(+(($('#otGi
 {const SEEN='ich-orb-gifts';ICH.IDB.onChange(st=>{if(st!=='wallet')return;const w=ICH.IDB.get('wallet',St.meId());const m=w&&/^gift:(\d+):([0-9a-z]+)$/.exec(w.last||'');if(!m)return;
   let seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN)||'[]')}catch(_){}if(seen.includes(m[2]))return;seen=seen.concat(m[2]).slice(-20);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(_){}
   if(Date.now()-parseInt(m[2],36)<864e5)ICH.toast('🎁 You got '+(+m[1]).toLocaleString()+' Orbs from Itsuki’s Chat Hub!','ok')})}
+/* v1.21.3 Winterfest leaderboard prizes: last = 'lb:<w1|e>:<rank, h = snowballs>:<Orbs>:<time>' */
+{const SEEN='ich-lb-prizes';ICH.IDB.onChange(st=>{if(st!=='wallet')return;const w=ICH.IDB.get('wallet',St.meId());const m=w&&/^lb:(w\d+|e):(h?)(\d+):(\d+):([0-9a-z]+)$/.exec(w.last||'');if(!m)return;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN)||'[]')}catch(_){}const k=m[1]+m[5];if(seen.includes(k))return;seen=seen.concat(k).slice(-20);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(_){}
+  if(Date.now()-parseInt(m[5],36)>7*864e5)return;const board=m[1]==='e'?(m[2]?'the Snowball MVP board':'the Winterfest leaderboard'):'the Winterfest leaderboard for week '+m[1].slice(1);
+  ICH.toast('🏆 You placed #'+m[3]+' on '+board+': +'+(+m[4]).toLocaleString()+' Orbs'+((m[1]==='e'&&!m[2]?+m[3]<=10:m[3]==='1')?' and a badge':'')+'!','ok')})}
 const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
 /* v1.11: Orbs, Nitro, staff roles, owners, cosmetics and clean-up are the site owner's (3000) alone. The rules say the same. */
 const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};

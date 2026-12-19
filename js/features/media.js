@@ -102,6 +102,16 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEac
 
 /* live players: videos (in the page) and audio (not in the page) */
 const vids=new Map(),auds=new Map();
+/* v1.21.3: while a video is full screen the page doesn't redraw (a redraw takes the video out of the page for a moment, and the
+   browser leaves full screen when that happens). Everything that came in meanwhile is drawn the moment you leave full screen. */
+{let later=0;const inFs=()=>{const f=fsEl();return !!(f&&f.classList&&f.classList.contains('fv-live'))};
+  const wrap=()=>{const r=ICH.render;if(!r||r.__fsWrap)return;const w=function(full){if(inFs()){later=Math.max(later,full?2:1);return}return r.apply(this,arguments)};w.__fsWrap=true;ICH.render=w};
+  wrap();document.addEventListener('DOMContentLoaded',wrap);setTimeout(wrap,0);
+  /* leaving full screen: replay a held-back full redraw, and repaint the message list directly (the chat page's own quick
+     redraw only draws what changed since its last look, so it would miss what came in meanwhile) */
+  const out=()=>{if(fsEl())return;const m=document.getElementById('msgs'),lt=later,ml=!!(m&&m.__fsLater);later=0;if(m)m.__fsLater=false;if(!lt&&!ml)return;
+    setTimeout(()=>{try{if(lt)ICH.render(lt===2)}catch(_){}try{const mm=document.getElementById('msgs'),C=ICH.Chat;if(mm&&C&&C.repaint&&C.ctxInfo){mm.__html='';C.repaint(mm,C.ctxInfo(ICH.route))}}catch(_){}},0)};
+  document.addEventListener('fullscreenchange',out);document.addEventListener('webkitfullscreenchange',out)}
 function hydrate(root){const r=root&&root.querySelectorAll?root:document;
   r.querySelectorAll('.fgif[data-mk]').forEach(el=>{const im=el.querySelector('img[data-fimg]');if(!im||im.getAttribute('src'))return;const u=urlNow(el);if(u){im.src=u;el.classList.remove('fbig');el.classList.add('ready')}else if(io)io.observe(el);else loadGif(el)});
   r.querySelectorAll('.fvid[data-mk]').forEach(el=>{const v=vids.get(el.dataset.mk);
@@ -156,7 +166,8 @@ function buildPlayer(box,u){const v=document.createElement('video');v.className=
   w.addEventListener('keydown',e=>{if(e.target===vr)return;const k=e.key;let hit=true;
     if(k===' '||k==='k'||k==='K')toggle();else if(k==='ArrowRight'||k==='l')v.currentTime=Math.min(v.duration||0,v.currentTime+5);else if(k==='ArrowLeft'||k==='j')v.currentTime=Math.max(0,v.currentTime-5);
     else if(k==='f'||k==='F')fs();else if(k==='m'||k==='M')A.aMute();else hit=false;if(hit){e.preventDefault();wake()}});
-  const fsc=()=>{const on=fsEl()===w;w.classList.toggle('fs',on);$('.fv-fs').innerHTML=on?FS_OUT:FS_IN;$('.fv-fs').setAttribute('aria-label',on?'Exit full screen':'Full screen')};
+  /* v1.21.3: a full-screen video plays on repeat; leaving full screen stops the repeating */
+  const fsc=()=>{const on=fsEl()===w;w.classList.toggle('fs',on);$('.fv-fs').innerHTML=on?FS_OUT:FS_IN;$('.fv-fs').setAttribute('aria-label',on?'Exit full screen':'Full screen');v.loop=on;if(on&&v.ended)v.play().catch(()=>{})};
   document.addEventListener('fullscreenchange',fsc);document.addEventListener('webkitfullscreenchange',fsc);
   v.addEventListener('error',()=>{fail(box,'This video can’t be played in your browser. Download it instead.');const b=w.closest('.fvid');if(b)b.classList.remove('playing');vids.delete(box.dataset.mk);w.remove()});
   state();return w}

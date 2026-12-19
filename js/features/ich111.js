@@ -123,7 +123,7 @@ function watchSlow(k){if(!ONLINE||!R()||!R().ready)return;const w=slow[k]||(slow
 const slowAt=k=>(slow[k]&&slow[k].at)||0;
 function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me=S().meId(),role=ichRole(me);
   if(ONLINE&&!role){const l=activeLock();if(l)return lockText(l)}/* staff are never locked by someone else's punishment */
-  if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>'+(c.staffPolls?'Staff only: ask the other mods, admins and owners something. Only staff see this channel.':'Ask the community something. Everyone can vote; results show after you vote.')+'</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
+  if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>'+(c.staffPolls?'Polls from the staff: ask everyone something. Only mods, admins and owners make polls here; everyone votes.':'Ask the community something. Everyone can vote; results show after you vote.')+'</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
   if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
@@ -136,14 +136,14 @@ function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   return ''}
 if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route&&ICH.route.page==='server'){const c=S().channel(ICH.route.b);if(c&&c.slow)softRefresh()}},30e3)}
 /* the same checks when sending (the database refuses these too) */
-/* v1.18.12: in ICH only Nitro, Nitro Basic and mods and up can ping @everyone / @here. Everyone's page checks the AUTHOR
+/* v1.18.12: in ICH only mods and up (v1.21.3; Nitro used to too) can ping @everyone / @here. Everyone's page checks the AUTHOR
    before it highlights or notifies, so a modified page can't get around it; the author is told when theirs won't ping. */
 {const St=S(),_can=St.can;const live=()=>ONLINE&&ICH.Remote&&ICH.Remote.canEveryone?ICH.Remote:null;
-  St.everyoneOk=(sid,u)=>{const R=live();return sid!==OFF()||!R||R.canEveryone(u)};
+  const _ok=St.everyoneOk;St.everyoneOk=function(sid,u){const R=live();if(sid===OFF()&&R)return R.canEveryone(u);return _ok.apply(this,arguments)};
   St.can=function(sid,u,p){const R=live();if(p==='mentionEveryone'&&sid===OFF()&&R)return R.canEveryone(u);return _can.apply(this,arguments)}}
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const r=_send.apply(this,arguments);try{const c=S().channel?S().channel(chId):null;
   if(r&&r.ok&&c&&c.serverId===OFF()&&o&&/(^|[^\w@])@(everyone|here)(?![\w-])/i.test(String(o.text||''))&&!S().everyoneOk(OFF(),S().meId()))
-    ICH.toast('Sent, but @everyone / @here didn’t notify anyone: in Itsuki’s Chat Hub only Nitro, Nitro Basic and staff can ping everyone.','err')}catch(_){}return r}}
+    ICH.toast('Sent, but @everyone / @here didn’t notify anyone: in Itsuki’s Chat Hub only mods, admins and owners can ping everyone.','err')}catch(_){}return r}}
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const c=S().channel?S().channel(chId):null;
   if(c&&c.serverId===OFF()){if(c.pollsOnly&&!isPollBody(o))return fail('Only polls can be posted in #'+c.name+'. Use Create Poll.');
     const g=gate({ch:c});if(g&&!(c.pollsOnly&&typeof g==='object'))return fail(typeof g==='string'?g:'You can’t post here right now.');

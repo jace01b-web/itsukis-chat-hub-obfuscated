@@ -11,7 +11,7 @@ async function login(p){await p.goto(URL0);await p.waitForSelector('#auUser');aw
 const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTimeout(700)};
 (async()=>{const b=await chromium.launch();
   const ctx=await b.newContext({viewport:{width:1280,height:900}});const p=await ctx.newPage();
-  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_TUNNEL|ERR_CONNECTION|ERR_NAME|ERR_PROXY|ERR_FAILED/.test(m.text()))errs.push(m.text())});
   console.log('Winterfest local e2e');
   await login(p);
   /* sidebar */
@@ -20,10 +20,19 @@ const go=async(p,h)=>{await p.evaluate(x=>location.hash=x,h);await p.waitForTime
   await go(p,'#/christmas');
   ok(await p.$('.xm-hero')!=null,'event page: hero');
   ok(await p.$('.xm-meter')!=null,'event page: Snowball Meter');
-  ok((await p.$$('.xm-tab')).length===9,'nine tabs (Today first, the Wheel, and the v1.20 Shop)');
+  ok((await p.$$('.xm-tab')).length===10,'ten tabs (Today first, the Wheel, the v1.20 Shop, the v1.21.3 Settings)');
+  ok(await p.$('.hol-top-btn')!=null,'v1.21.3: the Music button in the header');
+  await p.click('.xm-tab[data-k="lb"]');await p.waitForTimeout(2500);
+  ok(await p.evaluate(()=>document.querySelectorAll('.xm-prize').length===5&&/3,000/.test(document.querySelector('.xm-prizes').innerText)),'v1.21.3: the weekly prizes show on the leaderboard');
+  ok(await p.evaluate(()=>/You’re #\d+ right now/.test(document.querySelector('.xm-prizes').innerText)),'…with what you’d win where you are');
+  await p.click('.xm-pill[data-k="all"]');await p.waitForTimeout(600);
+  ok(await p.evaluate(()=>document.querySelectorAll('.xm-prize').length===6&&/20,000/.test(document.querySelector('.xm-prizes').innerText)&&/Gold Snowflake/.test(document.querySelector('.xm-prizes').innerText)),'v1.21.3: the end-of-event prizes (20,000 Orbs + Gold Snowflake for #1)');
+  await p.click('.xm-tab[data-k="music"],.hol-top-btn');await p.waitForTimeout(600);
+  ok(await p.$('#holPanel')!=null,'v1.21.3: the Music button opens Winterfest → Settings');
+  await p.evaluate(()=>{ICH.Xmas.tab='today';ICH.render()});await p.waitForTimeout(400);
   ok(await p.evaluate(()=>/How Winterfest works/.test(document.body.innerText)),'Today tab opens first');
   await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await p.waitForTimeout(500);
-  ok((await p.$$('.xm-col')).length===80,'80 tiers on the track (50 + 30 bonus)');
+  ok((await p.$$('.xm-col')).length===100,'100 tiers on the track (50 + 50 bonus since v1.21)');
   ok(await p.evaluate(()=>/Get Gold/.test(document.querySelector('.xm-gold').innerText)),'Get Gold card');
   /* chat earns (local stand-in uses the same rules) */
   const sf0=await p.evaluate(()=>ICH.Xmas.view().sf);

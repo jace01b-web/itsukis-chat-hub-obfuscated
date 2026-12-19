@@ -5,7 +5,11 @@ const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=
 const FREE={deco:['none','ice','vines'],fr:['none','glass'],fx:['none','snow'],np:['none','tide'],ns:['default','pixel']};
 const owned=(t,id)=>(FREE[t]||[]).includes(id)||S().owns(t+'_'+id);
 const P=ICH.Profile={owned,FREE};
-const GIF_MAX=2*1048576;/* animated avatars (Nitro); the rules allow a bit more for the base64 text */
+const GIF_MAX0=2*1048576;
+/* v1.21.3: the owner (3000, hard-coded) can use any picture for avatar and banner; an animated avatar up to ~7 MB (its base64
+   text is the database's ~10 MB limit for one value, which the rules allow only 3000) */
+const OWN=()=>{try{return String(ICH.Store.meId())===String(ICH.SUPER_ID||'3000')}catch(_){return false}};
+const GIF_MAX_OF=()=>OWN()?7.2*1048576:GIF_MAX0;/* animated avatars (Nitro); the rules allow a bit more for the base64 text */
 
 /* v1.20: time zone on profiles (ich2/users/<id>/tz, an IANA name like America/Chicago): shows their local time */
 const tzOk=z=>{try{new Intl.DateTimeFormat('en-US',{timeZone:z});return true}catch(_){return false}};
@@ -210,12 +214,12 @@ function rerender(keepInputs){if(!eroot)return;const sb=$('#eSecBody',eroot),kee
 function bindInputs(){
   const g=id=>$('#'+id,eroot);
   [['eDisp','display'],['ePro','pronouns'],['eBio','bio'],['eCs','customStatus']].forEach(([id,k])=>{const i=g(id);if(i)i.oninput=()=>{draft[k]=i.value;typed()}});
-  const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6)return ICH.toast('Image too large (6MB max)','err');
+  const read=(id,cb,w,h)=>{const i=g(id);if(i)i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>6e6&&!OWN())return ICH.toast('Image too large (6MB max)','err');
     const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);cb(out);rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=fr.result};fr.readAsDataURL(f)}};
   read('avUp',d=>{draft.avatarImg=d;draft.avatarGif=null;touched.avatar=true},256,256);
   /* v1.15: a GIF keeps its animation for Nitro (profile cards only); the still above is still made from its first frame */
   {const i=g('avUp');if(i){const still=i.onchange;i.onchange=()=>{const f=i.files[0];if(!f||!(f.type==='image/gif'||/\.gif$/i.test(f.name)))return still();
-    if(f.size>GIF_MAX)return ICH.toast('That GIF is too big. Animated avatars can be '+(GIF_MAX/1048576)+' MB at most.','err');
+    if(f.size>GIF_MAX_OF())return ICH.toast('That GIF is too big. Animated avatars can be '+(GIF_MAX_OF()/1048576)+' MB at most.','err');
     const fr=new FileReader();fr.onload=()=>{const gif=String(fr.result).replace(/^data:[^;,]*/,'data:image/gif');const im=new Image();
       im.onload=()=>{const c=document.createElement('canvas'),w=256,h=256,r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
         let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);draft.avatarImg=out;draft.avatarGif=gif;touched.avatar=true;
@@ -359,12 +363,12 @@ A.siGif=async el=>{const kind=el.dataset.k,favs=(ICH.GifFavs&&ICH.GifFavs.list?I
     let blob=null;try{blob=await (await fetch(u,{mode:'cors'})).blob()}catch(_){blob=await (await fetch('https://wsrv.nl/?url='+encodeURIComponent(u)+'&output=gif&n=-1',{mode:'cors'})).blob()}
     if(!/^image\//.test(blob.type||''))throw new Error('That link isn’t a picture.');closeTop();useImageFile(kind,new File([blob],'pick.gif',{type:blob.type}))}catch(e){ICH.toast((e&&e.message)||'Couldn’t use that GIF.','err')}};
 /* an image file for the avatar or banner (same handling as the upload buttons in the side panels) */
-function useImageFile(kind,f){if(!f)return;if(f.size>10e6)return ICH.toast('Image too large (10MB max)','err');
+function useImageFile(kind,f){if(!f)return;if(f.size>10e6&&!OWN())return ICH.toast('Image too large (10MB max)','err');
   const isGif=f.type==='image/gif'||/\.gif$/i.test(f.name||''),w=kind==='avatar'?256:680,h=kind==='avatar'?256:240;
   const fr=new FileReader();fr.onload=()=>{const src=String(fr.result),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
       let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);
       if(kind==='avatar'){draft.avatarImg=out;draft.avatarGif=null;touched.avatar=true;
-        if(isGif){if(f.size>GIF_MAX)ICH.toast('That GIF is too big to animate ('+(GIF_MAX/1048576)+' MB at most): its first frame is used.','err');else{draft.avatarGif=src.replace(/^data:[^;,]*/,'data:image/gif');if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}}}
+        if(isGif){if(f.size>GIF_MAX_OF())ICH.toast('That GIF is too big to animate ('+(GIF_MAX_OF()/1048576)+' MB at most): its first frame is used.','err');else{draft.avatarGif=src.replace(/^data:[^;,]*/,'data:image/gif');if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}}}
       else{draft.banner=Object.assign({},draft.banner,{img:out});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')}
       rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=src};fr.readAsDataURL(f)}
 function openSec(id,scroll){sec=id||'home';rerender();const sc=eroot&&$('#eSecBody',eroot);if(!sc)return;sc.scrollTop=0;

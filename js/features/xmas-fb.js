@@ -277,12 +277,16 @@ async function snowball(target){if(!isLive())return {ok:false,reason:live().paus
 
 /* ---------------- Secret Santa ---------------- */
 async function santaInfo(){const me=meId(),t=now(),r=R();const g=async p=>{try{return await r.getT(p,8000)}catch(_){return null}};
-  const out={joined:(await g('xmas/santa/in/'+me))===true,signupOpen:t<=E.santa.signupEnd,paired:!!(await g('xmas/santa/paired')),signupEnd:E.santa.signupEnd,pairAt:E.santa.pairAt,openAt:E.santa.openAt,min:E.santa.min,max:E.santa.max};
-  const to=await g('xmas/santa/to/'+me);if(to){const u=S().user(String(to));out.match={id:String(to),username:u?u.username:'someone'};if(!u&&r.wantUser)r.wantUser(String(to))}
-  const gave=await g('xmas/santa/g/'+me);if(gave)out.gave={amt:num(gave.amt),st:'held'};
-  if(t>=E.santa.openAt&&out.joined){const from=await g('xmas/santa/from/'+me),u=base();
-    if(from){const gg=await g('xmas/santa/g/'+from);const fu=S().user(String(from));out.gift=gg?{amt:num(gg.amt),st:u.so?'open':'held',from:{username:fu?fu.username:'your Secret Santa'}}:{none:true};out.from=String(from)}
-    out.matchOpened=to?!!(await g('xmas/santa/op/'+to)):false;out.giverPaid=!!u.sv}
+  /* v1.21.3: the reads run side by side (one after another took up to a minute on a slow connection: "Loading…") */
+  const open=t>=E.santa.openAt;
+  const [inn,paired,to,gave,from]=await Promise.all([g('xmas/santa/in/'+me),g('xmas/santa/paired'),g('xmas/santa/to/'+me),g('xmas/santa/g/'+me),open?g('xmas/santa/from/'+me):null]);
+  const out={joined:inn===true,signupOpen:t<=E.santa.signupEnd,paired:!!paired,signupEnd:E.santa.signupEnd,pairAt:E.santa.pairAt,openAt:E.santa.openAt,min:E.santa.min,max:E.santa.max};
+  if(to){const u=S().user(String(to));out.match={id:String(to),username:u?u.username:''};if(!u&&r.wantUser)r.wantUser(String(to))}
+  if(open&&out.joined){const u=base();const [gg,op]=await Promise.all([from?g('xmas/santa/g/'+from):null,to?g('xmas/santa/op/'+to):null]);
+    if(from){const fu=S().user(String(from));out.gift=gg?{amt:num(gg.amt),st:u.so?'open':'held',from:{id:String(from),username:fu?fu.username:''}}:{none:true};out.from=String(from)}
+    out.matchOpened=!!op;out.giverPaid=!!u.sv}
+  /* v1.21.3: "They opened it!" shows once your match has opened your gift (it always said "waiting under the tree") */
+  if(gave)out.gave={amt:num(gave.amt),st:out.matchOpened?'open':'held'};
   FB.santa=out;return out}
 async function santaOpen(){const t=now();if(t<E.santa.openAt)return {ok:false,reason:'early'};const info=await santaInfo();if(!info.gift||info.gift.none)return {ok:false,reason:'nogift'};
   if(info.gift.st==='open')return {ok:false,reason:'opened'};const me=meId(),u=roll(base(),t),amt=info.gift.amt;
@@ -393,11 +397,42 @@ async function owner(a,b){const r=R(),sup=meId()===String(ICH.SUPER_ID||'3000');
       u.sg+=n;u.sf=SRC.reduce((s,k)=>s+num(u[k]),0);await r.update({['xmas/u/'+id]:u,['xmas/lb/'+id]:u.sf});await olog('gave '+n+' Snowflakes',id);return {ok:true}}
   }catch(e){return {ok:false,reason:denied(e)?'refused':'offline',msg:denied(e)?'The database refused that. Publish the latest rules.':null}}
   return {ok:false,reason:'action'}}
-/* the end: 3000's page hands out the top-3 Snowflake badges once (during the recap) */
-async function finalize(){if(meId()!==String(ICH.SUPER_ID||'3000')||phase()!=='recap')return;const r=R();let f=null;try{f=await r.getT('xmas/final',8000)}catch(_){return}if(f)return;
-  const t=await top(),medals=['wf26gold','wf26silver','wf26bronze'],up={'xmas/final':{at:SV,top:t.all.slice(0,10)}};
-  t.all.slice(0,3).forEach((x,i)=>{up['ich2/users/'+x.id+'/badges/'+medals[i]]=medals[i];up['ich2/inventory/'+x.id+'/bd_'+medals[i]]={at:Date.now(),type:'bd',ev:E.id,src:'top3'}});
-  try{await r.update(up)}catch(e){console.warn('[xmas] finalize',e)}}
+/* the end: 3000's page hands out the leaderboard prizes once (during the recap).
+   v1.21.3: E.lbPrizes - Orbs and badges for the top 50 of the event, the top 10 snowball throwers and, after every
+   finished week, the top 25 of that week (xmas/wpay/<week> marks a week as paid, xmas/final the end). Only 3000 may
+   write any of these (the root rule), so nothing new is needed in the rules. */
+const prizeOf=(tab,rank)=>{for(const [a,b,o,i] of ((E.lbPrizes||{})[tab]||[]))if(rank>=a&&rank<=b)return {o:num(o),i:i||null};return null};
+async function ranked(path){const r=R();const q=async p=>{try{return (await r.getT(p,10000))||{}}catch(_){return {}}};
+  const [o,hide,rem]=await Promise.all([q(path),q('xmas/lbh'),q('xmas/removed')]);
+  const keep=id=>!hide[id]&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
+  return Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n).slice(0,E.lb.size)}
+/* adds the prizes of one board to a payout: pay[id] = {o, items, best:[rank,tab]} */
+function addPrizes(pay,list,tab){list.forEach((x,k)=>{const p=prizeOf(tab,k+1);if(!p)return;const e=pay[x.id]||(pay[x.id]={o:0,items:[],rank:0,tab:''});
+  e.o+=p.o;if(p.i)e.items.push(p.i);if(!e.rank||tab!=='hits'){e.rank=k+1;e.tab=tab}})}
+/* one write: badges + inventory rows + each winner's Orbs (read fresh, added, capped like every grant) */
+/* claims the mark first (with a random token) and pays only if that claim survived: 3000 in two tabs can't pay twice.
+   A claim that never got paid (the tab closed mid-way) is retried after 10 minutes. */
+const unpaid=v=>!v||(!v.paid&&v.claim&&Date.now()-num(v.cat)>600e3);
+async function payout(pay,mark,code,src){const r=R(),key=Object.keys(mark)[0],tok=Math.random().toString(36).slice(2,12);
+  await r.update({[key]:{claim:tok,cat:Date.now()}});await new Promise(res=>setTimeout(res,1500));
+  let back=null;try{back=await r.getT(key,8000)}catch(_){return}if(!back||back.claim!==tok)return;
+  const up={[key]:Object.assign({},mark[key],{claim:tok,cat:back.cat,paid:true})},ids=Object.keys(pay),cur={};let i=0;
+  await Promise.all(Array.from({length:Math.min(8,ids.length)},async()=>{while(i<ids.length){const id=ids[i++];try{cur[id]=num(await r.getT('ich2/orbs/'+id+'/n',8000))}catch(_){cur[id]=null}}}));
+  const ts=Date.now().toString(36);
+  ids.forEach(id=>{const e=pay[id];e.items.forEach(itemId=>{const it=X.ITEMS[itemId];if(!it)return;up['ich2/inventory/'+id+'/'+itemId]={at:Date.now(),type:it.type,ev:E.id,src};if(it.type==='bd')up['ich2/users/'+id+'/badges/'+it.key]=it.key});
+    if(e.o>0&&cur[id]!=null){up['ich2/orbs/'+id+'/n']=Math.min(10000000,cur[id]+e.o);up['ich2/orbs/'+id+'/last']=('lb:'+code+':'+(e.tab==='hits'?'h':'')+e.rank+':'+e.o+':'+ts).slice(0,40)}});
+  await r.update(up)}
+const isSuper=()=>meId()===String(ICH.SUPER_ID||'3000');
+async function finalize(){if(!isSuper()||phase()!=='recap')return;const r=R();let f=null;try{f=await r.getT('xmas/final',8000)}catch(_){return}if(!unpaid(f))return;
+  const [all,hits]=await Promise.all([ranked('xmas/lb'),ranked('xmas/lbs')]),pay={};addPrizes(pay,hits,'hits');addPrizes(pay,all,'all');
+  try{await payout(pay,{'xmas/final':{at:SV,top:all.slice(0,10)}},'e','top')}catch(e){console.warn('[xmas] finalize',e)}}
+/* every finished week of the event (the last one once the event is over), oldest first, each paid once */
+async function payWeeks(){if(!isSuper())return;const r=R(),t=now(),first=weekN(live().start),endW=weekN(live().end||E.end),curW=weekN(t);
+  const last=t>(live().end||E.end)?endW:Math.min(endW,curW-1);if(last<first)return;
+  let paid={};try{paid=(await r.getT('xmas/wpay',8000))||{}}catch(_){return}
+  for(let w=first;w<=last;w++){if(!unpaid(paid[w]))continue;const list=await ranked('xmas/lbw/'+w),pay={};addPrizes(pay,list,'wk');
+    try{await payout(pay,{['xmas/wpay/'+w]:{at:SV,top:list.slice(0,10)}},'w'+(w-first+1),'week')}catch(e){console.warn('[xmas] week prizes',w,e);return}}}
+FB.prizeOf=prizeOf;FB._prizes={payWeeks:()=>payWeeks(),finalize:()=>finalize(),ranked};   /* tests */
 
 /* ---------------- the page's calls ---------------- */
 function view(extra){const r=rich(),t=now(),w=weekN(t),gold=goldHere();
@@ -429,8 +464,10 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
       if(a==='hide'){await R().update({['xmas/lbh/'+meId()]:b.on?true:null});FB.lbh=!!b.on;return view()}
       if(a==='snowOk'){const u=roll(base(),now());u.x.noSnow=!b.on;await commit(u,null,false);return view()}
       if(a==='santaJoin'||a==='santaLeave'){await R().update({['xmas/santa/in/'+meId()]:a==='santaJoin'?true:null});await santaInfo();return view()}
-      if(a==='santaGift')return Object.assign(view(),await santaGift(b.amt));
-      if(a==='santaOpen')return Object.assign(view(),await santaOpen());
+      /* v1.21.3: send/open first, THEN draw: view() before the await kept the old state, so the page still offered
+         "Wrap and send" after the gift had gone (a 2nd try was refused) and the opened gift still showed as wrapped */
+      if(a==='santaGift'){const r=await santaGift(b.amt);return Object.assign(view(),r)}
+      if(a==='santaOpen'){const r=await santaOpen();return Object.assign(view(),r)}
     }catch(e){console.warn('[xmas]',a,e);return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e),err:String(e&&e.stack||e).slice(0,600),msg:denied(e)?'The database refused that. If this keeps happening, the site owner needs to publish the latest rules.':null}}
     return {ok:false,reason:'action'}})};
 
@@ -446,7 +483,9 @@ FB.start=function(onChange){if(FB.started||!FB.on()||!meId()||!R()||!R().listenR
   r.listenRaw('xmas/role/'+me,v=>{FB.roles=v&&typeof v==='object'?v:{};FB.push()});
   let mw=null;const watchMt=()=>{const w=weekN(now());if(w===mw)return;if(mw!=null)r.unlisten('xmas/mt/'+mw);mw=w;r.listenRaw('xmas/mt/'+w,v=>{FB.mt=v&&typeof v==='object'?v:{};FB.push()})};watchMt();setInterval(watchMt,60e3);
   r.listenRaw('xmas/rw/v',v=>{FB.rwLive=v||null});
-  seedTable().catch(()=>{});setTimeout(()=>{santaPair().catch(()=>{});finalize().catch(()=>{})},4000);
+  seedTable().catch(()=>{});setTimeout(()=>{santaPair().catch(()=>{})},4000);
+  /* prizes wait for staff roles to load (staff are never ranked), then check again every hour */
+  setTimeout(()=>{const go=()=>payWeeks().catch(()=>{}).then(()=>finalize()).catch(()=>{});go();setInterval(go,3600e3)},20000);   /* weeks first: the end-of-event notice is the last word */
   return true};
 /* things the daily quests count, recorded as they happen */
 function bump(key,n){if(!FB.started||!isLive())return;enqueue(async()=>{const t=now(),u=roll(base(),t);u.x.c[key]=num(u.x.c[key])+(n||1);if(key==='rx')u.x.wq.rx=num(u.x.wq.rx)+(n||1);

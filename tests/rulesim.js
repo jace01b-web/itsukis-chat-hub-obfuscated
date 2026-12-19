@@ -49,7 +49,12 @@ function makeSim(rulesDoc, tree) {
   function authOf(uid, extra) { return uid ? Object.assign({ uid, token: Object.assign({ auth_time: 1000 }, extra || {}) }) : null }
   /* walk to a location collecting rule nodes and $vars */
   function walk(ks) { let node = RULES; const vars = {}; const nodes = [{ node, vars: {} }]; for (const k of ks) { const [n, w] = childRule(node, k); if (w) vars[w] = k; node = n; nodes.push({ node, vars: Object.assign({}, vars) }); if (!node) break } return nodes }
-  sim.update = function (uid, updates, now, opt) {
+  /* v1.21.3: like the real database, a list is stored as numbered keys ([a, b] -> {"0": a, "1": b}); without this, a message
+     with pictures (sent as a list) looked like it had no pictures and was refused here though the live site takes it */
+  const unlist = v => Array.isArray(v) ? Object.fromEntries(v.map((x, i) => [String(i), unlist(x)]).filter(e => e[1] != null))
+    : (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unlist(x)])) : v);
+  sim.update = function (uid, updates0, now, opt) {
+    const updates = unlist(updates0);
     opt = opt || {}; now = now == null ? Date.now() : now; const trace = []; const auth = opt.auth !== undefined ? opt.auth : authOf(uid, opt.token);
     let next = sim.tree; const paths = Object.keys(updates).map(p => split(p));
     for (const p of Object.keys(updates)) next = setAt(next, split(p), sv(clone(updates[p]), now));
@@ -86,7 +91,12 @@ function makeSim(rulesDoc, tree) {
   sim.read = function (uid, path, now) { const ks = split(path); const auth = authOf(uid); let node = RULES; const vars = {}; const ctx = kk => ({ auth, root: new Snap(sim.tree, []), data: new Snap(sim.tree, kk), newData: new Snap(sim.tree, kk), now: now || Date.now(), vars: Object.assign({}, vars) });
     if (node['.read'] !== undefined && evalRule(node['.read'], ctx([]))) return true;
     for (let i = 0; i < ks.length; i++) { const [n, w] = childRule(node, ks[i]); if (w) vars[w] = ks[i]; node = n; if (!node) return false; if (node['.read'] !== undefined && evalRule(node['.read'], ctx(ks.slice(0, i + 1)))) return true } return false };
-  sim.get = p => clone(getAt(sim.tree, split(p)));
+  /* ...and, like the real database's SDK, an object whose keys are 0, 1, 2... comes back as a list */
+  const relist = v => { if (!v || typeof v !== 'object') return v; const ks = Object.keys(v);
+    const o = Object.fromEntries(ks.map(k => [k, relist(v[k])]));
+    if (ks.length && ks.every(k => /^(0|[1-9][0-9]*)$/.test(k))) { const mx = Math.max(...ks.map(Number)); if (mx < 2 * ks.length) { const a = []; ks.forEach(k => { a[+k] = o[k] }); return a } }
+    return o };
+  sim.get = p => relist(clone(getAt(sim.tree, split(p))));
   return sim;
 }
 module.exports = { makeSim };

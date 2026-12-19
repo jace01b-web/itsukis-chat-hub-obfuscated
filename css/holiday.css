@@ -1,0 +1,36 @@
+/* css/holiday.css - v1.21.3 holiday music panel (js/holiday/music.js): Winterfest -> Settings */
+.xm-set{display:flex;flex-direction:column;gap:12px}
+.hol-music{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;background:radial-gradient(120% 140% at 0% 0%,rgba(200,16,46,.14),transparent 55%),radial-gradient(120% 140% at 100% 100%,rgba(31,138,72,.14),transparent 55%),var(--bg-card);border:1px solid rgba(230,180,34,.28)}
+.hol-top{display:flex;align-items:center;gap:12px}
+.hol-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:rgba(230,180,34,.16);color:var(--xm-gold2,#f5c842)}
+.hol-tt{flex:1;min-width:0}.hol-tt b{display:block}.hol-tt small{color:var(--text-muted);font-size:13px;line-height:1.4}
+.hol-now{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.18)}
+.hol-np{flex:1;min-width:0}.hol-np b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hol-np small{color:var(--text-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.hol-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}.hol-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#e3263d,#f5c842);transition:width .5s linear}
+.hol-ctl{display:flex;gap:6px}
+.hol-b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--bg-input,#1e1f22);color:var(--text);cursor:pointer;transition:background .15s,transform .1s}
+.hol-b:hover{background:rgba(230,180,34,.18)}.hol-b:active{transform:scale(.92)}
+.hol-why{margin:-4px 0 0;font-size:13px;color:var(--xm-gold2,#f5c842)}
+.hol-vol{display:flex;align-items:center;gap:10px;font-size:14px}.hol-vol input{flex:1;width:auto;--accent:var(--xm-gold,#e6b422)}.hol-vol b{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.hol-list-h{display:flex;align-items:baseline;gap:8px}.hol-list-h small{color:var(--text-muted);font-size:12px;margin-left:auto}
+.hol-list{display:flex;flex-direction:column;gap:2px}
+.hol-song{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.hol-song:hover{background:rgba(255,255,255,.05)}
+.hol-song.on{background:rgba(230,180,34,.14);color:var(--xm-gold2,#f5c842)}.hol-song.on .hol-st{font-weight:700}
+.hol-song.done .hol-st{color:var(--text-muted)}
+.hol-n{flex:none;display:grid;place-items:center;width:22px;color:var(--text-muted);font-size:13px;font-variant-numeric:tabular-nums}.hol-song.on .hol-n{color:var(--xm-gold2,#f5c842)}
+.hol-st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hol-song small{color:var(--text-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.hol-music.off .hol-now,.hol-music.off .hol-vol{opacity:.55}
+/* the little equalizer: three bars, transform-only (no layout), and still when reduced motion is on */
+.hol-eq{flex:none;display:flex;align-items:flex-end;gap:2px;width:18px;height:16px}
+.hol-eq i{flex:1;height:100%;border-radius:1px;background:var(--xm-gold2,#f5c842);transform-origin:bottom;transform:scaleY(.25)}
+.hol-eq.on i{animation:holEq 1s ease-in-out infinite}.hol-eq.on i:nth-child(2){animation-delay:-.35s}.hol-eq.on i:nth-child(3){animation-delay:-.7s}
+@keyframes holEq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.xm-tab.mus>svg{color:var(--xm-gold2,#f5c842);animation:holPulse 1.6s ease-in-out infinite}
+@keyframes holPulse{0%,100%{opacity:1}50%{opacity:.45}}
+.reduce-motion .hol-eq i,.anim-still .hol-eq i,.reduce-motion .xm-tab.mus>svg,.anim-still .xm-tab.mus>svg{animation:none!important}
+@media (prefers-reduced-motion:reduce){.hol-eq i,.xm-tab.mus>svg{animation:none!important}}
+@media (max-width:640px){.hol-music{padding:12px}.hol-tt small{font-size:12px}}
+.hol-top-btn{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);font:600 13px/1 inherit;cursor:pointer}
+.hol-top-btn.on{color:var(--text);border-color:rgba(230,180,34,.45)}.hol-top-btn:hover{background:rgba(230,180,34,.12)}
+.hol-top-btn .hol-eq{width:14px;height:12px}.hol-top-btn:not(.on) .hol-eq i{background:var(--text-muted)}

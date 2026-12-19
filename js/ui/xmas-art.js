@@ -108,7 +108,7 @@ const emoji=(k,size)=>{if(!EMO[k])return '';const s=size||22;return '<svg class=
 
 /* ---------------- badges ---------------- */
 const flake=c=>'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="none" stroke="'+c+'" stroke-width="1.6" stroke-linecap="round"><path d="M8 1v14M1.9 4.5l12.2 7M1.9 11.5l12.2-7"/><path d="M6.2 2.4L8 3.8l1.8-1.4M6.2 13.6L8 12.2l1.8 1.4M2.3 6.7l2-.5-.3-2M13.7 9.3l-2 .5.3 2M2.3 9.3l2 .5-.3 2M13.7 6.7l-2-.5.3-2" stroke-width="1.1"/></g></svg>';
-const BADGE_COL={wf26:'#4fd18b',wf26gold:'#f0b232',wf26silver:'#c8d0db',wf26bronze:'#cd7f32'};
+const BADGE_COL={wf26:'#4fd18b',wf26gold:'#f0b232',wf26silver:'#c8d0db',wf26bronze:'#cd7f32',wf26top10:'#6fc3ff',wf26week:'#b98cff',wf26mvp:'#f4f8ff'};
 
 /* ---------------- into the catalog ---------------- */
 const C=ICH.Catalog,LIST={deco:C.DECOS,fx:C.EFFECTS,np:C.NAMEPLATES,ns:C.NAMESTYLES,fr:C.FRAMES};

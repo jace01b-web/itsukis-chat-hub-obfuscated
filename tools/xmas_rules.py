@@ -673,6 +673,55 @@ ICHX = ("($key.matches(/^(global|chill|winter|spam|gamenight|music|art|memes|sug
         "root.child('channelServer/'+$key).val() === 'ich')")
 
 
+def swap1(expr, old, new):
+    """replace exactly one occurrence of `old` in a rule expression, whatever the spacing between its pieces"""
+    pat = r'\s*'.join(re.escape(t) for t in minify_rules.tokens(old))
+    hits = list(re.finditer(pat, expr))
+    assert len(hits) == 1, (old, len(hits))
+    h = hits[0]
+    return expr[:h.start()] + new + expr[h.end():]
+
+
+def v1213(r):
+    """v1.21.3: up to 10 pictures and 10 files in one message, like Discord (was 5 each). Only the slot numbers allowed
+    (images/$i, files/$i: 0-4 -> 0-9) and the picture-check result (scan: up to 10 letters) change; every other check on a
+    picture or file (type, size, where it's stored) stays exactly as it was."""
+    m = r['messages']['$key']['$msg']
+    for k in ('images', 'files'):
+        v = m[k]['$i']['.validate']
+        assert v.count("$i.matches(/^[0-4]$/)") == 1, k
+        m[k]['$i']['.validate'] = v.replace("$i.matches(/^[0-4]$/)", "$i.matches(/^[0-9]$/)")
+    sv = m['scan']['.validate']
+    assert sv.count("(,[cnd]){0,4}") == 1
+    m['scan']['.validate'] = sv.replace("(,[cnd]){0,4}", "(,[cnd]){0,9}")
+    # v1.21.3: file sizes: everyone up to 50 MB (100 pieces of 512 KB; the page holds free accounts to 20 MB), Nitro up to
+    # 100 MB (200 pieces), the site owner (3000, hard-coded) up to ~5 GB (9,999 pieces). A piece is still at most 700,000
+    # characters, and only the file's uploader writes it.
+    f = r['ich2']['files']['$fid']
+    # v1.21.3: Nitro uploads up to 100 MB (200 pieces); Nitro = the same test the banner rule uses (mvp/<id> or a running trial)
+    NITRO = lambda x: ("(root.child('mvp/'+" + x + ").exists()||(root.child('ich2/nitroTrial/'+" + x + ").isNumber()&&root.child('ich2/nitroTrial/'+" + x + ").val()>now))")
+    BY = "(newData.parent().child('by').val()+'')"
+    OWN = BY + "==='3000'"
+    sz = f['m']['size']
+    sz['.validate'] = swap1(sz['.validate'], "newData.val()<=52428800", "(newData.val()<=52428800||(" + NITRO(BY) + "&&newData.val()<=104857600)||(" + OWN + "&&newData.val()<=5242880000))")
+    nn = f['m']['n']
+    nn['.validate'] = swap1(nn['.validate'], "newData.val()<=100", "(newData.val()<=100||(" + NITRO(BY) + "&&newData.val()<=200)||(" + OWN + "&&newData.val()<=9999))")
+    ci = f['c']['$i']
+    CBY = "(newData.parent().parent().child('m/by').val()+'')"
+    ci['.validate'] = swap1(ci['.validate'], "$i.matches(/^([0-9]|[1-9][0-9])$/)", "($i.matches(/^([0-9]|[1-9][0-9])$/)||(" + NITRO(CBY) + "&&$i.matches(/^(1[0-9][0-9])$/))||(" + CBY + "==='3000'&&$i.matches(/^(0|[1-9][0-9]{0,3})$/)))")
+    # ...and an animated avatar up to ~9.9 MB (the database's limit for one value) instead of 2.9 MB
+    g = r['avatars']['$id']['g']
+    g['.validate'] = swap1(g['.validate'], "newData.val().length<=2900000", "(newData.val().length<=2900000||($id==='3000'&&newData.val().length<=9900000))")
+    # v1.21.3 holiday events (js/holiday/): one small rule shared by every holiday, reused each year. Your own settings
+    # only (the prefs node's read/write rules stay as they are): ich2/prefs/<you>/hol = {value: {<event>: {on, vol}}}.
+    # A new holiday (halloween, newyear...) needs no rules change at all.
+    r['ich2']['prefs']['$id']['hol'] = {'value': {'$ev': {
+        '.validate': "$ev.matches(/^[a-z0-9]{2,20}$/)&&newData.hasChild('on')",
+        'on': {'.validate': "newData.isBoolean()"},
+        'vol': {'.validate': "newData.isNumber()&&newData.val()>=0&&newData.val()<=100"},
+        '$o': {'.validate': False}}}, '$o': {'.validate': False}}
+
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
@@ -695,14 +744,10 @@ def v121(r):
     # secret owners, admins, mods, the role saved as 1 or true: the page counts both as staff).
     STAFF_IN = POLL_IN.replace("($key === 'polls' &&", "($key === 'staffpolls' &&", 1)[:-1] + " && " + mod_up("newData.child('senderId').val() + ''") + ")"
     m['.write'] = w.replace(POLL_IN, "(" + POLL_IN + " || " + STAFF_IN + ")")
-    # ...and only they can read it, read its polls and vote in it
-    MODME = "(auth != null && " + mod_up(ME) + ")"
+    # v1.21.3: everyone signed in reads #staff-polls and votes in it, like any ICH channel (it isn't in the base rules' ICH
+    # lists, so it gets the same check they use); only making a poll there is staff-only (above)
     k = r['messages']['$key']
-    k['.read'] = "($key === 'staffpolls' ? " + MODME + " : (" + k['.read'] + "))"
-    pk = r['polls']['$key']
-    pk['.read'] = "(" + pk['.read'] + ") && ($key !== 'staffpolls' || " + MODME + ")"
-    pv = r['polls']['$key']['$msg']['v']['$uid']
-    pv['.write'] = "(" + pv['.write'] + ") && ($key !== 'staffpolls' || " + MODME + ")"
+    k['.read'] = "($key === 'staffpolls' ? (auth != null && root.child('uidToId').child(auth.uid).exists()) : (" + k['.read'] + "))"
     q = r['polls']['$key']['$msg']['q']
     # v1.21.2: mods and up (3000 included) may attach a poll in any ICH channel; everyone else only in #polls (where only mods
     # and up can post one), so in ICH members still never make polls
@@ -1001,6 +1046,7 @@ def main():
     }
 
     v121(r)
+    v1213(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

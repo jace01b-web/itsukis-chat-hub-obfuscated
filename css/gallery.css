@@ -1,0 +1,44 @@
+/* css/gallery.css - v1.21.3 pictures like Discord: message grids for 6-10, the viewer's gallery, attachment cards in the
+   message box. */
+
+/* ---------- message grids for 6 to 10 pictures (Discord's layouts) ---------- */
+.att-grid:is(.g6,.g7,.g8,.g9,.g10){grid-template-columns:repeat(6,1fr)}
+.att-grid:is(.g6,.g7,.g8,.g9,.g10) .gcell{grid-column:span 2}
+.att-grid:is(.g7,.g10) .gcell:first-child{grid-column:span 6;aspect-ratio:2/1}   /* one wide on top */
+.att-grid.g8 .gcell:nth-child(-n+2){grid-column:span 3}                          /* two on top */
+
+/* ---------- the viewer: arrows, counter and a strip of the other pictures ---------- */
+.lbx-nav{position:fixed;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.55);color:#fff;cursor:pointer;z-index:3;transition:background .15s}
+.lbx-nav:hover{background:rgba(0,0,0,.8)}
+.lbx-nav.prev{left:18px}.lbx-nav.next{right:18px}
+.lbx-nav[disabled]{opacity:.3;cursor:default}
+.lbx-count{color:#dbdee1;font-size:13px;font-weight:600;margin-right:10px;white-space:nowrap}
+.lbx-strip{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:10px;background:rgba(0,0,0,.55);max-width:calc(100vw - 32px);overflow-x:auto;z-index:3}
+.lbx-strip button{flex:none;width:52px;height:52px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:#111;cursor:pointer;opacity:.6}
+.lbx-strip button.on{border-color:#fff;opacity:1}
+.lbx-strip button:hover{opacity:1}
+.lbx-strip img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:600px){.lbx-nav{width:38px;height:38px}.lbx-nav.prev{left:8px}.lbx-nav.next{right:8px}.lbx-strip{bottom:58px}.lbx-strip button{width:42px;height:42px}}
+
+/* ---------- attachments in the message box: Discord's cards ---------- */
+.pendbar.cards{display:flex;flex-wrap:nowrap;gap:24px;overflow-x:auto;overflow-y:hidden;padding:20px 16px 10px;align-items:stretch;justify-content:flex-start}
+.pendbar.cards::-webkit-scrollbar{height:8px}.pendbar.cards::-webkit-scrollbar-thumb{background:var(--bg-float,#1e1f22);border-radius:4px}
+.pcard-a{position:relative;flex:none;width:216px;min-width:216px;display:flex;flex-direction:column;background:var(--bg-input,#383a40);border-radius:var(--r-md,8px);padding:8px;gap:6px}
+.pcard-a .pa-media{position:relative;height:184px;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
+.pcard-a .pa-media img{max-width:100%;max-height:100%;object-fit:contain;border-radius:3px}
+.pcard-a .pa-media .pend-v{width:100%;height:100%;border-radius:4px}
+.pcard-a .pa-media.file{cursor:default;background:none}
+.pcard-a .pa-media.file .ficon,.pcard-a .pa-media.file svg{width:56px;height:72px}
+.pcard-a .pa-name{font-size:14px;line-height:18px;color:var(--text-normal,#dbdee1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard-a .pa-name small{display:block;color:var(--text-muted,#949ba4);font-size:12px}
+.pcard-a.busy .pa-media::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.pcard-a.busy .pa-media::before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:pa-spin .8s linear infinite;z-index:1}
+@keyframes pa-spin{to{transform:rotate(360deg)}}
+/* the little toolbar that sits on the card's top-right corner, like Discord's */
+.pcard-a .pa-tools{position:absolute;top:-12px;right:-12px;display:flex;background:var(--bg-card,#2b2d31);border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 2px 8px rgba(0,0,0,.25);overflow:hidden;z-index:2}
+.pcard-a .pa-tools button{width:32px;height:32px;border:0;background:none;color:var(--interactive-normal,#b5bac1);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pcard-a .pa-tools button:hover{background:var(--bg-mod-hover,rgba(78,80,88,.3));color:var(--interactive-hover,#dbdee1)}
+.pcard-a .pa-tools button.danger:hover{color:#f23f43}
+.pa-count{flex:none;align-self:center;color:var(--text-muted,#949ba4);font-size:12px;white-space:nowrap;padding-right:4px}
+@media (max-width:600px){.pendbar.cards{gap:16px;padding:18px 12px 8px}.pcard-a{width:150px;min-width:150px}.pcard-a .pa-media{height:120px}}

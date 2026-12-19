@@ -80,16 +80,36 @@ async function download(o,btn){if(btn&&btn.__busy)return;const name=nameFor(o);
   try{const u=URL.createObjectURL(await blobOf(o.src));save(u,name);setTimeout(()=>URL.revokeObjectURL(u),60000)}
   catch(_){ICH.toast('Couldn’t download that. Opening it in a new tab instead.','err');try{window.open(o.src,'_blank','noopener')}catch(__){}}
   finally{if(btn){btn.__busy=false;btn.classList.remove('busy')}}}
-/* o = {src, kind:'image'|'gif', name, a?, m?} (a = the message's attachment, for the star) */
-function open(o){if(!o||!o.src)return;const k=o.kind==='gif'&&o.a?keyOf(o.a):null;
-  const shown=o.kind==='gif'?(o.name&&!/^gif$/i.test(o.name)?o.name:''):(o.name&&!/^image$/i.test(o.name)?o.name:'');
-  return ICH.modal.open({raw:true,cls:'lightbox lbx',
-    html:'<div class="lbx-media"><img src="'+esc(o.src)+'" alt="'+esc(shown||(o.kind==='gif'?'GIF':'Picture'))+'"></div>'+
+/* o = {src, kind:'image'|'gif', name, a?, m?} (a = the message's attachment, for the star)
+   v1.21.3: o.list = [{src,name,kind}] + o.index: a gallery like Discord's (arrows on the sides, ← → keys, swipe on a phone,
+   "2 / 10" and a strip of the others to jump to). Download saves the picture you're looking at. */
+function open(o){if(!o||!o.src)return;const list=Array.isArray(o.list)&&o.list.length>1?o.list:null;let idx=list?Math.max(0,Math.min(list.length-1,o.index|0)):0;
+  const cur=()=>list?Object.assign({},o,list[idx],{a:null,m:null}):o;
+  const label=x=>x.kind==='gif'?(x.name&&!/^gif$/i.test(x.name)?x.name:''):(x.name&&!/^image$/i.test(x.name)?x.name:'');
+  const c0=cur(),shown=label(c0),k=!list&&o.kind==='gif'&&o.a?keyOf(o.a):null;
+  return ICH.modal.open({raw:true,cls:'lightbox lbx'+(list?' lbx-gal':''),
+    html:'<div class="lbx-media"><img src="'+esc(c0.src)+'" alt="'+esc(shown||(c0.kind==='gif'?'GIF':'Picture'))+'"></div>'+
+      (list?'<button type="button" class="lbx-nav prev" data-lbxprev aria-label="Previous picture">'+icon('arrowl',22)+'</button><button type="button" class="lbx-nav next" data-lbxnext aria-label="Next picture">'+icon('arrowr',22)+'</button>'+
+        '<div class="lbx-strip">'+list.map((x,i)=>'<button type="button" data-lbxgo="'+i+'" aria-label="Picture '+(i+1)+'"'+(i===idx?' class="on"':'')+'><img src="'+esc(x.src)+'" alt="" loading="lazy" decoding="async"></button>').join('')+'</div>':'')+
       '<div class="lbx-bar">'+(shown?'<span class="lbx-name" title="'+esc(shown)+'">'+esc(shown)+'</span>':'<span class="lbx-name"></span>')+'<span class="lbx-tools">'+
+      (list?'<span class="lbx-count">'+(idx+1)+' / '+list.length+'</span>':'')+
       (k?starHtml(k,'lbx-b gstar'):'')+'<button type="button" class="lbx-b" data-lbxdl data-tip="Download" aria-label="Download">'+icon('download',20)+'</button></span></div>',
-    mount:(el,close)=>{el.__a=o.a?{a:o.a,m:o.m}:null;el.querySelector('[data-lbxdl]').addEventListener('click',e=>{e.stopPropagation();download(o,e.currentTarget)});
+    mount:(el,close)=>{el.__a=o.a?{a:o.a,m:o.m}:null;el.querySelector('[data-lbxdl]').addEventListener('click',e=>{e.stopPropagation();download(cur(),e.currentTarget)});
       /* click off the picture (anywhere that isn't the picture or a button) closes it */
-      el.addEventListener('mousedown',e=>{if(e.button!==0)return;if(e.target.closest('.lbx-media img,button'))return;close()})}})}
+      el.addEventListener('mousedown',e=>{if(e.button!==0)return;if(e.target.closest('.lbx-media img,button,.lbx-strip'))return;close()});
+      if(!list)return;
+      const show=i=>{idx=(i+list.length)%list.length;const x=cur(),n=label(x),im=el.querySelector('.lbx-media img');im.src=x.src;im.alt=n||'Picture';
+        const nm=el.querySelector('.lbx-name');nm.textContent=n;nm.title=n;el.querySelector('.lbx-count').textContent=(idx+1)+' / '+list.length;
+        el.querySelectorAll('.lbx-strip button').forEach((b,j)=>b.classList.toggle('on',j===idx));const on=el.querySelector('.lbx-strip button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})};
+      el.querySelector('[data-lbxprev]').addEventListener('click',e=>{e.stopPropagation();show(idx-1)});
+      el.querySelector('[data-lbxnext]').addEventListener('click',e=>{e.stopPropagation();show(idx+1)});
+      el.querySelector('.lbx-strip').addEventListener('click',e=>{const b=e.target.closest('[data-lbxgo]');if(b){e.stopPropagation();show(+b.dataset.lbxgo)}});
+      const key=e=>{if(!el.isConnected){document.removeEventListener('keydown',key,true);return}
+        if(e.key==='ArrowLeft'){e.preventDefault();e.stopPropagation();show(idx-1)}else if(e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();show(idx+1)}};
+      document.addEventListener('keydown',key,true);
+      /* swipe left / right on a phone */
+      let sx=null;el.addEventListener('touchstart',e=>{sx=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+      el.addEventListener('touchend',e=>{if(sx==null)return;const dx=(e.changedTouches[0]||{}).clientX-sx;sx=null;if(Math.abs(dx)>50)show(idx+(dx<0?1:-1))},{passive:true})}})}
 ICH.Viewer={open,download};
 
 /* ---------- the GIF picker: a Favorites tile, then the favorites themselves ---------- */

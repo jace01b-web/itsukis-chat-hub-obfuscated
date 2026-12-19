@@ -16,7 +16,7 @@ const PERKS={
   uploads50:      {label:'50 MB uploads',                              icon:'upload',  live:true},
   emojiAnywhere:  {label:'Custom emoji and custom emoji reactions',     icon:'smile',   live:true},
   stickersAnywhere:{label:'Server stickers anywhere',                  icon:'sparkle', live:true},
-  uploads500:     {label:'500 MB uploads',                             icon:'upload',  live:true},
+  uploads500:     {label:'100 MB uploads',                             icon:'upload',  live:true},
   longMessages:   {label:'Longer messages (up to 4,000 characters)',   icon:'text',    live:true},
   profileThemes:  {label:'Profile themes (gradient colours)',          icon:'palette', live:true},
   profileBanner:  {label:'Custom profile banner image',                icon:'image',   live:true},
@@ -30,10 +30,11 @@ const PLANS={
   basic:{tier:'basic',legacy:'vip',name:'Nitro Basic',price:10,color:'#00b0f4',tagline:'The essentials, for less.',
     perks:['badge','uploads50','emojiAnywhere','stickersAnywhere']},
   nitro:{tier:'nitro',legacy:'mvp',name:'Nitro',price:30,color:'#ff73fa',tagline:'Everything in Basic, and then some.',
-    perks:['badge','uploads50','emojiAnywhere','stickersAnywhere','uploads500','longMessages','profileThemes','profileBanner','animatedAvatar','perServerProfiles','superReactions','hdStreaming','serverBoosts']},
+    perks:['badge','emojiAnywhere','stickersAnywhere','uploads500','longMessages','profileThemes','profileBanner','animatedAvatar','perServerProfiles','superReactions','hdStreaming','serverBoosts']},
 };
 /* numeric limits by tier ('free' = no plan) */
-const LIMITS={uploadMB:{free:10,basic:50,nitro:500},msgLength:{free:2000,basic:2000,nitro:4000}};
+/* v1.21.3: uploads 20 MB without a plan, 50 MB with Nitro Basic, 100 MB with Nitro (the rules allow Nitro 100 MB) */
+const LIMITS={uploadMB:{free:20,basic:50,nitro:100},msgLength:{free:2000,basic:2000,nitro:4000}};
 const LEGACY_TO_TIER={vip:'basic',mvp:'nitro'};
 const E=ICH.Entitlements={
   PERKS,PLANS,LIMITS,LEGACY_TO_TIER,

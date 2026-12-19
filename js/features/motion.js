@@ -50,6 +50,9 @@ later(3000);
  * or tap the row (they redraw every frame; measured on a slowed-down Chromebook, six gold names alone kept it 90% busy).
  * On profile cards, in the shop and in pickers they always move. */
 const smooth=()=>!H.classList.contains('reduce-motion')&&!H.classList.contains('anim-still')&&(H.classList.contains('lite')||matchMedia('(hover: none)').matches);
+/* v1.21.3: the sliding nameplates are on for EVERY device (a computer with a mouse too: they only moved there when you pointed
+   at a row). They cost almost nothing, so only Reduce Motion and the watchdog's last step turn them off. */
+const plates=()=>!H.classList.contains('reduce-motion')&&!H.classList.contains('anim-still');
 const vis=new Set();let pend=0,scrolling=0;
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{const t=e.target;if(e.isIntersecting){vis.add(t);if(!scrolling)t.classList.add('mo-vis')}else{vis.delete(t);t.classList.remove('mo-vis')}})},{rootMargin:'40px 0px'}):null;
 function soon(){if(!pend)pend=requestAnimationFrame(()=>{pend=0;if(!scrolling)pick()})}
@@ -57,25 +60,25 @@ const slides=new Set();let slideCss=null;
 function slideFor(el){const m=/(?:^|\s)npbg-([a-z0-9_-]+)/.exec(el.className);if(!m||slides.has(m[1]))return;slides.add(m[1]);
   const w=parseFloat(getComputedStyle(el).getPropertyValue('--np-w'))||400;
   if(!slideCss){slideCss=document.createElement('style');slideCss.id='np-slides';document.head.appendChild(slideCss)}
-  slideCss.textContent+='@keyframes np-s-'+m[1]+'{from{transform:translate3d(0,0,0)}to{transform:translate3d(-'+w+'px,0,0)}}html.mo-smooth .npbg-'+m[1]+'>.npm>b{animation-name:np-s-'+m[1]+'}\n'}
+  slideCss.textContent+='@keyframes np-s-'+m[1]+'{from{transform:translate3d(0,0,0)}to{transform:translate3d(-'+w+'px,0,0)}}html.mo-np .npbg-'+m[1]+'>.npm>b{animation-name:np-s-'+m[1]+'}\n'}
 function watch(){if(!io)return;document.querySelectorAll('.npbg:not([data-mo])').forEach(el=>{el.setAttribute('data-mo','');slideFor(el);io.observe(el)})}
-function pick(){H.classList.toggle('mo-smooth',smooth());vis.forEach(el=>{if(!el.isConnected){vis.delete(el);return}if(!el.classList.contains('mo-vis'))el.classList.add('mo-vis')})}
+function pick(){H.classList.toggle('mo-smooth',smooth());H.classList.toggle('mo-np',plates());vis.forEach(el=>{if(!el.isConnected){vis.delete(el);return}if(!el.classList.contains('mo-vis'))el.classList.add('mo-vis')})}
 /* while you scroll, the plates in that list hold still and rows coming into view wait until it stops (200 ms): scrolling
    stays as smooth as with no animations. Only the moving plates get .mo-hold, so starting and stopping restyles a handful of
    small elements, never the whole list. The list itself gets .mo-scroll, which only the hover code reads. */
 let scEl=null;const held=new Set();
 function hold(on){if(on){vis.forEach(el=>{if(el.isConnected&&el.classList.contains('mo-vis')){el.classList.add('mo-hold');held.add(el)}})}
   else{held.forEach(el=>el.classList.remove('mo-hold'));held.clear()}}
-document.addEventListener('scroll',e=>{if(!H.classList.contains('mo-smooth'))return;const el=e.target&&e.target.nodeType===1?e.target:null;
+document.addEventListener('scroll',e=>{if(!H.classList.contains('mo-np'))return;const el=e.target&&e.target.nodeType===1?e.target:null;
   if(!scrolling)hold(true);if(el!==scEl){if(scEl)scEl.classList.remove('mo-scroll');scEl=el;if(el)el.classList.add('mo-scroll')}
   clearTimeout(scrolling);scrolling=setTimeout(()=>{scrolling=0;if(scEl)scEl.classList.remove('mo-scroll');scEl=null;hold(false);soon()},200)},{capture:true,passive:true});
 /* new rows (a channel opened, messages arrived, the member list scrolled in more) */
 let scanP=0;const mo=new MutationObserver(()=>{if(scanP)return;scanP=requestAnimationFrame(()=>{scanP=0;watch();soon()})});
-const boot=()=>{H.classList.toggle('mo-smooth',smooth());mo.observe(document.body,{childList:true,subtree:true});watch();soon()};
+const boot=()=>{H.classList.toggle('mo-smooth',smooth());H.classList.toggle('mo-np',plates());mo.observe(document.body,{childList:true,subtree:true});watch();soon()};
 if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
 addEventListener('ich-motion',soon);addEventListener('ich-away',soon);document.addEventListener('visibilitychange',soon);
 try{matchMedia('(hover: none)').addEventListener('change',soon)}catch(_){}
-new MutationObserver(()=>{if(H.classList.contains('mo-smooth')!==smooth())soon()}).observe(H,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if(H.classList.contains('mo-smooth')!==smooth()||H.classList.contains('mo-np')!==plates())soon()}).observe(H,{attributes:true,attributeFilter:['class']});
 /* ================= v1.21.2: decorations step at 20 frames a second on phones and Lite mode =================
  * A moving decoration is a little drawing whose parts each animate (a lights ring has dozens of bulbs). Every frame the
  * browser restyles and redraws all of them, which on a Chromebook cost more than everything else on a profile card together.

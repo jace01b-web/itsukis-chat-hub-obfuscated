@@ -36,7 +36,7 @@ const gradsOk=p=>p.evaluate(()=>{const svgs=[...document.querySelectorAll('.deco
 (async()=>{const b=await chromium.launch();console.log('v1.21.2 e2e');
   /* ---------- phone ---------- */
   const m=await open(b,{viewport:{width:360,height:800},deviceScaleFactor:2,isMobile:true,hasTouch:true},true);
-  ok(await m.evaluate(()=>ICH.VERSION==='1.21.2'),'version 1.21.2');
+  ok(await m.evaluate(()=>/^1\.21\.[2-9]$/.test(ICH.VERSION)),'version 1.21.x');
   ok(await m.evaluate(()=>{const a=ICH.Decos.svg('wfantlers'),c=ICH.Decos.svg('wfantlers'),ids=s=>(s.match(/\sid="[^"]+"/g)||[]);return ids(a).length>0&&ids(a).every(x=>!ids(c).includes(x))}),'every copy of a decoration has its own gradient ids');
   ok(await m.evaluate(()=>{const s=ICH.Decos.svg('wfantlers');return (s.match(/url\(#([^)]+)\)/g)||[]).every(u=>s.includes('id="'+u.slice(5,-1)+'"'))}),'…and its url(#…) paints point at its own gradients');
   const avs=await m.$$('.msg .av');await avs[avs.length-1].click();await sleep(1400);await m.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
@@ -95,7 +95,9 @@ const gradsOk=p=>p.evaluate(()=>{const svgs=[...document.querySelectorAll('.deco
   /* ---------- desktop (not Lite) ---------- */
   const d=await open(b,{viewport:{width:1440,height:900}},false);await d.mouse.move(700,300);await sleep(150);await d.mouse.move(705,305);await sleep(150);
   ok(await d.evaluate(()=>!document.documentElement.classList.contains('lite')&&!document.documentElement.classList.contains('anim-calm')),'desktop (not Lite): nothing is calmed down');
-  ok(await d.evaluate(()=>!document.documentElement.classList.contains('mo-smooth')),'desktop with a mouse: nameplates stay as before (hover), no motion budget');
-  await d.hover('.mrow.np');await sleep(200);ok(await d.evaluate(()=>getComputedStyle(document.querySelector('.mrow .npbg'),'::before').animationPlayState==='running'),'desktop: nameplates move on hover as before');
+  ok(await d.evaluate(()=>!document.documentElement.classList.contains('mo-smooth')&&document.documentElement.classList.contains('mo-np')),'desktop with a mouse: not the phone/Lite mode, but sliding nameplates are on (v1.21.3)');
+  await d.mouse.move(5,5);await sleep(300);
+  ok(await d.evaluate(()=>{const b=document.querySelector('.mrow .npbg.mo-vis>.npm>b');if(!b)return false;const st=getComputedStyle(b);return /^np-s/.test(st.animationName)&&st.animationPlayState==='running'}),'desktop: nameplates on screen move without pointing at them (v1.21.3)');
+  ok(await d.evaluate(()=>{const n=document.querySelector('.mrow .npbg');return getComputedStyle(n,'::before').display==='none'}),'desktop: the old repainting drift is off');
   ok(d.__errs.length===0,'no page errors on desktop');
   console.log('\n'+pass+' passed, '+fail+' failed');if(fail)console.log(fails.join('\n'));await b.close();process.exit(fail?1:0)})();

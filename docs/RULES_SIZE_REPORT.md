@@ -1,4 +1,18 @@
-# Firebase rules size report (v1.21.2)
+# Firebase rules size report (v1.21.2, updated for v1.21.3)
+
+**v1.21.3 changes on top of v1.21.2** (now 246,536 bytes, 240.8 KB of 256 KB):
+- `messages/$key/$msg/images/$i` and `files/$i`: slots 0-9 instead of 0-4 (10 attachments); `scan`: up to 10 results. Every
+  other check on a picture or file is unchanged.
+- `#staff-polls`: everyone signed in reads it and votes (like any ICH channel); posting a poll there is still mods and up.
+- Nitro (`mvp/<id>` or a running Nitro trial): files up to 104,857,600 bytes / 200 pieces (everyone else still 50 MB / 100).
+- Owner (3000) only: `ich2/files/$fid/m/size` up to 5,242,880,000, `m/n` up to 9,999 pieces, `c/$i` 0-9999, and
+  `avatars/$id/g` (animated avatar) up to 9,900,000 characters. Everyone else's limits are unchanged.
+- Holiday events (new, +266 bytes): `ich2/prefs/$id/hol/value/$ev` = `{on: boolean, vol: 0-100}` and nothing else, `$ev` a
+  short lower-case id (`christmas`, later `halloween`, `newyear`...). One rule for every holiday, so a new holiday needs no
+  rules change. Read/write stay your own (the `prefs/$id` rules above it are unchanged).
+- Leaderboard prizes need **no** rule change: only 3000's page writes them (Orbs, badges, `xmas/wpay`, `xmas/final`), which
+  the root rule already allows, and every `.validate` (wallet 0-10,000,000, badge/inventory shapes) still applies.
+
 
 **Not deployed.** Publish `firebase/rules.json` yourself in the Firebase console (Realtime Database → Rules) when you're ready.
 

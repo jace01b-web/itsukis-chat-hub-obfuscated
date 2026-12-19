@@ -80,6 +80,13 @@ const EVENT = {
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
   lb: { size: 50, servers: 10, refreshMs: 60e3 },
+  /* v1.21.3 leaderboard prizes. Each row: [from rank, to rank, Orbs, item or null]. 'all' and 'hits' are paid once when
+     the event ends; 'wk' after every finished week (the week Dec 29 - Jan 1 too). Staff and hidden people aren't ranked. */
+  lbPrizes: {
+    all: [[1, 1, 20000, 'bd_wf26gold'], [2, 2, 12000, 'bd_wf26silver'], [3, 3, 8000, 'bd_wf26bronze'], [4, 10, 4000, 'bd_wf26top10'], [11, 25, 2000, null], [26, 50, 1000, null]],
+    wk: [[1, 1, 3000, 'bd_wf26week'], [2, 2, 2000, null], [3, 3, 1500, null], [4, 10, 750, null], [11, 25, 300, null]],
+    hits: [[1, 1, 5000, 'bd_wf26mvp'], [2, 2, 3000, null], [3, 3, 2000, null], [4, 10, 750, null]],
+  },
   /* ---- anti-cheat ---- */
   cheat: { onePerNetwork: true, capStreakDays: 5, repeatFlag: 10 },
   /* ---- backend pacing ---- */
@@ -156,6 +163,9 @@ const ITEMS = {
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
   bd_wf26bronze:  { type: 'bd', key: 'wf26bronze', name: 'Bronze Snowflake', desc: '#3 of Winterfest 2026.' },
+  bd_wf26top10:   { type: 'bd', key: 'wf26top10', name: 'Top 10 Snowflake', desc: 'Top 10 of Winterfest 2026.' },
+  bd_wf26week:    { type: 'bd', key: 'wf26week', name: 'Weekly Champion', desc: '#1 of a Winterfest 2026 week.' },
+  bd_wf26mvp:     { type: 'bd', key: 'wf26mvp', name: 'Snowball MVP', desc: 'The most snowball hits of Winterfest 2026.' },
   /* v1.18 limited-time badges: the Christmas Wheel, spinning it, and being here on the holidays */
   bd_wf26lucky:   { type: 'bd', key: 'wf26lucky', name: 'Lucky Spinner', desc: 'Hit the rarest badge on the Christmas Wheel (Winterfest 2026).' },
   bd_wf26bell:    { type: 'bd', key: 'wf26bell', name: 'Jingle Bell', desc: 'Won on the Christmas Wheel (Winterfest 2026).' },

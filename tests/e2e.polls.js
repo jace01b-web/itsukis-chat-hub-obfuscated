@@ -96,16 +96,20 @@ const D={viewport:{width:1280,height:800}};
   ok(await a.evaluate(()=>/You can post again in/i.test((document.querySelector('#composerWrap')||document.body).innerText)),'after posting, the message box says when you can post again');
   ok(!(await a.evaluate(()=>ICH.Store.sendMessage('reports',{text:'second report'}).ok)),'a second report right away is refused');
   /* v1.21.2: #staff-polls (mods and up only) and the Support category */
-  ok(await a.evaluate(()=>!ICH.Store.channel('staffpolls')&&![...document.querySelectorAll('.chrow,.ch-item,[data-ch]')].some(e=>/staff-polls/.test(e.textContent))),'a member doesn’t see #staff-polls');
+  ok(await a.evaluate(()=>!!ICH.Store.channel('staffpolls')),'v1.21.3: a member sees #staff-polls');
   ok(!(await a.evaluate(()=>ICH.Store.sendMessage('staffpolls',{text:'\u{1F4CA} **Sneak?**\n1. a\n2. b'}).ok)),'a member can’t post in #staff-polls');
   await m.evaluate(()=>location.hash='#/server/ich/global');await sleep(800);
   ok(await m.evaluate(()=>!!ICH.Store.channel('staffpolls')),'a mod sees #staff-polls');
   await m.evaluate(()=>location.hash='#/server/ich/staffpolls');await sleep(1500);await m.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));
-  ok(await m.evaluate(()=>/Staff only/.test((document.querySelector('#composerWrap')||document.body).innerText)&&!!document.querySelector('.cin [data-act="createPoll"]')),'#staff-polls says it’s staff only, with Create Poll');
+  ok(await m.evaluate(()=>/Polls from the staff/.test((document.querySelector('#composerWrap')||document.body).innerText)&&!!document.querySelector('.cin [data-act="createPoll"]')),'#staff-polls tells a mod it’s polls from the staff, with Create Poll');
   await m.click('.cin [data-act="createPoll"]');await sleep(500);await m.fill('#pcQ','Staff vote?');{const i5=await m.$$('#pcOpts input');await i5[0].fill('Yes');await i5[1].fill('No')}await m.click('#pcPost');await sleep(3500);
   {const ms=sim.get('messages/staffpolls')||{},k=Object.keys(ms).find(x=>/Staff vote/.test(ms[x].text||''));ok(!!k&&!!sim.get('polls/staffpolls/'+k+'/q'),'a mod’s poll in #staff-polls is saved with its answers')}
   await o.evaluate(()=>location.hash='#/server/ich/staffpolls');await sleep(1800);
   {const v=await o.$('[data-act="pollVote"]');ok(!!v,'3000 sees the staff poll');if(v){await v.click();await sleep(1200)}ok(!!Object.keys(sim.get('polls/staffpolls')||{}).some(k=>sim.get('polls/staffpolls/'+k+'/v/3000')),'...and votes on it')}
+  await a.evaluate(()=>location.hash='#/server/ich/staffpolls');await sleep(1800);
+  ok(await a.evaluate(()=>/Only mods and up can make polls in #staff-polls/.test((document.querySelector('#composerWrap')||document.body).innerText)&&!document.querySelector('.cin [data-act="createPoll"]')),'a member in #staff-polls is told only mods and up make polls there');
+  {const v=await a.$('[data-act="pollVote"]');ok(!!v,'a member sees the staff poll');if(v){await v.click();await sleep(1200)}ok(Object.keys(sim.get('polls/staffpolls')||{}).some(k=>sim.get('polls/staffpolls/'+k+'/v/101')),'...and votes on it')}
+  ok(await a.evaluate(()=>{const h=ICH.md('<#staffpolls> look',{});return !/deleted-channel/.test(h)}),'a #staff-polls mention isn’t “#deleted-channel” for members');
   ok(await o.evaluate(()=>{const ch=ICH.Store.channel('reports'),cat=ch&&ICH.Store.channel(ch.parent);return !!cat&&cat.name==='Support'}),'#reports is in its own Support category');
   ok(a.__errs.length===0,'no page errors for a member ('+a.__errs.join('; ')+')');ok(m.__errs.length===0,'no page errors for a mod ('+m.__errs.join('; ')+')');
   ok(o.__errs.length===0,'no page errors for 3000 ('+o.__errs.join('; ')+')');

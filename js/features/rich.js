@@ -14,7 +14,10 @@ const CAT_META={fav:['Favorites','star'],recent:['Frequently Used','clock'],peop
 const ALL=[],BY=new Map(),BYE=new Map();
 (function build(){const D=ICH.EMOJI_DATA;if(!D)return;D.order.forEach(cat=>D.cats[cat].split('\n').forEach(line=>{const [e,n,t]=line.split('|');const names=n.split(',');{const cps=Array.from(e).map(c=>c.codePointAt(0));if(cps.length===2&&cps.every(c=>c>=0x1F1E6&&c<=0x1F1FF)){const cc=cps.map(c=>String.fromCharCode(c-0x1F1E6+97)).join('');if(!names.includes('flag_'+cc))names.push('flag_'+cc)}}const o={e,names,tags:t||'',cat};ALL.push(o);names.forEach(x=>{if(!BY.has(x))BY.set(x,o)});BYE.set(e,o);BYE.set(e.replace(/️/g,''),o)}))})();
 const untone=e=>String(e==null?'':e).replace(/[\u{1F3FB}-\u{1F3FF}]/gu,'');
-const nameOf=e=>{const b=untone(e);const o=BYE.get(e)||BYE.get(b)||BYE.get(b.replace(/️/g,''));return o?o.names[0]:null};
+/* v1.21.3: names are Discord's (js/core/emoji-data.js); a toned emoji is named like Discord's, e.g. 👍🏽 :thumbsup_tone3: */
+const nameOf=e=>{const b=untone(e);const o=BYE.get(e)||BYE.get(b)||BYE.get(b.replace(/️/g,''));if(!o)return null;const tm=/[\u{1F3FB}-\u{1F3FF}]/u.exec(String(e));return tm?o.names[0]+'_tone'+(tm[0].codePointAt(0)-0x1F3FA):o.names[0]};
+/* :thumbsup_tone3: -> 👍🏽 (only for emoji that take skin tones, like Discord) */
+function byToneName(name){const m=/^(.+)_tone([1-5])$/.exec(String(name||''));if(!m)return null;const o=BY.get(m[1]);if(!o)return null;const e=withTone(o.e,+m[2]);return e!==o.e?e:null}
 /* ================= custom emoji (server) ================= */
 const LOCAL_KEY='global:srvEmoji';
 function localEmoji(){const r=ICH.IDB.get('settings',LOCAL_KEY);return (r&&r.value)||{}}
@@ -54,7 +57,7 @@ function richify(html,raw,sid,gate){if(!raw||(raw.indexOf(':')<0&&!UNI.test(raw)
       const frag=document.createDocumentFragment();let last=0,m;
       while((m=RX.exec(txt))){let node=null;
         if(m[1]){if(gate&&!gate(m[2])){node=document.createTextNode(':'+m[1]+':')}else{const e=emojiOf(m[2]).find(x=>x.id===m[3]);if(!e&&online())R().watchEmoji(m[2]);node=e?customNode(e):document.createTextNode(':'+m[1]+':')}}
-        else{const o=BY.get(m[4]);if(o)node=document.createTextNode(o.e);else{const e=findCustom(m[4],sid);if(e&&(!gate||gate(e.sid)))node=customNode(e)}}
+        else{const o=BY.get(m[4]),tn=o?null:byToneName(m[4]);if(o)node=document.createTextNode(o.e);else if(tn)node=document.createTextNode(tn);else{const e=findCustom(m[4],sid);if(e&&(!gate||gate(e.sid)))node=customNode(e)}}
         if(node){frag.appendChild(document.createTextNode(txt.slice(last,m.index)));frag.appendChild(node);last=RX.lastIndex}}
       frag.appendChild(document.createTextNode(txt.slice(last)));c.replaceWith(frag)}
     else if(c.nodeType===1&&!['CODE','PRE','A'].includes(c.tagName))walk(c)}};
@@ -81,7 +84,7 @@ function convertOut(text){if(!text||text.indexOf(':')<0)return text;const sid=cu
   return text.replace(/(`{1,3})[\s\S]*?\1|<:[a-zA-Z0-9_]{2,32}:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+>|:([a-zA-Z0-9_+\-]{1,40}):/g,(all,code,name)=>{if(code)return all;
     if(!name){ /* a pasted/copied emoji code: only kept when you are allowed to use it (Nitro / Nitro Basic, or this server's own emoji) */
       const t=/^<:([^:]+):([^:]+):([^>]+)>$/.exec(all);return t&&hasNitro()?all:(t?':'+t[1]+':':all)}
-    const o=BY.get(name);if(o)return o.e;const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
+    const o=BY.get(name);if(o)return o.e;{const tn=byToneName(name);if(tn)return tn}const e=byAlias(name)||findCustom(name,sid);if(!e)return all;
     if(e.sid===sid&&String(e.name).toLowerCase()===String(name).toLowerCase()&&findCustom(e.name,sid)===e)return ':'+e.name+':';
     return hasNitro()?tokenOf(e):all})}
 const _send=S().sendMessage;S().sendMessage=function(chId,o){if(o&&o.text)o=Object.assign({},o,{text:convertOut(o.text)});return _send.call(this,chId,o)};
@@ -124,7 +127,9 @@ const toneOf=()=>{const t=+S().pref('emojiTone',0)||0;return t>=1&&t<=5?t:0};
 function withTone(e,t){if(!t||!MODB||/[\u{1F3FB}-\u{1F3FF}]/u.test(e))return e;const cps=Array.from(e);if(cps.filter(c=>MODB.test(c)).length!==1)return e;let out='';
   for(let i=0;i<cps.length;i++){const c=cps[i];if(c==='\uFE0F'&&i>0&&MODB.test(cps[i-1]))continue;out+=c;if(MODB.test(c))out+=TONES[t]}return out}
 const STD_HTML=new Map();
-function stdGrid(cat){const t=toneOf(),k=cat+'|'+t;let h=STD_HTML.get(k);if(h==null){h=ALL.filter(o=>o.cat===cat).map(o=>{const v=withTone(o.e,t);return btn(v,o.names[0],esc(v))}).join('');STD_HTML.set(k,h)}return h}
+/* the name Discord shows for an emoji with your skin tone: :thumbsup_tone3: */
+const toneName=(o,t)=>t&&withTone(o.e,t)!==o.e?o.names[0]+'_tone'+t:o.names[0];
+function stdGrid(cat){const t=toneOf(),k=cat+'|'+t;let h=STD_HTML.get(k);if(h==null){h=ALL.filter(o=>o.cat===cat).map(o=>{const v=withTone(o.e,t);return btn(v,toneName(o,t),esc(v))}).join('');STD_HTML.set(k,h)}return h}
 const toneBtn=()=>'<button class="ep-tone" id="epTone" type="button" data-tip="Change Skin Tone" aria-label="Change skin tone">'+withTone('\u{1F44F}',toneOf())+'</button>';
 function addEmojiBtn(){const sid=curSid();if(!sid)return '';const me=S().meId(),sv=S().server&&S().server(sid);let ok=false;try{ok=!!sv&&(S().can(sid,me,'manageExpressions')||sv.ownerId===me||S().isOwner(me))}catch(_){}
   return ok?'<button class="btn secondary sm ep-add" type="button" data-act="go" data-to="serversettings/'+esc(sid)+'/emoji">Add Emoji</button>':''}
@@ -178,7 +183,7 @@ function search(root,raw){const bd=root.querySelector('#epBody');if(!bd)return;c
   try{customGroups().forEach(g=>g.e.forEach(e=>{const a=String(aliasOf(e));if(a.toLowerCase().includes(v))add(insertOf(e),a,imgTag(e),!canUse(e))}))}catch(_){}
   bd.querySelectorAll('.ep-sec[data-sec="wf"] .ep-e').forEach(b=>{if(String(b.dataset.n||'').toLowerCase().includes(v))add(b.dataset.e,b.dataset.n,b.innerHTML)});
   const pre=[],rest=[];for(const o of ALL){if(o.names.some(x=>x.startsWith(v)))pre.push(o);else if(o.names.some(x=>x.includes(v))||o.tags.includes(v))rest.push(o)}
-  {const t=toneOf();pre.concat(rest).forEach(o=>{const e=withTone(o.e,t);add(e,o.names[0],esc(e))})}
+  {const t=toneOf();pre.concat(rest).forEach(o=>{const e=withTone(o.e,t);add(e,toneName(o,t),esc(e))})}
   if(!res){res=document.createElement('section');res.className='ep-sec ep-res';bd.prepend(res)}
   res.innerHTML=out.length?'<h4>'+icon('search',14)+'Search results</h4><div class="ep-grid">'+out.join('')+'</div>':'';
   bd.classList.add('searching');if(no)no.hidden=!!out.length;bd.scrollTop=0}
@@ -220,8 +225,11 @@ function acClose(){if(ac){ac.el.remove();ac=null}}
 function acUpdate(t){const pos=t.selectionStart,before=t.value.slice(0,pos),m=/(^|\s):([a-zA-Z0-9_+\-]{2,30})$/.exec(before);if(!m)return acClose();
   const q=m[2].toLowerCase(),sid=curSid();const out=[];
   customGroups().forEach(g=>g.e.forEach(e=>{const a=aliasOf(e);if(a.toLowerCase().includes(q)&&canUse(e))out.push({v:':'+a+':',n:a,h:imgTag(e)})}));
-  for(const o of ALL){if(out.length>=40)break;if(o.names.some(n=>n.startsWith(q)))out.push({v:o.e,n:o.names.find(n=>n.startsWith(q)),h:esc(o.e)})}
-  for(const o of ALL){if(out.length>=40)break;if(!o.names.some(n=>n.startsWith(q))&&o.names.some(n=>n.includes(q)))out.push({v:o.e,n:o.names.find(n=>n.includes(q)),h:esc(o.e)})}
+  /* v1.21.3: like Discord: your skin tone, and :name_tone1-5: typed out */
+  {const tm=/^(.+)_tone([1-5])?$/.exec(q),t=toneOf();
+   if(tm){for(const o of ALL){if(out.length>=40)break;if(o.names.some(n=>n.startsWith(tm[1]))){const tt=tm[2]?+tm[2]:0;const list=tt?[tt]:[1,2,3,4,5];for(const k of list){const v=withTone(o.e,k);if(v!==o.e)out.push({v,n:o.names[0]+'_tone'+k,h:esc(v)})}}}}
+   for(const o of ALL){if(out.length>=40)break;if(o.names.some(n=>n.startsWith(q))){const v=withTone(o.e,t),pn=o.names.find(n=>n.startsWith(q));out.push({v,n:v!==o.e&&pn===o.names[0]?toneName(o,t):pn,h:esc(v)})}}
+   for(const o of ALL){if(out.length>=40)break;if(!o.names.some(n=>n.startsWith(q))&&o.names.some(n=>n.includes(q))){const v=withTone(o.e,t),pn=o.names.find(n=>n.includes(q));out.push({v,n:v!==o.e&&pn===o.names[0]?toneName(o,t):pn,h:esc(v)})}}}
   if(!out.length)return acClose();const list=out.slice(0,10);
   if(!ac){const el=document.createElement('div');el.className='emo-ac';document.body.appendChild(el);ac={el,i:0}}
   ac.list=list;ac.start=pos-m[2].length-1;ac.t=t;ac.i=Math.min(ac.i,list.length-1);
