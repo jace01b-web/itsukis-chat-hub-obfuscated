@@ -41,12 +41,15 @@ const OFFICIAL='ich';
 const ICH_CHANNELS=[
   {id:'global',cid:'general',name:'general',cat:'text',type:'text',pos:0,topic:'The main chat. Everyone is here.'},
   {id:'announcements',cid:'announcements',name:'announcements',cat:'text',type:'announce',pos:1,topic:'Updates from the owners.',locked:true,gate:'owner'},
+  /* v1.21.2: #reports, near the top so people find it: bugs, problems with the site and rule-breakers. 1 message every 6 hours,
+     like #suggestions (the rules keep the timer in ich2/slow/reports). Reporting someone privately is still Report on a message. */
+  {id:'reports',cid:'reports',name:'reports',cat:'text',type:'text',pos:1.5,topic:'Report bugs, problems with the site and rule-breakers. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One report per message: what happened, where, and who (a screenshot helps). To report someone privately, use Report on their message instead.'},
   {id:'shitpost',cid:'shitpost',name:'shitpost',cat:'text',type:'text',pos:2,topic:'Staff post, everyone reads.',locked:true,gate:'staff'},
   /* v1.11: the VIP / MVP lounges are gone; three community channels instead (the database rules know these keys too) */
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
-  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Staff and Supporters make them, everyone votes.',pollsOnly:true},
+  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Mods and up make them, everyone votes.',pollsOnly:true},
   /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
   {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
@@ -61,8 +64,8 @@ const ICH_CHANNELS=[
   {id:'memes',cid:'memes',name:'memes',cat:'community',type:'text',pos:3.7,topic:'Random memes, funny pics and GIFs. Same rules as #general: no NSFW, gore or slurs.',memes:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter','music','art','memes'];
-const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','reports','winter','music','art','memes'];
+const SLOW_KEYS=new Set(['promote','suggestions','reports']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
 const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));

@@ -304,7 +304,7 @@ css+='.frame-wfholly{box-shadow:0 0 0 3px #1f8a48,0 0 0 5px #0e0e11,0 0 0 2px #0
 /* v1.20.1 Gold bonus-tier name styles */
 css+='.ns-wfice{font-weight:800;background:linear-gradient(90deg,#9fdcff 0%,#ffffff 22%,#6fc3ff 40%,#e6f7ff 60%,#9fdcff 80%,#ffffff 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 6s linear infinite;filter:drop-shadow(0 0 4px rgba(127,199,255,.45))}'+
   '.ns-wfrose{font-weight:800;background:linear-gradient(90deg,#ff8fb3 0%,#fff0f5 25%,#ff6f9f 45%,#ffd6e4 65%,#ff8fb3 85%,#fff0f5 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 7s linear infinite;filter:drop-shadow(0 0 4px rgba(255,111,159,.4))}';
-css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora,.lite .ns-wfice,.lite .ns-wfrose,.reduce-motion .ns-wfice,.reduce-motion .ns-wfrose{animation:none!important}';
+css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.anim-still .ns-wfgold,.anim-still .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora,.anim-still .ns-wfice,.anim-still .ns-wfrose,.reduce-motion .ns-wfice,.reduce-motion .ns-wfrose{animation:none!important}';
 const st=document.createElement('style');st.id='xmas-art2';st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
 /* ---------------- catalog (new items) and previews ---------------- */

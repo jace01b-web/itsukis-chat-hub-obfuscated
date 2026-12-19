@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.1+20261218.201647">
+<meta name="ich-build" content="1.21.2+20261219.041906">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -356,7 +356,7 @@ body[data-page="settings"] #main,body[data-page="serversettings"] #main{border-r
 .xm-glow{position:relative;animation:none!important}
 .xm-glow::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px rgba(88,101,242,.25),0 0 18px rgba(88,101,242,.45);opacity:0;pointer-events:none;animation:xmGlow2 1.6s ease-in-out infinite}
 @keyframes xmGlow2{50%{opacity:1}}
-.lite .xmas-nav .xmas-soon.live::after,.reduce-motion .xmas-nav .xmas-soon.live::after,.lite .xm-glow::after,.reduce-motion .xm-glow::after{animation:none}
+.anim-still .xmas-nav .xmas-soon.live::after,.reduce-motion .xmas-nav .xmas-soon.live::after,.anim-still .xm-glow::after,.reduce-motion .xm-glow::after{animation:none}
 /* v1.19.4 Discord: nameplates in lists (DMs, friends, members, your panel) play when you hover the row, like Discord.
    They used to animate all the time, which repainted the lists every frame. Shop / editor / profile previews still play. */
 :is(.dmrow,.frow,.mrow,.userpanel)>.npbg::before,:is(.dmrow,.frow,.mrow,.userpanel)>.npbg i{animation-play-state:paused}
@@ -2156,7 +2156,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .xmas-card .xc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#1d4d36,#2f7a55);color:#ffd666;margin-bottom:6px}
 .xmas-card b{color:var(--text)}.xmas-card small{color:var(--text-muted)}
 .xmas-card .xc-lock{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:4px;font:800 10px var(--font);letter-spacing:.06em;color:var(--text-muted);text-transform:uppercase}
-.reduce-motion .xmas-snow i,.reduce-motion .xmas-lights span,.reduce-motion .xmas-tree svg,.lite .xmas-lights span,.lite .xmas-tree svg{animation:none}
+.reduce-motion .xmas-snow i,.reduce-motion .xmas-lights span,.reduce-motion .xmas-tree svg,.anim-still .xmas-lights span,.anim-still .xmas-tree svg{animation:none}
 .reduce-motion .xmas-snow{display:none}
 
 /* ---------- extra password ---------- */
@@ -2492,11 +2492,11 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 }
 
 /* ---------- quiet modes: lite, reduced motion, holiday effects off, background tabs ---------- */
-.lite .xm-snowlayer,.reduce-motion .xm-snowlayer,html:not(.xm-on) .xm-snowlayer{display:none}
-.lite .xmas-nav .xmas-soon.live,.reduce-motion .xmas-nav .xmas-soon.live,.lite .xm-door.can .xm-door-front,.reduce-motion .xm-door.can .xm-door-front,.lite .xm-flame.on,.reduce-motion .xm-flame.on,.lite .xm-present,.reduce-motion .xm-present,
-.lite .npbg-wflights::before,.lite .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.lite .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
-.lite .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.lite .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
-.reduce-motion .xm-door-front,.lite .xm-door-front{transition:none}
+.anim-still .xm-snowlayer,.reduce-motion .xm-snowlayer,html:not(.xm-on) .xm-snowlayer{display:none}
+.anim-still .xmas-nav .xmas-soon.live,.reduce-motion .xmas-nav .xmas-soon.live,.anim-still .xm-door.can .xm-door-front,.reduce-motion .xm-door.can .xm-door-front,.anim-still .xm-flame.on,.reduce-motion .xm-flame.on,.anim-still .xm-present,.reduce-motion .xm-present,
+.anim-still .npbg-wflights::before,.anim-still .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.anim-still .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
+.anim-still .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.anim-still .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
+.reduce-motion .xm-door-front,.anim-still .xm-door-front{transition:none}
 @media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before{animation:none!important}}
 /* v1.14: the Daily Spin's Winterfest bonus */
 .spin-x{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.02em;color:#2a1600;background:linear-gradient(90deg,#ffe58a,#f0b232);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 2px 10px rgba(240,178,50,.35)}
@@ -2526,7 +2526,7 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .xm-how{border-radius:12px;background:var(--bg-card,#2b2d31);padding:12px 16px;border:1px solid rgba(255,255,255,.06)}
 .xm-how summary{cursor:pointer;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--text-1,#f2f3f5)}
 .xm-how ol{margin:10px 0 2px 18px;display:grid;gap:6px;color:var(--text-2,#b5bac1);line-height:1.45}
-.lite .xm-glow,.reduce-motion .xm-glow{animation:none}
+.anim-still .xm-glow,.reduce-motion .xm-glow{animation:none}
 @media (max-width:700px){.xm-tnext{grid-template-columns:1fr;gap:10px}.xm-tnext-r{justify-content:flex-start}}
 /* v1.14: wide previews (nameplates) stay inside their tier */
 .xm-col{grid-template-columns:minmax(0,1fr)}.xm-cell{min-width:0;overflow:hidden}.xm-cell .xm-pv-np2{max-width:100%}.xm-cell .xm-pv-np2 .np-sample{padding:0 6px}.xm-cell .xm-pv-np2 .nps-n{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2601,7 +2601,7 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 @media (max-width:640px){.xm-gift{grid-template-columns:auto 1fr}.xm-gift>.btn{grid-column:1/-1}.xm-boost{flex-wrap:wrap}}
 /* Christmas Day: golden flakes mixed into the chat snowfall */
 html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-shadow:0 0 6px rgba(255,229,138,.8)}
-.lite .xm-boost.on .xm-boost-x,.reduce-motion .xm-boost.on .xm-boost-x,.lite .xm-gift .xm-gift-box,.reduce-motion .xm-gift .xm-gift-box{animation:none!important}
+.anim-still .xm-boost.on .xm-boost-x,.reduce-motion .xm-boost.on .xm-boost-x,.anim-still .xm-gift .xm-gift-box,.reduce-motion .xm-gift .xm-gift-box{animation:none!important}
 .ep-big .wfemo{width:28px;height:28px;margin:0}
 /* v1.20 the Snowflake Shop */
 .xs-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
@@ -2927,7 +2927,7 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 @keyframes pfSwing{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
 @keyframes pfTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes pfSpin{to{transform:rotate(360deg)}}
-.lite .pfr,.lite .pfr::before,.lite .pfr::after{animation:none!important}
+.anim-still .pfr,.anim-still .pfr::before,.anim-still .pfr::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.pfr,.pfr::before,.pfr::after{animation:none!important}}
 
 </style>
@@ -3149,9 +3149,11 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 /* css/lite.css - v1.10 "lite mode": automatic on Chromebooks and other weak devices (see ICH.isLite).
    Stops the decorative infinite animations, drops blur effects and lets the browser skip drawing messages and member
    rows that are off screen. Nothing changes in how the site works. */
-.lite .av .deco,.lite .av .ldeco,.lite .deco svg *,.lite .npbg::before,.lite .npbg i{animation:none!important}
-.lite .npbg i{display:none}
-.lite [class*="deco-"],.lite [class*="fx-"],.lite [class*="nameeff"],.lite [class*="ne-"]{animation:none!important}
+/* v1.21.2: Lite mode keeps the animations (css/motion.css runs them the cheap way). These rules now only apply if the page
+   still can't keep up and js/features/motion.js has had to stop them (html.anim-still). */
+.anim-still .av .deco,.anim-still .av .ldeco,.anim-still .deco svg *,.anim-still .npbg::before,.anim-still .npbg i{animation:none!important}
+.anim-still .npbg i{display:none}
+.anim-still [class*="deco-"],.anim-still [class*="fx-"],.anim-still [class*="nameeff"],.anim-still [class*="ne-"]{animation:none!important}
 .lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* v1.18.8: no more content-visibility on messages and member rows. It made the browser clip everything that sticks out
    of a message (the hover bar with React / Reply / Edit was cut in half) and guessed every off-screen message at 56px, so
@@ -3356,6 +3358,92 @@ html.ich-away #ichPet *{animation-play-state:paused!important}
 .snav-i.wn-new::after{content:'NEW';margin-left:auto;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:#f23f43;color:#fff}
 
 </style>
+<style data-src="css/motion.css">
+/* css/motion.css - v1.21.2 smooth animations on phones and Chromebooks (see js/features/motion.js).
+   html.mo-smooth  = Lite mode (on by itself on Chromebooks) or a touch screen without a mouse (phones, tablets).
+   Everything that moves there is either drawn by the graphics card (no repainting at all) or kept to a small budget of
+   things on screen, and the lag watchdog calms it down (html.anim-calm) or stops it (html.anim-still) if it ever stutters. */
+
+/* ---------- nameplates: the pattern slides on the graphics card ----------
+   The old drift moved background-position, which repaints the plate every frame; that's why lists only played it on hover.
+   Here the pattern is one tile wider than the plate and slides one tile per loop with transform (no repaint, no jump), under
+   a still mask that fades it out behind the name, exactly like before. Plates on screen move all the time. */
+.npbg>.npm{display:none}
+html.mo-smooth .npbg::before{display:none}
+html.mo-smooth .npbg>.npm{display:block;position:absolute;inset:0;overflow:hidden;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%);mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%)}
+html.mo-smooth .npbg>.npm>b{position:absolute;top:0;bottom:0;left:0;width:calc(100% + var(--np-w,400px));background:var(--np-pat) 0 var(--np-y,50%)/var(--np-size) repeat-x;animation:np-slide var(--np-dur,40s) linear infinite;will-change:transform}
+/* (motion.js gives each plate its own np-s-<id> slide with a fixed distance; np-slide is the fallback) */
+@keyframes np-slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--np-w,400px)),0,0)}}
+/* Winterfest plates: the bulbs / stars twinkle with opacity (graphics card) instead of a glow filter (repaint) */
+html.mo-smooth .npbg-wflights>.npm{animation:np-bulbs 1.2s steps(2) infinite}
+@keyframes np-bulbs{0%{opacity:.72}50%{opacity:1}}
+html.mo-smooth .npbg-wfstarry>.npm{animation:np-stars 2.6s ease-in-out infinite}
+@keyframes np-stars{50%{opacity:.55}}
+/* only plates you can see move (js/features/motion.js marks them .mo-vis); the shine stays hidden on the ones that don't */
+html.mo-smooth .npbg:not(.mo-vis)>.npm,html.mo-smooth .npbg:not(.mo-vis)>.npm>b,html.mo-smooth .npbg:not(.mo-vis)>i{animation-play-state:paused}
+html.mo-smooth .npbg.mo-vis>.npm,html.mo-smooth .npbg.mo-vis>.npm>b,html.mo-smooth .npbg.mo-vis>i{animation-play-state:running;visibility:visible}
+html.mo-smooth .npbg:not(.mo-vis)>i{visibility:hidden}
+.reduce-motion .npbg>.npm,.reduce-motion .npbg>.npm>b,.anim-still .npbg>.npm,.anim-still .npbg>.npm>b{animation:none!important}
+@media (prefers-reduced-motion:reduce){.npbg>.npm,.npbg>.npm>b{animation:none!important}}
+
+/* ---------- Winterfest name styles in lists: when you point at or tap the row ----------
+   They're gradient text redrawn every frame: on a slowed-down Chromebook six of them kept it 90% busy. So in lists they hold
+   still until you point at or tap the row; on profile cards, in the shop and in pickers they always move. (Decorations in
+   lists are pictures until you point at the row, as before; the ones that move are stepped by motion.js.) */
+html:is(.lite,.anim-calm,.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi) [class*="ns-wf"]{animation-play-state:paused}
+html:is(.lite,.anim-calm,.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi):is(:hover,:focus-within) [class*="ns-wf"]{animation-play-state:running}
+/* where they do move (profile cards, the shop, hovering a row) they shimmer in ~10 steps a second instead of every frame:
+   it's a slow sweep, so it looks the same, at a fraction of the redrawing */
+html.mo-smooth [class*="ns-wf"]{animation-timing-function:steps(72)!important}
+/* the old ::before drift, on a desktop after the watchdog's first step */
+html.anim-calm:not(.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi):not(:hover) .npbg::before{animation-play-state:paused}
+/* while a list scrolls (motion.js) its plates hold still */
+.npbg.mo-hold>.npm,.npbg.mo-hold>.npm>b,.npbg.mo-hold>i{animation-play-state:paused!important}
+/* a moving decoration gets its own small layer, so each step repaints ~50-100 px of it instead of the row or the card */
+:is(.pcard,.popout,.fullprofile,.pick,.pcard2,.pm,.lp,.acctpop,.esec-b,.deco-live,.ed3) .av .deco.svgd:has(svg),
+.av:hover .deco.svgd:has(svg){will-change:transform}
+
+/* ---------- the watchdog ---------- */
+html.anim-calm .xm-snowlayer{display:none}
+html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
+.mo-note{display:block;margin-top:6px;font-size:13px;line-height:18px;color:var(--text-warning,#f0b232);font-weight:600}
+.mo-note a{color:var(--text-link,#00a8fc);cursor:pointer}
+
+</style>
+<style data-src="css/mobile.css">
+/* css/mobile.css - v1.21.2 phone fixes (avatar decorations, profile cards, the message box) */
+
+/* profile cards: a decoration that sticks out above the avatar (antlers, hats, crowns) was cut off by the top of the card
+   or drawn under a profile frame; the card leaves room for it now, and the avatar sits clear of the frame's edge */
+.pcard:not(.pc-full):not(.has-img):has(.pc-av .deco) .pc-banner{height:78px}
+.profilepop .pc-av,.pcard.framed .pc-av,.has-pfr .pc-av{margin-left:16px}
+
+@media (max-width:600px){
+  /* chat: the avatar sits a little further in, so its decoration no longer runs into the screen edge or across the
+     coloured bar of a chat bubble */
+  .msg{padding-left:66px}.mgut{left:16px}
+  .msg[class*=" bb-wf"]::before{left:4px;right:4px}
+  .msg[class*=" bb-wf"]::after{left:4px;width:3px}
+  /* the message box: the text field was squeezed to ~80 px ("Messag / e / #general"). The gift button moves into the +
+     menu, the buttons are a bit narrower, the mic makes way for Send once you type, and the hint stays on one line */
+  .cin .cr .cgift{display:none}
+  .cin .cbtn{width:36px}
+  .cin #composer{min-width:0;flex:1 1 auto}
+  .cin #composer::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cin:has(#composer:not(:placeholder-shown)) .cmic{display:none}
+  /* a profile popout is centred on the screen and as wide as it can be, instead of a narrow card stuck to one side */
+  .popout.profilepop{left:50%!important;right:auto!important;width:min(360px,calc(100vw - 16px))!important;translate:-50% 0;max-height:calc(100dvh - 24px)}
+  .popout.profilepop>.pp-in{max-height:calc(100dvh - 24px)}
+  /* toasts were as big as a card and covered what you were reading */
+  .toast{max-width:calc(100vw - 32px);font-size:14px;line-height:1.35}
+}
+@media (max-width:600px){
+  /* Friends header: "Add Friend" was cut in half at the screen edge */
+  #topbar .tabs .tab{padding:4px 8px;font-size:15px}
+  #topbar .tabs{gap:2px}
+}
+
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -3462,12 +3550,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.1';
+window.ICH.VERSION='1.21.2';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-18';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.1+20261218.201647';
-window.ICH.BUILD_N=20261218201647;
+window.ICH.BUILD_ID='1.21.2+20261219.041906';
+window.ICH.BUILD_N=20261219041906;
 
 </script>
 <script data-src="js/core/config.js">
@@ -4585,12 +4673,15 @@ const OFFICIAL='ich';
 const ICH_CHANNELS=[
   {id:'global',cid:'general',name:'general',cat:'text',type:'text',pos:0,topic:'The main chat. Everyone is here.'},
   {id:'announcements',cid:'announcements',name:'announcements',cat:'text',type:'announce',pos:1,topic:'Updates from the owners.',locked:true,gate:'owner'},
+  /* v1.21.2: #reports, near the top so people find it: bugs, problems with the site and rule-breakers. 1 message every 6 hours,
+     like #suggestions (the rules keep the timer in ich2/slow/reports). Reporting someone privately is still Report on a message. */
+  {id:'reports',cid:'reports',name:'reports',cat:'text',type:'text',pos:1.5,topic:'Report bugs, problems with the site and rule-breakers. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One report per message: what happened, where, and who (a screenshot helps). To report someone privately, use Report on their message instead.'},
   {id:'shitpost',cid:'shitpost',name:'shitpost',cat:'text',type:'text',pos:2,topic:'Staff post, everyone reads.',locked:true,gate:'staff'},
   /* v1.11: the VIP / MVP lounges are gone; three community channels instead (the database rules know these keys too) */
   {id:'chill',cid:'semi-moderated',name:'semi-moderated',cat:'text',type:'text',pos:3,topic:'Looser rules, lighter moderation. Still no slurs, threats, NSFW, doxxing or raids.',semi:true},
   /* v1.18.9: #spam, so people unlocking the hourly Christmas Wheel don't flood #general (counts for the wheel, not for chat Snowflakes / the meter) */
   {id:'spam',cid:'spam',name:'spam',cat:'text',type:'text',pos:4,topic:'Spam away. Counts toward the hourly Christmas Wheel. Still no slurs, threats, NSFW, doxxing or raids.',spam:true},
-  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Staff and Supporters make them, everyone votes.',pollsOnly:true},
+  {id:'polls',cid:'polls',name:'polls',cat:'community',type:'text',pos:0,topic:'Polls only. Mods and up make them, everyone votes.',pollsOnly:true},
   /* v1.19: #game-night. Every Friday a poll (6-7 PM Central) picks the game; game night starts 7:30. js/features/gamenight.js */
   {id:'gamenight',cid:'game-night',name:'game-night',cat:'community',type:'text',pos:0.5,topic:'Friday game night: vote 6–7 PM Central on what to play, we start at 7:30.',gamenight:true},
   {id:'promote',cid:'promote',name:'promote-your-server',cat:'community',type:'text',pos:1,topic:'Share your ICH servers and invites. Slowmode: 1 message every 6 hours.',slow:21600000},
@@ -4605,8 +4696,8 @@ const ICH_CHANNELS=[
   {id:'memes',cid:'memes',name:'memes',cat:'community',type:'text',pos:3.7,topic:'Random memes, funny pics and GIFs. Same rules as #general: no NSFW, gore or slurs.',memes:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['voice','Voice Channels',2]];
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','winter','music','art','memes'];
-const SLOW_KEYS=new Set(['promote','suggestions']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
+const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','reports','winter','music','art','memes'];
+const SLOW_KEYS=new Set(['promote','suggestions','reports']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
 const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));
@@ -6979,8 +7070,13 @@ const D={
   /* Starfall: a slowly turning constellation */
   starfall(){const ps=[-100,-60,-20,30,95,150,200].map(a=>pt(55,a));return '<g class="spin slow"><path d="M'+ps.slice(0,4).map(p=>f(p[0])+' '+f(p[1])).join('L')+'" fill="none" stroke="#cfe0ff" stroke-opacity=".6" stroke-width="1"/>'+ps.map((p,i)=>star(p[0],p[1],i%2?4.5:7,i%3?W:'#ffe9a0')).join('')+'</g>'},
 };
-const cache={};
-ICH.Decos={ids:Object.keys(D),svg(id){if(!D[id])return '';return cache[id]||(cache[id]='<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">'+D[id]()+'</svg>')},
+const cache={};let uid=0;
+/* v1.21.2: every copy of a decoration gets its own gradient ids. They all used to share ids like #wfBrown, and the browser
+   paints url(#wfBrown) with the FIRST element of that id on the page; when that copy sat in something hidden (the phone
+   layout hides the side panels) the gradient painted as nothing, so antlers, hats and bells showed as black outlines. */
+const own=s=>{if(s.indexOf(' id="')<0)return s;const n='-'+(++uid).toString(36);
+  return s.replace(/(\s)id="([^"]+)"/g,'$1id="$2'+n+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+n+')').replace(/(\s(?:xlink:)?href)="#([^"]+)"/g,'$1="#$2'+n+'"')};
+ICH.Decos={ids:Object.keys(D),svg(id){if(!D[id])return '';return own(cache[id]||(cache[id]='<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">'+D[id]()+'</svg>'))},
   /* v1.12: event art (js/ui/xmas-art.js) registers its decorations here, with the same drawing helpers */
   add(id,fn){D[id]=fn;delete cache[id];ICH.Decos.ids=Object.keys(D)},h:{W,K,G,G2,G3,pt,f,star}};
 })();
@@ -7011,7 +7107,7 @@ ui.decoUri=id=>{if(id in decoUris)return decoUris[id];const sv=ICH.Decos&&ICH.De
 (function(){const ROW='.msg,.mrow,.dmrow,.frow,.userpanel,.chrow,.fr,.dmi,.av';let cur=null;
   const live=r=>{r.querySelectorAll('.deco[data-dk]>img.deco-i').forEach(i=>{const sp=i.parentNode,sv=ICH.Decos&&ICH.Decos.svg(sp.dataset.dk);if(sv){sp.innerHTML=sv;sp.__live=1}})};
   const rest=r=>{r.querySelectorAll('.deco[data-dk]').forEach(sp=>{if(!sp.__live)return;sp.__live=0;const u=ui.decoUri(sp.dataset.dk);if(u)sp.innerHTML='<img class="deco-i" src="'+u+'" alt="" draggable="false">'})};
-  document.addEventListener('mouseover',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(ROW);if(r===cur)return;if(cur&&!(r&&cur.contains(r)))rest(cur);cur=r;if(r&&!ICH.away&&r.querySelector('.deco[data-dk]'))live(r)},{passive:true});
+  document.addEventListener('mouseover',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(ROW);if(r===cur)return;if(r&&r.closest('.mo-scroll'))return;/* v1.21.2: not while that list is scrolling */if(cur&&!(r&&cur.contains(r)))rest(cur);cur=r;if(r&&!ICH.away&&r.querySelector('.deco[data-dk]'))live(r)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(cur){rest(cur);cur=null}});})();
 /* v1.15 Profile Frames: a layer drawn just inside the edge of whatever wraps the profile (css/frames.css) */
 ui.frameId=u=>{const f=u&&u.frame;return f&&f!=='none'&&/^[a-z0-9]{1,24}$/.test(f)?f:''};
@@ -7063,7 +7159,9 @@ ui.orb=(n,sz)=>'<img class="orb" src="'+ICH.Art.ORB+'" width="'+(sz||16)+'" heig
 ui.tagChip=u=>{const t=u&&u.tag;if(!t||!t.text)return '';return '<span class="tagchip" data-tip="Server Tag: '+esc(t.server||t.text)+'"><i style="background:'+esc(t.color||'#5865f2')+'"></i>'+esc(String(t.text).slice(0,4).toUpperCase())+'</span>'};
 ui.groupColor=id=>'hsl('+(ICH.hash(id)%360)+',55%,48%)';
 ui.gameColor=n=>'linear-gradient(135deg,hsl('+(ICH.hash(n||'g')%360)+',70%,55%),hsl('+((ICH.hash(n||'g')+60)%360)+',70%,40%))';
-ui.nameplateBg=id=>'<span class="npbg npbg-'+esc(id)+'" aria-hidden="true"><i></i></span>';
+/* v1.21.2: <b class="npm"><b></b></b> is the same pattern drawn so the graphics card can slide it with no repainting; phones and
+   Lite mode (html.mo-smooth, css/motion.css) use it to keep nameplates moving in lists. Other devices still use ::before. */
+ui.nameplateBg=id=>'<span class="npbg npbg-'+esc(id)+'" aria-hidden="true"><b class="npm"><b></b></b><i></i></span>';
 ui.fxLayer=id=>id&&id!=='none'?'<span class="fx fx-'+esc(id)+'" aria-hidden="true"></span>':'';
 /* nameplate preview row: avatar + name over the patterned bar (editor, shop, settings) */
 ui.npSample=(u,id,wide)=>'<div class="np-sample'+(wide?' wide':'')+(id&&id!=='none'?' np np-'+esc(id):'')+'">'+(id&&id!=='none'?ui.nameplateBg(id):'')+ui.avatar(u,24,{deco:false})+'<b class="nps-n">'+esc(u.__preview?(u.display||u.username):ICH.Store.displayName(u.id))+'</b></div>';
@@ -7080,14 +7178,21 @@ ui.coverStyle=(o)=>'background-image:url('+ICH.Art.promo(o)+')';
 'use strict';
 const ICH=window.ICH;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||document.documentElement.classList.contains('lite')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* v1.21.2: Lite mode (Chromebooks) plays effects too, just at ~25 fps on a 1x canvas; only the lag watchdog's last step
+   (html.anim-still, js/features/motion.js) or Reduce Motion holds them still. */
+const HC=document.documentElement.classList,reduced=()=>HC.contains('reduce-motion')||HC.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+  cheap=()=>HC.contains('lite')||HC.contains('anim-calm')||HC.contains('mo-smooth'),
+  /* v1.21.2: a profile you have open (popout, full profile, DM side panel, shop preview) keeps its effect playing on phones and
+     Chromebooks instead of stopping after 10 s, at most 2 at a time; anything else plays 10 s, like Discord */
+  KEEP='.popout,.fullprofile,.dmside,.lp,.ed3,.esec-b',keepOk=()=>HC.contains('mo-smooth')&&!HC.contains('anim-calm');
 /* cached soft glow sprites */
 const SPR={};
 function glow(color,size){const k=color+size;if(SPR[k])return SPR[k];const c=document.createElement('canvas');c.width=c.height=size*2;const x=c.getContext('2d'),g=x.createRadialGradient(size,size,0,size,size,size);
   g.addColorStop(0,color);g.addColorStop(.25,color);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,size*2,size*2);return SPR[k]=c}
 function star4(x,c,cx,cy,r,a){x.save();x.globalAlpha=a;x.translate(cx,cy);x.fillStyle=c;x.beginPath();x.moveTo(0,-r);x.quadraticCurveTo(r*.12,-r*.12,r,0);x.quadraticCurveTo(r*.12,r*.12,0,r);x.quadraticCurveTo(-r*.12,r*.12,-r,0);x.quadraticCurveTo(-r*.12,-r*.12,0,-r);x.fill();x.restore()}
 /* v1.3: sparse, Discord-like: few well-drawn particles, weighted to the card edges (see .fx mask in CSS) */
-const dens=(w,h,per)=>Math.max(5,Math.min(40,Math.round(w*h/(per*2.6))));
+/* v1.21.2: phones and Lite mode draw ~60% as many particles (still at least 5) */
+const dens=(w,h,per)=>Math.max(5,Math.min(40,Math.round(w*h/(per*2.6)*(cheap()?.6:1))));
 const E={
   sparkle:{/* Stardust: twinkling four-point stars drifting upward */
     init(s){s.p=Array.from({length:dens(s.w,s.h,2600)},()=>({x:R(0,s.w),y:R(0,s.h),r:R(1.5,4.2),ph:R(0,TAU),sp:R(.6,1.6),v:R(4,10),c:pick(['#ffffff','#ffd6f5','#fff1b8','#cfe3ff'])}))},
@@ -7146,17 +7251,24 @@ const E={
 const live=new Set();let raf=0,last=0;
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const s=e.target.__fx;if(s){s.vis=e.isIntersecting;if(s.vis)kick()}}),{threshold:0}):null;
 function idOf(el){const m=/(?:^|\s)fx-([a-z]+)/.exec(el.className);return m&&m[1]}
-function size(s){const w=Math.max(1,s.el.clientWidth),h=Math.max(1,s.el.clientHeight);if(w===s.w&&h===s.h)return false;const d=Math.min(2,window.devicePixelRatio||1);
+function size(s){const w=Math.max(1,s.el.clientWidth),h=Math.max(1,s.el.clientHeight);if(w===s.w&&h===s.h)return false;const d=Math.min(cheap()?1:2,window.devicePixelRatio||1);
   s.w=w;s.h=h;s.c.width=Math.round(w*d);s.c.height=Math.round(h*d);s.c.style.width=w+'px';s.c.style.height=h+'px';s.x.setTransform(d,0,0,d,0,0);return true}
 function bind(el){const id=idOf(el),def=E[id];if(!def||el.__fx)return;
   const c=document.createElement('canvas');c.className='fx-canvas';c.setAttribute('aria-hidden','true');el.appendChild(c);
-  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io,until:performance.now()+PLAY};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
+  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io,until:performance.now()+PLAY,keep:!!el.closest(KEEP),cost:0,n:0,skip:0};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
   /* v1.19.4: like Discord, an effect plays for a while when the profile shows up, then holds still until you hover the card */
-  {const host=el.closest('.pcard,.fp-left,.dmside,.np-sample,.lp,.pick')||el;host.addEventListener('pointerenter',()=>{s.until=performance.now()+PLAY;kick()})}
+  {const host=el.closest('.pcard,.fp-left,.dmside,.np-sample,.lp,.pick')||el,again=()=>{if(s.heavy)return;s.until=performance.now()+PLAY;kick()};host.addEventListener('pointerenter',again);host.addEventListener('pointerdown',again,{passive:true})}
   if(reduced()){paint(s,0);el.dataset.fxStatic='1'}else kick()}
 function paint(s,dt){if(size(s))s.def.init(s);s.t+=dt;s.def.step(s,dt,s.t);s.x.setTransform(s.x.getTransform());s.x.clearRect(0,0,s.w,s.h);s.x.globalAlpha=1;s.x.globalCompositeOperation='source-over';s.def.draw(s.x,s,s.t);s.x.globalAlpha=1}
-const PLAY=10000;let lastP=0;function loop(ts){raf=0;if(last&&ts-lastP<30&&!reduced()){raf=requestAnimationFrame(loop);return}lastP=ts;const dt=Math.min(.1,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
-  let any=false;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}if(!s.vis||document.hidden||ICH.away||ts>s.until)return;delete s.el.dataset.fxStatic;any=true;paint(s,dt)});
+const PLAY=10000;let lastP=0;function loop(ts){raf=0;if(last&&ts-lastP<(cheap()?38:30)&&!reduced()){raf=requestAnimationFrame(loop);return}lastP=ts;const dt=Math.min(.1,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
+  let any=false,kept=0;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}
+    if(s.keep&&s.vis&&!s.heavy&&keepOk()&&kept<2){kept++;s.until=ts+PLAY}
+    if(!s.vis||document.hidden||ICH.away||ts>s.until)return;delete s.el.dataset.fxStatic;any=true;
+    /* v1.21.2: each effect times itself. Over ~6 ms a frame (3.5 ms on phones / Lite) it draws every other frame; over ~14 ms
+       (10 ms) it stops on a still frame (until the page is reloaded) rather than slow the site down */
+    if(s.slow&&(s.skip=(s.skip+1)%2))return;
+    const t0=performance.now();paint(s,s.slow?dt*2:dt);const c=performance.now()-t0;s.cost=s.n?s.cost*.9+c*.1:c;
+    if(++s.n>20){const lo=cheap()?3.5:6,hi=cheap()?10:14;if(s.cost>hi){s.heavy=1;s.until=0;s.el.dataset.fxStatic='1'}else if(s.cost>lo)s.slow=1}});
   if(any)raf=requestAnimationFrame(loop);else last=0}
 function kick(){if(!raf&&!reduced())raf=requestAnimationFrame(loop)}
 function scan(root){(root||document).querySelectorAll('.fx').forEach(bind)}
@@ -7614,7 +7726,7 @@ css+='.frame-wfholly{box-shadow:0 0 0 3px #1f8a48,0 0 0 5px #0e0e11,0 0 0 2px #0
 /* v1.20.1 Gold bonus-tier name styles */
 css+='.ns-wfice{font-weight:800;background:linear-gradient(90deg,#9fdcff 0%,#ffffff 22%,#6fc3ff 40%,#e6f7ff 60%,#9fdcff 80%,#ffffff 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 6s linear infinite;filter:drop-shadow(0 0 4px rgba(127,199,255,.45))}'+
   '.ns-wfrose{font-weight:800;background:linear-gradient(90deg,#ff8fb3 0%,#fff0f5 25%,#ff6f9f 45%,#ffd6e4 65%,#ff8fb3 85%,#fff0f5 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:xmTwk 7s linear infinite;filter:drop-shadow(0 0 4px rgba(255,111,159,.4))}';
-css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.lite .ns-wfgold,.lite .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora,.lite .ns-wfice,.lite .ns-wfrose,.reduce-motion .ns-wfice,.reduce-motion .ns-wfrose{animation:none!important}';
+css+=/* v1.18.7: the bubbles' look lives in css/xmas.css now */'.anim-still .ns-wfgold,.anim-still .ns-wfaurora,.reduce-motion .ns-wfgold,.reduce-motion .ns-wfaurora,.anim-still .ns-wfice,.anim-still .ns-wfrose,.reduce-motion .ns-wfice,.reduce-motion .ns-wfrose{animation:none!important}';
 const st=document.createElement('style');st.id='xmas-art2';st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
 /* ---------------- catalog (new items) and previews ---------------- */
@@ -7711,7 +7823,7 @@ ART.wheelAngle=i=>(i+.5)*360/X.EVENT.wheel.slots;
 let css='.xw-lab{font:800 11px var(--font,sans-serif);letter-spacing:.2px}.xw-lab.s{font-size:10px}.xw-lab.xs{font-size:8.5px}'+
   '.xw-bulb{fill:#fff1b8;stroke:#8d5f06;stroke-width:.8;animation:xwTw 1.2s steps(2,end) infinite}.xw-bulb.b{animation-delay:.6s}'+
   '@keyframes xwTw{0%{fill:#fff1b8}50%{fill:#8d5f06}}'+
-  '.reduce-motion .xw-bulb,.lite .xw-bulb{animation:none}'+
+  '.reduce-motion .xw-bulb,.anim-still .xw-bulb{animation:none}'+
   '.xm-role{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--bg-hover,rgba(255,255,255,.06));font-weight:700;font-size:13px;color:var(--text)}'+
   '.xm-role i{width:10px;height:10px;border-radius:50%;flex:none}.xm-role.off{opacity:.45}';
 const st=document.createElement('style');st.id='xmas-art3';st.textContent=css;(document.head||document.documentElement).appendChild(st);
@@ -10496,7 +10608,8 @@ accessibility(){const a=ICH.appearance(),me=S().me(),px=Math.round(16*a.fontScal
    row('Always underline links','Make links stand out more.',ui.toggle(!!a.underline,'apSwitch','underline'))+row('Display Name Styles','Show display name styles (fonts, effects, colours) across ICH.',ui.toggle(a.nameStyles!==false,'apSwitchDef','nameStyles'))+
    '<h3>Visual Density</h3><p class="ap-sub2"><b>UI Density</b><small>Adjust the space between server, channel, and member lists.</small></p><div class="opts">'+[['compact','Compact'],['default','Default'],['spacious','Spacious']].map(([d,l])=>'<button class="opt'+(a.density===d?' sel':'')+'" data-act="setAp" data-k="density" data-v="'+d+'"><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>'+
    '<h3>Color & Contrast</h3>'+row('Saturation','<span id="satv">'+a.saturation+'%</span>','<input type="range" min="0" max="100" step="10" value="'+a.saturation+'" id="satRange" aria-label="Saturation">')+row('High contrast','Stronger borders and text.',ui.toggle(a.contrast,'apSwitch','contrast'))+
-   '<h3>Performance</h3>'+row('Lite mode','Stops animated avatar decorations, effects and blur so the site runs smoother on Chromebooks and older devices. It switches on by itself on weaker devices.',ui.toggle(ICH.isLite(),'apSwitch','lite'))+
+   '<h3>Performance</h3>'+row('Lite mode','Keeps the animations but runs them the light way: decorations, nameplates and name styles in chat and lists move when you point at or tap them (like Discord), effects play at a lower frame rate and blur is off. It switches on by itself on Chromebooks and other weaker devices.',ui.toggle(ICH.isLite(),'apSwitch','lite'))+
+   row('Stop lag automatically','Watches how smoothly the page runs. If it starts to stutter, decorative animations calm down, and stop if they have to, so chatting never lags.'+(ICH.Motion&&ICH.Motion.level()?' <b class="mo-note">'+(ICH.Motion.level()>1?'Animations are stopped on this device right now.':'Animations are calmed down on this device right now.')+' <a href="#" data-act="motionReset">Turn them back on</a></b>':''),ui.toggle(ICH.appearance().autoCalm!==false,'apSwitchDef','autoCalm'))+
    '<h3>Reduced Motion</h3>'+row('Enable Reduced Motion','Turns off non-essential animation. Your device setting is also respected.',ui.toggle(a.reduceMotion,'apSwitch','reduceMotion'))},
 gifts(){const me=S().meId(),inv=IDB.all('inventory').filter(i=>i.userId===me),items=(ICH.Shop&&ICH.Shop.items)||[],p=EN().plan(me);
   /* v1.12: Winterfest items show with their event name */
@@ -11062,7 +11175,7 @@ const _msgs=St.messages;St.messages=function(ch){const d=ICH.IDB.get('dms',ch);i
 const _open=St.openDm;St.openDm=function(other){const me=St.meId(),id=DK(me,other),r=St.canDm(me,other);
   if(!ICH.IDB.get('dms',id)&&r.undeliverable){const dm={id,type:'dm',members:[me,other].sort((a,b)=>a-b),lastAt:Date.now(),hidden:{},created:Date.now(),local:true};ICH.IDB.put('dms',dm);return {ok:true,dm}}
   return _open.call(St,other)};
-const ICH_KEYS_RE=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|gamenight|music|art|memes|polls|promote|suggestions|vip|mvp)\//;
+const ICH_KEYS_RE=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|gamenight|music|art|memes|polls|promote|suggestions|reports|vip|mvp)\//;
 R.onDenied=function(patch){const keys=Object.keys(patch).join(' ');
   if(/(^| )messages\//.test(keys)){if(/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys)&&St.isBanned(OFF,St.meId()))return ICH.toast('You’re banned from chatting in Itsuki’s Chat Hub.','err');const G=ICH.Guard;
     if(G&&G.blocked&&G.blocked.until>Date.now()+G.skew&&/(^| )messages\/(global|announcements|shitpost|vip|mvp)\//.test(keys))return ICH.toast('Your network can’t chat in Itsuki’s Chat Hub for '+G.minLeft()+' more minutes because of a ban or suspension on this network. DMs and other servers still work.','err');
@@ -12292,10 +12405,15 @@ A.createPoll=()=>{const c=ICH.Chat.ctxInfo(ICH.route);if(!c.id)return;
         const qv={text:q,multi,at:Math.round(Date.now()+sk),opts:{}};o.forEach((x,i)=>qv.opts[i]=x);if(hrs)qv.ends=Math.round(Date.now()+sk+hrs*3600e3);
         if(!online()){const m=ICH.IDB.get('messages',r.message.id);ICH.IDB.put('messages',Object.assign({},m,{poll:Object.assign({votes:{}},qv,{opts:o})}));return}
         try{await ICH.IDB.flush()}catch(_){}
-        for(let k=0;k<4;k++){try{await R().update({['polls/'+c.id+'/'+r.message.id+'/q']:qv});return}catch(e){await new Promise(z=>setTimeout(z,700*(k+1)))}}
-        ICH.toast('The question was posted but the poll couldn’t be attached. Publish the latest rules.','err')}}})};
+        /* v1.21.2: the answers can only be attached once the question is in the database. If the question itself didn't send,
+           say so (it has a Retry button) instead of blaming the rules; otherwise keep trying for ~20 s on a slow connection */
+        const failed=()=>{const mm=ICH.IDB.get('messages',r.message.id);return !mm||mm.failed};
+        for(let k=0;k<6;k++){if(failed())return ICH.toast('Your poll didn’t send. Press Retry on it, then make the poll again.','err');
+          try{await R().update({['polls/'+c.id+'/'+r.message.id+'/q']:qv});return}catch(e){await new Promise(z=>setTimeout(z,700*(k+1)))}}
+        ICH.toast('The question was posted but its answers couldn’t be attached. Check your connection; if it keeps happening, publish the latest database rules.','err')}}})};
 /* the + button: Upload a File / Create a Poll */
-A.plusMenu=el=>ICH.menu.openFor(el,[{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll()}],{up:true,cls:'plusmenu'});
+/* v1.21.2: on phones the gift button lives in this menu (the message box had no room left for typing) */
+A.plusMenu=el=>ICH.menu.openFor(el,[{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll()}].concat(matchMedia('(max-width:600px)').matches&&A.giftHere&&document.querySelector('.cin .cgift')?[{label:'Send a Gift',icon:'gift',onClick:()=>A.giftHere()}]:[]),{up:true,cls:'plusmenu'});
 /* ================= invite cards ================= */
 const INV_RX=/(?:https?:\/\/[^\s<]*?)?#\/invite\/([A-Za-z0-9_-]{4,40})/g;
 const invCache=new Map();
@@ -14031,7 +14149,8 @@ const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:
 ICH.Xmas=XS;
 const phase=()=>X.phase(now(),XS.live);
 const fxOn=()=>{try{return (S().pref?S().pref('appearance',{}):{}).holiday!==false}catch(_){return true}};
-const reduced=()=>{try{return document.documentElement.classList.contains('reduce-motion')||(ICH.isLite&&ICH.isLite())||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
+/* v1.21.2: Lite mode no longer means "no animations": only Reduce Motion or the lag watchdog's last step (anim-still) does */
+const reduced=()=>{try{const c=document.documentElement.classList;return c.contains('reduce-motion')||c.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
 const meId=()=>S()&&S().meId&&S().meId();
 const fmtN=n=>Number(n||0).toLocaleString('en-US');
 const SF='❄';
@@ -14575,14 +14694,14 @@ if(ICH.md){const _md=ICH.md;ICH.md=function(text,opts){const h=_md.apply(this,ar
   return out}}
 /* site touches, all behind Settings -> Appearance -> Holiday effects: snowfall over the chat, lights on the ICH icon */
 let greeted=false;
-function touches(){const on=fxOn()&&phase()==='live',lite=reduced();const H=document.documentElement,tg=(c,v)=>{if(H.classList.contains(c)!==!!v)H.classList.toggle(c,!!v)};tg('xm-on',on);
+function touches(){const H=document.documentElement,on=fxOn()&&phase()==='live',lite=reduced()||H.classList.contains('anim-calm'),few=H.classList.contains('lite'),tg=(c,v)=>{if(H.classList.contains(c)!==!!v)H.classList.toggle(c,!!v)};tg('xm-on',on);
   /* v1.18.6 Christmas Day: golden snow, and a hello once that day */
   const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;tg('xm-xday',xday);
   if(xday&&!greeted&&meId()&&ICH.ready){greeted=true;const k='ich_xday_'+meId()+'_'+X.dayKey(now());let seen=false;try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}
     if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
   if(!on||lite){const ls=document.querySelectorAll('.xm-snowlayer');if(ls.length)ls.forEach(x=>x.remove());return}
   document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
-    d.innerHTML=Array.from({length:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
+    d.innerHTML=Array.from({length:few?8:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
 let tT=0;new MutationObserver(()=>{if(tT||!ICH.ready)return;tT=requestAnimationFrame(()=>{tT=0;try{touches();updateNav()}catch(e){console.warn('[xmas]',e)}})}).observe(document.documentElement,{childList:true,subtree:true});
 /* the hourly gift countdown on the Today tab (redraws only when the minutes change) */
 setInterval(()=>{const r=ICH.route||{};if(r.page==='christmas'&&XS.tab==='today'&&!document.hidden)refresh()},30e3);
@@ -14805,7 +14924,7 @@ if(ICH.Chat){const _gate=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_gate
 setInterval(()=>{if(G.started&&(active(G.lk)||typeof G.reg==='number'))repaint()},30e3);
 
 /* ---------------- v1.18.3: a message to ICH was refused: find out why, fix what this page can, say the rest ---------------- */
-const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|gamenight|music|art|memes|polls|promote|suggestions|vip|mvp)\/([^\/ ]+)/;
+const ICH_KEYS=/(^| )messages\/(global|announcements|shitpost|chill|winter|spam|gamenight|music|art|memes|polls|promote|suggestions|reports|vip|mvp)\/([^\/ ]+)/;
 async function diagnose(){const me=String(S().meId()||'');if(!me||isStaff(me))return {};const g=async p=>{try{return await R.get(p)}catch(_){return undefined}};
   const [mu,ban,dv,c,reg]=await Promise.all([g('muted/'+me),g('ich2/bans/ich/'+me),g(EV+'dv/'+me),g(EV+'c'),g('sec/reg/'+R.uid)]);
   if(typeof mu==='number'&&mu>now())return {why:'You’re timed out in Itsuki’s Chat Hub for '+fmtLeft(mu-now())+'. DMs and other servers still work.'};
@@ -15866,6 +15985,25 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.2',date:'December 18, 2026',title:'#reports, polls fixed, animations on phones and Chromebooks, phone fixes',items:[
+    ['new','#reports: a new channel near the top of Itsuki’s Chat Hub for bugs, problems with the site and rule-breakers. One message every 6 hours each, like #suggestions. To report someone privately, use Report on their message instead.'],
+    ['fix','Mods, admins and owners can now make polls in any channel of Itsuki’s Chat Hub, not just #polls. Before, the owner couldn’t post a poll anywhere except #polls.'],
+    ['fix','#polls: staff whose role was saved a certain way had every poll refused even though they had the Create Poll button. Fixed.'],
+    ['new','#polls is for mods and up: owners, admins and mods make polls there, and everyone votes. Supporters can’t make polls anymore. Members can’t make polls anywhere in Itsuki’s Chat Hub, but can vote on all of them (DMs and your own servers work as before).'],
+    ['fix','Making a poll on a slow connection: if the question didn’t send, it now says so (with Retry) instead of blaming the database rules, and it keeps trying longer to attach the answers.'],
+    ['new','Animations on phones and Chromebooks, built not to lag: nameplates keep moving everywhere (your graphics card does the moving, so they cost almost nothing), and an open profile keeps its effect playing instead of stopping after 10 seconds.'],
+    ['new','Decorations and Winterfest name styles move on profiles, in the shop and in pickers, and in chat and lists when you point at or tap them. On phones and Chromebooks they update 15–20 times a second instead of 60: the same motion for a third of the work.'],
+    ['new','While you scroll a list, its animations hold still and pick up again when you stop, so scrolling is exactly as smooth as with no animations.'],
+    ['new','Profile effects time themselves: if one is too heavy for your device, it slows down, and stops if it has to.'],
+    ['new','Lite mode (on by itself on Chromebooks) keeps the animations instead of turning them off. Blur stays off, and effects play at a lower frame rate with fewer particles.'],
+    ['new','Stop lag automatically (Settings → Accessibility, on by default): if the page starts to stutter anyway, decorative animations calm down, and stop if they have to. You can turn them back on there.'],
+    ['fix','On phones, avatar decorations on profiles (antlers, hats, bells…) showed as black outlines. They have their real colours again, everywhere.'],
+    ['fix','Decorations that stick out above an avatar were cut off at the top of profile cards and could sit under a profile frame.'],
+    ['fix','On phones, profile cards open in the middle of the screen at full width, and chat avatars no longer bump into the chat bubble’s coloured bar.'],
+    ['fix','On phones, the message box had almost no room to type (“Messag / e #general”). Send a Gift moved into the + menu, and the mic makes way for Send while you type.'],
+    ['fix','On phones, the Add Friend tab was cut in half.'],
+    ['fix','Behind the scenes: the database rules are 16 KB smaller (same rules, the spaces taken out), leaving room for future features.'],
+  ]},
   {v:'1.21.1',date:'December 18, 2026',title:'The Pass really goes to 100, Sakura is a normal shop item',items:[
     ['fix','The Christmas Pass stopped at tier 80 and the new rewards were missing: tiers 81–100 are here now on both tracks (Amethyst Bubble, Amethyst theme, Streak Freezes, up to 1,500 Orbs on Gold), and the Hot Chocolate role is in the Snowflake Shop.'],
     ['fix','The Sakura Blossom Bundle is a regular Shop item you can buy any time, not a Winterfest or limited-time sale item.'],
@@ -15916,7 +16054,7 @@ window.ICH.UPDATE_LOG=[
 <script data-src="js/features/v121.js">
 /* js/features/v121.js - v1.21 additions.
  *   ICH only        invite links only in #promote-your-server (taken out of the message anywhere else in ICH);
- *                   polls only in #polls, and there only from ICH staff and Supporters (everyone votes); #memes note
+ *                   polls only in #polls, and there only from mods and up (v1.21.2; everyone votes); #memes note
  *   your servers    channel permissions per role (view / send / files / polls / reactions / @everyone), slowmode,
  *                   welcome messages, a rules screen, an accent colour, server stickers, a Mod Menu on profile cards
  *   everyone        voice messages, a sticker pack that works, login streaks, What's New in Settings
@@ -15949,9 +16087,9 @@ const invBlocked=c=>isICH(c)&&c.id!=='promote';
 ICH.stripInvites=stripInv;
 const INV_MSG='Invite link removed: in Itsuki’s Chat Hub, invite links only go in #promote-your-server.';
 
-/* ================================ ICH: polls only in #polls, made by staff / Supporters ================================ */
-const supporter=id=>{try{return ONLINE&&R()&&R().supporters?!!R().supporters()[String(id)]:false}catch(_){return false}};
-const canPollICH=id=>!ONLINE||!!(ICH.ichRole&&ICH.ichRole(id))||supporter(id);
+/* ================================ ICH: polls only in #polls, made by mods and up ================================ */
+/* v1.21.2: mods, admins and owners only (Supporters could in v1.21.1). The same people the database rules let post one. */
+const canPollICH=id=>!ONLINE||!!(ICH.ichRole&&ICH.ichRole(id));
 ICH.canPollICH=canPollICH;
 
 /* ================================ channel permissions (your own servers) ================================ */
@@ -16003,7 +16141,8 @@ function _mgr(sid,me){try{const p=S().perms(sid,me);return !!(p.administrator||p
 /* ================================ sending: one wrapper for the checks above ================================ */
 {const St=S(),_send=St.sendMessage;St.sendMessage=function(chId,o){o=Object.assign({},o||{});const c=chOf(chId),me=St.meId();
   if(c&&invBlocked(c)&&hasInv(o.text)){const t=stripInv(o.text);if(!t&&!(o.attach&&o.attach.length))return fail('Invite links can only be posted in #promote-your-server.');o.text=t;setTimeout(()=>ICH.toast(INV_MSG),0)}
-  if(c&&isICH(c)&&isPollBody(o.text)){if(c.id!=='polls')return fail('In Itsuki’s Chat Hub, polls go in #polls.');if(!canPollICH(me))return fail('Only staff and Supporters can make polls in #polls. Everyone can vote on them.')}
+  /* v1.21.2: mods and up (3000 included) can make polls in any ICH channel; members can't make them in ICH (they vote) */
+  if(c&&isICH(c)&&isPollBody(o.text)&&!canPollICH(me))return fail(c.id==='polls'?'Only mods and up can make polls in #polls. Everyone can vote on them.':'In Itsuki’s Chat Hub only mods and up can make polls. Everyone can vote on them.');
   if(c&&!isICH(c)&&c.serverId&&!welcomeBypass){const p=chPerms(c,me);
     if(!p.viewChannels||!p.sendMessages)return fail('You do not have permission to send messages in #'+c.name+'.');
     if(o.attach&&o.attach.length&&!p.attachFiles)return fail('You can’t attach files in #'+c.name+'.');
@@ -16017,7 +16156,7 @@ function _mgr(sid,me){try{const p=S().perms(sid,me);return !!(p.administrator||p
   if(c&&!isICH(c)&&isObj(c.ov)){const mine=(m.reactions&&m.reactions[emoji]||[]).includes(St.meId());if(!mine&&!chAllowed(c,St.meId(),'react'))return fail('Reactions are turned off in #'+c.name+' for your role.')}
   return _rx.apply(this,arguments)}}
 if(A.createPoll){const _cp=A.createPoll;A.createPoll=function(){const c=ctxNow(),ch=c&&c.ch,me=S().meId();
-  if(ch&&isICH(ch)){if(ch.id!=='polls')return ICH.toast('In Itsuki’s Chat Hub, polls go in #polls.','err');if(!canPollICH(me))return ICH.toast('Only staff and Supporters can make polls in #polls. You can still vote on them.','err')}
+  if(ch&&isICH(ch)){if(!canPollICH(me))return ICH.toast(ch.id==='polls'?'Only mods and up can make polls in #polls. You can still vote on them.':'In Itsuki’s Chat Hub only mods and up can make polls. You can still vote on them.','err')}
   else if(ch&&ch.serverId&&!chAllowed(ch,me,'polls'))return ICH.toast('Polls are turned off in #'+ch.name+' for your role.','err');
   return _cp.apply(this,arguments)}}
 
@@ -16026,7 +16165,7 @@ if(ICH.Chat){const Chat=ICH.Chat;
   const _g=Chat.gate;Chat.gate=function(ctx){const c=ctx&&ctx.ch,me=S().meId();
     const g=_g?_g.apply(this,arguments):null;
     if(c&&isICH(c)&&c.pollsOnly&&ONLINE&&!canPollICH(me)&&(!g||typeof g==='object'))
-      return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>Only staff and Supporters can create polls in #'+esc(c.name)+'.</b><small>Everyone can vote: pick an answer on any poll above.</small></span></div>'};
+      return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>Only mods and up can create polls in #'+esc(c.name)+'.</b><small>Everyone can vote: pick an answer on any poll above.</small></span></div>'};
     if(g)return g;
     if(c&&!isICH(c)&&c.serverId){const left=slowLeft(c,me);if(left>0)return 'Slowmode is on. You can send another message in '+fmtS(left)+'.'}
     return null};
@@ -16295,6 +16434,113 @@ setInterval(()=>{const b=document.querySelector('.snav-i[data-to="settings/whats
   setTimeout(()=>{verReady=true;if(!unseen())return;
     if(ICH.route&&ICH.route.page==='settings'&&!ICH.route.a)ICH.render();
     ICH.toast('Itsuki’s Chat Hub updated to '+VER+'. Settings opens on What’s New so you can see what changed.','ok')},5000)},800)}
+})();
+
+</script>
+<script data-src="js/features/motion.js">
+/* js/features/motion.js - v1.21.2 smooth animations on Chromebooks, without lag.
+ *
+ * Lite mode (automatic on Chromebooks) used to switch every decorative animation off. Now it keeps them and runs them the
+ * cheap way (css/motion.css): in chat and lists cosmetics move when you point at or tap that row, in profiles, pickers, the
+ * shop and your own panel they always move, profile effects play at ~25 fps.
+ *
+ * The lag watchdog makes sure that never costs smoothness. Every few seconds it counts frames for 2 s. If the page runs
+ * under ~40 fps three times in a row (only while you're looking at it, not right after opening a page), it steps down:
+ *   level 1  html.anim-calm   everything in lists holds still until hovered, the chat snowfall goes, effects ~25 fps
+ *   level 2  html.anim-still  decorative animations stop (what Lite mode used to do)
+ * The level is kept for this tab's session. Settings > Appearance > "Stop lag automatically" turns the watchdog off,
+ * and "Turn them back on" there resets it. Reduce Motion still stops everything, as before. */
+(function(){
+'use strict';
+const ICH=window.ICH,H=document.documentElement,KEY='ich_anim_lvl',WIN=2000,LOW=40,STRIKES=3;
+let level=0,bad=0,quietUntil=performance.now()+8000,timer=0,running=false;
+const on=()=>{try{return ICH.appearance().autoCalm!==false}catch(_){return true}};
+function set(l,quiet){level=Math.max(0,Math.min(2,l|0));H.classList.toggle('anim-calm',level>=1);H.classList.toggle('anim-still',level>=2);
+  try{level?sessionStorage.setItem(KEY,String(level)):sessionStorage.removeItem(KEY)}catch(_){}
+  try{window.dispatchEvent(new CustomEvent('ich-motion',{detail:level}))}catch(_){}
+  if(!quiet&&level)console.info('[ich] the page was stuttering, so animations were '+(level>1?'stopped':'calmed down')+' (Settings > Appearance to turn them back on)')}
+try{const v=+sessionStorage.getItem(KEY);if(v>0)set(v,true)}catch(_){}
+/* opening a page, switching channels or loading lots of messages is busy for a moment: that isn't animation lag */
+const hush=ms=>{quietUntil=Math.max(quietUntil,performance.now()+ms)};
+addEventListener('hashchange',()=>hush(3000));addEventListener('resize',()=>hush(1500));
+document.addEventListener('visibilitychange',()=>hush(2500));addEventListener('ich-away',e=>{if(!e.detail)hush(2500)});
+const idle=()=>document.hidden||ICH.away||H.classList.contains('reduce-motion')||performance.now()<quietUntil;
+function later(ms){clearTimeout(timer);timer=setTimeout(sample,ms)}
+function sample(){timer=0;if(!on()){if(level)set(0,true);running=false;return}running=true;
+  if(level>=2)return later(60000);
+  if(idle())return later(4000);
+  let start=0,n=0;const f=ts=>{if(!start){start=ts;return requestAnimationFrame(f)}n++;
+    if(ts-start<WIN)return requestAnimationFrame(f);
+    if(idle())return later(4000);   /* something else happened while we counted: don't judge this one */
+    const fps=n*1000/(ts-start);
+    if(fps<LOW){if(++bad>=STRIKES){bad=0;set(level+1)}}else bad=Math.max(0,bad-1);
+    later(bad?1500:7000)};
+  requestAnimationFrame(f)}
+ICH.Motion={level:()=>level,set:l=>set(l),reset(){bad=0;set(0,true);hush(4000);if(!running)later(4000)},
+  start(){if(!running)later(1000)}};
+if(ICH.actions)ICH.actions.motionReset=(el,e)=>{try{e&&e.preventDefault&&e.preventDefault()}catch(_){}ICH.Motion.reset();ICH.toast&&ICH.toast('Animations are back on','ok');ICH.render&&ICH.render()};
+/* turning the switch back on (or Lite mode / Reduce Motion changing) starts fresh */
+const _sa=ICH.setAppearance;if(_sa)ICH.setAppearance=function(p){const r=_sa.apply(this,arguments);if(p&&('autoCalm' in p||'lite' in p||'reduceMotion' in p)){bad=0;if(level)set(0,true);hush(3000);if(on())ICH.Motion.start()}return r};
+later(3000);
+
+/* ================= v1.21.2: nameplates on screen (phones and Lite mode: html.mo-smooth) =================
+ * Nameplates on screen get .mo-vis and slide on the graphics card (css/motion.css), so they move all the time at almost no
+ * cost. Each plate's slide is written with its own fixed distance (np-s-<id>), because a slide computed from a CSS variable
+ * can't always be handed to the graphics card. Decorations and Winterfest name styles in lists still move when you point at
+ * or tap the row (they redraw every frame; measured on a slowed-down Chromebook, six gold names alone kept it 90% busy).
+ * On profile cards, in the shop and in pickers they always move. */
+const smooth=()=>!H.classList.contains('reduce-motion')&&!H.classList.contains('anim-still')&&(H.classList.contains('lite')||matchMedia('(hover: none)').matches);
+const vis=new Set();let pend=0,scrolling=0;
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{const t=e.target;if(e.isIntersecting){vis.add(t);if(!scrolling)t.classList.add('mo-vis')}else{vis.delete(t);t.classList.remove('mo-vis')}})},{rootMargin:'40px 0px'}):null;
+function soon(){if(!pend)pend=requestAnimationFrame(()=>{pend=0;if(!scrolling)pick()})}
+const slides=new Set();let slideCss=null;
+function slideFor(el){const m=/(?:^|\s)npbg-([a-z0-9_-]+)/.exec(el.className);if(!m||slides.has(m[1]))return;slides.add(m[1]);
+  const w=parseFloat(getComputedStyle(el).getPropertyValue('--np-w'))||400;
+  if(!slideCss){slideCss=document.createElement('style');slideCss.id='np-slides';document.head.appendChild(slideCss)}
+  slideCss.textContent+='@keyframes np-s-'+m[1]+'{from{transform:translate3d(0,0,0)}to{transform:translate3d(-'+w+'px,0,0)}}html.mo-smooth .npbg-'+m[1]+'>.npm>b{animation-name:np-s-'+m[1]+'}\n'}
+function watch(){if(!io)return;document.querySelectorAll('.npbg:not([data-mo])').forEach(el=>{el.setAttribute('data-mo','');slideFor(el);io.observe(el)})}
+function pick(){H.classList.toggle('mo-smooth',smooth());vis.forEach(el=>{if(!el.isConnected){vis.delete(el);return}if(!el.classList.contains('mo-vis'))el.classList.add('mo-vis')})}
+/* while you scroll, the plates in that list hold still and rows coming into view wait until it stops (200 ms): scrolling
+   stays as smooth as with no animations. Only the moving plates get .mo-hold, so starting and stopping restyles a handful of
+   small elements, never the whole list. The list itself gets .mo-scroll, which only the hover code reads. */
+let scEl=null;const held=new Set();
+function hold(on){if(on){vis.forEach(el=>{if(el.isConnected&&el.classList.contains('mo-vis')){el.classList.add('mo-hold');held.add(el)}})}
+  else{held.forEach(el=>el.classList.remove('mo-hold'));held.clear()}}
+document.addEventListener('scroll',e=>{if(!H.classList.contains('mo-smooth'))return;const el=e.target&&e.target.nodeType===1?e.target:null;
+  if(!scrolling)hold(true);if(el!==scEl){if(scEl)scEl.classList.remove('mo-scroll');scEl=el;if(el)el.classList.add('mo-scroll')}
+  clearTimeout(scrolling);scrolling=setTimeout(()=>{scrolling=0;if(scEl)scEl.classList.remove('mo-scroll');scEl=null;hold(false);soon()},200)},{capture:true,passive:true});
+/* new rows (a channel opened, messages arrived, the member list scrolled in more) */
+let scanP=0;const mo=new MutationObserver(()=>{if(scanP)return;scanP=requestAnimationFrame(()=>{scanP=0;watch();soon()})});
+const boot=()=>{H.classList.toggle('mo-smooth',smooth());mo.observe(document.body,{childList:true,subtree:true});watch();soon()};
+if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
+addEventListener('ich-motion',soon);addEventListener('ich-away',soon);document.addEventListener('visibilitychange',soon);
+try{matchMedia('(hover: none)').addEventListener('change',soon)}catch(_){}
+new MutationObserver(()=>{if(H.classList.contains('mo-smooth')!==smooth())soon()}).observe(H,{attributes:true,attributeFilter:['class']});
+/* ================= v1.21.2: decorations step at 20 frames a second on phones and Lite mode =================
+ * A moving decoration is a little drawing whose parts each animate (a lights ring has dozens of bulbs). Every frame the
+ * browser restyles and redraws all of them, which on a Chromebook cost more than everything else on a profile card together.
+ * Here each live decoration's animations are taken over and moved forward 20 times a second (15 after the watchdog's first
+ * step) instead of 60: the same motion at the same speed, about a third of the work. Hidden tabs, "away", scrolling (.mo-hold),
+ * Reduce Motion and the watchdog's last step hold them still. Desktop with a mouse keeps normal 60 fps animations. */
+const deco=new Map();let dRaf=0,dLast=0;
+const dStill=sp=>document.hidden||ICH.away||H.classList.contains('anim-still')||H.classList.contains('reduce-motion')||!!sp.closest('.mo-hold');
+function dCollect(){if(!H.classList.contains('mo-smooth')||false){dRelease();return}
+  document.querySelectorAll('.deco.svgd>svg').forEach(sv=>{const sp=sv.parentNode,o=deco.get(sp);if(o&&o.sv===sv)return;
+    let an=[];try{an=sv.getAnimations?sv.getAnimations({subtree:true}):[]}catch(_){}if(!an.length)return;
+    an.forEach(a=>{try{a.pause()}catch(_){}});deco.set(sp,{sv,an})});
+  if(deco.size&&!dRaf)dRaf=requestAnimationFrame(dFrame)}
+function dFrame(ts){dRaf=0;if(!H.classList.contains('mo-smooth')){dRelease();return}
+  const gap=H.classList.contains('anim-calm')||H.classList.contains('lite')?66:50;   /* 15 a second on Lite, 20 on phones */
+  if(ts-dLast>=gap){const dt=dLast?Math.min(ts-dLast,200):gap;dLast=ts;
+    deco.forEach((o,sp)=>{if(!sp.isConnected||o.sv.parentNode!==sp){deco.delete(sp);return}if(dStill(sp))return;
+      o.an.forEach(a=>{try{a.currentTime=(a.currentTime||0)+dt}catch(_){}})})}
+  if(deco.size)dRaf=requestAnimationFrame(dFrame)}
+/* back to normal animations (Lite mode switched off on a desktop): fresh drawings pick up the page's own animation rules */
+function dRelease(){if(!deco.size)return;deco.forEach((o,sp)=>{if(sp.isConnected&&o.sv.parentNode===sp)sp.innerHTML=sp.innerHTML});deco.clear()}
+{let dP=0;new MutationObserver(()=>{if(dP)return;dP=requestAnimationFrame(()=>{dP=0;dCollect()})}).observe(document.documentElement,{childList:true,subtree:true});}
+addEventListener('ich-motion',dCollect);new MutationObserver(dCollect).observe(H,{attributes:true,attributeFilter:['class']});
+ICH.Motion.decos=()=>deco.size;
+ICH.Motion.budget=()=>({smooth:smooth(),visible:vis.size,plates:document.querySelectorAll('.npbg.mo-vis').length,decos:deco.size});
 })();
 
 </script>

@@ -41,5 +41,5 @@
 @keyframes pfSwing{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
 @keyframes pfTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes pfSpin{to{transform:rotate(360deg)}}
-.lite .pfr,.lite .pfr::before,.lite .pfr::after{animation:none!important}
+.anim-still .pfr,.anim-still .pfr::before,.anim-still .pfr::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.pfr,.pfr::before,.pfr::after{animation:none!important}}

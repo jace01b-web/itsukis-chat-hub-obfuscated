@@ -66,7 +66,7 @@ ART.wheelAngle=i=>(i+.5)*360/X.EVENT.wheel.slots;
 let css='.xw-lab{font:800 11px var(--font,sans-serif);letter-spacing:.2px}.xw-lab.s{font-size:10px}.xw-lab.xs{font-size:8.5px}'+
   '.xw-bulb{fill:#fff1b8;stroke:#8d5f06;stroke-width:.8;animation:xwTw 1.2s steps(2,end) infinite}.xw-bulb.b{animation-delay:.6s}'+
   '@keyframes xwTw{0%{fill:#fff1b8}50%{fill:#8d5f06}}'+
-  '.reduce-motion .xw-bulb,.lite .xw-bulb{animation:none}'+
+  '.reduce-motion .xw-bulb,.anim-still .xw-bulb{animation:none}'+
   '.xm-role{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--bg-hover,rgba(255,255,255,.06));font-weight:700;font-size:13px;color:var(--text)}'+
   '.xm-role i{width:10px;height:10px;border-radius:50%;flex:none}.xm-role.off{opacity:.45}';
 const st=document.createElement('style');st.id='xmas-art3';st.textContent=css;(document.head||document.documentElement).appendChild(st);

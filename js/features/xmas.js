@@ -25,7 +25,8 @@ const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:
 ICH.Xmas=XS;
 const phase=()=>X.phase(now(),XS.live);
 const fxOn=()=>{try{return (S().pref?S().pref('appearance',{}):{}).holiday!==false}catch(_){return true}};
-const reduced=()=>{try{return document.documentElement.classList.contains('reduce-motion')||(ICH.isLite&&ICH.isLite())||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
+/* v1.21.2: Lite mode no longer means "no animations": only Reduce Motion or the lag watchdog's last step (anim-still) does */
+const reduced=()=>{try{const c=document.documentElement.classList;return c.contains('reduce-motion')||c.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
 const meId=()=>S()&&S().meId&&S().meId();
 const fmtN=n=>Number(n||0).toLocaleString('en-US');
 const SF='❄';
@@ -569,14 +570,14 @@ if(ICH.md){const _md=ICH.md;ICH.md=function(text,opts){const h=_md.apply(this,ar
   return out}}
 /* site touches, all behind Settings -> Appearance -> Holiday effects: snowfall over the chat, lights on the ICH icon */
 let greeted=false;
-function touches(){const on=fxOn()&&phase()==='live',lite=reduced();const H=document.documentElement,tg=(c,v)=>{if(H.classList.contains(c)!==!!v)H.classList.toggle(c,!!v)};tg('xm-on',on);
+function touches(){const H=document.documentElement,on=fxOn()&&phase()==='live',lite=reduced()||H.classList.contains('anim-calm'),few=H.classList.contains('lite'),tg=(c,v)=>{if(H.classList.contains(c)!==!!v)H.classList.toggle(c,!!v)};tg('xm-on',on);
   /* v1.18.6 Christmas Day: golden snow, and a hello once that day */
   const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;tg('xm-xday',xday);
   if(xday&&!greeted&&meId()&&ICH.ready){greeted=true;const k='ich_xday_'+meId()+'_'+X.dayKey(now());let seen=false;try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}
     if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
   if(!on||lite){const ls=document.querySelectorAll('.xm-snowlayer');if(ls.length)ls.forEach(x=>x.remove());return}
   document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
-    d.innerHTML=Array.from({length:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
+    d.innerHTML=Array.from({length:few?8:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
 let tT=0;new MutationObserver(()=>{if(tT||!ICH.ready)return;tT=requestAnimationFrame(()=>{tT=0;try{touches();updateNav()}catch(e){console.warn('[xmas]',e)}})}).observe(document.documentElement,{childList:true,subtree:true});
 /* the hourly gift countdown on the Today tab (redraws only when the minutes change) */
 setInterval(()=>{const r=ICH.route||{};if(r.page==='christmas'&&XS.tab==='today'&&!document.hidden)refresh()},30e3);

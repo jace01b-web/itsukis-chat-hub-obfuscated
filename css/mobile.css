@@ -1,0 +1,31 @@
+/* css/mobile.css - v1.21.2 phone fixes (avatar decorations, profile cards, the message box) */
+
+/* profile cards: a decoration that sticks out above the avatar (antlers, hats, crowns) was cut off by the top of the card
+   or drawn under a profile frame; the card leaves room for it now, and the avatar sits clear of the frame's edge */
+.pcard:not(.pc-full):not(.has-img):has(.pc-av .deco) .pc-banner{height:78px}
+.profilepop .pc-av,.pcard.framed .pc-av,.has-pfr .pc-av{margin-left:16px}
+
+@media (max-width:600px){
+  /* chat: the avatar sits a little further in, so its decoration no longer runs into the screen edge or across the
+     coloured bar of a chat bubble */
+  .msg{padding-left:66px}.mgut{left:16px}
+  .msg[class*=" bb-wf"]::before{left:4px;right:4px}
+  .msg[class*=" bb-wf"]::after{left:4px;width:3px}
+  /* the message box: the text field was squeezed to ~80 px ("Messag / e / #general"). The gift button moves into the +
+     menu, the buttons are a bit narrower, the mic makes way for Send once you type, and the hint stays on one line */
+  .cin .cr .cgift{display:none}
+  .cin .cbtn{width:36px}
+  .cin #composer{min-width:0;flex:1 1 auto}
+  .cin #composer::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cin:has(#composer:not(:placeholder-shown)) .cmic{display:none}
+  /* a profile popout is centred on the screen and as wide as it can be, instead of a narrow card stuck to one side */
+  .popout.profilepop{left:50%!important;right:auto!important;width:min(360px,calc(100vw - 16px))!important;translate:-50% 0;max-height:calc(100dvh - 24px)}
+  .popout.profilepop>.pp-in{max-height:calc(100dvh - 24px)}
+  /* toasts were as big as a card and covered what you were reading */
+  .toast{max-width:calc(100vw - 32px);font-size:14px;line-height:1.35}
+}
+@media (max-width:600px){
+  /* Friends header: "Add Friend" was cut in half at the screen edge */
+  #topbar .tabs .tab{padding:4px 8px;font-size:15px}
+  #topbar .tabs{gap:2px}
+}

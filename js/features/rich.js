@@ -274,10 +274,15 @@ A.createPoll=()=>{const c=ICH.Chat.ctxInfo(ICH.route);if(!c.id)return;
         const qv={text:q,multi,at:Math.round(Date.now()+sk),opts:{}};o.forEach((x,i)=>qv.opts[i]=x);if(hrs)qv.ends=Math.round(Date.now()+sk+hrs*3600e3);
         if(!online()){const m=ICH.IDB.get('messages',r.message.id);ICH.IDB.put('messages',Object.assign({},m,{poll:Object.assign({votes:{}},qv,{opts:o})}));return}
         try{await ICH.IDB.flush()}catch(_){}
-        for(let k=0;k<4;k++){try{await R().update({['polls/'+c.id+'/'+r.message.id+'/q']:qv});return}catch(e){await new Promise(z=>setTimeout(z,700*(k+1)))}}
-        ICH.toast('The question was posted but the poll couldn’t be attached. Publish the latest rules.','err')}}})};
+        /* v1.21.2: the answers can only be attached once the question is in the database. If the question itself didn't send,
+           say so (it has a Retry button) instead of blaming the rules; otherwise keep trying for ~20 s on a slow connection */
+        const failed=()=>{const mm=ICH.IDB.get('messages',r.message.id);return !mm||mm.failed};
+        for(let k=0;k<6;k++){if(failed())return ICH.toast('Your poll didn’t send. Press Retry on it, then make the poll again.','err');
+          try{await R().update({['polls/'+c.id+'/'+r.message.id+'/q']:qv});return}catch(e){await new Promise(z=>setTimeout(z,700*(k+1)))}}
+        ICH.toast('The question was posted but its answers couldn’t be attached. Check your connection; if it keeps happening, publish the latest database rules.','err')}}})};
 /* the + button: Upload a File / Create a Poll */
-A.plusMenu=el=>ICH.menu.openFor(el,[{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll()}],{up:true,cls:'plusmenu'});
+/* v1.21.2: on phones the gift button lives in this menu (the message box had no room left for typing) */
+A.plusMenu=el=>ICH.menu.openFor(el,[{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll()}].concat(matchMedia('(max-width:600px)').matches&&A.giftHere&&document.querySelector('.cin .cgift')?[{label:'Send a Gift',icon:'gift',onClick:()=>A.giftHere()}]:[]),{up:true,cls:'plusmenu'});
 /* ================= invite cards ================= */
 const INV_RX=/(?:https?:\/\/[^\s<]*?)?#\/invite\/([A-Za-z0-9_-]{4,40})/g;
 const invCache=new Map();

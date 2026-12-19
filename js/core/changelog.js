@@ -1,6 +1,25 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.2',date:'December 18, 2026',title:'#reports, polls fixed, animations on phones and Chromebooks, phone fixes',items:[
+    ['new','#reports: a new channel near the top of Itsuki’s Chat Hub for bugs, problems with the site and rule-breakers. One message every 6 hours each, like #suggestions. To report someone privately, use Report on their message instead.'],
+    ['fix','Mods, admins and owners can now make polls in any channel of Itsuki’s Chat Hub, not just #polls. Before, the owner couldn’t post a poll anywhere except #polls.'],
+    ['fix','#polls: staff whose role was saved a certain way had every poll refused even though they had the Create Poll button. Fixed.'],
+    ['new','#polls is for mods and up: owners, admins and mods make polls there, and everyone votes. Supporters can’t make polls anymore. Members can’t make polls anywhere in Itsuki’s Chat Hub, but can vote on all of them (DMs and your own servers work as before).'],
+    ['fix','Making a poll on a slow connection: if the question didn’t send, it now says so (with Retry) instead of blaming the database rules, and it keeps trying longer to attach the answers.'],
+    ['new','Animations on phones and Chromebooks, built not to lag: nameplates keep moving everywhere (your graphics card does the moving, so they cost almost nothing), and an open profile keeps its effect playing instead of stopping after 10 seconds.'],
+    ['new','Decorations and Winterfest name styles move on profiles, in the shop and in pickers, and in chat and lists when you point at or tap them. On phones and Chromebooks they update 15–20 times a second instead of 60: the same motion for a third of the work.'],
+    ['new','While you scroll a list, its animations hold still and pick up again when you stop, so scrolling is exactly as smooth as with no animations.'],
+    ['new','Profile effects time themselves: if one is too heavy for your device, it slows down, and stops if it has to.'],
+    ['new','Lite mode (on by itself on Chromebooks) keeps the animations instead of turning them off. Blur stays off, and effects play at a lower frame rate with fewer particles.'],
+    ['new','Stop lag automatically (Settings → Accessibility, on by default): if the page starts to stutter anyway, decorative animations calm down, and stop if they have to. You can turn them back on there.'],
+    ['fix','On phones, avatar decorations on profiles (antlers, hats, bells…) showed as black outlines. They have their real colours again, everywhere.'],
+    ['fix','Decorations that stick out above an avatar were cut off at the top of profile cards and could sit under a profile frame.'],
+    ['fix','On phones, profile cards open in the middle of the screen at full width, and chat avatars no longer bump into the chat bubble’s coloured bar.'],
+    ['fix','On phones, the message box had almost no room to type (“Messag / e #general”). Send a Gift moved into the + menu, and the mic makes way for Send while you type.'],
+    ['fix','On phones, the Add Friend tab was cut in half.'],
+    ['fix','Behind the scenes: the database rules are 16 KB smaller (same rules, the spaces taken out), leaving room for future features.'],
+  ]},
   {v:'1.21.1',date:'December 18, 2026',title:'The Pass really goes to 100, Sakura is a normal shop item',items:[
     ['fix','The Christmas Pass stopped at tier 80 and the new rewards were missing: tiers 81–100 are here now on both tracks (Amethyst Bubble, Amethyst theme, Streak Freezes, up to 1,500 Orbs on Gold), and the Hot Chocolate role is in the Snowflake Shop.'],
     ['fix','The Sakura Blossom Bundle is a regular Shop item you can buy any time, not a Winterfest or limited-time sale item.'],

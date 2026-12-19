@@ -65,8 +65,13 @@ const D={
   /* Starfall: a slowly turning constellation */
   starfall(){const ps=[-100,-60,-20,30,95,150,200].map(a=>pt(55,a));return '<g class="spin slow"><path d="M'+ps.slice(0,4).map(p=>f(p[0])+' '+f(p[1])).join('L')+'" fill="none" stroke="#cfe0ff" stroke-opacity=".6" stroke-width="1"/>'+ps.map((p,i)=>star(p[0],p[1],i%2?4.5:7,i%3?W:'#ffe9a0')).join('')+'</g>'},
 };
-const cache={};
-ICH.Decos={ids:Object.keys(D),svg(id){if(!D[id])return '';return cache[id]||(cache[id]='<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">'+D[id]()+'</svg>')},
+const cache={};let uid=0;
+/* v1.21.2: every copy of a decoration gets its own gradient ids. They all used to share ids like #wfBrown, and the browser
+   paints url(#wfBrown) with the FIRST element of that id on the page; when that copy sat in something hidden (the phone
+   layout hides the side panels) the gradient painted as nothing, so antlers, hats and bells showed as black outlines. */
+const own=s=>{if(s.indexOf(' id="')<0)return s;const n='-'+(++uid).toString(36);
+  return s.replace(/(\s)id="([^"]+)"/g,'$1id="$2'+n+'"').replace(/url\(#([^)]+)\)/g,'url(#$1'+n+')').replace(/(\s(?:xlink:)?href)="#([^"]+)"/g,'$1="#$2'+n+'"')};
+ICH.Decos={ids:Object.keys(D),svg(id){if(!D[id])return '';return own(cache[id]||(cache[id]='<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">'+D[id]()+'</svg>'))},
   /* v1.12: event art (js/ui/xmas-art.js) registers its decorations here, with the same drawing helpers */
   add(id,fn){D[id]=fn;delete cache[id];ICH.Decos.ids=Object.keys(D)},h:{W,K,G,G2,G3,pt,f,star}};
 })();

@@ -79,7 +79,7 @@
 .xm-glow{position:relative;animation:none!important}
 .xm-glow::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 4px rgba(88,101,242,.25),0 0 18px rgba(88,101,242,.45);opacity:0;pointer-events:none;animation:xmGlow2 1.6s ease-in-out infinite}
 @keyframes xmGlow2{50%{opacity:1}}
-.lite .xmas-nav .xmas-soon.live::after,.reduce-motion .xmas-nav .xmas-soon.live::after,.lite .xm-glow::after,.reduce-motion .xm-glow::after{animation:none}
+.anim-still .xmas-nav .xmas-soon.live::after,.reduce-motion .xmas-nav .xmas-soon.live::after,.anim-still .xm-glow::after,.reduce-motion .xm-glow::after{animation:none}
 /* v1.19.4 Discord: nameplates in lists (DMs, friends, members, your panel) play when you hover the row, like Discord.
    They used to animate all the time, which repainted the lists every frame. Shop / editor / profile previews still play. */
 :is(.dmrow,.frow,.mrow,.userpanel)>.npbg::before,:is(.dmrow,.frow,.mrow,.userpanel)>.npbg i{animation-play-state:paused}

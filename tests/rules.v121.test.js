@@ -44,11 +44,45 @@ ok(!sim.update('u101', { ['messages/global/' + e.k + '/text']: 'now #/invite/abc
 console.log('polls');
 const P = '\u{1F4CA} **Pizza or tacos?**\n1. Pizza\n2. Tacos';
 const pollQ = { text: 'Pizza or tacos?', opts: { 0: 'Pizza', 1: 'Tacos' }, at: T0 };
-ok(!post(sim, 101, 'polls', P).ok, 'a member without Supporter can’t post a poll in #polls');
-const ps = post(sim, 103, 'polls', P);ok(ps.ok, 'a Supporter can post a poll in #polls');
-ok(sim.update('u103', { ['polls/polls/' + ps.k + '/q']: pollQ }, at()).ok, '...and attach its poll');
-const pm = post(sim, 102, 'polls', P);ok(pm.ok, 'a mod can post a poll in #polls');
+ok(!post(sim, 101, 'polls', P).ok, 'a member can’t post a poll in #polls');
+ok(!post(sim, 103, 'polls', P).ok, 'v1.21.2: a Supporter can’t either (mods and up only)');
+const ps = post(sim, 102, 'polls', P);ok(ps.ok, 'a mod can post a poll in #polls');
+ok(sim.update('u102', { ['polls/polls/' + ps.k + '/q']: pollQ }, at()).ok, '...and attach its poll');
+const pm = post(sim, 3000, 'polls', P);ok(pm.ok, '3000 can post a poll in #polls');
 ok(sim.update('u101', { ['polls/polls/' + ps.k + '/v/101']: '1' }, at()).ok, 'anyone can vote');
+ok(sim.update('u103', { ['polls/polls/' + ps.k + '/v/103']: '0' }, at()).ok, '...Supporters too');
+{ /* v1.21.2: mods and up can attach a poll in any ICH channel; members only... nowhere in ICH (and not in #polls) */
+  const t = makeSim(RULES, seed());
+  const g1 = post(t, 102, 'global', P); ok(t.update('u102', { ['polls/global/' + g1.k + '/q']: pollQ }, at()).ok, 'v1.21.2: a mod can attach a poll in #general');
+  const g3 = post(t, 3000, 'global', P); ok(t.update('u3000', { ['polls/global/' + g3.k + '/q']: pollQ }, at()).ok, 'v1.21.2: 3000 can attach a poll in #general');
+  const gm = post(t, 101, 'global', P); ok(!t.update('u101', { ['polls/global/' + gm.k + '/q']: pollQ }, at()).ok, 'a member still can’t attach a poll in #general');
+  ok(!t.update('u102', { ['polls/global/' + gm.k + '/q']: pollQ }, at()).ok, 'a mod can’t attach a poll to someone else’s message');
+  ok(t.update('u101', { ['polls/global/' + g1.k + '/v/101']: '1' }, at()).ok, 'members vote on it');
+}
+{ /* v1.21.2: #reports, 1 message every 6 hours like #suggestions */
+  const t = makeSim(RULES, seed());
+  const rp = (id, text, stamp, when) => { const k = '-R' + (++n), tt = when || at(); const up = { ['lastSend/' + id]: { '.sv': 'timestamp' }, ['messages/reports/' + k]: { senderId: id, at: { '.sv': 'timestamp' }, text } };
+    if (stamp) up['ich2/slow/reports/' + id] = { '.sv': 'timestamp' }; return t.update('u' + id, up, tt).ok };
+  ok(!rp(101, 'the site is broken on my phone', false), '#reports: a message without the slowmode stamp is refused');
+  const t0 = at();
+  ok(rp(101, 'the site is broken on my phone', true, t0), '#reports: a member can post a report');
+  ok(!rp(101, 'and another thing', true, t0 + 60e3), '#reports: a second one a minute later is refused');
+  ok(!rp(101, 'and another thing', true, t0 + 5.9 * 3600e3), '...and 5.9 hours later');
+  ok(rp(101, 'and another thing', true, t0 + 6 * 3600e3 + 5000), '...but fine after 6 hours');
+  ok(rp(102, 'bob also reports', true, t0 + 2000), '#reports: the timer is per person');
+  ok(rp(3000, 'owner note', false, t0 + 3000), '#reports: 3000 has no slowmode');
+  ok(!t.update('u101', { 'ich2/slow/reports/102': { '.sv': 'timestamp' } }, at()).ok, '#reports: you can’t touch someone else’s timer');
+  ok(!rp(101, 'join https://itsuki.example/#/invite/abc123', true, t0 + 13 * 3600e3), '#reports: invite links are refused like other ICH channels');
+}
+{ /* v1.21.2: staff saved as true (not 1) were refused every poll even though the page showed them Create Poll */
+  const t = makeSim(RULES, seed({ mods: { 102: true }, admin: { 103: true }, owners: { 101: true }, supporters: {} }));
+  ok(post(t, 102, 'polls', P).ok, 'a mod saved as true can post a poll in #polls');
+  ok(post(t, 103, 'polls', P).ok, 'an admin saved as true can post a poll in #polls');
+  ok(post(t, 101, 'polls', P).ok, 'an owner saved as true can post a poll in #polls');
+  const t2 = makeSim(RULES, seed({ mods: { 102: false }, supporters: {} }));
+  ok(!post(t2, 102, 'polls', P).ok, 'a role saved as false doesn’t count');
+  ok(!post(t, 102, 'polls', 'just chatting').ok, '#polls still only takes polls, even from staff');
+}
 const g = post(sim, 101, 'global', P);ok(g.ok, '(the poll-looking text itself posts in #general)');
 ok(!sim.update('u101', { ['polls/global/' + g.k + '/q']: pollQ }, at()).ok, 'but no poll can be attached outside #polls in ICH');
 const cg = post(sim, 101, 'k_s1c1', P);ok(sim.update('u101', { ['polls/k_s1c1/' + cg.k + '/q']: pollQ }, at()).ok, 'custom servers can still have polls anywhere');

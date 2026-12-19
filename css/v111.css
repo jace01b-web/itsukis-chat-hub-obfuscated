@@ -75,7 +75,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .xmas-card .xc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#1d4d36,#2f7a55);color:#ffd666;margin-bottom:6px}
 .xmas-card b{color:var(--text)}.xmas-card small{color:var(--text-muted)}
 .xmas-card .xc-lock{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:4px;font:800 10px var(--font);letter-spacing:.06em;color:var(--text-muted);text-transform:uppercase}
-.reduce-motion .xmas-snow i,.reduce-motion .xmas-lights span,.reduce-motion .xmas-tree svg,.lite .xmas-lights span,.lite .xmas-tree svg{animation:none}
+.reduce-motion .xmas-snow i,.reduce-motion .xmas-lights span,.reduce-motion .xmas-tree svg,.anim-still .xmas-lights span,.anim-still .xmas-tree svg{animation:none}
 .reduce-motion .xmas-snow{display:none}
 
 /* ---------- extra password ---------- */

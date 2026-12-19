@@ -6,14 +6,21 @@
 'use strict';
 const ICH=window.ICH;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||document.documentElement.classList.contains('lite')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* v1.21.2: Lite mode (Chromebooks) plays effects too, just at ~25 fps on a 1x canvas; only the lag watchdog's last step
+   (html.anim-still, js/features/motion.js) or Reduce Motion holds them still. */
+const HC=document.documentElement.classList,reduced=()=>HC.contains('reduce-motion')||HC.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+  cheap=()=>HC.contains('lite')||HC.contains('anim-calm')||HC.contains('mo-smooth'),
+  /* v1.21.2: a profile you have open (popout, full profile, DM side panel, shop preview) keeps its effect playing on phones and
+     Chromebooks instead of stopping after 10 s, at most 2 at a time; anything else plays 10 s, like Discord */
+  KEEP='.popout,.fullprofile,.dmside,.lp,.ed3,.esec-b',keepOk=()=>HC.contains('mo-smooth')&&!HC.contains('anim-calm');
 /* cached soft glow sprites */
 const SPR={};
 function glow(color,size){const k=color+size;if(SPR[k])return SPR[k];const c=document.createElement('canvas');c.width=c.height=size*2;const x=c.getContext('2d'),g=x.createRadialGradient(size,size,0,size,size,size);
   g.addColorStop(0,color);g.addColorStop(.25,color);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,size*2,size*2);return SPR[k]=c}
 function star4(x,c,cx,cy,r,a){x.save();x.globalAlpha=a;x.translate(cx,cy);x.fillStyle=c;x.beginPath();x.moveTo(0,-r);x.quadraticCurveTo(r*.12,-r*.12,r,0);x.quadraticCurveTo(r*.12,r*.12,0,r);x.quadraticCurveTo(-r*.12,r*.12,-r,0);x.quadraticCurveTo(-r*.12,-r*.12,0,-r);x.fill();x.restore()}
 /* v1.3: sparse, Discord-like: few well-drawn particles, weighted to the card edges (see .fx mask in CSS) */
-const dens=(w,h,per)=>Math.max(5,Math.min(40,Math.round(w*h/(per*2.6))));
+/* v1.21.2: phones and Lite mode draw ~60% as many particles (still at least 5) */
+const dens=(w,h,per)=>Math.max(5,Math.min(40,Math.round(w*h/(per*2.6)*(cheap()?.6:1))));
 const E={
   sparkle:{/* Stardust: twinkling four-point stars drifting upward */
     init(s){s.p=Array.from({length:dens(s.w,s.h,2600)},()=>({x:R(0,s.w),y:R(0,s.h),r:R(1.5,4.2),ph:R(0,TAU),sp:R(.6,1.6),v:R(4,10),c:pick(['#ffffff','#ffd6f5','#fff1b8','#cfe3ff'])}))},
@@ -72,17 +79,24 @@ const E={
 const live=new Set();let raf=0,last=0;
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const s=e.target.__fx;if(s){s.vis=e.isIntersecting;if(s.vis)kick()}}),{threshold:0}):null;
 function idOf(el){const m=/(?:^|\s)fx-([a-z]+)/.exec(el.className);return m&&m[1]}
-function size(s){const w=Math.max(1,s.el.clientWidth),h=Math.max(1,s.el.clientHeight);if(w===s.w&&h===s.h)return false;const d=Math.min(2,window.devicePixelRatio||1);
+function size(s){const w=Math.max(1,s.el.clientWidth),h=Math.max(1,s.el.clientHeight);if(w===s.w&&h===s.h)return false;const d=Math.min(cheap()?1:2,window.devicePixelRatio||1);
   s.w=w;s.h=h;s.c.width=Math.round(w*d);s.c.height=Math.round(h*d);s.c.style.width=w+'px';s.c.style.height=h+'px';s.x.setTransform(d,0,0,d,0,0);return true}
 function bind(el){const id=idOf(el),def=E[id];if(!def||el.__fx)return;
   const c=document.createElement('canvas');c.className='fx-canvas';c.setAttribute('aria-hidden','true');el.appendChild(c);
-  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io,until:performance.now()+PLAY};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
+  const s={el,c,x:c.getContext('2d'),def,id,w:0,h:0,t:R(0,10),vis:!io,until:performance.now()+PLAY,keep:!!el.closest(KEEP),cost:0,n:0,skip:0};el.__fx=s;size(s);def.init(s);el.dataset.fxReady=id;live.add(s);io&&io.observe(el);
   /* v1.19.4: like Discord, an effect plays for a while when the profile shows up, then holds still until you hover the card */
-  {const host=el.closest('.pcard,.fp-left,.dmside,.np-sample,.lp,.pick')||el;host.addEventListener('pointerenter',()=>{s.until=performance.now()+PLAY;kick()})}
+  {const host=el.closest('.pcard,.fp-left,.dmside,.np-sample,.lp,.pick')||el,again=()=>{if(s.heavy)return;s.until=performance.now()+PLAY;kick()};host.addEventListener('pointerenter',again);host.addEventListener('pointerdown',again,{passive:true})}
   if(reduced()){paint(s,0);el.dataset.fxStatic='1'}else kick()}
 function paint(s,dt){if(size(s))s.def.init(s);s.t+=dt;s.def.step(s,dt,s.t);s.x.setTransform(s.x.getTransform());s.x.clearRect(0,0,s.w,s.h);s.x.globalAlpha=1;s.x.globalCompositeOperation='source-over';s.def.draw(s.x,s,s.t);s.x.globalAlpha=1}
-const PLAY=10000;let lastP=0;function loop(ts){raf=0;if(last&&ts-lastP<30&&!reduced()){raf=requestAnimationFrame(loop);return}lastP=ts;const dt=Math.min(.1,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
-  let any=false;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}if(!s.vis||document.hidden||ICH.away||ts>s.until)return;delete s.el.dataset.fxStatic;any=true;paint(s,dt)});
+const PLAY=10000;let lastP=0;function loop(ts){raf=0;if(last&&ts-lastP<(cheap()?38:30)&&!reduced()){raf=requestAnimationFrame(loop);return}lastP=ts;const dt=Math.min(.1,last?(ts-last)/1000:.016);last=ts;if(reduced()){live.forEach(s=>{if(!s.el.dataset.fxStatic){paint(s,0);s.el.dataset.fxStatic='1'}});last=0;return}
+  let any=false,kept=0;live.forEach(s=>{if(!s.el.isConnected){live.delete(s);io&&io.unobserve(s.el);return}
+    if(s.keep&&s.vis&&!s.heavy&&keepOk()&&kept<2){kept++;s.until=ts+PLAY}
+    if(!s.vis||document.hidden||ICH.away||ts>s.until)return;delete s.el.dataset.fxStatic;any=true;
+    /* v1.21.2: each effect times itself. Over ~6 ms a frame (3.5 ms on phones / Lite) it draws every other frame; over ~14 ms
+       (10 ms) it stops on a still frame (until the page is reloaded) rather than slow the site down */
+    if(s.slow&&(s.skip=(s.skip+1)%2))return;
+    const t0=performance.now();paint(s,s.slow?dt*2:dt);const c=performance.now()-t0;s.cost=s.n?s.cost*.9+c*.1:c;
+    if(++s.n>20){const lo=cheap()?3.5:6,hi=cheap()?10:14;if(s.cost>hi){s.heavy=1;s.until=0;s.el.dataset.fxStatic='1'}else if(s.cost>lo)s.slow=1}});
   if(any)raf=requestAnimationFrame(loop);else last=0}
 function kick(){if(!raf&&!reduced())raf=requestAnimationFrame(loop)}
 function scan(root){(root||document).querySelectorAll('.fx').forEach(bind)}

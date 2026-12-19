@@ -1,0 +1,49 @@
+/* css/motion.css - v1.21.2 smooth animations on phones and Chromebooks (see js/features/motion.js).
+   html.mo-smooth  = Lite mode (on by itself on Chromebooks) or a touch screen without a mouse (phones, tablets).
+   Everything that moves there is either drawn by the graphics card (no repainting at all) or kept to a small budget of
+   things on screen, and the lag watchdog calms it down (html.anim-calm) or stops it (html.anim-still) if it ever stutters. */
+
+/* ---------- nameplates: the pattern slides on the graphics card ----------
+   The old drift moved background-position, which repaints the plate every frame; that's why lists only played it on hover.
+   Here the pattern is one tile wider than the plate and slides one tile per loop with transform (no repaint, no jump), under
+   a still mask that fades it out behind the name, exactly like before. Plates on screen move all the time. */
+.npbg>.npm{display:none}
+html.mo-smooth .npbg::before{display:none}
+html.mo-smooth .npbg>.npm{display:block;position:absolute;inset:0;overflow:hidden;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%);mask:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 30%,#000 70%)}
+html.mo-smooth .npbg>.npm>b{position:absolute;top:0;bottom:0;left:0;width:calc(100% + var(--np-w,400px));background:var(--np-pat) 0 var(--np-y,50%)/var(--np-size) repeat-x;animation:np-slide var(--np-dur,40s) linear infinite;will-change:transform}
+/* (motion.js gives each plate its own np-s-<id> slide with a fixed distance; np-slide is the fallback) */
+@keyframes np-slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--np-w,400px)),0,0)}}
+/* Winterfest plates: the bulbs / stars twinkle with opacity (graphics card) instead of a glow filter (repaint) */
+html.mo-smooth .npbg-wflights>.npm{animation:np-bulbs 1.2s steps(2) infinite}
+@keyframes np-bulbs{0%{opacity:.72}50%{opacity:1}}
+html.mo-smooth .npbg-wfstarry>.npm{animation:np-stars 2.6s ease-in-out infinite}
+@keyframes np-stars{50%{opacity:.55}}
+/* only plates you can see move (js/features/motion.js marks them .mo-vis); the shine stays hidden on the ones that don't */
+html.mo-smooth .npbg:not(.mo-vis)>.npm,html.mo-smooth .npbg:not(.mo-vis)>.npm>b,html.mo-smooth .npbg:not(.mo-vis)>i{animation-play-state:paused}
+html.mo-smooth .npbg.mo-vis>.npm,html.mo-smooth .npbg.mo-vis>.npm>b,html.mo-smooth .npbg.mo-vis>i{animation-play-state:running;visibility:visible}
+html.mo-smooth .npbg:not(.mo-vis)>i{visibility:hidden}
+.reduce-motion .npbg>.npm,.reduce-motion .npbg>.npm>b,.anim-still .npbg>.npm,.anim-still .npbg>.npm>b{animation:none!important}
+@media (prefers-reduced-motion:reduce){.npbg>.npm,.npbg>.npm>b{animation:none!important}}
+
+/* ---------- Winterfest name styles in lists: when you point at or tap the row ----------
+   They're gradient text redrawn every frame: on a slowed-down Chromebook six of them kept it 90% busy. So in lists they hold
+   still until you point at or tap the row; on profile cards, in the shop and in pickers they always move. (Decorations in
+   lists are pictures until you point at the row, as before; the ones that move are stepped by motion.js.) */
+html:is(.lite,.anim-calm,.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi) [class*="ns-wf"]{animation-play-state:paused}
+html:is(.lite,.anim-calm,.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi):is(:hover,:focus-within) [class*="ns-wf"]{animation-play-state:running}
+/* where they do move (profile cards, the shop, hovering a row) they shimmer in ~10 steps a second instead of every frame:
+   it's a slow sweep, so it looks the same, at a fraction of the redrawing */
+html.mo-smooth [class*="ns-wf"]{animation-timing-function:steps(72)!important}
+/* the old ::before drift, on a desktop after the watchdog's first step */
+html.anim-calm:not(.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi):not(:hover) .npbg::before{animation-play-state:paused}
+/* while a list scrolls (motion.js) its plates hold still */
+.npbg.mo-hold>.npm,.npbg.mo-hold>.npm>b,.npbg.mo-hold>i{animation-play-state:paused!important}
+/* a moving decoration gets its own small layer, so each step repaints ~50-100 px of it instead of the row or the card */
+:is(.pcard,.popout,.fullprofile,.pick,.pcard2,.pm,.lp,.acctpop,.esec-b,.deco-live,.ed3) .av .deco.svgd:has(svg),
+.av:hover .deco.svgd:has(svg){will-change:transform}
+
+/* ---------- the watchdog ---------- */
+html.anim-calm .xm-snowlayer{display:none}
+html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
+.mo-note{display:block;margin-top:6px;font-size:13px;line-height:18px;color:var(--text-warning,#f0b232);font-weight:600}
+.mo-note a{color:var(--text-link,#00a8fc);cursor:pointer}

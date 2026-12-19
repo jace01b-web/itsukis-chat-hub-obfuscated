@@ -283,11 +283,11 @@
 }
 
 /* ---------- quiet modes: lite, reduced motion, holiday effects off, background tabs ---------- */
-.lite .xm-snowlayer,.reduce-motion .xm-snowlayer,html:not(.xm-on) .xm-snowlayer{display:none}
-.lite .xmas-nav .xmas-soon.live,.reduce-motion .xmas-nav .xmas-soon.live,.lite .xm-door.can .xm-door-front,.reduce-motion .xm-door.can .xm-door-front,.lite .xm-flame.on,.reduce-motion .xm-flame.on,.lite .xm-present,.reduce-motion .xm-present,
-.lite .npbg-wflights::before,.lite .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.lite .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
-.lite .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.lite .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
-.reduce-motion .xm-door-front,.lite .xm-door-front{transition:none}
+.anim-still .xm-snowlayer,.reduce-motion .xm-snowlayer,html:not(.xm-on) .xm-snowlayer{display:none}
+.anim-still .xmas-nav .xmas-soon.live,.reduce-motion .xmas-nav .xmas-soon.live,.anim-still .xm-door.can .xm-door-front,.reduce-motion .xm-door.can .xm-door-front,.anim-still .xm-flame.on,.reduce-motion .xm-flame.on,.anim-still .xm-present,.reduce-motion .xm-present,
+.anim-still .npbg-wflights::before,.anim-still .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.anim-still .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
+.anim-still .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.anim-still .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
+.reduce-motion .xm-door-front,.anim-still .xm-door-front{transition:none}
 @media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before{animation:none!important}}
 /* v1.14: the Daily Spin's Winterfest bonus */
 .spin-x{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.02em;color:#2a1600;background:linear-gradient(90deg,#ffe58a,#f0b232);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 2px 10px rgba(240,178,50,.35)}
@@ -317,7 +317,7 @@
 .xm-how{border-radius:12px;background:var(--bg-card,#2b2d31);padding:12px 16px;border:1px solid rgba(255,255,255,.06)}
 .xm-how summary{cursor:pointer;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--text-1,#f2f3f5)}
 .xm-how ol{margin:10px 0 2px 18px;display:grid;gap:6px;color:var(--text-2,#b5bac1);line-height:1.45}
-.lite .xm-glow,.reduce-motion .xm-glow{animation:none}
+.anim-still .xm-glow,.reduce-motion .xm-glow{animation:none}
 @media (max-width:700px){.xm-tnext{grid-template-columns:1fr;gap:10px}.xm-tnext-r{justify-content:flex-start}}
 /* v1.14: wide previews (nameplates) stay inside their tier */
 .xm-col{grid-template-columns:minmax(0,1fr)}.xm-cell{min-width:0;overflow:hidden}.xm-cell .xm-pv-np2{max-width:100%}.xm-cell .xm-pv-np2 .np-sample{padding:0 6px}.xm-cell .xm-pv-np2 .nps-n{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -392,7 +392,7 @@
 @media (max-width:640px){.xm-gift{grid-template-columns:auto 1fr}.xm-gift>.btn{grid-column:1/-1}.xm-boost{flex-wrap:wrap}}
 /* Christmas Day: golden flakes mixed into the chat snowfall */
 html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-shadow:0 0 6px rgba(255,229,138,.8)}
-.lite .xm-boost.on .xm-boost-x,.reduce-motion .xm-boost.on .xm-boost-x,.lite .xm-gift .xm-gift-box,.reduce-motion .xm-gift .xm-gift-box{animation:none!important}
+.anim-still .xm-boost.on .xm-boost-x,.reduce-motion .xm-boost.on .xm-boost-x,.anim-still .xm-gift .xm-gift-box,.reduce-motion .xm-gift .xm-gift-box{animation:none!important}
 .ep-big .wfemo{width:28px;height:28px;margin:0}
 /* v1.20 the Snowflake Shop */
 .xs-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}

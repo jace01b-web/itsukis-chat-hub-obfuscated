@@ -22,7 +22,7 @@ ui.decoUri=id=>{if(id in decoUris)return decoUris[id];const sv=ICH.Decos&&ICH.De
 (function(){const ROW='.msg,.mrow,.dmrow,.frow,.userpanel,.chrow,.fr,.dmi,.av';let cur=null;
   const live=r=>{r.querySelectorAll('.deco[data-dk]>img.deco-i').forEach(i=>{const sp=i.parentNode,sv=ICH.Decos&&ICH.Decos.svg(sp.dataset.dk);if(sv){sp.innerHTML=sv;sp.__live=1}})};
   const rest=r=>{r.querySelectorAll('.deco[data-dk]').forEach(sp=>{if(!sp.__live)return;sp.__live=0;const u=ui.decoUri(sp.dataset.dk);if(u)sp.innerHTML='<img class="deco-i" src="'+u+'" alt="" draggable="false">'})};
-  document.addEventListener('mouseover',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(ROW);if(r===cur)return;if(cur&&!(r&&cur.contains(r)))rest(cur);cur=r;if(r&&!ICH.away&&r.querySelector('.deco[data-dk]'))live(r)},{passive:true});
+  document.addEventListener('mouseover',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(ROW);if(r===cur)return;if(r&&r.closest('.mo-scroll'))return;/* v1.21.2: not while that list is scrolling */if(cur&&!(r&&cur.contains(r)))rest(cur);cur=r;if(r&&!ICH.away&&r.querySelector('.deco[data-dk]'))live(r)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(cur){rest(cur);cur=null}});})();
 /* v1.15 Profile Frames: a layer drawn just inside the edge of whatever wraps the profile (css/frames.css) */
 ui.frameId=u=>{const f=u&&u.frame;return f&&f!=='none'&&/^[a-z0-9]{1,24}$/.test(f)?f:''};
@@ -74,7 +74,9 @@ ui.orb=(n,sz)=>'<img class="orb" src="'+ICH.Art.ORB+'" width="'+(sz||16)+'" heig
 ui.tagChip=u=>{const t=u&&u.tag;if(!t||!t.text)return '';return '<span class="tagchip" data-tip="Server Tag: '+esc(t.server||t.text)+'"><i style="background:'+esc(t.color||'#5865f2')+'"></i>'+esc(String(t.text).slice(0,4).toUpperCase())+'</span>'};
 ui.groupColor=id=>'hsl('+(ICH.hash(id)%360)+',55%,48%)';
 ui.gameColor=n=>'linear-gradient(135deg,hsl('+(ICH.hash(n||'g')%360)+',70%,55%),hsl('+((ICH.hash(n||'g')+60)%360)+',70%,40%))';
-ui.nameplateBg=id=>'<span class="npbg npbg-'+esc(id)+'" aria-hidden="true"><i></i></span>';
+/* v1.21.2: <b class="npm"><b></b></b> is the same pattern drawn so the graphics card can slide it with no repainting; phones and
+   Lite mode (html.mo-smooth, css/motion.css) use it to keep nameplates moving in lists. Other devices still use ::before. */
+ui.nameplateBg=id=>'<span class="npbg npbg-'+esc(id)+'" aria-hidden="true"><b class="npm"><b></b></b><i></i></span>';
 ui.fxLayer=id=>id&&id!=='none'?'<span class="fx fx-'+esc(id)+'" aria-hidden="true"></span>':'';
 /* nameplate preview row: avatar + name over the patterned bar (editor, shop, settings) */
 ui.npSample=(u,id,wide)=>'<div class="np-sample'+(wide?' wide':'')+(id&&id!=='none'?' np np-'+esc(id):'')+'">'+(id&&id!=='none'?ui.nameplateBg(id):'')+ui.avatar(u,24,{deco:false})+'<b class="nps-n">'+esc(u.__preview?(u.display||u.username):ICH.Store.displayName(u.id))+'</b></div>';

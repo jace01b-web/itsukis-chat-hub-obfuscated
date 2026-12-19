@@ -64,6 +64,8 @@ What it changes (nothing else is touched):
 Checks: size under 256 KB and balanced brackets / quotes in every rule.
 """
 import json, re, os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import minify_rules  # v1.21.2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(ROOT, 'tools', 'rules.base.json')
@@ -433,6 +435,9 @@ def staff_of(x):   # x = an id expression (string): is that account ICH staff?
     return ("(root.child('owners').child(" + x + ").val() === 1 || " + x + " === '3000' || root.child('secretowner').child(" + x + ").val() === 1 || "
             "root.child('admin').child(" + x + ").val() === 1 || root.child('mods').child(" + x + ").val() === 1)")
 STAFF_ME = "(auth != null && " + staff_of(ME) + ")"
+def mod_up(x):     # v1.21.2: ICH mod or above, the role saved as 1 or true (for #polls)
+    v = lambda k: "root.child('" + k + "').child(" + x + ")"
+    return ("(" + x + " === '3000' || " + " || ".join("(" + v(k) + ".val() === 1 || " + v(k) + ".val() === true)" for k in ('owners', 'secretowner', 'admin', 'mods')) + ")")
 BANNER_ME = ("(" + OWNER + " || root.child('secretowner').child(" + ME + ").val() === 1 || root.child('admin').child(" + ME + ").val() === 1)")
 EV = "root.child('sec').child('ev')"
 def locked(d):     # browser key expression d is locked right now
@@ -517,7 +522,7 @@ def balanced(expr):
 
 
 SLOW_OLD = "($key === 'promote' && (newData.parent().parent().parent().child('ich2').child('slow').child('promote')"
-SLOW_NEW = "(($key === 'promote' || $key === 'suggestions') && (newData.parent().parent().parent().child('ich2').child('slow').child($key)"
+SLOW_NEW = "(($key === 'promote' || $key === 'suggestions' || $key === 'reports') && (newData.parent().parent().parent().child('ich2').child('slow').child($key)"
 
 
 # v1.15: uploaded files (see 7. above)
@@ -664,7 +669,7 @@ def slim(doc):
 
 # v1.21: "is $key an ICH channel?" (the built-in text channels and any channel recorded as ICH's). #promote-your-server is
 # left out on purpose: it is the one ICH channel where invite links may be posted.
-ICHX = ("($key.matches(/^(global|chill|winter|spam|gamenight|music|art|memes|suggestions|shitpost|polls|announcements)$/) || "
+ICHX = ("($key.matches(/^(global|chill|winter|spam|gamenight|music|art|memes|suggestions|reports|shitpost|polls|announcements)$/) || "
         "root.child('channelServer/'+$key).val() === 'ich')")
 
 
@@ -672,8 +677,8 @@ def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
        text, new or edited. The page takes the link out before sending, so this only stops old or modified pages.
-    2. Polls in ICH only in #polls (polls/<key>/<msg>/q can't be made for another ICH channel), and in #polls only ICH staff
-       and Supporters may post one (everyone still votes).
+    2. Polls in ICH only in #polls (polls/<key>/<msg>/q can't be made for another ICH channel), and in #polls only mods and
+       up may post one (everyone still votes). (v1.21.1 also let Supporters; v1.21.2 is mods and up, role saved as 1 or true.)
     3. Nitro trial: the banner image (avatars/<id>/b) is allowed during a running trial, like the animated avatar.
     4. Pass claims up to tier 100 (f100 / g100).
     5. Channels: slowmode in seconds (slow, 0-21600) and a 'polls' switch in channel permission overrides (ov).
@@ -686,10 +691,14 @@ def v121(r):
     w = m['.write']
     POLL_IN = "($key === 'polls' && (newData.child('text').isString() && newData.child('text').val().beginsWith('\U0001F4CA **') && !newData.child('images').exists() && !newData.child('files').exists()))"
     assert w.count(POLL_IN) == 1, 'polls branch not found'
-    SUPP = "root.child('supporters').child(newData.child('senderId').val() + '').exists()"
-    m['.write'] = w.replace(POLL_IN, POLL_IN[:-1] + " && (" + SUPP + " || " + staff_of("newData.child('senderId').val() + ''") + "))")
+    # v1.21.2: only mods and up (owners, secret owners, admins, mods; Supporters no longer). A role may be stored as 1 or as
+    # true (the page counts both as staff), so both are accepted here: with only 1 accepted, staff saved as true saw the
+    # Create Poll button and then had every poll refused.
+    m['.write'] = w.replace(POLL_IN, POLL_IN[:-1] + " && " + mod_up("newData.child('senderId').val() + ''") + ")")
     q = r['polls']['$key']['$msg']['q']
-    q['.write'] = "(" + q['.write'] + ") && ($key === 'polls' || !" + ICHX + ")"
+    # v1.21.2: mods and up (3000 included) may attach a poll in any ICH channel; everyone else only in #polls (where only mods
+    # and up can post one), so in ICH members still never make polls
+    q['.write'] = "(" + q['.write'] + ") && ($key === 'polls' || !" + ICHX + " || " + mod_up("root.child('uidToId/'+auth.uid).val() + ''") + ")"
     b = r['avatars']['$id']['b']
     TRIAL = "(root.child('ich2/nitroTrial/'+$id).isNumber() && root.child('ich2/nitroTrial/'+$id).val() > now)"
     assert b['.validate'].count("(root.child('mvp').child($id).exists() || $id === '3000')") == 1 or b['.validate'].count("root.child('mvp/'+$id).exists()") >= 1
@@ -727,8 +736,9 @@ def main():
             # v1.18.9: + #spam, an ICH channel like #general (anyone posts; the wheel counts it)
             t = t.replace("$key === 'chill'", "$key === 'chill' || $key === 'winter' || $key === 'spam' || $key === 'gamenight' || $key === 'music' || $key === 'art' || $key === 'memes'")
         # v1.14.7: #suggestions is an ICH channel (read / presence / typing / reactions / protections like #promote-your-server)
-        t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' ||")
-        t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions')")
+        # v1.21.2: + #reports (bugs, problems, rule-breakers), the same 6-hour slowmode (ich2/slow/reports)
+        t = t.replace("$key === 'promote' ||", "$key === 'promote' || $key === 'suggestions' || $key === 'reports' ||")
+        t = t.replace("$key === 'promote')", "$key === 'promote' || $key === 'suggestions' || $key === 'reports')")
         # ...and shares its slowmode check: posting needs ich2/slow/<channel>/<sender> stamped with now in the same write
         t = t.replace(SLOW_OLD, SLOW_NEW)
         t = t.replace("root.child('sec').child('cfg').child('needSession').val() === false", "root.child('sec').child('cfg').child('needSession').val() !== true")
@@ -748,6 +758,7 @@ def main():
     # v1.14.7: #suggestions' 6-hour slowmode timer, the same rule as #promote-your-server's
     slow = r['ich2']['slow']
     slow['suggestions'] = json.loads(json.dumps(slow['promote']))
+    slow['reports'] = json.loads(json.dumps(slow['promote']))   # v1.21.2: #reports
     r['xmas'] = XMAS
     item = r['ich2']['inventory']['$id']['$item']
     item['.write'] = "(!$item.contains('_wf') && (" + item['.write'] + ")) || (" + WF_ITEM + ")"
@@ -998,6 +1009,11 @@ def main():
                     compact_all(v)
     compact_all(doc)
     slim(doc)
+    # v1.21.2: the spaces inside every rule expression go ("a === b && c" -> "a===b&&c"), ~16 KB. tools/minify_rules.py
+    # refuses unless each expression still splits into exactly the same tokens, so what the rules allow can't change.
+    before = json.loads(json.dumps(doc))
+    minify_rules.minify_doc(doc)
+    assert minify_rules.same_meaning(before, doc), 'minified rules differ in meaning'
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     size = len(out.encode('utf-8'))
     bad = []
