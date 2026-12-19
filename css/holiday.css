@@ -29,7 +29,7 @@
 .xm-tab.mus>svg{color:var(--xm-gold2,#f5c842);animation:holPulse 1.6s ease-in-out infinite}
 @keyframes holPulse{0%,100%{opacity:1}50%{opacity:.45}}
 .reduce-motion .hol-eq i,.anim-still .hol-eq i,.reduce-motion .xm-tab.mus>svg,.anim-still .xm-tab.mus>svg{animation:none!important}
-@media (prefers-reduced-motion:reduce){.hol-eq i,.xm-tab.mus>svg{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .hol-eq i,html.reduce-motion .xm-tab.mus>svg{animation:none!important}
 @media (max-width:640px){.hol-music{padding:12px}.hol-tt small{font-size:12px}}
 .hol-top-btn{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);font:600 13px/1 inherit;cursor:pointer}
 .hol-top-btn.on{color:var(--text);border-color:rgba(230,180,34,.45)}.hol-top-btn:hover{background:rgba(230,180,34,.12)}

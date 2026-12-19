@@ -8,7 +8,7 @@ const ICH=window.ICH;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 /* v1.21.2: Lite mode (Chromebooks) plays effects too, just at ~25 fps on a 1x canvas; only the lag watchdog's last step
    (html.anim-still, js/features/motion.js) or Reduce Motion holds them still. */
-const HC=document.documentElement.classList,reduced=()=>HC.contains('reduce-motion')||HC.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+const HC=document.documentElement.classList,reduced=()=>HC.contains('reduce-motion')||HC.contains('anim-still'),
   cheap=()=>HC.contains('lite')||HC.contains('anim-calm')||HC.contains('mo-smooth'),
   /* v1.21.2: a profile you have open (popout, full profile, DM side panel, shop preview) keeps its effect playing on phones and
      Chromebooks instead of stopping after 10 s, at most 2 at a time; anything else plays 10 s, like Discord */

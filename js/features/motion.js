@@ -4,43 +4,56 @@
  * cheap way (css/motion.css): in chat and lists cosmetics move when you point at or tap that row, in profiles, pickers, the
  * shop and your own panel they always move, profile effects play at ~25 fps.
  *
- * The lag watchdog makes sure that never costs smoothness. Every few seconds it counts frames for 2 s. If the page runs
- * under ~40 fps three times in a row (only while you're looking at it, not right after opening a page), it steps down:
+ * The lag watchdog makes sure that never costs smoothness. Every few seconds it watches 2 s of frames (only while you're
+ * looking at the page, not right after opening one).
+ * v1.21.4: it judges STUTTER, not frame rate. A steady 30 fps (Opera GX's frame limiter, a 30 Hz screen, screen sharing in
+ * Zoom/Discord, battery saver) is smooth, and used to count as "lag" (under 40 fps): three of those and every animation
+ * stopped for the rest of the tab's life, even on a fast PC. Now a window is bad only when frames hitch (8%+ of them take
+ * over 50 ms) or the page crawls under 20 fps. Three bad windows in a row step down:
  *   level 1  html.anim-calm   everything in lists holds still until hovered, the chat snowfall goes, effects ~25 fps
- *   level 2  html.anim-still  decorative animations stop (what Lite mode used to do)
- * The level is kept for this tab's session. Settings > Appearance > "Stop lag automatically" turns the watchdog off,
- * and "Turn them back on" there resets it. Reduce Motion still stops everything, as before. */
+ *   level 2  html.anim-still  decorative animations stop - only if it's still crawling (under 12 fps) while calm
+ * and it steps back UP after a run of good windows (3 at first; more each time it has to step down again soon after).
+ * Nothing is kept after a reload. Settings > Appearance > "Stop lag automatically" turns the watchdog off, and "Turn them
+ * back on" there resets it. The site's Reduced Motion switch still stops everything. */
 (function(){
 'use strict';
-const ICH=window.ICH,H=document.documentElement,KEY='ich_anim_lvl',WIN=2000,LOW=40,STRIKES=3;
-let level=0,bad=0,quietUntil=performance.now()+8000,timer=0,running=false;
+const ICH=window.ICH,H=document.documentElement,KEY='ich_anim_lvl',WIN=2000,STRIKES=3,HITCH=50,HITCHES=.08,CRAWL=20,STILL=12;
+let level=0,bad=0,good=0,needGood=3,upAt=0,quietUntil=performance.now()+8000,timer=0,running=false;
 const on=()=>{try{return ICH.appearance().autoCalm!==false}catch(_){return true}};
-function set(l,quiet){level=Math.max(0,Math.min(2,l|0));H.classList.toggle('anim-calm',level>=1);H.classList.toggle('anim-still',level>=2);
-  try{level?sessionStorage.setItem(KEY,String(level)):sessionStorage.removeItem(KEY)}catch(_){}
+function set(l,quiet){const was=level;level=Math.max(0,Math.min(2,l|0));H.classList.toggle('anim-calm',level>=1);H.classList.toggle('anim-still',level>=2);
   try{window.dispatchEvent(new CustomEvent('ich-motion',{detail:level}))}catch(_){}
-  if(!quiet&&level)console.info('[ich] the page was stuttering, so animations were '+(level>1?'stopped':'calmed down')+' (Settings > Appearance to turn them back on)')}
-try{const v=+sessionStorage.getItem(KEY);if(v>0)set(v,true)}catch(_){}
+  if(!quiet&&level>was)console.info('[ich] the page was stuttering, so animations were '+(level>1?'stopped':'calmed down')+' for now (they come back when it runs smoothly)');
+  if(!quiet&&level<was)console.info('[ich] running smoothly again: animations '+(level?'calmed':'back on'))}
+/* v1.21.4: the old saved level (it survived reloads in the same tab, so animations could stay off for days) is dropped */
+try{sessionStorage.removeItem(KEY)}catch(_){}
 /* opening a page, switching channels or loading lots of messages is busy for a moment: that isn't animation lag */
 const hush=ms=>{quietUntil=Math.max(quietUntil,performance.now()+ms)};
 addEventListener('hashchange',()=>hush(3000));addEventListener('resize',()=>hush(1500));
 document.addEventListener('visibilitychange',()=>hush(2500));addEventListener('ich-away',e=>{if(!e.detail)hush(2500)});
 const idle=()=>document.hidden||ICH.away||H.classList.contains('reduce-motion')||performance.now()<quietUntil;
 function later(ms){clearTimeout(timer);timer=setTimeout(sample,ms)}
+/* one 2 s window: is it stuttering? */
+function judge(fps,long,n){return fps<CRAWL||(n>0&&long/n>=HITCHES)}
 function sample(){timer=0;if(!on()){if(level)set(0,true);running=false;return}running=true;
-  if(level>=2)return later(60000);
   if(idle())return later(4000);
-  let start=0,n=0;const f=ts=>{if(!start){start=ts;return requestAnimationFrame(f)}n++;
+  let start=0,last=0,n=0,long=0;const f=ts=>{if(!start){start=last=ts;return requestAnimationFrame(f)}n++;if(ts-last>HITCH)long++;last=ts;
     if(ts-start<WIN)return requestAnimationFrame(f);
     if(idle())return later(4000);   /* something else happened while we counted: don't judge this one */
-    const fps=n*1000/(ts-start);
-    if(fps<LOW){if(++bad>=STRIKES){bad=0;set(level+1)}}else bad=Math.max(0,bad-1);
-    later(bad?1500:7000)};
+    const fps=n*1000/(ts-start),isBad=judge(fps,long,n);ICH.Motion.last={fps:Math.round(fps),hitches:long,frames:n,bad:isBad,level};
+    if(isBad){good=0;
+      /* calm already, and still crawling: stop. Calm but only hitching: stay calm. */
+      const want=level===0?1:(level===1&&fps<STILL?2:level);
+      if(want>level&&++bad>=STRIKES){bad=0;if(want===1&&upAt&&performance.now()-upAt<120e3)needGood=Math.min(24,needGood*2);set(want)}}
+    else{bad=Math.max(0,bad-1);
+      /* stopped -> calm after 3 good windows; calm -> full needs more if it keeps flip-flopping */
+      if(level>0&&++good>=(level===2?STRIKES:needGood)){good=0;if(level===1)upAt=performance.now();set(level-1)}}
+    later(bad?1500:level?4000:7000)};
   requestAnimationFrame(f)}
-ICH.Motion={level:()=>level,set:l=>set(l),reset(){bad=0;set(0,true);hush(4000);if(!running)later(4000)},
+ICH.Motion={level:()=>level,set:l=>set(l),reset(){bad=0;good=0;needGood=3;set(0,true);hush(4000);if(!running)later(4000)},
   start(){if(!running)later(1000)}};
 if(ICH.actions)ICH.actions.motionReset=(el,e)=>{try{e&&e.preventDefault&&e.preventDefault()}catch(_){}ICH.Motion.reset();ICH.toast&&ICH.toast('Animations are back on','ok');ICH.render&&ICH.render()};
 /* turning the switch back on (or Lite mode / Reduce Motion changing) starts fresh */
-const _sa=ICH.setAppearance;if(_sa)ICH.setAppearance=function(p){const r=_sa.apply(this,arguments);if(p&&('autoCalm' in p||'lite' in p||'reduceMotion' in p)){bad=0;if(level)set(0,true);hush(3000);if(on())ICH.Motion.start()}return r};
+const _sa=ICH.setAppearance;if(_sa)ICH.setAppearance=function(p){const r=_sa.apply(this,arguments);if(p&&('autoCalm' in p||'lite' in p||'reduceMotion' in p||'motionSync' in p)){bad=0;if(level)set(0,true);hush(3000);if(on())ICH.Motion.start()}return r};
 later(3000);
 
 /* ================= v1.21.2: nameplates on screen (phones and Lite mode: html.mo-smooth) =================

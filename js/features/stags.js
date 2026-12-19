@@ -96,17 +96,61 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id)return;
   if(t.id==='stTag'){const v=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4);if(v!==t.value)t.value=v;TS.t=v;repaint()}
   else if(t.id==='stE'){const v=t.value.trim();if(v){TS.e=v.slice(0,16);document.querySelectorAll('.st-b').forEach(b=>b.classList.remove('sel'))}repaint()}
   else if(t.id==='stC'&&okC(t.value)){TS.c=t.value;document.querySelectorAll('.st-colors .colordot').forEach(b=>b.classList.remove('sel'));const l=t.closest('.st-custom');if(l){l.classList.add('sel');l.style.background=t.value}repaint()}});
-A.stSave=()=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase();
+/* v1.21.4 one server per tag: stagOwn/<TAG> = the server that owns it (the rules check it). Changing to a NEW tag claims it
+   first; a refused claim means another server has it. Keeping your tag (even one another old server shares) needs nothing. */
+const claimTag=async(sid,t)=>{if(ICH.MODE!=='online')return {ok:true};
+  /* site owners may write any claim, so check first that the server holding it doesn't still use it */
+  try{const who=await R().getT('stagOwn/'+t,6000);if(who&&who!==sid){const ht=await R().getT(who==='ich'?'ich2/ichTag/t':'servers/'+who+'/tag',6000).catch(()=>undefined);
+    if(typeof ht==='string'&&ht.toUpperCase()===t)return {ok:false,taken:true}}}catch(_){}
+  try{await R().update({['stagOwn/'+t]:sid});return {ok:true}}
+  catch(e){let who=null;try{who=await R().getT('stagOwn/'+t,6000)}catch(_){}return {ok:false,taken:!!who&&who!==sid}}};
+const releaseTag=async(sid,t)=>{if(ICH.MODE!=='online'||!t)return;try{if((await R().getT('stagOwn/'+t,6000))===sid)await R().update({['stagOwn/'+t]:null})}catch(_){}};
+/* offline (the demo): the same check against the servers this browser knows */
+const takenLocally=(sid,t)=>ICH.MODE!=='online'&&(S().servers?S().servers():[]).some(x=>x.id!==sid&&String(x.tag||'').toUpperCase()===t);
+A.stSave=async()=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase();
   if(!/^[A-Z0-9]{2,4}$/.test(t))return ICH.toast('A tag is 2-4 letters or numbers.','err');if(!freeTag(s)&&S().boostLevel(sid)<1)return ICH.toast('Server tags unlock at Level 1 (2 Boosts).','err');
+  const old=String(s.tag||'').toUpperCase(),changed=old!==t;
+  if(changed){if(takenLocally(sid,t))return ICH.toast('['+t+'] is already another server’s tag. Each tag belongs to one server: pick another.','err');
+    const c=await claimTag(sid,t);if(!c.ok)return ICH.toast(c.taken?'['+t+'] is already another server’s tag. Each tag belongs to one server: pick another.':'Couldn’t claim ['+t+']. If this keeps happening, the site owner needs to publish the latest rules.','err')}
   const r=S().updateServer(sid,{tag:t,tagE:String(TS.e||'').slice(0,16),tagC:okC(TS.c)?TS.c.toLowerCase():''});if(r&&r.ok===false)return ICH.toast(r.error,'err');
+  if(changed&&old)setTimeout(()=>releaseTag(sid,old),2500);   /* your old tag is free for others now */
   ICH.toast('Server tag saved. Members can now wear ['+t+'].','ok');if(ICH.MODE==='online')setTimeout(()=>verify(sid,t),2500)};
-A.stClear=async()=>{const sid=ICH.route.a;if(!(await ICH.modal.confirm({title:'Remove the server tag?',text:'Everyone wearing it will stop showing it.',ok:'Remove',danger:true})))return;
-  const r=S().updateServer(sid,{tag:'',tagE:'',tagC:''});r&&r.ok===false?ICH.toast(r.error,'err'):ICH.toast('Tag removed','ok')};
+A.stClear=async()=>{const sid=ICH.route.a;if(!(await ICH.modal.confirm({title:'Remove the server tag?',text:'Everyone wearing it will stop showing it, and another server can take it.',ok:'Remove',danger:true})))return;
+  const old=String((S().server(sid)||{}).tag||'').toUpperCase();
+  const r=S().updateServer(sid,{tag:'',tagE:'',tagC:''});if(r&&r.ok===false)return ICH.toast(r.error,'err');ICH.toast('Tag removed','ok');setTimeout(()=>releaseTag(sid,old),2500)};
+/* 3000's page: registers the tags servers already had (the oldest server with a tag owns it; ICH's own tag wins), and hands a
+   claim to another server still using that tag if its owner changed theirs. Servers sharing a tag keep it either way. */
+async function registerTags(){if(ICH.MODE!=='online'||String(S().meId())!==String(ICH.SUPER_ID||'3000'))return;const g=async p=>{try{return (await R().getT(p,15000))||{}}catch(_){return null}};
+  const [srv,own,ich]=await Promise.all([g('servers'),g('stagOwn'),g('ich2/ichTag')]);if(!srv||!own)return;
+  const has={};const add=(t,sid,at)=>{t=String(t||'').toUpperCase();if(!/^[A-Z0-9]{2,4}$/.test(t))return;(has[t]=has[t]||[]).push({sid,at})};
+  if(ich&&typeof ich.t==='string')add(ich.t,'ich',-1);
+  Object.entries(srv).forEach(([sid,x])=>{if(x&&typeof x==='object'&&typeof x.tag==='string'&&x.tag)add(x.tag,sid,+x.createdAt||0)});
+  const up={};Object.entries(has).forEach(([t,list])=>{const cur=own[t];if(cur&&list.some(x=>x.sid===cur))return;list.sort((a,b)=>a.at-b.at);up['stagOwn/'+t]=list[0].sid});
+  if(Object.keys(up).length)try{await R().update(up)}catch(e){console.warn('[stags] register',e&&e.message)}}
+setTimeout(()=>{registerTags();setInterval(registerTags,3600e3)},15000);
+ICH.Stags=Object.assign(ICH.Stags||{},{registerTags,claimTag});
 /* did it really reach the database? (a refused save used to look saved in your own browser only) */
 async function verify(sid,t){try{const v=await R().getT(sid===OFFICIAL?'ich2/ichTag/t':'servers/'+sid+'/tag',8000);
   if(String(v||'').toUpperCase()!==t)ICH.toast('The tag didn’t reach the database. Publish the v1.20.1 rules, then press Save again.','err')}catch(_){}}
 
 /* ---------------- keeping your own tag right ---------------- */
+/* v1.21.4 deleted servers: servers/<id> is readable by everyone signed in, so any page can tell a server is gone.
+   Your boosts on a deleted server come back by themselves (you're told), the tag you wore from it comes off, and nobody's
+   page shows a deleted server's tag any more (it used to stay on profiles, and its popout said the server didn't exist). */
+const goneMemo=new Map();   /* sid -> true (gone) / false (exists) / Promise (asking) */
+function gone(sid){if(!sid||sid===OFFICIAL||ICH.MODE!=='online'||!R()||!R().getT)return false;const v=goneMemo.get(sid);if(v===true||v===false)return v;
+  if(!v)goneMemo.set(sid,R().getT('servers/'+sid+'/ownerId',8000).then(o=>{const g=o==null;goneMemo.set(sid,g);if(g&&ICH.render)setTimeout(()=>ICH.render(),0);return g}).catch(()=>{goneMemo.delete(sid);return false}));
+  return false}
+async function goneNow(sid){gone(sid);const v=goneMemo.get(sid);return v instanceof Promise?await v:!!v}
+async function heal(){if(!ICH.ready||ICH.MODE!=='online'||!R()||!S().meId||!S().meId())return;
+  const slots=R().myBoosts?R().myBoosts():{},back=[];
+  for(const [slot,sid] of Object.entries(slots)){if(!sid||sid===OFFICIAL||S().server(sid))continue;goneMemo.delete(sid);if(await goneNow(sid)){try{await R().unboost(slot);back.push(sid)}catch(_){}}}
+  if(back.length)ICH.toast('A server you boosted was deleted, so your '+(back.length>1?back.length+' boosts are':'boost is')+' back. You can boost another server.','ok');
+  const me=S().me&&S().me();if(me&&me.stag&&me.stag!==OFFICIAL&&!S().server(me.stag)){goneMemo.delete(me.stag);if(await goneNow(me.stag))S().updateMe({stag:'',stagT:'',stagE:'',stagC:''})}}
+setTimeout(()=>{heal();setInterval(heal,120e3)},12000);
+/* a tag from a server this page doesn't have loaded: check it still exists before showing it */
+const _tag=ui.tag;ui.tag=u=>{if(u&&u.stag&&u.stag!==OFFICIAL&&!S().server(u.stag)){if(gone(u.stag))return ''}return _tag(u)};
+ICH.Stags=Object.assign(ICH.Stags||{},{heal,gone:sid=>goneMemo.get(sid)===true});
 let syncing=0;
 setInterval(()=>{if(!ICH.ready||ICH.MODE!=='online'||Date.now()<syncing)return;const me=S().me&&S().me();if(!me||!me.stag)return;const s=S().server(me.stag);if(!s)return;
   if(!s.tag){syncing=Date.now()+30e3;S().updateMe({stag:'',stagT:'',stagE:'',stagC:''});return}

@@ -78,17 +78,19 @@ const gradsOk=p=>p.evaluate(()=>{const svgs=[...document.querySelectorAll('.deco
   ok(await c.evaluate(()=>ICH.Motion.budget().decos>0),'…stepped by the decoration ticker (15 a second on Lite)');
   ok(await gradsOk(c),'…in its real colours');
   /* the watchdog */
-  await c.evaluate(()=>{window.__busy=1;const f=()=>{const t=performance.now();while(performance.now()-t<45);if(window.__busy)requestAnimationFrame(f)};requestAnimationFrame(f)});
+  await c.evaluate(()=>{window.__busy=1;window.__ms=45;const f=()=>{const t=performance.now();while(performance.now()-t<window.__ms);if(window.__busy)requestAnimationFrame(f)};requestAnimationFrame(f)});
   await c.waitForFunction(()=>ICH.Motion.level()>=1,null,{timeout:40000}).catch(()=>{});
   ok(await c.evaluate(()=>ICH.Motion.level()>=1&&document.documentElement.classList.contains('anim-calm')),'the lag watchdog calms animations down when the page stutters');
-  await c.waitForFunction(()=>ICH.Motion.level()>=2,null,{timeout:40000}).catch(()=>{});
-  ok(await c.evaluate(()=>document.documentElement.classList.contains('anim-still')),'…and stops them if it keeps stuttering');
+  /* v1.21.4: ~20 fps only calms; stopping needs a crawl (under 12 fps) */
+  await c.evaluate(()=>window.__ms=100);
+  await c.waitForFunction(()=>ICH.Motion.level()>=2,null,{timeout:50000}).catch(()=>{});
+  ok(await c.evaluate(()=>document.documentElement.classList.contains('anim-still')),'…and stops them if it crawls (under 12 fps)');
   await c.evaluate(()=>{window.__busy=0});
   await c.evaluate(()=>location.hash='#/settings/accessibility');await sleep(1200);
   ok(await c.evaluate(()=>!!document.querySelector('[data-act="motionReset"]')),'Settings says so and offers to turn them back on');
   await c.click('[data-act="motionReset"]');await sleep(500);
   ok(await c.evaluate(()=>ICH.Motion.level()===0&&!document.documentElement.classList.contains('anim-calm')),'…which turns them back on');
-  await c.evaluate(()=>ICH.setAppearance({autoCalm:false}));await c.evaluate(()=>{window.__busy=1;const f=()=>{const t=performance.now();while(performance.now()-t<45);if(window.__busy)requestAnimationFrame(f)};requestAnimationFrame(f)});
+  await c.evaluate(()=>ICH.setAppearance({autoCalm:false}));await c.evaluate(()=>{window.__busy=1;window.__ms=45;const f=()=>{const t=performance.now();while(performance.now()-t<window.__ms);if(window.__busy)requestAnimationFrame(f)};requestAnimationFrame(f)});
   await sleep(26000);ok(await c.evaluate(()=>ICH.Motion.level()===0),'with “Stop lag automatically” off, the watchdog leaves animations alone');
   await c.evaluate(()=>{window.__busy=0;ICH.setAppearance({autoCalm:true})});
   ok(c.__errs.length===0,'no page errors on the Chromebook ('+c.__errs.join('; ')+')');

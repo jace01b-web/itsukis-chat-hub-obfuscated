@@ -33,7 +33,7 @@ async function open(b,ctxo,lite){const ctx=await b.newContext(ctxo);const p=awai
   await p.evaluate(()=>location.hash='#/server/ich/global');await sleep(1800);await p.evaluate(()=>document.querySelectorAll('.toast').forEach(t=>t.remove()));return p}
 (async()=>{const b=await chromium.launch();console.log('v1.21.3 e2e');
   const p=await open(b,{viewport:{width:1280,height:900}},false);const E=js=>p.evaluate(js);
-  ok(await E(()=>ICH.VERSION==='1.21.3'),'version 1.21.3');
+  ok(await E(()=>/^1\.21\.\d+$/.test(ICH.VERSION)&&+ICH.VERSION.split('.')[2]>=3),'version 1.21.3 or later');
   /* attach 12 pictures: 10 are taken, you're told about the rest */
   await E(async()=>{const mk=async(i)=>{const c=document.createElement('canvas');c.width=120;c.height=90;const x=c.getContext('2d');x.fillStyle='hsl('+(i*36)+',70%,50%)';x.fillRect(0,0,120,90);x.fillStyle='#fff';x.font='40px sans-serif';x.fillText(String(i+1),40,60);
       const bl=await new Promise(r=>c.toBlob(r,'image/png'));return new File([bl],'pic'+(i+1)+'.png',{type:'image/png'})};

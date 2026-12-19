@@ -254,7 +254,7 @@
 .typing-bar .tdots i{width:6px;height:6px;border-radius:50%;background:var(--text);opacity:.4;animation:tdot 1.2s infinite ease-in-out}
 .typing-bar .tdots i:nth-child(2){animation-delay:.15s}.typing-bar .tdots i:nth-child(3){animation-delay:.3s}
 @keyframes tdot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
-@media (prefers-reduced-motion:reduce){.typing-bar .tdots i{animation:none;opacity:.8}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .typing-bar .tdots i{animation:none;opacity:.8}
 /* ---------- Owner Tools ---------- */
 .ot-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 22px}
 .ot-stat{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--bg-secondary,var(--bg-sidebar));box-shadow:inset 0 0 0 1px var(--border)}
@@ -296,7 +296,7 @@
 /* user panel cog: Discord's spins a little on hover */
 #userArea [data-act="settings"] .ic{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #userArea [data-act="settings"]:hover .ic{transform:rotate(120deg)}
-@media (prefers-reduced-motion:reduce){#userArea [data-act="settings"]:hover .ic{transform:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion #userArea [data-act="settings"]:hover .ic{transform:none}
 .appic svg{width:16px;height:16px;display:block}
 .frow.req{cursor:pointer}
 /* Add a Server / Discover: Discord's grey round icons on a dark tile, blurple on hover */
@@ -337,7 +337,7 @@
 @keyframes ldeco-spin{to{transform:rotate(360deg)}}
 .av .ldeco-prism,.av .ldeco-aurora{animation:ldeco-spin 9s linear infinite}
 .av .ldeco-spark,.av .ldeco-gold{animation:ldeco-spin 14s linear infinite}
-@media (prefers-reduced-motion:reduce){.av .ldeco{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .av .ldeco{animation:none!important}
 html.reduce-motion .av .ldeco{animation:none!important}
 /* ---------- v1.9.2 profile status bubble, Discord style ---------- */
 .pc-av .bubble{left:calc(var(--avs,80px) + 12px);top:calc(var(--avs,80px)*.42);max-width:178px;padding:8px 12px;border-radius:16px;font-size:14px;line-height:18px;

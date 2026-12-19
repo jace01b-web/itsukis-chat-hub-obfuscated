@@ -47,7 +47,7 @@
 .fc-demo i{position:absolute;left:50%;top:50%;border-radius:50%}
 .fc-demo .fc-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#d8b878;box-shadow:0 0 8px rgba(216,184,120,.65)}
 .fc-demo .fc-ring{width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(216,184,120,.85)}
-@media (prefers-reduced-motion:reduce){#ichFancy .fc-ring::after{transition:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion #ichFancy .fc-ring::after{transition:none}
 /* v1.20 Fancy Cursor: the dot is the real cursor; the ring turns into a slim bar over text boxes and fades when still */
 #ichFancy .fc-ring::after{transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .22s,border-color .22s,border-radius .22s,width .22s,height .22s,opacity .22s}
 #ichFancy.txt .fc-ring::after{transform:scale(.18,.8);border-radius:4px;background:rgba(216,184,120,.35);border-color:rgba(216,184,120,.5)}

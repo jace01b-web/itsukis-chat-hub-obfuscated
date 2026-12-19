@@ -32,7 +32,7 @@ const PETS={
     '<g class="pt-eyes"><ellipse cx="43" cy="25" rx="1.6" ry="2.2" fill="'+K+'"/><ellipse cx="51" cy="25" rx="1.6" ry="2.2" fill="'+K+'"/></g><circle cx="47" cy="31" r="1.5" fill="'+K+'"/></g></g>'}};
 const cfgOf=()=>{let v=null;try{v=S()&&S().meId()?S().pref('pet',null):null}catch(_){}return v&&typeof v==='object'?{on:v.on===true,kind:PETS[v.kind]?v.kind:'cat',name:String(v.name||'').slice(0,20)}:{on:false,kind:'cat',name:''}};
 const allowed=()=>{try{return !!(S().hasPerk&&S().hasPerk('profileThemes'))||ICH.Entitlements&&ICH.Entitlements.tier(S().meId())==='nitro'}catch(_){return false}};
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>document.documentElement.classList.contains('reduce-motion');
 /* ---------------- the pet ---------------- */
 const P={el:null,kind:null,x:80,dir:1,state:'idle',raf:0,t:0,goal:80,timer:0,last:0,lastAct:Date.now()};
 function build(kind){if(P.el)P.el.remove();const p=PETS[kind];P.kind=kind;const el=document.createElement('div');el.id='ichPet';el.className='pet st-idle';el.setAttribute('role','img');el.setAttribute('aria-label','Your desktop pet: '+(cfgOf().name||p.name));

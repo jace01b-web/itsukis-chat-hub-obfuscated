@@ -26,7 +26,7 @@ ICH.Xmas=XS;
 const phase=()=>X.phase(now(),XS.live);
 const fxOn=()=>{try{return (S().pref?S().pref('appearance',{}):{}).holiday!==false}catch(_){return true}};
 /* v1.21.2: Lite mode no longer means "no animations": only Reduce Motion or the lag watchdog's last step (anim-still) does */
-const reduced=()=>{try{const c=document.documentElement.classList;return c.contains('reduce-motion')||c.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
+const reduced=()=>{try{const c=document.documentElement.classList;return c.contains('reduce-motion')||c.contains('anim-still')}catch(_){return true}};
 const meId=()=>S()&&S().meId&&S().meId();
 const fmtN=n=>Number(n||0).toLocaleString('en-US');
 const SF='❄';

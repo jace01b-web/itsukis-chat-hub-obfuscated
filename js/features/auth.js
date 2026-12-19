@@ -68,7 +68,7 @@ const Auth=ICH.Auth={
   morph(mode,pre){
     const card=$('#authCard'),stage=$('#acStage');if(!card||!stage||Auth.mode==='claim'){return Auth.show(mode,pre)}
     if(mode===Auth.mode)return;
-    const reduce=document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce=document.documentElement.classList.contains('reduce-motion');
     const dir=mode==='register'?1:-1,from=card.getBoundingClientRect();
     const next=document.createElement('div');next.className='ac-stage';next.id='acStage';next.innerHTML=cardHtml(mode,pre);
     card.className='auth-card mode-'+mode;stage.replaceWith(next);Auth.mode=mode;wire(mode);

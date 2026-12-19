@@ -93,7 +93,12 @@ A.repDelMsg=async el=>{const x=byId(el.dataset.id);if(!x||!keyOk(x.c)||!keyOk(x.
   try{await R().update({['messages/'+x.c+'/'+x.t]:null});await dismiss(x.id);ICH.toast('Message deleted','ok')}catch(e){ICH.toast('Couldn’t delete it: '+(e&&(e.code||e.message)||'refused'),'err')}};
 async function delServer(sid,name){if(!sid||sid===OFF||!keyOk(sid))return false;
   if(!(await ICH.modal.confirm({title:'Delete ‘'+(name||sid)+'’',text:'Delete this server for everyone? It disappears from the server list and Discover. This can’t be undone.',ok:'Delete Server',danger:true})))return false;
-  try{await R().update({['servers/'+sid]:null,['serverDiscovery/'+sid]:null});try{ICH.IDB.del('servers',sid)}catch(_){}
+  try{/* v1.21.4: everyone's boosts on it come back, and its tag is free */
+    const up={['servers/'+sid]:null,['serverDiscovery/'+sid]:null,['ich2/boosts/'+sid]:null};
+    try{const [bs,tag]=await Promise.all([R().getT('ich2/boosts/'+sid,8000),R().getT('servers/'+sid+'/tag',8000)]);
+      Object.keys(bs||{}).forEach(k=>{const m=/^(.+)_([01])$/.exec(k);if(m)up['ich2/boostSlots/'+m[1]+'/'+m[2]]=null});
+      if(typeof tag==='string'&&tag){const t=tag.toUpperCase(),own=await R().getT('stagOwn/'+t,6000).catch(()=>null);if(own===sid)up['stagOwn/'+t]=null}}catch(_){}
+    await R().update(up);try{ICH.IDB.del('servers',sid)}catch(_){}
     if(ICH.route&&ICH.route.page==='server'&&ICH.route.a===sid)ICH.go('friends/online');ICH.toast('Server deleted','ok');return true}
   catch(e){ICH.toast('Couldn’t delete it: '+(e&&(e.code||e.message)||'refused'),'err');return false}}
 A.repDelSrv=async el=>{const x=byId(el.dataset.id);if(!x)return;const sid=x.k==='s'?x.t:x.g,s=S().server(sid);if(await delServer(sid,s?s.name:x.x)){try{await dismiss(x.id)}catch(_){}}};

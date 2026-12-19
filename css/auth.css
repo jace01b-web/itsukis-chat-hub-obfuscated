@@ -24,7 +24,7 @@
 .aa .typing{animation:au-type 1.2s infinite;transform-box:fill-box}.aa .t2{animation-delay:.15s}.aa .t3{animation-delay:.3s}
 .aa .wave{transform-origin:150px 150px;transform-box:view-box;animation:au-wave 1.6s ease-in-out infinite}
 .aa .notes{animation:au-bob 2.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.aa,.aa *{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .aa,html.reduce-motion .aa *{animation:none!important}
 .reduce-motion .aa,.reduce-motion .aa *{animation:none!important}
 /* ---- card ---- */
 .auth-card{position:relative;z-index:1;width:784px;max-width:100%;background:var(--au-card);border-radius:5px;padding:32px;box-shadow:0 2px 10px rgba(0,0,0,.2);color:var(--au-text);

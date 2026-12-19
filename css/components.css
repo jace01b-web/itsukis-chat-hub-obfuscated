@@ -149,7 +149,7 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 /* v1.14.2: each nameplate drifts by exactly one tile of its pattern (--np-w) per loop, at 10 px a second, so the loop has no jump */
 @keyframes np-drift{from{background-position:0 var(--np-y,50%)}to{background-position:calc(-1 * var(--np-w,400px)) var(--np-y,50%)}}
 .reduce-motion .npbg::before,.reduce-motion .npbg i{animation:none}.reduce-motion .npbg i{display:none}
-@media (prefers-reduced-motion:reduce){.npbg::before,.npbg i{animation:none}.npbg i{display:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .npbg::before,html.reduce-motion .npbg i{animation:none}html.reduce-motion .npbg i{display:none}
 .np>*:not(.npbg){position:relative;z-index:1}
 .np .nm,.np .dmname,.np .frow-n,.np .nps-n,.np .up-t b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .np .dmsub,.np .frow-s,.np .up-t small,.np .uname,.np .mr-t small{color:rgba(255,255,255,.78)!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -235,7 +235,7 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 .deco svg *{animation-play-state:paused!important}
 .av:hover .deco svg *,.pcard .deco svg *,.pick .deco svg *,.pcard2 .deco svg *,.pm .deco svg *,.lp .deco svg *,.deco-live .deco svg *,.acctpop .deco svg *,.esec-b .deco svg *{animation-play-state:running!important}
 .reduce-motion .deco svg *{animation:none!important}
-@media (prefers-reduced-motion:reduce){.deco svg *{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .deco svg *{animation:none!important}
 /* shop tiles: Discord's grey default avatar with the decoration on top, Buy button on hover */
 .pcard2 .pc2-prev .av{--s:96px}
 .pc2-buy{display:none;width:100%;margin-top:6px;min-height:36px}

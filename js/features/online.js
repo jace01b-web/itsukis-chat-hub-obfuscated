@@ -240,7 +240,11 @@ St.createServer=function({name,icon,template}){name=String(name||'').trim().slic
   St.track&&St.track('serverCreate');return okr({server:{id:sid,name,ownerId:me,icon:{text:ic}},firstChannel:tpl&&tpl.first||gen})};
 St.deleteServer=function(sid){const s=St.server(sid),me=St.meId();if(!s||s.ownerId!==me)return fail('Only the server owner can delete a server.');
   const p={['servers/'+sid]:null,['serverMembers/'+sid]:null,['serverChannels/'+sid]:null,['serverCats/'+sid]:null,['serverRoles/'+sid]:null,['serverBans/'+sid]:null,['serverMutes/'+sid]:null,['invites/'+sid]:null,['serverDiscovery/'+sid]:null,['userServers/'+me+'/'+sid]:null};
-  St.channels(sid).forEach(c=>{if(c.type!=='category')p['channelServer/'+c.id]=null});R.update(p).catch(e=>bad(e));R.unwatchServer(sid);return okr()};
+  St.channels(sid).forEach(c=>{if(c.type!=='category')p['channelServer/'+c.id]=null});
+  /* v1.21.4: its tag is free for other servers, and your own boosts on it come back (other boosters' pages free theirs: ICH.Stags.heal) */
+  if(s.tag&&/^[A-Za-z0-9]{2,4}$/.test(s.tag))R.get('stagOwn/'+String(s.tag).toUpperCase()).then(v=>{if(v===sid)R.update({['stagOwn/'+String(s.tag).toUpperCase()]:null}).catch(()=>{})}).catch(()=>{});
+  const mine=R.myBoosts?R.myBoosts():{};Object.entries(mine).forEach(([slot,x])=>{if(x===sid){p['ich2/boostSlots/'+me+'/'+slot]=null;p['ich2/boosts/'+sid+'/'+me+'_'+slot]=null}});
+  R.update(p).catch(e=>bad(e));R.unwatchServer(sid);return okr()};
 async function joinStage(sid,extra){const me=St.meId();if(await R.isIpBanned(sid))throw Object.assign(new Error('ipban'),{ipban:true});
   const chans=await R.get('serverChannels/'+sid).catch(()=>null)||{};
   await R.update(Object.assign({['serverMembers/'+sid+'/'+me]:Object.assign({at:Math.round(Date.now()+R.skew),roles:{}},extra&&extra.via?{via:extra.via}:{}),['userServers/'+me+'/'+sid]:true},extra&&extra.patch||{}));

@@ -1,6 +1,14 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.4',date:'December 19, 2026',title:'Animations work on every PC again, one server per tag, deleted servers give boosts back',items:[
+    ['new','Server tags are one per server now: once a server uses a tag (like GOAT), no other server can pick it. Servers that already shared a tag keep theirs. Changing or removing your tag frees the old one for others.'],
+    ['fix','When a server is deleted, everyone who boosted it gets their boosts back to use on another server (they’re told), and its tag comes off everyone who wore it. Its tag stops showing on profiles and in chat, and the tag is free for other servers.'],
+    ['fix','Animations could switch off completely on a fast PC. The lag check counted any frame rate under 40 a second as lag, so a frame limiter (like Opera GX’s), a 30 Hz screen or screen sharing in Zoom or Discord turned every animation off, and they stayed off until you closed the tab, even after a reload.'],
+    ['fix','The lag check now looks for real stutter (frames that hitch), not a low but steady frame rate. If it does calm animations down, they come back by themselves once things run smoothly, and a reload always starts with them on.'],
+    ['fix','If your computer is set to reduce animations (Windows: “Animation effects” off, or “Adjust for best performance”), the site used to turn every animation off with no way to turn them back on. Now only the site’s own Reduced Motion switch does that.'],
+    ['new','Settings → Accessibility → Reduced Motion → Sync with computer: turn this on to follow your computer’s setting, like Discord. It tells you when your computer is asking for less motion.'],
+  ]},
   {v:'1.21.3',date:'December 19, 2026',title:'Christmas music, bigger leaderboard prizes, Secret Santa fixes, up to 10 pictures and a picture gallery',items:[
     ['new','Christmas music: 9 songs play softly in the background during Winterfest. A random song at a time, and none repeats until all 9 have played. Songs crossfade smoothly into each other.'],
     ['new','The music fades out and pauses when you leave the tab, when another video or sound plays, or when you join a voice channel, and fades back in right where it stopped. With the site open in two windows, only the one you used last plays.'],

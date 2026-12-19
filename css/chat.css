@@ -250,4 +250,4 @@ pre.code[data-lang]{position:relative}
 .jump-present button{flex:none;border:0;border-radius:4px;padding:6px 12px;background:var(--brand,#5865f2);color:#fff;font:600 13px var(--font);cursor:pointer}
 .jump-present button:hover{filter:brightness(1.1)}
 @keyframes jpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.jump-present{animation:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .jump-present{animation:none}

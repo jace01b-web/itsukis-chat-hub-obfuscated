@@ -948,6 +948,20 @@ def main():
     # server tags (clan tags): 2-4 letters / numbers, a badge (emoji) and a colour
     sv = r['servers']['$sid']
     sv['tag'] = {'.validate': "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{2,4}$/)"}
+    # v1.21.4 one server per tag (letter case doesn't matter): stagOwn/<TAG> = the server that owns it. Setting a NEW tag
+    # needs that claim (written first, or in the same update); a server whose tag doesn't change keeps it, so servers
+    # that already share a tag keep theirs. A claim can be taken over only when its server no longer has that tag.
+    UP = "newData.val().toUpperCase()"
+    sv['tag']['.validate'] += (" && ((data.isString() && data.val().toUpperCase() === " + UP + ") || root.child('stagOwn/' + " + UP + ").val() === $sid"
+                               " || newData.parent().parent().parent().child('stagOwn/' + " + UP + ").val() === $sid)")
+    SITE_OWN = "(root.child('owners').child(root.child('uidToId/'+auth.uid).val()+'').val() === 1 || root.child('owners').child(root.child('uidToId/'+auth.uid).val()+'').val() === true || (root.child('uidToId/'+auth.uid).val()+'') === '3000' || root.child('secretowner').child(root.child('uidToId/'+auth.uid).val()+'').val() === 1)"
+    OWNS = lambda x: "root.child('idToUid').child(root.child('servers/' + " + x + " + '/ownerId').val() + '').val() === auth.uid"
+    STALE = ("((data.val() === 'ich' && !(root.child('ich2/ichTag/t').isString() && root.child('ich2/ichTag/t').val().toUpperCase() === $t))"
+             " || (data.val() !== 'ich' && !(root.child('servers/' + data.val() + '/tag').isString() && root.child('servers/' + data.val() + '/tag').val().toUpperCase() === $t)))")
+    r['stagOwn'] = {'.read': "auth != null", '$t': {
+        '.write': "auth != null && (" + SITE_OWN + " || (newData.exists() && newData.val() !== 'ich' && " + OWNS("newData.val()") + " && (!data.exists() || data.val() === newData.val() || " + STALE + "))"
+                  " || (!newData.exists() && data.exists() && data.val() !== 'ich' && (" + OWNS("data.val()") + " || !root.child('servers/' + data.val() + '/ownerId').exists())))",
+        '.validate': "$t.matches(/^[A-Z0-9]{2,4}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,60}$/)"}}
     sv['tagE'] = {'.validate': "newData.isString() && newData.val().length <= 16"}
     sv['tagC'] = {'.validate': "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"}
     # the official server's tag (ICH owners write it through the ich2 write rule)

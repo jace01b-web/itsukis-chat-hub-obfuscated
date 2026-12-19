@@ -14,6 +14,11 @@
   the root rule already allows, and every `.validate` (wallet 0-10,000,000, badge/inventory shapes) still applies.
 
 
+**v1.21.4** (now 247,926 bytes, 242.1 KB of 256 KB): `stagOwn/$t` (one server per tag; read when signed in; write: that
+server's owner when the tag is free / already theirs / no longer used by its holder, release by the holder's owner or when its
+server is deleted, site owners always), and `servers/$sid/tag` now needs that claim unless the tag is unchanged (letter case
+aside), so existing duplicates keep theirs.
+
 **Not deployed.** Publish `firebase/rules.json` yourself in the Firebase console (Realtime Database → Rules) when you're ready.
 
 | | Size | Of Firebase's 256 KB |

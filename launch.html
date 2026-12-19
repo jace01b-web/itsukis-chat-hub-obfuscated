@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.3+20261219.161920">
+<meta name="ich-build" content="1.21.4+20261219.190958">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -426,7 +426,7 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 /* v1.14.2: each nameplate drifts by exactly one tile of its pattern (--np-w) per loop, at 10 px a second, so the loop has no jump */
 @keyframes np-drift{from{background-position:0 var(--np-y,50%)}to{background-position:calc(-1 * var(--np-w,400px)) var(--np-y,50%)}}
 .reduce-motion .npbg::before,.reduce-motion .npbg i{animation:none}.reduce-motion .npbg i{display:none}
-@media (prefers-reduced-motion:reduce){.npbg::before,.npbg i{animation:none}.npbg i{display:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .npbg::before,html.reduce-motion .npbg i{animation:none}html.reduce-motion .npbg i{display:none}
 .np>*:not(.npbg){position:relative;z-index:1}
 .np .nm,.np .dmname,.np .frow-n,.np .nps-n,.np .up-t b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .np .dmsub,.np .frow-s,.np .up-t small,.np .uname,.np .mr-t small{color:rgba(255,255,255,.78)!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -512,7 +512,7 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 .deco svg *{animation-play-state:paused!important}
 .av:hover .deco svg *,.pcard .deco svg *,.pick .deco svg *,.pcard2 .deco svg *,.pm .deco svg *,.lp .deco svg *,.deco-live .deco svg *,.acctpop .deco svg *,.esec-b .deco svg *{animation-play-state:running!important}
 .reduce-motion .deco svg *{animation:none!important}
-@media (prefers-reduced-motion:reduce){.deco svg *{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .deco svg *{animation:none!important}
 /* shop tiles: Discord's grey default avatar with the decoration on top, Buy button on hover */
 .pcard2 .pc2-prev .av{--s:96px}
 .pc2-buy{display:none;width:100%;margin-top:6px;min-height:36px}
@@ -824,7 +824,7 @@ pre.code[data-lang]{position:relative}
 .jump-present button{flex:none;border:0;border-radius:4px;padding:6px 12px;background:var(--brand,#5865f2);color:#fff;font:600 13px var(--font);cursor:pointer}
 .jump-present button:hover{filter:brightness(1.1)}
 @keyframes jpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.jump-present{animation:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .jump-present{animation:none}
 
 </style>
 <style data-src="css/profile.css">
@@ -1366,7 +1366,7 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 .aa .typing{animation:au-type 1.2s infinite;transform-box:fill-box}.aa .t2{animation-delay:.15s}.aa .t3{animation-delay:.3s}
 .aa .wave{transform-origin:150px 150px;transform-box:view-box;animation:au-wave 1.6s ease-in-out infinite}
 .aa .notes{animation:au-bob 2.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.aa,.aa *{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .aa,html.reduce-motion .aa *{animation:none!important}
 .reduce-motion .aa,.reduce-motion .aa *{animation:none!important}
 /* ---- card ---- */
 .auth-card{position:relative;z-index:1;width:784px;max-width:100%;background:var(--au-card);border-radius:5px;padding:32px;box-shadow:0 2px 10px rgba(0,0,0,.2);color:var(--au-text);
@@ -1704,7 +1704,7 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 .typing-bar .tdots i{width:6px;height:6px;border-radius:50%;background:var(--text);opacity:.4;animation:tdot 1.2s infinite ease-in-out}
 .typing-bar .tdots i:nth-child(2){animation-delay:.15s}.typing-bar .tdots i:nth-child(3){animation-delay:.3s}
 @keyframes tdot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
-@media (prefers-reduced-motion:reduce){.typing-bar .tdots i{animation:none;opacity:.8}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .typing-bar .tdots i{animation:none;opacity:.8}
 /* ---------- Owner Tools ---------- */
 .ot-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 22px}
 .ot-stat{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--bg-secondary,var(--bg-sidebar));box-shadow:inset 0 0 0 1px var(--border)}
@@ -1746,7 +1746,7 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 /* user panel cog: Discord's spins a little on hover */
 #userArea [data-act="settings"] .ic{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #userArea [data-act="settings"]:hover .ic{transform:rotate(120deg)}
-@media (prefers-reduced-motion:reduce){#userArea [data-act="settings"]:hover .ic{transform:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion #userArea [data-act="settings"]:hover .ic{transform:none}
 .appic svg{width:16px;height:16px;display:block}
 .frow.req{cursor:pointer}
 /* Add a Server / Discover: Discord's grey round icons on a dark tile, blurple on hover */
@@ -1787,7 +1787,7 @@ html.ctheme #main,html.ctheme .settings-shell{background:color-mix(in srgb,var(-
 @keyframes ldeco-spin{to{transform:rotate(360deg)}}
 .av .ldeco-prism,.av .ldeco-aurora{animation:ldeco-spin 9s linear infinite}
 .av .ldeco-spark,.av .ldeco-gold{animation:ldeco-spin 14s linear infinite}
-@media (prefers-reduced-motion:reduce){.av .ldeco{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .av .ldeco{animation:none!important}
 html.reduce-motion .av .ldeco{animation:none!important}
 /* ---------- v1.9.2 profile status bubble, Discord style ---------- */
 .pc-av .bubble{left:calc(var(--avs,80px) + 12px);top:calc(var(--avs,80px)*.42);max-width:178px;padding:8px 12px;border-radius:16px;font-size:14px;line-height:18px;
@@ -2497,7 +2497,7 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .anim-still .npbg-wflights::before,.anim-still .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.anim-still .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
 .anim-still .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.anim-still .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
 .reduce-motion .xm-door-front,.anim-still .xm-door-front{transition:none}
-@media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .xm-snowlayer{display:none}html.reduce-motion .xmas-nav .xmas-soon.live,html.reduce-motion .xm-door.can .xm-door-front,html.reduce-motion .xm-flame.on,html.reduce-motion .xm-present,html.reduce-motion .ns-wftwinkle,html.reduce-motion .npbg-wflights::before,html.reduce-motion .npbg-wfstarry::before{animation:none!important}
 /* v1.14: the Daily Spin's Winterfest bonus */
 .spin-x{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.02em;color:#2a1600;background:linear-gradient(90deg,#ffe58a,#f0b232);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 2px 10px rgba(240,178,50,.35)}
 .wh-num.x{font-size:15px}
@@ -2675,7 +2675,7 @@ html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-sh
 .xm-tab.mus>svg{color:var(--xm-gold2,#f5c842);animation:holPulse 1.6s ease-in-out infinite}
 @keyframes holPulse{0%,100%{opacity:1}50%{opacity:.45}}
 .reduce-motion .hol-eq i,.anim-still .hol-eq i,.reduce-motion .xm-tab.mus>svg,.anim-still .xm-tab.mus>svg{animation:none!important}
-@media (prefers-reduced-motion:reduce){.hol-eq i,.xm-tab.mus>svg{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .hol-eq i,html.reduce-motion .xm-tab.mus>svg{animation:none!important}
 @media (max-width:640px){.hol-music{padding:12px}.hol-tt small{font-size:12px}}
 .hol-top-btn{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);font:600 13px/1 inherit;cursor:pointer}
 .hol-top-btn.on{color:var(--text);border-color:rgba(230,180,34,.45)}.hol-top-btn:hover{background:rgba(230,180,34,.12)}
@@ -2803,7 +2803,7 @@ html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-sh
 .pend span small{display:block;color:var(--text-muted);font-size:11px}
 /* dropping files on the chat */
 body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(88,101,242,.88);border:3px dashed rgba(255,255,255,.75);border-radius:16px;color:#fff;font:800 28px var(--font);pointer-events:none}
-@media (prefers-reduced-motion:reduce){.faud.loading .fa-pp{animation:none}.fv-spin{animation-duration:2s}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .faud.loading .fa-pp{animation:none}html.reduce-motion .fv-spin{animation-duration:2s}
 /* profile editor: the animated avatar note */
 .av-gifnote{font-size:12px;line-height:16px;color:var(--text-muted);margin:8px 0 2px}.av-gifnote svg{vertical-align:-2px;color:#ff73fa;margin-right:2px}
 /* volume: a slider that slides open next to the speaker on hover (inside the player, so nothing can cut it off) */
@@ -2981,7 +2981,7 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 @keyframes pfTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes pfSpin{to{transform:rotate(360deg)}}
 .anim-still .pfr,.anim-still .pfr::before,.anim-still .pfr::after{animation:none!important}
-@media (prefers-reduced-motion:reduce){.pfr,.pfr::before,.pfr::after{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .pfr,html.reduce-motion .pfr::before,html.reduce-motion .pfr::after{animation:none!important}
 
 </style>
 <style data-src="css/mentions.css">
@@ -3248,7 +3248,7 @@ body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:999
 .fc-demo i{position:absolute;left:50%;top:50%;border-radius:50%}
 .fc-demo .fc-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#d8b878;box-shadow:0 0 8px rgba(216,184,120,.65)}
 .fc-demo .fc-ring{width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(216,184,120,.85)}
-@media (prefers-reduced-motion:reduce){#ichFancy .fc-ring::after{transition:none}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion #ichFancy .fc-ring::after{transition:none}
 /* v1.20 Fancy Cursor: the dot is the real cursor; the ring turns into a slim bar over text boxes and fades when still */
 #ichFancy .fc-ring::after{transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .22s,border-color .22s,border-radius .22s,width .22s,height .22s,opacity .22s}
 #ichFancy.txt .fc-ring::after{transform:scale(.18,.8);border-radius:4px;background:rgba(216,184,120,.35);border-color:rgba(216,184,120,.5)}
@@ -3439,7 +3439,7 @@ html.mo-np .npbg:not(.mo-vis)>.npm,html.mo-np .npbg:not(.mo-vis)>.npm>b,html.mo-
 html.mo-np .npbg.mo-vis>.npm,html.mo-np .npbg.mo-vis>.npm>b,html.mo-np .npbg.mo-vis>i{animation-play-state:running;visibility:visible}
 html.mo-np .npbg:not(.mo-vis)>i{visibility:hidden}
 .reduce-motion .npbg>.npm,.reduce-motion .npbg>.npm>b,.anim-still .npbg>.npm,.anim-still .npbg>.npm>b{animation:none!important}
-@media (prefers-reduced-motion:reduce){.npbg>.npm,.npbg>.npm>b{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .npbg>.npm,html.reduce-motion .npbg>.npm>b{animation:none!important}
 
 /* ---------- Winterfest name styles in lists: when you point at or tap the row ----------
    They're gradient text redrawn every frame: on a slowed-down Chromebook six of them kept it 90% busy. So in lists they hold
@@ -3652,12 +3652,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.3';
+window.ICH.VERSION='1.21.4';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-18';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.3+20261219.161920';
-window.ICH.BUILD_N=20261219161920;
+window.ICH.BUILD_ID='1.21.4+20261219.190958';
+window.ICH.BUILD_N=20261219190958;
 
 </script>
 <script data-src="js/core/config.js">
@@ -6834,12 +6834,17 @@ ICH.isLite=function(){if(window.ICH_FORCE_LITE!=null)return !!window.ICH_FORCE_L
   const n=navigator;return /\bCrOS\b/.test(n.userAgent||'')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4||!!(n.connection&&n.connection.saveData)};
 const AP_DEFAULT={theme:'ash',density:'default',msgStyle:'cozy',accent:'#5865f2',reduceMotion:false,fontScale:100,saturation:100,contrast:false,sidebarCompact:false};
 ICH.appearance=()=>Object.assign({},AP_DEFAULT,ICH.Store.pref('appearance',{}),ICH.Store.pref('appearance',{}).density==='cozy'?{density:'default'}:{});
+ICH.osReducedMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>ICH.applyAppearance&&ICH.applyAppearance())}catch(_){}
 ICH.applyAppearance=function(){
   const ap=ICH.appearance(),r=document.documentElement;let th=ap.theme;if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'ash';if(th==='dark'&&ap.theme==='dark')th='dark';
   r.dataset.theme=th;r.dataset.density=ap.density;r.dataset.msgstyle=ap.msgStyle;r.style.setProperty('--accent',ap.accent);
   r.style.setProperty('--font-scale',ap.fontScale/100);r.style.setProperty('--sat',ap.saturation/100);
   r.classList.toggle('lite',ICH.isLite());
-  r.classList.toggle('reduce-motion',!!ap.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* v1.21.4: the computer's "reduce animations" setting (Windows: Animation effects off / Adjust for best performance)
+     only counts with Settings > Accessibility > "Sync with computer" on. It used to switch every animation off with no
+     way to turn them back on from the site. */
+  r.classList.toggle('reduce-motion',!!ap.reduceMotion||(!!ap.motionSync&&ICH.osReducedMotion()));
   r.classList.toggle('hi-contrast',!!ap.contrast);r.classList.toggle('compact-sidebar',!!ap.sidebarCompact);
   r.classList.toggle('ul-links',!!ap.underline);r.classList.toggle('no-gif-btn',ap.gifButton===false);r.classList.toggle('no-emoji-btn',ap.emojiButton===false);r.classList.toggle('no-name-styles',ap.nameStyles===false);
   r.classList.toggle('no-reactions',ap.showReactions===false);r.classList.toggle('streamer',!!ap.streamer);
@@ -7302,7 +7307,7 @@ const ICH=window.ICH;
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 /* v1.21.2: Lite mode (Chromebooks) plays effects too, just at ~25 fps on a 1x canvas; only the lag watchdog's last step
    (html.anim-still, js/features/motion.js) or Reduce Motion holds them still. */
-const HC=document.documentElement.classList,reduced=()=>HC.contains('reduce-motion')||HC.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+const HC=document.documentElement.classList,reduced=()=>HC.contains('reduce-motion')||HC.contains('anim-still'),
   cheap=()=>HC.contains('lite')||HC.contains('anim-calm')||HC.contains('mo-smooth'),
   /* v1.21.2: a profile you have open (popout, full profile, DM side panel, shop preview) keeps its effect playing on phones and
      Chromebooks instead of stopping after 10 s, at most 2 at a time; anything else plays 10 s, like Discord */
@@ -8023,7 +8028,7 @@ const Auth=ICH.Auth={
   morph(mode,pre){
     const card=$('#authCard'),stage=$('#acStage');if(!card||!stage||Auth.mode==='claim'){return Auth.show(mode,pre)}
     if(mode===Auth.mode)return;
-    const reduce=document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce=document.documentElement.classList.contains('reduce-motion');
     const dir=mode==='register'?1:-1,from=card.getBoundingClientRect();
     const next=document.createElement('div');next.className='ac-stage';next.id='acStage';next.innerHTML=cardHtml(mode,pre);
     card.className='auth-card mode-'+mode;stage.replaceWith(next);Auth.mode=mode;wire(mode);
@@ -10771,8 +10776,10 @@ accessibility(){const a=ICH.appearance(),me=S().me(),px=Math.round(16*a.fontScal
    '<h3>Visual Density</h3><p class="ap-sub2"><b>UI Density</b><small>Adjust the space between server, channel, and member lists.</small></p><div class="opts">'+[['compact','Compact'],['default','Default'],['spacious','Spacious']].map(([d,l])=>'<button class="opt'+(a.density===d?' sel':'')+'" data-act="setAp" data-k="density" data-v="'+d+'"><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>'+
    '<h3>Color & Contrast</h3>'+row('Saturation','<span id="satv">'+a.saturation+'%</span>','<input type="range" min="0" max="100" step="10" value="'+a.saturation+'" id="satRange" aria-label="Saturation">')+row('High contrast','Stronger borders and text.',ui.toggle(a.contrast,'apSwitch','contrast'))+
    '<h3>Performance</h3>'+row('Lite mode','Keeps the animations but runs them the light way: decorations, nameplates and name styles in chat and lists move when you point at or tap them (like Discord), effects play at a lower frame rate and blur is off. It switches on by itself on Chromebooks and other weaker devices.',ui.toggle(ICH.isLite(),'apSwitch','lite'))+
-   row('Stop lag automatically','Watches how smoothly the page runs. If it starts to stutter, decorative animations calm down, and stop if they have to, so chatting never lags.'+(ICH.Motion&&ICH.Motion.level()?' <b class="mo-note">'+(ICH.Motion.level()>1?'Animations are stopped on this device right now.':'Animations are calmed down on this device right now.')+' <a href="#" data-act="motionReset">Turn them back on</a></b>':''),ui.toggle(ICH.appearance().autoCalm!==false,'apSwitchDef','autoCalm'))+
-   '<h3>Reduced Motion</h3>'+row('Enable Reduced Motion','Turns off non-essential animation. Your device setting is also respected.',ui.toggle(a.reduceMotion,'apSwitch','reduceMotion'))},
+   row('Stop lag automatically','Watches for stutter (not frame rate: a steady 30 fps from a frame limiter or screen sharing is fine). If the page starts to hitch, decorative animations calm down, and stop only if it crawls. They come back by themselves once it runs smoothly.'+(ICH.Motion&&ICH.Motion.level()?' <b class="mo-note">'+(ICH.Motion.level()>1?'Animations are stopped on this device right now.':'Animations are calmed down on this device right now.')+' <a href="#" data-act="motionReset">Turn them back on</a></b>':''),ui.toggle(ICH.appearance().autoCalm!==false,'apSwitchDef','autoCalm'))+
+   '<h3>Reduced Motion</h3>'+row('Enable Reduced Motion','Turns off non-essential animation: decorations, nameplates, effects, snowfall.',ui.toggle(a.reduceMotion,'apSwitch','reduceMotion'))+
+   /* v1.21.4 like Discord: following the computer's setting is its own switch */
+   row('Sync with computer','Use your computer’s “reduce animations” setting'+(ICH.osReducedMotion&&ICH.osReducedMotion()?'. <b>Your computer is asking for less motion right now</b>, so turning this on stops animations.':'.'),ui.toggle(!!a.motionSync,'apSwitch','motionSync'))},
 gifts(){const me=S().meId(),inv=IDB.all('inventory').filter(i=>i.userId===me),items=(ICH.Shop&&ICH.Shop.items)||[],p=EN().plan(me);
   /* v1.12: Winterfest items show with their event name */
   const tile=i=>{const ev=ICH.XMAS&&ICH.XMAS.ITEMS[i.itemId];if(ev)return '<div class="gift-tile xm-gift"><div class="gift-ic">'+(ICH.XmasArt?ICH.XmasArt.preview(i.itemId,S().me(),40):icon('gift',22))+'</div><div><b>'+esc(ev.name)+'</b><small>'+esc(ICH.XMAS.EVENT.label)+' · exclusive</small></div></div>';
@@ -11308,7 +11315,11 @@ St.createServer=function({name,icon,template}){name=String(name||'').trim().slic
   St.track&&St.track('serverCreate');return okr({server:{id:sid,name,ownerId:me,icon:{text:ic}},firstChannel:tpl&&tpl.first||gen})};
 St.deleteServer=function(sid){const s=St.server(sid),me=St.meId();if(!s||s.ownerId!==me)return fail('Only the server owner can delete a server.');
   const p={['servers/'+sid]:null,['serverMembers/'+sid]:null,['serverChannels/'+sid]:null,['serverCats/'+sid]:null,['serverRoles/'+sid]:null,['serverBans/'+sid]:null,['serverMutes/'+sid]:null,['invites/'+sid]:null,['serverDiscovery/'+sid]:null,['userServers/'+me+'/'+sid]:null};
-  St.channels(sid).forEach(c=>{if(c.type!=='category')p['channelServer/'+c.id]=null});R.update(p).catch(e=>bad(e));R.unwatchServer(sid);return okr()};
+  St.channels(sid).forEach(c=>{if(c.type!=='category')p['channelServer/'+c.id]=null});
+  /* v1.21.4: its tag is free for other servers, and your own boosts on it come back (other boosters' pages free theirs: ICH.Stags.heal) */
+  if(s.tag&&/^[A-Za-z0-9]{2,4}$/.test(s.tag))R.get('stagOwn/'+String(s.tag).toUpperCase()).then(v=>{if(v===sid)R.update({['stagOwn/'+String(s.tag).toUpperCase()]:null}).catch(()=>{})}).catch(()=>{});
+  const mine=R.myBoosts?R.myBoosts():{};Object.entries(mine).forEach(([slot,x])=>{if(x===sid){p['ich2/boostSlots/'+me+'/'+slot]=null;p['ich2/boosts/'+sid+'/'+me+'_'+slot]=null}});
+  R.update(p).catch(e=>bad(e));R.unwatchServer(sid);return okr()};
 async function joinStage(sid,extra){const me=St.meId();if(await R.isIpBanned(sid))throw Object.assign(new Error('ipban'),{ipban:true});
   const chans=await R.get('serverChannels/'+sid).catch(()=>null)||{};
   await R.update(Object.assign({['serverMembers/'+sid+'/'+me]:Object.assign({at:Math.round(Date.now()+R.skew),roles:{}},extra&&extra.via?{via:extra.via}:{}),['userServers/'+me+'/'+sid]:true},extra&&extra.patch||{}));
@@ -11933,7 +11944,12 @@ A.repDelMsg=async el=>{const x=byId(el.dataset.id);if(!x||!keyOk(x.c)||!keyOk(x.
   try{await R().update({['messages/'+x.c+'/'+x.t]:null});await dismiss(x.id);ICH.toast('Message deleted','ok')}catch(e){ICH.toast('Couldn’t delete it: '+(e&&(e.code||e.message)||'refused'),'err')}};
 async function delServer(sid,name){if(!sid||sid===OFF||!keyOk(sid))return false;
   if(!(await ICH.modal.confirm({title:'Delete ‘'+(name||sid)+'’',text:'Delete this server for everyone? It disappears from the server list and Discover. This can’t be undone.',ok:'Delete Server',danger:true})))return false;
-  try{await R().update({['servers/'+sid]:null,['serverDiscovery/'+sid]:null});try{ICH.IDB.del('servers',sid)}catch(_){}
+  try{/* v1.21.4: everyone's boosts on it come back, and its tag is free */
+    const up={['servers/'+sid]:null,['serverDiscovery/'+sid]:null,['ich2/boosts/'+sid]:null};
+    try{const [bs,tag]=await Promise.all([R().getT('ich2/boosts/'+sid,8000),R().getT('servers/'+sid+'/tag',8000)]);
+      Object.keys(bs||{}).forEach(k=>{const m=/^(.+)_([01])$/.exec(k);if(m)up['ich2/boostSlots/'+m[1]+'/'+m[2]]=null});
+      if(typeof tag==='string'&&tag){const t=tag.toUpperCase(),own=await R().getT('stagOwn/'+t,6000).catch(()=>null);if(own===sid)up['stagOwn/'+t]=null}}catch(_){}
+    await R().update(up);try{ICH.IDB.del('servers',sid)}catch(_){}
     if(ICH.route&&ICH.route.page==='server'&&ICH.route.a===sid)ICH.go('friends/online');ICH.toast('Server deleted','ok');return true}
   catch(e){ICH.toast('Couldn’t delete it: '+(e&&(e.code||e.message)||'refused'),'err');return false}}
 A.repDelSrv=async el=>{const x=byId(el.dataset.id);if(!x)return;const sid=x.k==='s'?x.t:x.g,s=S().server(sid);if(await delServer(sid,s?s.name:x.x)){try{await dismiss(x.id)}catch(_){}}};
@@ -14385,7 +14401,7 @@ ICH.Xmas=XS;
 const phase=()=>X.phase(now(),XS.live);
 const fxOn=()=>{try{return (S().pref?S().pref('appearance',{}):{}).holiday!==false}catch(_){return true}};
 /* v1.21.2: Lite mode no longer means "no animations": only Reduce Motion or the lag watchdog's last step (anim-still) does */
-const reduced=()=>{try{const c=document.documentElement.classList;return c.contains('reduce-motion')||c.contains('anim-still')||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
+const reduced=()=>{try{const c=document.documentElement.classList;return c.contains('reduce-motion')||c.contains('anim-still')}catch(_){return true}};
 const meId=()=>S()&&S().meId&&S().meId();
 const fmtN=n=>Number(n||0).toLocaleString('en-US');
 const SF='❄';
@@ -16024,7 +16040,7 @@ const PETS={
     '<g class="pt-eyes"><ellipse cx="43" cy="25" rx="1.6" ry="2.2" fill="'+K+'"/><ellipse cx="51" cy="25" rx="1.6" ry="2.2" fill="'+K+'"/></g><circle cx="47" cy="31" r="1.5" fill="'+K+'"/></g></g>'}};
 const cfgOf=()=>{let v=null;try{v=S()&&S().meId()?S().pref('pet',null):null}catch(_){}return v&&typeof v==='object'?{on:v.on===true,kind:PETS[v.kind]?v.kind:'cat',name:String(v.name||'').slice(0,20)}:{on:false,kind:'cat',name:''}};
 const allowed=()=>{try{return !!(S().hasPerk&&S().hasPerk('profileThemes'))||ICH.Entitlements&&ICH.Entitlements.tier(S().meId())==='nitro'}catch(_){return false}};
-const reduced=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>document.documentElement.classList.contains('reduce-motion');
 /* ---------------- the pet ---------------- */
 const P={el:null,kind:null,x:80,dir:1,state:'idle',raf:0,t:0,goal:80,timer:0,last:0,lastAct:Date.now()};
 function build(kind){if(P.el)P.el.remove();const p=PETS[kind];P.kind=kind;const el=document.createElement('div');el.id='ichPet';el.className='pet st-idle';el.setAttribute('role','img');el.setAttribute('aria-label','Your desktop pet: '+(cfgOf().name||p.name));
@@ -16472,17 +16488,61 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id)return;
   if(t.id==='stTag'){const v=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4);if(v!==t.value)t.value=v;TS.t=v;repaint()}
   else if(t.id==='stE'){const v=t.value.trim();if(v){TS.e=v.slice(0,16);document.querySelectorAll('.st-b').forEach(b=>b.classList.remove('sel'))}repaint()}
   else if(t.id==='stC'&&okC(t.value)){TS.c=t.value;document.querySelectorAll('.st-colors .colordot').forEach(b=>b.classList.remove('sel'));const l=t.closest('.st-custom');if(l){l.classList.add('sel');l.style.background=t.value}repaint()}});
-A.stSave=()=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase();
+/* v1.21.4 one server per tag: stagOwn/<TAG> = the server that owns it (the rules check it). Changing to a NEW tag claims it
+   first; a refused claim means another server has it. Keeping your tag (even one another old server shares) needs nothing. */
+const claimTag=async(sid,t)=>{if(ICH.MODE!=='online')return {ok:true};
+  /* site owners may write any claim, so check first that the server holding it doesn't still use it */
+  try{const who=await R().getT('stagOwn/'+t,6000);if(who&&who!==sid){const ht=await R().getT(who==='ich'?'ich2/ichTag/t':'servers/'+who+'/tag',6000).catch(()=>undefined);
+    if(typeof ht==='string'&&ht.toUpperCase()===t)return {ok:false,taken:true}}}catch(_){}
+  try{await R().update({['stagOwn/'+t]:sid});return {ok:true}}
+  catch(e){let who=null;try{who=await R().getT('stagOwn/'+t,6000)}catch(_){}return {ok:false,taken:!!who&&who!==sid}}};
+const releaseTag=async(sid,t)=>{if(ICH.MODE!=='online'||!t)return;try{if((await R().getT('stagOwn/'+t,6000))===sid)await R().update({['stagOwn/'+t]:null})}catch(_){}};
+/* offline (the demo): the same check against the servers this browser knows */
+const takenLocally=(sid,t)=>ICH.MODE!=='online'&&(S().servers?S().servers():[]).some(x=>x.id!==sid&&String(x.tag||'').toUpperCase()===t);
+A.stSave=async()=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase();
   if(!/^[A-Z0-9]{2,4}$/.test(t))return ICH.toast('A tag is 2-4 letters or numbers.','err');if(!freeTag(s)&&S().boostLevel(sid)<1)return ICH.toast('Server tags unlock at Level 1 (2 Boosts).','err');
+  const old=String(s.tag||'').toUpperCase(),changed=old!==t;
+  if(changed){if(takenLocally(sid,t))return ICH.toast('['+t+'] is already another server’s tag. Each tag belongs to one server: pick another.','err');
+    const c=await claimTag(sid,t);if(!c.ok)return ICH.toast(c.taken?'['+t+'] is already another server’s tag. Each tag belongs to one server: pick another.':'Couldn’t claim ['+t+']. If this keeps happening, the site owner needs to publish the latest rules.','err')}
   const r=S().updateServer(sid,{tag:t,tagE:String(TS.e||'').slice(0,16),tagC:okC(TS.c)?TS.c.toLowerCase():''});if(r&&r.ok===false)return ICH.toast(r.error,'err');
+  if(changed&&old)setTimeout(()=>releaseTag(sid,old),2500);   /* your old tag is free for others now */
   ICH.toast('Server tag saved. Members can now wear ['+t+'].','ok');if(ICH.MODE==='online')setTimeout(()=>verify(sid,t),2500)};
-A.stClear=async()=>{const sid=ICH.route.a;if(!(await ICH.modal.confirm({title:'Remove the server tag?',text:'Everyone wearing it will stop showing it.',ok:'Remove',danger:true})))return;
-  const r=S().updateServer(sid,{tag:'',tagE:'',tagC:''});r&&r.ok===false?ICH.toast(r.error,'err'):ICH.toast('Tag removed','ok')};
+A.stClear=async()=>{const sid=ICH.route.a;if(!(await ICH.modal.confirm({title:'Remove the server tag?',text:'Everyone wearing it will stop showing it, and another server can take it.',ok:'Remove',danger:true})))return;
+  const old=String((S().server(sid)||{}).tag||'').toUpperCase();
+  const r=S().updateServer(sid,{tag:'',tagE:'',tagC:''});if(r&&r.ok===false)return ICH.toast(r.error,'err');ICH.toast('Tag removed','ok');setTimeout(()=>releaseTag(sid,old),2500)};
+/* 3000's page: registers the tags servers already had (the oldest server with a tag owns it; ICH's own tag wins), and hands a
+   claim to another server still using that tag if its owner changed theirs. Servers sharing a tag keep it either way. */
+async function registerTags(){if(ICH.MODE!=='online'||String(S().meId())!==String(ICH.SUPER_ID||'3000'))return;const g=async p=>{try{return (await R().getT(p,15000))||{}}catch(_){return null}};
+  const [srv,own,ich]=await Promise.all([g('servers'),g('stagOwn'),g('ich2/ichTag')]);if(!srv||!own)return;
+  const has={};const add=(t,sid,at)=>{t=String(t||'').toUpperCase();if(!/^[A-Z0-9]{2,4}$/.test(t))return;(has[t]=has[t]||[]).push({sid,at})};
+  if(ich&&typeof ich.t==='string')add(ich.t,'ich',-1);
+  Object.entries(srv).forEach(([sid,x])=>{if(x&&typeof x==='object'&&typeof x.tag==='string'&&x.tag)add(x.tag,sid,+x.createdAt||0)});
+  const up={};Object.entries(has).forEach(([t,list])=>{const cur=own[t];if(cur&&list.some(x=>x.sid===cur))return;list.sort((a,b)=>a.at-b.at);up['stagOwn/'+t]=list[0].sid});
+  if(Object.keys(up).length)try{await R().update(up)}catch(e){console.warn('[stags] register',e&&e.message)}}
+setTimeout(()=>{registerTags();setInterval(registerTags,3600e3)},15000);
+ICH.Stags=Object.assign(ICH.Stags||{},{registerTags,claimTag});
 /* did it really reach the database? (a refused save used to look saved in your own browser only) */
 async function verify(sid,t){try{const v=await R().getT(sid===OFFICIAL?'ich2/ichTag/t':'servers/'+sid+'/tag',8000);
   if(String(v||'').toUpperCase()!==t)ICH.toast('The tag didn’t reach the database. Publish the v1.20.1 rules, then press Save again.','err')}catch(_){}}
 
 /* ---------------- keeping your own tag right ---------------- */
+/* v1.21.4 deleted servers: servers/<id> is readable by everyone signed in, so any page can tell a server is gone.
+   Your boosts on a deleted server come back by themselves (you're told), the tag you wore from it comes off, and nobody's
+   page shows a deleted server's tag any more (it used to stay on profiles, and its popout said the server didn't exist). */
+const goneMemo=new Map();   /* sid -> true (gone) / false (exists) / Promise (asking) */
+function gone(sid){if(!sid||sid===OFFICIAL||ICH.MODE!=='online'||!R()||!R().getT)return false;const v=goneMemo.get(sid);if(v===true||v===false)return v;
+  if(!v)goneMemo.set(sid,R().getT('servers/'+sid+'/ownerId',8000).then(o=>{const g=o==null;goneMemo.set(sid,g);if(g&&ICH.render)setTimeout(()=>ICH.render(),0);return g}).catch(()=>{goneMemo.delete(sid);return false}));
+  return false}
+async function goneNow(sid){gone(sid);const v=goneMemo.get(sid);return v instanceof Promise?await v:!!v}
+async function heal(){if(!ICH.ready||ICH.MODE!=='online'||!R()||!S().meId||!S().meId())return;
+  const slots=R().myBoosts?R().myBoosts():{},back=[];
+  for(const [slot,sid] of Object.entries(slots)){if(!sid||sid===OFFICIAL||S().server(sid))continue;goneMemo.delete(sid);if(await goneNow(sid)){try{await R().unboost(slot);back.push(sid)}catch(_){}}}
+  if(back.length)ICH.toast('A server you boosted was deleted, so your '+(back.length>1?back.length+' boosts are':'boost is')+' back. You can boost another server.','ok');
+  const me=S().me&&S().me();if(me&&me.stag&&me.stag!==OFFICIAL&&!S().server(me.stag)){goneMemo.delete(me.stag);if(await goneNow(me.stag))S().updateMe({stag:'',stagT:'',stagE:'',stagC:''})}}
+setTimeout(()=>{heal();setInterval(heal,120e3)},12000);
+/* a tag from a server this page doesn't have loaded: check it still exists before showing it */
+const _tag=ui.tag;ui.tag=u=>{if(u&&u.stag&&u.stag!==OFFICIAL&&!S().server(u.stag)){if(gone(u.stag))return ''}return _tag(u)};
+ICH.Stags=Object.assign(ICH.Stags||{},{heal,gone:sid=>goneMemo.get(sid)===true});
 let syncing=0;
 setInterval(()=>{if(!ICH.ready||ICH.MODE!=='online'||Date.now()<syncing)return;const me=S().me&&S().me();if(!me||!me.stag)return;const s=S().server(me.stag);if(!s)return;
   if(!s.tag){syncing=Date.now()+30e3;S().updateMe({stag:'',stagT:'',stagE:'',stagC:''});return}
@@ -16509,6 +16569,14 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.4',date:'December 19, 2026',title:'Animations work on every PC again, one server per tag, deleted servers give boosts back',items:[
+    ['new','Server tags are one per server now: once a server uses a tag (like GOAT), no other server can pick it. Servers that already shared a tag keep theirs. Changing or removing your tag frees the old one for others.'],
+    ['fix','When a server is deleted, everyone who boosted it gets their boosts back to use on another server (they’re told), and its tag comes off everyone who wore it. Its tag stops showing on profiles and in chat, and the tag is free for other servers.'],
+    ['fix','Animations could switch off completely on a fast PC. The lag check counted any frame rate under 40 a second as lag, so a frame limiter (like Opera GX’s), a 30 Hz screen or screen sharing in Zoom or Discord turned every animation off, and they stayed off until you closed the tab, even after a reload.'],
+    ['fix','The lag check now looks for real stutter (frames that hitch), not a low but steady frame rate. If it does calm animations down, they come back by themselves once things run smoothly, and a reload always starts with them on.'],
+    ['fix','If your computer is set to reduce animations (Windows: “Animation effects” off, or “Adjust for best performance”), the site used to turn every animation off with no way to turn them back on. Now only the site’s own Reduced Motion switch does that.'],
+    ['new','Settings → Accessibility → Reduced Motion → Sync with computer: turn this on to follow your computer’s setting, like Discord. It tells you when your computer is asking for less motion.'],
+  ]},
   {v:'1.21.3',date:'December 19, 2026',title:'Christmas music, bigger leaderboard prizes, Secret Santa fixes, up to 10 pictures and a picture gallery',items:[
     ['new','Christmas music: 9 songs play softly in the background during Winterfest. A random song at a time, and none repeats until all 9 have played. Songs crossfade smoothly into each other.'],
     ['new','The music fades out and pauses when you leave the tab, when another video or sound plays, or when you join a voice channel, and fades back in right where it stopped. With the site open in two windows, only the one you used last plays.'],
@@ -16996,43 +17064,56 @@ setInterval(()=>{const b=document.querySelector('.snav-i[data-to="settings/whats
  * cheap way (css/motion.css): in chat and lists cosmetics move when you point at or tap that row, in profiles, pickers, the
  * shop and your own panel they always move, profile effects play at ~25 fps.
  *
- * The lag watchdog makes sure that never costs smoothness. Every few seconds it counts frames for 2 s. If the page runs
- * under ~40 fps three times in a row (only while you're looking at it, not right after opening a page), it steps down:
+ * The lag watchdog makes sure that never costs smoothness. Every few seconds it watches 2 s of frames (only while you're
+ * looking at the page, not right after opening one).
+ * v1.21.4: it judges STUTTER, not frame rate. A steady 30 fps (Opera GX's frame limiter, a 30 Hz screen, screen sharing in
+ * Zoom/Discord, battery saver) is smooth, and used to count as "lag" (under 40 fps): three of those and every animation
+ * stopped for the rest of the tab's life, even on a fast PC. Now a window is bad only when frames hitch (8%+ of them take
+ * over 50 ms) or the page crawls under 20 fps. Three bad windows in a row step down:
  *   level 1  html.anim-calm   everything in lists holds still until hovered, the chat snowfall goes, effects ~25 fps
- *   level 2  html.anim-still  decorative animations stop (what Lite mode used to do)
- * The level is kept for this tab's session. Settings > Appearance > "Stop lag automatically" turns the watchdog off,
- * and "Turn them back on" there resets it. Reduce Motion still stops everything, as before. */
+ *   level 2  html.anim-still  decorative animations stop - only if it's still crawling (under 12 fps) while calm
+ * and it steps back UP after a run of good windows (3 at first; more each time it has to step down again soon after).
+ * Nothing is kept after a reload. Settings > Appearance > "Stop lag automatically" turns the watchdog off, and "Turn them
+ * back on" there resets it. The site's Reduced Motion switch still stops everything. */
 (function(){
 'use strict';
-const ICH=window.ICH,H=document.documentElement,KEY='ich_anim_lvl',WIN=2000,LOW=40,STRIKES=3;
-let level=0,bad=0,quietUntil=performance.now()+8000,timer=0,running=false;
+const ICH=window.ICH,H=document.documentElement,KEY='ich_anim_lvl',WIN=2000,STRIKES=3,HITCH=50,HITCHES=.08,CRAWL=20,STILL=12;
+let level=0,bad=0,good=0,needGood=3,upAt=0,quietUntil=performance.now()+8000,timer=0,running=false;
 const on=()=>{try{return ICH.appearance().autoCalm!==false}catch(_){return true}};
-function set(l,quiet){level=Math.max(0,Math.min(2,l|0));H.classList.toggle('anim-calm',level>=1);H.classList.toggle('anim-still',level>=2);
-  try{level?sessionStorage.setItem(KEY,String(level)):sessionStorage.removeItem(KEY)}catch(_){}
+function set(l,quiet){const was=level;level=Math.max(0,Math.min(2,l|0));H.classList.toggle('anim-calm',level>=1);H.classList.toggle('anim-still',level>=2);
   try{window.dispatchEvent(new CustomEvent('ich-motion',{detail:level}))}catch(_){}
-  if(!quiet&&level)console.info('[ich] the page was stuttering, so animations were '+(level>1?'stopped':'calmed down')+' (Settings > Appearance to turn them back on)')}
-try{const v=+sessionStorage.getItem(KEY);if(v>0)set(v,true)}catch(_){}
+  if(!quiet&&level>was)console.info('[ich] the page was stuttering, so animations were '+(level>1?'stopped':'calmed down')+' for now (they come back when it runs smoothly)');
+  if(!quiet&&level<was)console.info('[ich] running smoothly again: animations '+(level?'calmed':'back on'))}
+/* v1.21.4: the old saved level (it survived reloads in the same tab, so animations could stay off for days) is dropped */
+try{sessionStorage.removeItem(KEY)}catch(_){}
 /* opening a page, switching channels or loading lots of messages is busy for a moment: that isn't animation lag */
 const hush=ms=>{quietUntil=Math.max(quietUntil,performance.now()+ms)};
 addEventListener('hashchange',()=>hush(3000));addEventListener('resize',()=>hush(1500));
 document.addEventListener('visibilitychange',()=>hush(2500));addEventListener('ich-away',e=>{if(!e.detail)hush(2500)});
 const idle=()=>document.hidden||ICH.away||H.classList.contains('reduce-motion')||performance.now()<quietUntil;
 function later(ms){clearTimeout(timer);timer=setTimeout(sample,ms)}
+/* one 2 s window: is it stuttering? */
+function judge(fps,long,n){return fps<CRAWL||(n>0&&long/n>=HITCHES)}
 function sample(){timer=0;if(!on()){if(level)set(0,true);running=false;return}running=true;
-  if(level>=2)return later(60000);
   if(idle())return later(4000);
-  let start=0,n=0;const f=ts=>{if(!start){start=ts;return requestAnimationFrame(f)}n++;
+  let start=0,last=0,n=0,long=0;const f=ts=>{if(!start){start=last=ts;return requestAnimationFrame(f)}n++;if(ts-last>HITCH)long++;last=ts;
     if(ts-start<WIN)return requestAnimationFrame(f);
     if(idle())return later(4000);   /* something else happened while we counted: don't judge this one */
-    const fps=n*1000/(ts-start);
-    if(fps<LOW){if(++bad>=STRIKES){bad=0;set(level+1)}}else bad=Math.max(0,bad-1);
-    later(bad?1500:7000)};
+    const fps=n*1000/(ts-start),isBad=judge(fps,long,n);ICH.Motion.last={fps:Math.round(fps),hitches:long,frames:n,bad:isBad,level};
+    if(isBad){good=0;
+      /* calm already, and still crawling: stop. Calm but only hitching: stay calm. */
+      const want=level===0?1:(level===1&&fps<STILL?2:level);
+      if(want>level&&++bad>=STRIKES){bad=0;if(want===1&&upAt&&performance.now()-upAt<120e3)needGood=Math.min(24,needGood*2);set(want)}}
+    else{bad=Math.max(0,bad-1);
+      /* stopped -> calm after 3 good windows; calm -> full needs more if it keeps flip-flopping */
+      if(level>0&&++good>=(level===2?STRIKES:needGood)){good=0;if(level===1)upAt=performance.now();set(level-1)}}
+    later(bad?1500:level?4000:7000)};
   requestAnimationFrame(f)}
-ICH.Motion={level:()=>level,set:l=>set(l),reset(){bad=0;set(0,true);hush(4000);if(!running)later(4000)},
+ICH.Motion={level:()=>level,set:l=>set(l),reset(){bad=0;good=0;needGood=3;set(0,true);hush(4000);if(!running)later(4000)},
   start(){if(!running)later(1000)}};
 if(ICH.actions)ICH.actions.motionReset=(el,e)=>{try{e&&e.preventDefault&&e.preventDefault()}catch(_){}ICH.Motion.reset();ICH.toast&&ICH.toast('Animations are back on','ok');ICH.render&&ICH.render()};
 /* turning the switch back on (or Lite mode / Reduce Motion changing) starts fresh */
-const _sa=ICH.setAppearance;if(_sa)ICH.setAppearance=function(p){const r=_sa.apply(this,arguments);if(p&&('autoCalm' in p||'lite' in p||'reduceMotion' in p)){bad=0;if(level)set(0,true);hush(3000);if(on())ICH.Motion.start()}return r};
+const _sa=ICH.setAppearance;if(_sa)ICH.setAppearance=function(p){const r=_sa.apply(this,arguments);if(p&&('autoCalm' in p||'lite' in p||'reduceMotion' in p||'motionSync' in p)){bad=0;if(level)set(0,true);hush(3000);if(on())ICH.Motion.start()}return r};
 later(3000);
 
 /* ================= v1.21.2: nameplates on screen (phones and Lite mode: html.mo-smooth) =================

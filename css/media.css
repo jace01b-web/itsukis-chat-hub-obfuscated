@@ -118,7 +118,7 @@
 .pend span small{display:block;color:var(--text-muted);font-size:11px}
 /* dropping files on the chat */
 body.fdrop::after{content:"Drop to upload";position:fixed;inset:16px;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(88,101,242,.88);border:3px dashed rgba(255,255,255,.75);border-radius:16px;color:#fff;font:800 28px var(--font);pointer-events:none}
-@media (prefers-reduced-motion:reduce){.faud.loading .fa-pp{animation:none}.fv-spin{animation-duration:2s}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .faud.loading .fa-pp{animation:none}html.reduce-motion .fv-spin{animation-duration:2s}
 /* profile editor: the animated avatar note */
 .av-gifnote{font-size:12px;line-height:16px;color:var(--text-muted);margin:8px 0 2px}.av-gifnote svg{vertical-align:-2px;color:#ff73fa;margin-right:2px}
 /* volume: a slider that slides open next to the speaker on hover (inside the player, so nothing can cut it off) */

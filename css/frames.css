@@ -42,4 +42,4 @@
 @keyframes pfTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes pfSpin{to{transform:rotate(360deg)}}
 .anim-still .pfr,.anim-still .pfr::before,.anim-still .pfr::after{animation:none!important}
-@media (prefers-reduced-motion:reduce){.pfr,.pfr::before,.pfr::after{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .pfr,html.reduce-motion .pfr::before,html.reduce-motion .pfr::after{animation:none!important}

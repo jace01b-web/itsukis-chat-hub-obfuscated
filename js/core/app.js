@@ -157,12 +157,17 @@ ICH.isLite=function(){if(window.ICH_FORCE_LITE!=null)return !!window.ICH_FORCE_L
   const n=navigator;return /\bCrOS\b/.test(n.userAgent||'')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4||!!(n.connection&&n.connection.saveData)};
 const AP_DEFAULT={theme:'ash',density:'default',msgStyle:'cozy',accent:'#5865f2',reduceMotion:false,fontScale:100,saturation:100,contrast:false,sidebarCompact:false};
 ICH.appearance=()=>Object.assign({},AP_DEFAULT,ICH.Store.pref('appearance',{}),ICH.Store.pref('appearance',{}).density==='cozy'?{density:'default'}:{});
+ICH.osReducedMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>ICH.applyAppearance&&ICH.applyAppearance())}catch(_){}
 ICH.applyAppearance=function(){
   const ap=ICH.appearance(),r=document.documentElement;let th=ap.theme;if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'ash';if(th==='dark'&&ap.theme==='dark')th='dark';
   r.dataset.theme=th;r.dataset.density=ap.density;r.dataset.msgstyle=ap.msgStyle;r.style.setProperty('--accent',ap.accent);
   r.style.setProperty('--font-scale',ap.fontScale/100);r.style.setProperty('--sat',ap.saturation/100);
   r.classList.toggle('lite',ICH.isLite());
-  r.classList.toggle('reduce-motion',!!ap.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* v1.21.4: the computer's "reduce animations" setting (Windows: Animation effects off / Adjust for best performance)
+     only counts with Settings > Accessibility > "Sync with computer" on. It used to switch every animation off with no
+     way to turn them back on from the site. */
+  r.classList.toggle('reduce-motion',!!ap.reduceMotion||(!!ap.motionSync&&ICH.osReducedMotion()));
   r.classList.toggle('hi-contrast',!!ap.contrast);r.classList.toggle('compact-sidebar',!!ap.sidebarCompact);
   r.classList.toggle('ul-links',!!ap.underline);r.classList.toggle('no-gif-btn',ap.gifButton===false);r.classList.toggle('no-emoji-btn',ap.emojiButton===false);r.classList.toggle('no-name-styles',ap.nameStyles===false);
   r.classList.toggle('no-reactions',ap.showReactions===false);r.classList.toggle('streamer',!!ap.streamer);

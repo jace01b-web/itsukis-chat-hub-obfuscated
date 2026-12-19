@@ -288,7 +288,7 @@
 .anim-still .npbg-wflights::before,.anim-still .npbg-wfstarry::before,.reduce-motion .npbg-wflights::before,.reduce-motion .npbg-wfstarry::before,.anim-still .ns-wftwinkle,.reduce-motion .ns-wftwinkle,
 .anim-still .xm-on .rail-item.srv .rbtn::after,.reduce-motion .rail-item.srv .rbtn::after,html.xm-still .rail-item.srv .rbtn::after,.anim-still .av.xm-splat,.reduce-motion .av.xm-splat,.wfemo .xsteam{animation:none!important}
 .reduce-motion .xm-door-front,.anim-still .xm-door-front{transition:none}
-@media (prefers-reduced-motion:reduce){.xm-snowlayer{display:none}.xmas-nav .xmas-soon.live,.xm-door.can .xm-door-front,.xm-flame.on,.xm-present,.ns-wftwinkle,.npbg-wflights::before,.npbg-wfstarry::before{animation:none!important}}
+/* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .xm-snowlayer{display:none}html.reduce-motion .xmas-nav .xmas-soon.live,html.reduce-motion .xm-door.can .xm-door-front,html.reduce-motion .xm-flame.on,html.reduce-motion .xm-present,html.reduce-motion .ns-wftwinkle,html.reduce-motion .npbg-wflights::before,html.reduce-motion .npbg-wfstarry::before{animation:none!important}
 /* v1.14: the Daily Spin's Winterfest bonus */
 .spin-x{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.02em;color:#2a1600;background:linear-gradient(90deg,#ffe58a,#f0b232);box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 2px 10px rgba(240,178,50,.35)}
 .wh-num.x{font-size:15px}
