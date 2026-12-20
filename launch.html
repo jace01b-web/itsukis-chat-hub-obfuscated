@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.6+20261220.163918">
+<meta name="ich-build" content="1.21.8+20261220.204641">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3856,10 +3856,13 @@ html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
 .fullprofile .fp-tabs .tab:hover{color:var(--text)}
 .fullprofile .fp-tabs .tab.active{color:var(--text);border-bottom-color:var(--text)}
 .fullprofile.fp-themed .fp-tabs .tab{color:rgba(255,255,255,.66)}.fullprofile.fp-themed .fp-tabs .tab.active,.fullprofile.fp-themed .fp-tabs .tab:hover{color:#fff;border-bottom-color:#fff}
-.fullprofile .fp-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.fullprofile .fp-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;padding:0;margin:0;scrollbar-width:thin}
 .fullprofile .fp-mrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text)}
 .fullprofile .fp-mrow:hover,.fullprofile .fp-mrow:focus-visible{background:rgba(255,255,255,.06);outline:none}
-.fullprofile .fp-mrow{border-top:0!important;min-height:0}
+.fullprofile .fp-mrow{border-top:0!important;flex:none;min-height:60px;height:auto;overflow:visible}
+.fullprofile .fp-mrow>.av,.fullprofile .fp-mrow>.av-wrap,.fullprofile .fp-mrow>:first-child{flex:none}
+.fullprofile .fp-mrow .frow-n{display:block;max-width:100%;line-height:1.3}
+.fullprofile .fp-body>*{flex-shrink:0}
 .fullprofile .fp-mrow .frow-t{flex:1;min-width:0;display:flex!important;flex-direction:column;align-items:flex-start;text-align:left;gap:1px}
 .fullprofile .fp-mrow .frow-n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fullprofile .fp-mrow .fp-sub{display:block;margin:0!important;max-width:100%;font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3951,6 +3954,46 @@ html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
 .xm-cell.xm-ex.can{box-shadow:0 0 0 1px #f0b232,0 0 14px rgba(240,178,50,.35)}
 .xm-new{position:absolute;top:5px;left:6px;white-space:nowrap;font-size:9px;font-weight:800;letter-spacing:.05em;padding:0 6px;border-radius:999px;background:#e3263d;color:#fff;line-height:15px}
 .xm-ex.g .xm-new{background:linear-gradient(90deg,#e6b422,#f5d76e);color:#3a2600}
+
+</style>
+<style data-src="css/emoji.css">
+/* css/emoji.css - v1.21.8 emoji packs (js/features/emojipack.js): emoji drawn as pictures, sized like Discord's */
+img.emo{width:1.2em;height:1.2em;vertical-align:-.22em;object-fit:contain;margin:0 .05em;display:inline-block;-webkit-user-drag:none}
+/* in messages, like Discord: 22px at the normal 16px text */
+.msg img.emo{width:1.375em;height:1.375em;vertical-align:-.3em}
+/* buttons that show an emoji keep their own size */
+.cbtn .cemo img.emo{width:22px;height:22px;margin:0;vertical-align:-4px}
+.ep-tone img.emo{width:24px;height:24px;margin:0}
+button img.emo{max-width:100%;max-height:100%}
+.jumbo img.emo{width:48px;height:48px;vertical-align:-8px;margin:0 1px}
+.react img.emo,.mtool .qre img.emo{width:18px;height:18px;vertical-align:0;margin:0}.mtool .qre img.emo{width:20px;height:20px}
+.rxm-ei img.emo,.rx-tip-e img.emo{width:22px;height:22px;vertical-align:-5px;margin:0}
+.ep-e img.emo{width:32px;height:32px;margin:0;vertical-align:middle}
+.ep-big img.emo{width:28px;height:28px;margin:0}
+.emo-row img.emo{width:32px;height:32px}
+.nm img.emo,.pc-name img.emo,.frow-n img.emo{width:1.15em;height:1.15em;vertical-align:-.2em}
+.emo-sample{display:inline-flex;gap:6px;align-items:center}
+.emo-sample img{width:26px;height:26px;object-fit:contain}
+.emo-sample.sys{font-size:24px;letter-spacing:4px;line-height:1}
+.emo-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:8px 0 4px}
+.emo-opt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px;border-radius:8px;background:var(--bg-card,#2b2d31);border:1px solid var(--border,rgba(255,255,255,.08));color:var(--text);text-align:left;cursor:pointer;position:relative}
+.emo-opt:hover{border-color:rgba(255,255,255,.2)}
+.emo-opt.sel{border-color:var(--accent,#5865f2);box-shadow:0 0 0 1px var(--accent,#5865f2)}
+.emo-opt b{font-size:15px}.emo-opt small{color:var(--text-muted);font-size:12px;line-height:1.35}
+.emo-opt .emo-def{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+
+/* v1.21.8: a Christmas chat bubble on a message that also mentions you (or is highlighted / pinned / a reply to you) used to
+   get two bars side by side and a second colour round the outside. Now the bubble shows the highlight itself: its bar turns
+   the highlight colour and the tint goes inside it. */
+.msg[class*=" bb-wf"]{box-shadow:none!important}
+.msg[class*=" bb-wf"].has-mention,.msg[class*=" bb-wf"].hl,.msg[class*=" bb-wf"].pinned,.msg[class*=" bb-wf"][class*="reply-me"]{background:transparent!important}
+.msg[class*=" bb-wf"].has-mention::before{box-shadow:inset 0 0 0 9999px rgba(250,166,26,.12)}
+.msg[class*=" bb-wf"].has-mention::after{background:var(--mention-bar,#f0b232)!important;box-shadow:0 0 8px rgba(240,178,50,.55)!important}
+.msg[class*=" bb-wf"].hl::before{box-shadow:inset 0 0 0 9999px rgba(88,101,242,.14)}
+.msg[class*=" bb-wf"]:hover::before{box-shadow:inset 0 0 0 9999px rgba(255,255,255,.03)}
+.msg[class*=" bb-wf"].has-mention:hover::before{box-shadow:inset 0 0 0 9999px rgba(250,166,26,.16)}
+/* hovering a bubble message tints inside the bubble only, not a box round it */
+.msg[class*=" bb-wf"]:hover{background:transparent!important}
 
 </style>
 </head>
@@ -4059,12 +4102,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.6';
+window.ICH.VERSION='1.21.8';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-20';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.6+20261220.163918';
-window.ICH.BUILD_N=20261220163918;
+window.ICH.BUILD_ID='1.21.8+20261220.204641';
+window.ICH.BUILD_N=20261220204641;
 
 </script>
 <script data-src="js/core/config.js">
@@ -9189,31 +9232,31 @@ css+='@keyframes w7Shine{0%{background-position:160% 0,0 0,0 0}60%,100%{backgrou
   Object.keys(NSX).map(k=>'.anim-still .ns-'+k+',.reduce-motion .ns-'+k+',html.reduce-motion .ns-'+k).join(',')+'{animation:none!important;background-position:200% 0,0 0,0 0!important}';
 
 /* ======================= chat bubbles: a coloured wash, a patterned side bar and a small picture at the right ======================= */
-const corner=b=>uri('<svg xmlns="'+NSVG+'" viewBox="0 0 120 40" width="120" height="40"><defs>'+(b.defs||'')+'</defs>'+b.art+'</svg>');
+const corner=b=>uri('<svg xmlns="'+NSVG+'" viewBox="0 0 120 40" width="120" height="40"><defs>'+(b.defs||'')+'</defs><g opacity=".7">'+b.art+'</g></svg>');
 const BBX={
-  wfgold:{wash:'linear-gradient(90deg,rgba(240,178,50,.2),rgba(240,178,50,.06) 55%,rgba(240,178,50,.12))',bar:'linear-gradient(180deg,#fff3b0,#f0b232 40%,#a86a06)',glow:'#f0b232',
+  wfgold:{wash:'linear-gradient(90deg,rgba(240,178,50,.2),rgba(240,178,50,.06) 55%,rgba(240,178,50,.12))',bar:'linear-gradient(90deg,#ffe58a,#f0b232)',glow:'#f0b232',
     art:sp4(70,12,6,'#ffe58a',.9)+sp4(92,26,4,'#fff6c8',.8)+sp4(108,10,3,'#ffe58a',.7)+sp4(50,30,2.6,'#fff',.6)},
-  wfpurple:{wash:'linear-gradient(90deg,rgba(168,85,247,.2),rgba(168,85,247,.06) 55%,rgba(168,85,247,.14))',bar:'linear-gradient(180deg,#f0dcff,#a855f7 45%,#5b1fa8)',glow:'#a855f7',
+  wfpurple:{wash:'linear-gradient(90deg,rgba(168,85,247,.2),rgba(168,85,247,.06) 55%,rgba(168,85,247,.14))',bar:'linear-gradient(90deg,#d8b4fe,#a855f7)',glow:'#a855f7',
     art:'<g transform="translate(96 20)"><path d="M0-14L9-4L0 14L-9-4Z" fill="#c38bff" opacity=".55"/><path d="M0-14L0 14M-9-4H9" stroke="#f0dcff" stroke-width="1" opacity=".6"/></g>'+sp4(70,10,3.6,'#f0dcff',.8)+sp4(114,32,2.6,'#fff',.6)},
-  wfcocoa:{wash:'linear-gradient(90deg,rgba(168,113,74,.24),rgba(168,113,74,.07) 55%,rgba(168,113,74,.14))',bar:'linear-gradient(180deg,#fff3e0,#d79a62 40%,#6b3a1c)',glow:'#d79a62',
+  wfcocoa:{wash:'linear-gradient(90deg,rgba(168,113,74,.24),rgba(168,113,74,.07) 55%,rgba(168,113,74,.14))',bar:'linear-gradient(90deg,#f0c49a,#c07a42)',glow:'#d79a62',
     art:'<g opacity=".8" transform="translate(84 6)"><path d="M6 6C2 2 10-2 6-6M14 6C10 2 18-2 14-6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/><path d="M0 10H22V26Q22 32 16 32H6Q0 32 0 26Z" fill="#c8102e"/><path d="M22 14C29 14 29 24 22 24" fill="none" stroke="#c8102e" stroke-width="3"/><path d="M0 18H22" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 2"/><ellipse cx="11" cy="10" rx="11" ry="3" fill="#6b3a1c"/></g>'},
-  wfmint:{wash:'linear-gradient(90deg,rgba(63,224,176,.2),rgba(63,224,176,.06) 55%,rgba(63,224,176,.12))',bar:'repeating-linear-gradient(180deg,#3fe0b0 0 5px,#ffffff 5px 10px)',glow:'#3fe0b0',
+  wfmint:{wash:'linear-gradient(90deg,rgba(63,224,176,.2),rgba(63,224,176,.06) 55%,rgba(63,224,176,.12))',bar:'linear-gradient(90deg,#ffffff 0 45%,#3fe0b0 45%)',glow:'#3fe0b0',
     art:'<g opacity=".75" transform="translate(94 20)"><circle r="13" fill="#fff"/>'+[0,1,2,3,4,5].map(i=>'<path d="M0 0L'+f(Math.cos(i*60*R)*13)+' '+f(Math.sin(i*60*R)*13)+'A13 13 0 0 1 '+f(Math.cos((i*60+30)*R)*13)+' '+f(Math.sin((i*60+30)*R)*13)+'Z" fill="#3fe0b0"/>').join('')+'<circle r="13" fill="none" stroke="#13a57c" stroke-width="1.2"/></g>'+sp4(66,10,3,'#fff',.7)},
-  wfruby:{wash:'linear-gradient(90deg,rgba(224,17,95,.2),rgba(224,17,95,.06) 55%,rgba(224,17,95,.13))',bar:'linear-gradient(180deg,#ffd0dd,#e0115f 45%,#7a0630)',glow:'#e0115f',
+  wfruby:{wash:'linear-gradient(90deg,rgba(224,17,95,.2),rgba(224,17,95,.06) 55%,rgba(224,17,95,.13))',bar:'linear-gradient(90deg,#ff8fb0,#e0115f)',glow:'#e0115f',
     art:'<g opacity=".8" transform="translate(94 20)"><path d="M-10-6L-5-12H5L10-6L0 12Z" fill="#e0115f"/><path d="M-10-6H10M-5-12L-3-6L0 12M5-12L3-6L0 12M-3-6H3" stroke="#ffb3cc" stroke-width=".9" fill="none"/></g>'+sp4(76,8,3.4,'#ffd0dd',.9)+sp4(112,30,2.6,'#fff',.7)},
-  wfcandy:{wash:'linear-gradient(90deg,rgba(227,38,61,.2),rgba(227,38,61,.06) 55%,rgba(227,38,61,.12))',bar:'repeating-linear-gradient(180deg,#e3263d 0 5px,#ffffff 5px 10px)',glow:'#e3263d',
+  wfcandy:{wash:'linear-gradient(90deg,rgba(227,38,61,.2),rgba(227,38,61,.06) 55%,rgba(227,38,61,.12))',bar:'linear-gradient(90deg,#ffffff 0 45%,#e3263d 45%)',glow:'#e3263d',
     art:'<g opacity=".8" transform="translate(88 4) rotate(18)"><path d="M0 32V6C0-2 12-2 12 6" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/><path d="M0 32V6C0-2 12-2 12 6" fill="none" stroke="#e3263d" stroke-width="5.4" stroke-dasharray="3 3"/></g>'+sp4(70,12,3,'#fff',.7)+sp4(112,30,2.4,'#ffd0d6',.7)},
-  wfpine:{wash:'linear-gradient(90deg,rgba(47,154,85,.22),rgba(47,154,85,.06) 55%,rgba(47,154,85,.13))',bar:'linear-gradient(180deg,#a6f0c0,#2f9a55 45%,#0b4a24)',glow:'#2f9a55',
+  wfpine:{wash:'linear-gradient(90deg,rgba(47,154,85,.22),rgba(47,154,85,.06) 55%,rgba(47,154,85,.13))',bar:'linear-gradient(90deg,#7fe0a2,#2f9a55)',glow:'#2f9a55',
     art:'<g opacity=".85"><path d="M122 4Q96 10 70 30" stroke="#5a3a1a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+[[116,6],[108,8],[100,11],[92,15],[84,19],[77,24]].map(([x,y],i)=>[-60,-30,30,60,-90,90].map(a=>'<path d="M'+x+' '+y+'l'+f(Math.cos((a-25)*R)*7)+' '+f(Math.sin((a-25)*R)*7)+'" stroke="'+(i%2?'#2f9a55':'#3cc070')+'" stroke-width="1.6" stroke-linecap="round"/>').join('')).join('')+'<circle cx="88" cy="24" r="3.4" fill="#e3263d"/><circle cx="94" cy="23" r="3" fill="#e3263d"/><circle cx="91" cy="28" r="3" fill="#c8102e"/><circle cx="87" cy="23" r="1" fill="#fff" opacity=".8"/></g>'},
-  wfnight:{wash:'linear-gradient(90deg,rgba(77,107,255,.22),rgba(77,107,255,.06) 55%,rgba(77,107,255,.14))',bar:'linear-gradient(180deg,#c0ccff,#4d6bff 45%,#1a2a8a)',glow:'#4d6bff',
+  wfnight:{wash:'linear-gradient(90deg,rgba(77,107,255,.22),rgba(77,107,255,.06) 55%,rgba(77,107,255,.14))',bar:'linear-gradient(90deg,#a9b8ff,#4d6bff)',glow:'#4d6bff',
     art:'<g opacity=".85"><path d="M102 9A12 12 0 1 0 102 31A9 9 0 1 1 102 9Z" fill="#fff6d6"/>'+sp4(70,10,3.4,'#fff',.9)+sp4(80,30,2.4,'#c0ccff',.8)+sp4(116,14,2.2,'#fff',.7)+'</g>'}};
 css+='.bbprev{position:relative;display:flex;gap:10px;align-items:flex-start;padding:8px 12px 8px 16px;border-radius:6px;overflow:hidden;text-align:left;min-width:220px;isolation:isolate}'+
   '.bbprev::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bb-art) right 10px center/auto min(38px,86%) no-repeat,var(--bb-bg)}.bbprev::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--bb-bar);box-shadow:0 0 8px var(--bb-glow)}'+
   '.bbprev .bbp-av{flex:none}.bbprev .bbp-t{display:grid;gap:2px;min-width:0}.bbprev .bbp-t b{font-size:14px;color:#fff}.bbprev .bbp-t span{font-size:13px;color:var(--text);opacity:.9;white-space:nowrap}';
 Object.entries(BBX).forEach(([k,b])=>{const art=corner(b);
   css+='.msg.bb-'+k+',.bbprev.bb-'+k+'{--bb-bg:'+b.wash+';--bb-bar:'+b.bar+';--bb-glow:color-mix(in srgb,'+b.glow+' 55%,transparent);--bb-art:'+art+'}'+
-    '.msg.bb-'+k+'::before{background:'+art+' right 14px center/auto min(38px,86%) no-repeat,'+b.wash+'!important}'+
-    '.msg.bb-'+k+'::after{background:'+b.bar+'!important;width:4px!important;box-shadow:0 0 8px color-mix(in srgb,'+b.glow+' 55%,transparent)!important}'});
+    '.msg.bb-'+k+'::before{background:'+b.wash+'!important}.msg.bb-'+k+':not(.grouped)::before{background:'+art+' right 14px top 8px/auto 32px no-repeat,'+b.wash+'!important}'+
+    '.msg.bb-'+k+'::after{background:'+b.bar+'!important;width:4px!important;box-shadow:0 0 6px color-mix(in srgb,'+b.glow+' 35%,transparent)!important}'});
 /* shop / preview: a real-looking message */
 if(ICH.XmasArt&&ICH.XmasArt.preview&&ICH.XMAS){const ART=ICH.XmasArt,prev=ART.preview,X=ICH.XMAS;
   ART.preview=function(itemId,u,size){const it=X.ITEMS[itemId];if(it&&it.type==='bb'&&BBX[it.key]){const base=u||{id:'0',username:'you'},nm=ICH.esc(base.display||base.username||'you');
@@ -11216,7 +11259,11 @@ document.addEventListener('keydown',e=>{const t=$('#composer');if(!t||e.defaultP
 })();
 /* Discord's composer emoji button: a grey face that turns into a random coloured one on hover */
 (function(){const FACES=['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😍','🥰','😘','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤔','😎','🤓','🥳','🤩','😺','😸','😻'];
-document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.cbtn[data-tab="emoji"]');if(!b||b.contains(e.relatedTarget))return;const c=b.querySelector('.cemo');if(c)c.textContent=FACES[Math.floor(Math.random()*FACES.length)]})})();
+let pre=false;/* v1.21.8: the faces are loaded ahead and swapped in place, so the button never goes blank */
+document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.cbtn[data-tab="emoji"]');if(!b||b.contains(e.relatedTarget))return;const c=b.querySelector('.cemo');if(!c)return;
+  const f=FACES[Math.floor(Math.random()*FACES.length)],EP=ICH.EmojiPack;if(EP&&EP.swap)EP.swap(c,f);else c.textContent=f});
+document.addEventListener('pointerover',e=>{if(pre||!(e.target.closest&&e.target.closest('#composer,.composer,.cbtn')))return;pre=true;try{ICH.EmojiPack&&ICH.EmojiPack.preload(FACES)}catch(_){}},{passive:true});
+setTimeout(()=>{if(!pre){pre=true;try{ICH.EmojiPack&&ICH.EmojiPack.preload(FACES)}catch(_){}}},4000)})();
 
 </script>
 <script data-src="js/features/msgsearch.js">
@@ -12778,6 +12825,8 @@ appearance(){const a=ICH.appearance(),me=S().meId(),nitro=EN().hasPerk?EN().hasP
    '<p class="ap-sub">Accent Color</p><div class="colors">'+['#5865f2','#eb459e','#23a55a','#f0b232','#f23f43','#00b0f4','#9b59b6'].map(c=>'<button class="colordot'+(a.accent===c?' sel':'')+'" style="background:'+c+'" data-act="setAp" data-k="accent" data-v="'+c+'" aria-label="Accent '+c+'"></button>').join('')+'</div>'+
    '<h3>Messages</h3><p class="ap-sub">Show images, videos, and GIFs…</p>'+row('When posted as links to chat','',ui.toggle(a.showLinkMedia!==false,'apSwitchDef','showLinkMedia'))+row('When uploaded directly to ICH','',ui.toggle(a.showUploads!==false,'apSwitchDef','showUploads'))+row('Show embeds and preview website links pasted into chat','YouTube, X, GitHub and other links get a preview card, like Discord. Links are looked up by your browser through public link-preview services.',ui.toggle(a.showEmbeds!==false,'apSwitchDef','showEmbeds'))+row('Show emoji reactions','',ui.toggle(a.showReactions!==false,'apSwitchDef','showReactions'))+
    '<p class="ap-sub">Message display</p><div class="opts">'+[['cozy','Cozy','Modern, beautiful, and easy on the eyes'],['compact','Compact','Fit more messages on screen (no avatars)']].map(([d,l,t])=>'<button class="opt'+(a.msgStyle===d?' sel':'')+'" data-act="setAp" data-k="msgStyle" data-v="'+d+'"><span><b>'+l+'</b><small>'+t+'</small></span><i class="radio"></i></button>').join('')+'</div>'+
+   (()=>{const EP=ICH.EmojiPack;if(!EP)return '';const c=EP.get();/* v1.21.8 */
+     return '<h3>Emoji</h3><p class="muted sm">How emoji look everywhere in ICH, for you. Everyone else sees their own choice.</p><div class="emo-opts" role="radiogroup" aria-label="Emoji style">'+Object.entries(EP.PACKS).map(([k,p])=>'<button class="emo-opt'+(c===k?' sel':'')+'" role="radio" aria-checked="'+(c===k)+'" data-act="setEmojiPack" data-v="'+k+'">'+(k===EP.DEF?'<span class="emo-def">Default</span>':'')+'<b>'+p.name+'</b>'+EP.sample(k)+'<small>'+p.sub+'</small></button>').join('')+'</div>'})()+
    '<h3>Chat Box</h3>'+row('Show the GIF button','',ui.toggle(a.gifButton!==false,'apSwitchDef','gifButton'))+row('Show the emoji button','',ui.toggle(a.emojiButton!==false,'apSwitchDef','emojiButton'))+
    '<h3>Holiday</h3>'+row('Holiday effects','Light snowfall over the chat, twinkling lights on the ICH icon, the Christmas chat bubble and other Winterfest touches. Off in lite mode and with reduced motion.',ui.toggle(a.holiday!==false,'apSwitchDef','holiday'))+(()=>{const HM=ICH.HolidayMusic,H=ICH.Holidays,id=H&&H.current();if(!HM||!id)return '';/* v1.21.3 */
      return row(H.get(id).name+' music','Songs that play softly while the '+H.get(id).name+' event is on. Fades out when you leave the tab. Pick songs and the volume in Winterfest → Settings.',ui.toggle(HM.prefs(id).on,'holToggle',id))})()+
@@ -14952,6 +15001,95 @@ ICH.Reactions={openList,showTip,hideTip};
 })();
 
 </script>
+<script data-src="js/features/emojipack.js">
+/* js/features/emojipack.js - v1.21.8 emoji packs. Emoji everywhere on the page (messages, names, bios, reactions, the
+ * picker, …) are drawn as pictures from the pack you pick in Settings → Appearance → Emoji, like Discord draws Twemoji.
+ *   twemoji   Discord style (Twemoji)            default
+ *   fluent    Windows 11 (Microsoft Fluent, flat)
+ *   fluent3d  3D (Microsoft Fluent 3D)
+ *   google    Google (Noto, like Android)
+ *   system    Your device's own emoji (Apple on iPhone / iPad / Mac, Windows on PC, Samsung on Galaxy …)
+ * Pictures come from jsDelivr (public npm packages, loaded only when an emoji is on screen). If a picture is missing the
+ * emoji stays as text, so nothing ever disappears. Text you type (inputs, the composer) is never touched, and copying a
+ * message still copies the emoji themselves (the picture's alt text).
+ * The choice is saved in ich2/prefs/<you>/emojiPack (rules only allow the five names above) and in this browser. */
+(function(){
+'use strict';
+const ICH=window.ICH;
+const PACKS={
+  twemoji:{name:'Discord style',sub:'Twemoji, the emoji Discord uses',url:c=>'https://cdn.jsdelivr.net/npm/@twemoji/svg@15.0.0/'+c+'.svg',tw:true},
+  fluent:{name:'Windows 11',sub:'Microsoft Fluent emoji',url:c=>'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-flat@1.1.0/assets/'+c+'.svg'},
+  fluent3d:{name:'3D',sub:'Microsoft Fluent 3D emoji',url:c=>'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/'+c+'.webp'},
+  google:{name:'Google',sub:'Noto emoji, like Android',url:c=>'https://cdn.jsdelivr.net/npm/emoji-datasource-google@16.0.0/img/google/64/'+c+'.png'},
+  system:{name:'Your device',sub:'Apple emoji on iPhone, iPad and Mac, Windows emoji on a PC, Samsung on Galaxy phones',url:null}};
+const DEF='twemoji',LS='ich.emojiPack';
+const valid=k=>Object.prototype.hasOwnProperty.call(PACKS,k);
+let cur=(()=>{try{const v=localStorage.getItem(LS);return valid(v)?v:DEF}catch(_){return DEF}})();
+/* an emoji: keycap, flag pair, or a pictograph with its variation selector / skin tone / ZWJ joins */
+const SEQ=/[#*0-9]\uFE0F?\u20E3|[\u{1F1E6}-\u{1F1FF}]{1,2}|\p{Extended_Pictographic}(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|[\u{E0020}-\u{E007F}]|\u200D\p{Extended_Pictographic}\uFE0F?[\u{1F3FB}-\u{1F3FF}]?)*/gu;
+const QUICK=/[\u00a9\u00ae\u203c-\u3299\u{1F000}-\u{1FAFF}\u{E0020}-\u{E007F}#*0-9]/u;
+const hexOf=s=>[...s].map(c=>c.codePointAt(0).toString(16)).join('-');
+/* file names: Twemoji drops FE0F unless the emoji has a ZWJ; the others keep it. Try one, then the other. */
+function names(s,tw){const full=hexOf(s),strip=full.split('-').filter(x=>x!=='fe0f').join('-'),twn=full.includes('200d')?full:strip;
+  const list=tw?[twn,full,strip]:[full,strip,twn];return list.filter((x,i)=>list.indexOf(x)===i)}
+/* © ® ™ and plain digits are text unless they come with FE0F, like Discord */
+const TEXTY=/^[\u00a9\u00ae\u2122\u2139\u2194-\u2199\u21a9\u21aa\u2328\u23cf\u23ed-\u23ef\u23f1\u23f2\u23f8-\u23fa\u24c2\u25aa\u25ab\u25b6\u25c0\u25fb\u25fc\u2600-\u2604\u260e\u2611\u2618\u261d\u2620\u2622\u2623\u2626\u262a\u262e\u262f\u2638-\u263a\u2640\u2642\u265f\u2660\u2663\u2665\u2666\u2668\u267b\u267e\u2692\u2694-\u2697\u2699\u269b\u269c\u26a0\u26a7\u26b0\u26b1\u26c8\u26cf\u26d1\u26d3\u26e9\u26f0\u26f1\u26f4\u26f7\u26f8\u2702\u2708\u2709\u270c\u270d\u270f\u2712\u2714\u2716\u271d\u2721\u2733\u2734\u2744\u2747\u2763\u2764\u27a1\u2934\u2935\u2b05-\u2b07\u3030\u303d\u3297\u3299]$/u;
+const isEmoji=s=>!(s.length===1&&TEXTY.test(s));
+function imgFor(s,pack){const p=PACKS[pack||cur];if(!p||!p.url)return null;const n=names(s,p.tw),im=document.createElement('img');
+  im.className='emo';im.alt=s;im.draggable=false;im.decoding='async';im.loading='lazy';im.dataset.n=n.join(' ');im.dataset.i='0';im.src=p.url(n[0]);return im}
+/* a picture that fails tries the next file name, then turns back into text */
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.classList||!(im.classList.contains('emo')||im.classList.contains('emo-fixed')))return;
+  const n=(im.dataset.n||'').split(' '),i=(+im.dataset.i||0)+1,p=PACKS[im.dataset.p||cur];
+  if(p&&p.url&&i<n.length){im.dataset.i=String(i);im.src=p.url(n[i]);return}
+  if(im.classList.contains('emo-fixed')){im.replaceWith(document.createTextNode(im.alt));return}
+  const t=document.createElement('span');t.className='emo-txt';t.textContent=im.alt;im.replaceWith(t)},true);
+/* ---------- the page walk ---------- */
+const SKIP=new Set(['INPUT','TEXTAREA','SCRIPT','STYLE','NOSCRIPT','CODE','PRE','OPTION','SELECT','TITLE','svg','SVG','CANVAS','KBD']);
+function skipNode(el){for(let n=el;n&&n!==document.body;n=n.parentNode){if(n.nodeType!==1)continue;if(SKIP.has(n.tagName)||n.isContentEditable||n.namespaceURI==='http://www.w3.org/2000/svg')return true;
+  if(n.classList&&(n.classList.contains('no-emo')||n.classList.contains('emo-txt')))return true}return false}
+function doText(t){const v=t.nodeValue;if(!v||!QUICK.test(v))return;const p=t.parentNode;if(!p||skipNode(p))return;
+  SEQ.lastIndex=0;let m,last=0,frag=null;
+  while((m=SEQ.exec(v))){const s=m[0];if(!isEmoji(s))continue;const im=imgFor(s);if(!im)return;
+    if(!frag)frag=document.createDocumentFragment();if(m.index>last)frag.appendChild(document.createTextNode(v.slice(last,m.index)));frag.appendChild(im);last=m.index+s.length}
+  if(!frag)return;if(last<v.length)frag.appendChild(document.createTextNode(v.slice(last)));t.replaceWith(frag)}
+function doTree(root){if(!root)return;if(root.nodeType===3){doText(root);return}if(root.nodeType!==1||!cur||!PACKS[cur].url)return;
+  if(SKIP.has(root.tagName)||root.isContentEditable)return;if(!QUICK.test(root.textContent||''))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>QUICK.test(n.nodeValue||'')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}),list=[];
+  let n;while((n=w.nextNode()))list.push(n);list.forEach(doText)}
+let mo=null;
+function start(){if(mo)return;mo=new MutationObserver(ms=>{if(!PACKS[cur].url)return;for(const m of ms){if(m.type==='characterData')doText(m.target);else m.addedNodes.forEach(doTree)}});
+  mo.observe(document.body,{childList:true,subtree:true,characterData:true});doTree(document.body)}
+/* switching packs: swap every picture, or put the text back for "Your device" */
+function apply(pack){if(!valid(pack))pack=DEF;const was=cur;cur=pack;try{localStorage.setItem(LS,pack)}catch(_){}
+  document.documentElement.dataset.emoji=pack;if(!document.body)return;
+  if(!PACKS[pack].url){document.querySelectorAll('img.emo').forEach(im=>im.replaceWith(document.createTextNode(im.alt)));document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)));return}
+  if(was!==pack){document.querySelectorAll('img.emo').forEach(im=>{const n=names(im.alt,PACKS[pack].tw);im.dataset.n=n.join(' ');im.dataset.i='0';im.src=PACKS[pack].url(n[0])});
+    document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)))}
+  doTree(document.body)}
+/* a small sample row for the settings page, in a given pack */
+function sample(pack,str){const p=PACKS[pack];str=str||'\u{1F480}\u{1F62D}\u2764\uFE0F\u{1F525}\u{1F44D}\u{1F384}';
+  if(!p.url)return '<span class="emo-sample no-emo sys">'+str+'</span>';
+  return '<span class="emo-sample">'+[...str.matchAll(SEQ)].map(m=>{const n=names(m[0],p.tw);return '<img class="emo-fixed" alt="'+m[0]+'" data-p="'+pack+'" data-n="'+n.join(' ')+'" data-i="0" src="'+p.url(n[0])+'" draggable="false">'}).join('')+'</span>'}
+/* follow the saved setting once you're signed in */
+function syncFromPrefs(){try{const S=ICH.Store;if(!S||!S.meId||!S.meId())return;const v=S.pref('emojiPack',null);if(v&&valid(v)&&v!==cur)apply(v)}catch(_){}}
+/* swap the emoji shown in an element without a blank moment: the new picture is loaded first, then put in place
+   (the chat box emoji button changes face on hover) */
+const ready=new Map();
+function preload(list){const p=PACKS[cur];if(!p||!p.url)return;list.forEach(s=>{const u=p.url(names(s,p.tw)[0]);if(ready.has(u))return;const im=new Image();im.decoding='async';ready.set(u,im);im.src=u;(im.decode?im.decode():Promise.resolve()).catch(()=>{})})}
+function swap(el,s){if(!el)return;const p=PACKS[cur],im=el.querySelector&&el.querySelector('img.emo');
+  if(!p||!p.url||!im){el.textContent=s;return}
+  const n=names(s,p.tw),u=p.url(n[0]),put=()=>{if(!el.contains(im))return;im.alt=s;im.dataset.n=n.join(' ');im.dataset.i='0';im.src=u};
+  let pre=ready.get(u);if(!pre){pre=new Image();pre.src=u;ready.set(u,pre)}
+  if(pre.complete&&pre.naturalWidth)put();else (pre.decode?pre.decode():new Promise(r=>pre.onload=r)).then(put).catch(()=>{})}
+ICH.EmojiPack={PACKS,DEF,preload,swap,get:()=>cur,set(pack){if(!valid(pack))return;apply(pack);try{if(ICH.Store&&ICH.Store.meId&&ICH.Store.meId())ICH.Store.setPref('emojiPack',pack)}catch(e){console.warn('[emoji] save',e)}},sample,names,apply,doTree};
+ICH.actions=ICH.actions||{};
+ICH.actions.setEmojiPack=el=>{const v=el.dataset.v;if(!valid(v))return;ICH.EmojiPack.set(v);ICH.render&&ICH.render();ICH.toast&&ICH.toast('Emoji: '+PACKS[v].name)};
+document.documentElement.dataset.emoji=cur;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+setInterval(syncFromPrefs,3000);window.addEventListener('ich-ready',syncFromPrefs);
+})();
+
+</script>
 <script data-src="js/features/safety.js">
 /* js/features/safety.js - v1.11 sensitive-image blur.
  *
@@ -16543,7 +16681,7 @@ function meterHtml(compact){const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter
 function ring(v){const t=v.tier||tierInfo(0),span=t.need!=null?t.need-t.from:1,into=t.need!=null?v.sf-t.from:span,p=Math.max(0,Math.min(1,into/span)),C=2*Math.PI*44;
   return '<div class="xm-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
     '<div class="xm-ring-in"><small>TIER</small><b>'+t.tier+'</b><span>'+SNOW_SVG+' '+fmtN(v.sf)+'</span></div></div>'+
-    '<div class="xm-ring-next">'+(t.need!=null?'<b>'+fmtN(t.need-v.sf)+'</b> '+SF+' to tier '+(t.tier+1):'All 60 tiers done!')+'</div>'}
+    '<div class="xm-ring-next">'+(t.need!=null?'<b>'+fmtN(t.need-v.sf)+'</b> '+SF+' to tier '+(t.tier+1):'All '+X.MAX_TIER+' tiers done!')+'</div>'}
 
 /* ======================= the page ======================= */
 const TABS=[['today','Today','sun'],['wheel','Wheel','starf'],['pass','Pass','star'],['shop','Shop','shop'],['quests','Quests','quest'],['advent','Advent','gift'],['lb','Leaderboard','trophy'],['santa','Secret Santa','gift'],['snow','Snowballs','sparkle'],['set','Settings','settings']];
@@ -18614,6 +18752,17 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.8',date:'December 20, 2026',title:'Emoji styles, and nicer chat bubbles',items:[
+    ['new','Emoji now look like Discord’s everywhere in ICH: messages, reactions, the emoji picker, names and bios.'],
+    ['new','Pick how emoji look in Settings → Appearance → Emoji: Discord style (the default), Windows 11, 3D, Google, or your device’s own emoji (Apple emoji on an iPhone, iPad or Mac). Your choice is saved to your account.'],
+    ['fix','Chat bubbles: the little picture now shows once at the top of a group of messages instead of on every line, sits in the corner instead of over your text, and is softer.'],
+    ['fix','A Christmas chat bubble on a message that mentions you (or is highlighted) no longer gets two bars side by side and a second colour round it. The bubble’s own bar turns gold instead.'],
+    ['fix','The letter emoji (🇦 to 🇿) are drawn like Discord’s, and the chat box emoji button is back to its normal size.'],
+    ['fix','The chat box emoji button no longer goes blank for a moment when it changes face on hover.'],
+    ['fix','Chat bubbles are smooth: the side bar is one even line down a whole group of messages instead of restarting its colours on every line, and hovering no longer draws a box round the bubble.']]},
+  {v:'1.21.7',date:'December 20, 2026',title:'Long mutual friend lists, and the Pass finish message',items:[
+    ['fix','Full profiles with a lot of mutual friends or servers no longer squash the list together. Each person gets a proper row, and the list scrolls.'],
+    ['fix','Maxing out the Christmas Pass now says all 100 tiers are done, not 60.']]},
   {v:'1.21.6',date:'December 20, 2026',title:'57 new Christmas cosmetics, every shop cosmetic redrawn, NEW rewards on the Pass, a new Snowflake Shop, Discord-style DMs and profiles, mutual friends, voice without a mic',items:[
     ['new','57 new Christmas cosmetics: 12 avatar decorations, 11 profile effects, 8 nameplates, 8 name styles, 6 profile frames, 6 chat bubbles and 6 profile themes. They’re Winterfest exclusives.'],
     ['new','41 of them are in the Snowflake Shop, which looks like Discord’s shop now: a winter banner, filter chips (New, Decorations, Effects, Nameplates and more), a Hide Owned switch and big preview cards with a NEW tag. Click any card to try it on.'],

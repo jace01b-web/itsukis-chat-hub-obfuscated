@@ -77,10 +77,13 @@
 .fullprofile .fp-tabs .tab:hover{color:var(--text)}
 .fullprofile .fp-tabs .tab.active{color:var(--text);border-bottom-color:var(--text)}
 .fullprofile.fp-themed .fp-tabs .tab{color:rgba(255,255,255,.66)}.fullprofile.fp-themed .fp-tabs .tab.active,.fullprofile.fp-themed .fp-tabs .tab:hover{color:#fff;border-bottom-color:#fff}
-.fullprofile .fp-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.fullprofile .fp-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;padding:0;margin:0;scrollbar-width:thin}
 .fullprofile .fp-mrow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text)}
 .fullprofile .fp-mrow:hover,.fullprofile .fp-mrow:focus-visible{background:rgba(255,255,255,.06);outline:none}
-.fullprofile .fp-mrow{border-top:0!important;min-height:0}
+.fullprofile .fp-mrow{border-top:0!important;flex:none;min-height:60px;height:auto;overflow:visible}
+.fullprofile .fp-mrow>.av,.fullprofile .fp-mrow>.av-wrap,.fullprofile .fp-mrow>:first-child{flex:none}
+.fullprofile .fp-mrow .frow-n{display:block;max-width:100%;line-height:1.3}
+.fullprofile .fp-body>*{flex-shrink:0}
 .fullprofile .fp-mrow .frow-t{flex:1;min-width:0;display:flex!important;flex-direction:column;align-items:flex-start;text-align:left;gap:1px}
 .fullprofile .fp-mrow .frow-n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fullprofile .fp-mrow .fp-sub{display:block;margin:0!important;max-width:100%;font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

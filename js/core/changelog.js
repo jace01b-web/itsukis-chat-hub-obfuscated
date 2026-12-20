@@ -1,6 +1,17 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.8',date:'December 20, 2026',title:'Emoji styles, and nicer chat bubbles',items:[
+    ['new','Emoji now look like Discord’s everywhere in ICH: messages, reactions, the emoji picker, names and bios.'],
+    ['new','Pick how emoji look in Settings → Appearance → Emoji: Discord style (the default), Windows 11, 3D, Google, or your device’s own emoji (Apple emoji on an iPhone, iPad or Mac). Your choice is saved to your account.'],
+    ['fix','Chat bubbles: the little picture now shows once at the top of a group of messages instead of on every line, sits in the corner instead of over your text, and is softer.'],
+    ['fix','A Christmas chat bubble on a message that mentions you (or is highlighted) no longer gets two bars side by side and a second colour round it. The bubble’s own bar turns gold instead.'],
+    ['fix','The letter emoji (🇦 to 🇿) are drawn like Discord’s, and the chat box emoji button is back to its normal size.'],
+    ['fix','The chat box emoji button no longer goes blank for a moment when it changes face on hover.'],
+    ['fix','Chat bubbles are smooth: the side bar is one even line down a whole group of messages instead of restarting its colours on every line, and hovering no longer draws a box round the bubble.']]},
+  {v:'1.21.7',date:'December 20, 2026',title:'Long mutual friend lists, and the Pass finish message',items:[
+    ['fix','Full profiles with a lot of mutual friends or servers no longer squash the list together. Each person gets a proper row, and the list scrolls.'],
+    ['fix','Maxing out the Christmas Pass now says all 100 tiers are done, not 60.']]},
   {v:'1.21.6',date:'December 20, 2026',title:'57 new Christmas cosmetics, every shop cosmetic redrawn, NEW rewards on the Pass, a new Snowflake Shop, Discord-style DMs and profiles, mutual friends, voice without a mic',items:[
     ['new','57 new Christmas cosmetics: 12 avatar decorations, 11 profile effects, 8 nameplates, 8 name styles, 6 profile frames, 6 chat bubbles and 6 profile themes. They’re Winterfest exclusives.'],
     ['new','41 of them are in the Snowflake Shop, which looks like Discord’s shop now: a winter banner, filter chips (New, Decorations, Effects, Nameplates and more), a Hide Owned switch and big preview cards with a NEW tag. Click any card to try it on.'],

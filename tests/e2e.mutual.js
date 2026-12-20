@@ -24,7 +24,7 @@ function seed(){const users={3000:'suki',101:'alice',102:'bob',103:'carol',104:'
   const M=(k,id,t,txt)=>s.messages.global[k]={senderId:id,at:T0+t,text:txt};
   M('-E1',104,1e3,'@everyone plain member');M('-E2',102,2e3,'@everyone nitro basic');M('-E3',105,3e3,'@here nitro');
   M('-E4',103,4e3,'@everyone owner');M('-E5',106,5e3,'@everyone mod');M('-E6',107,6e3,'@everyone nitro trial');M('-E7',104,7e3,'@here plain again');
-  s.friends={101:{102:true,103:true,104:true},102:{101:true,103:true,105:true},103:{101:true,102:true},104:{101:true},105:{102:true}};s.dmMembers=Object.assign(s.dmMembers||{},{});
+  s.friends={101:{102:true,103:true,104:true},102:{101:true,103:true,105:true},103:{101:true,102:true},104:{101:true},105:{102:true}};for(let i=0;i<25;i++){const id=String(300+i);s.friends[101][id]=true;s.friends[102][id]=true;s.friends[id]={101:true,102:true};if(s.users&&!s.users[id])s.users[id]={username:'pal'+i,createdAt:T0-90*DAY};s.idToUid[id]='u'+id;s.uidToId['u'+id]=Number(id);s.usernames['pal'+i]=Number(id)}s.dmMembers=Object.assign(s.dmMembers||{},{});
   s.messages.global={'-Sa1':{senderId:101,at:T0-60e3,text:'hi from alice'}};
   s.ich2.orbs=Object.assign(s.ich2.orbs||{},{101:{n:1000}});
   return s}
@@ -74,14 +74,16 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAP0lEQVR42
   ok(await p.evaluate(()=>!!document.querySelector('.dmside-card .dmside-foot [data-act="viewFull"]')),'View Full Profile is inside the card');
   ok(await p.evaluate(()=>!document.querySelector('.dmside .pc-act')),'no activity in the DM panel');
   const mf=await p.evaluate(()=>ICH.Store.mutualFriends(ICH.Store.meId(),'102').map(String));
-  ok(mf.length===1&&mf[0]==='103','alice and bob share carol ('+mf.join(',')+')');
-  ok(await p.evaluate(()=>/Mutual Friends — 1/.test((document.querySelector('.dmside .pc-rows')||{}).textContent||'')),'the DM panel shows Mutual Friends — 1');
+  ok(mf.length===26&&mf.includes('103'),'alice and bob share carol and 25 more ('+mf.length+')');
+  ok(await p.evaluate(()=>/Mutual Friends — 26/.test((document.querySelector('.dmside .pc-rows')||{}).textContent||'')),'the DM panel shows Mutual Friends — 26');
   ok(!(await p.evaluate(()=>ICH.Store.mutualFriends(ICH.Store.meId(),'102').map(String))).includes('105'),'erin (bob’s friend, not alice’s) isn’t shown');
   await p.screenshot({path:path.join(OUT,'mutual-dmside.png')});
   await p.evaluate(()=>ICH.Profile.openFull('102'));await sleep(1500);
   const tabs=await p.evaluate(()=>[...document.querySelectorAll('.fp-tabs .tab')].map(t=>t.textContent));
   ok(!tabs.some(t=>/Activity/.test(t)),'no Activity tab ('+tabs.join(' | ')+')');
-  ok(tabs[0]==='1 Mutual Friend','first tab: 1 Mutual Friend');
+  ok(tabs[0]==='26 Mutual Friends','first tab: 26 Mutual Friends');
+  const hs=await p.evaluate(()=>[...document.querySelectorAll('#fpBody .fp-mrow')].map(r=>r.getBoundingClientRect().height));ok(hs.length===26&&Math.min(...hs)>=56,'every row keeps its height (min '+Math.round(Math.min(...hs))+'px)');
+  ok(await p.evaluate(()=>{const b=document.getElementById('fpBody');return b.scrollHeight>b.clientHeight}),'the long list scrolls');
   ok(await p.evaluate(()=>[...document.querySelectorAll('#fpBody .fp-mrow')].some(r=>r.dataset.id==='103')),'carol is listed');
   await p.screenshot({path:path.join(OUT,'mutual-full.png')});
   await p.click('.fp-tabs .tab[data-t="servers"]');await sleep(400);

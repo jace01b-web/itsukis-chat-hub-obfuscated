@@ -755,6 +755,14 @@ def v1216(r):
     r['friends']['$a']['$b']['.read'] = "auth!=null&&root.child('friends/'+root.child('uidToId/'+auth.uid).val()+'/'+$b).exists()"
 
 
+
+def v1218(r):
+    """v1.21.8 emoji style setting: ich2/prefs/<you>/emojiPack = {value: one of the five packs}"""
+    r['ich2']['prefs']['$id']['emojiPack'] = {
+        'value': {'.validate': "newData.isString()&&newData.val().matches(/^(twemoji|fluent|fluent3d|google|system)$/)"},
+        '$x': {'.validate': 'false'}}
+
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
@@ -1096,6 +1104,7 @@ def main():
     v1213(r)
     v1215(r)
     v1216(r)
+    v1218(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

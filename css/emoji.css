@@ -1,0 +1,37 @@
+/* css/emoji.css - v1.21.8 emoji packs (js/features/emojipack.js): emoji drawn as pictures, sized like Discord's */
+img.emo{width:1.2em;height:1.2em;vertical-align:-.22em;object-fit:contain;margin:0 .05em;display:inline-block;-webkit-user-drag:none}
+/* in messages, like Discord: 22px at the normal 16px text */
+.msg img.emo{width:1.375em;height:1.375em;vertical-align:-.3em}
+/* buttons that show an emoji keep their own size */
+.cbtn .cemo img.emo{width:22px;height:22px;margin:0;vertical-align:-4px}
+.ep-tone img.emo{width:24px;height:24px;margin:0}
+button img.emo{max-width:100%;max-height:100%}
+.jumbo img.emo{width:48px;height:48px;vertical-align:-8px;margin:0 1px}
+.react img.emo,.mtool .qre img.emo{width:18px;height:18px;vertical-align:0;margin:0}.mtool .qre img.emo{width:20px;height:20px}
+.rxm-ei img.emo,.rx-tip-e img.emo{width:22px;height:22px;vertical-align:-5px;margin:0}
+.ep-e img.emo{width:32px;height:32px;margin:0;vertical-align:middle}
+.ep-big img.emo{width:28px;height:28px;margin:0}
+.emo-row img.emo{width:32px;height:32px}
+.nm img.emo,.pc-name img.emo,.frow-n img.emo{width:1.15em;height:1.15em;vertical-align:-.2em}
+.emo-sample{display:inline-flex;gap:6px;align-items:center}
+.emo-sample img{width:26px;height:26px;object-fit:contain}
+.emo-sample.sys{font-size:24px;letter-spacing:4px;line-height:1}
+.emo-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:8px 0 4px}
+.emo-opt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px;border-radius:8px;background:var(--bg-card,#2b2d31);border:1px solid var(--border,rgba(255,255,255,.08));color:var(--text);text-align:left;cursor:pointer;position:relative}
+.emo-opt:hover{border-color:rgba(255,255,255,.2)}
+.emo-opt.sel{border-color:var(--accent,#5865f2);box-shadow:0 0 0 1px var(--accent,#5865f2)}
+.emo-opt b{font-size:15px}.emo-opt small{color:var(--text-muted);font-size:12px;line-height:1.35}
+.emo-opt .emo-def{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+
+/* v1.21.8: a Christmas chat bubble on a message that also mentions you (or is highlighted / pinned / a reply to you) used to
+   get two bars side by side and a second colour round the outside. Now the bubble shows the highlight itself: its bar turns
+   the highlight colour and the tint goes inside it. */
+.msg[class*=" bb-wf"]{box-shadow:none!important}
+.msg[class*=" bb-wf"].has-mention,.msg[class*=" bb-wf"].hl,.msg[class*=" bb-wf"].pinned,.msg[class*=" bb-wf"][class*="reply-me"]{background:transparent!important}
+.msg[class*=" bb-wf"].has-mention::before{box-shadow:inset 0 0 0 9999px rgba(250,166,26,.12)}
+.msg[class*=" bb-wf"].has-mention::after{background:var(--mention-bar,#f0b232)!important;box-shadow:0 0 8px rgba(240,178,50,.55)!important}
+.msg[class*=" bb-wf"].hl::before{box-shadow:inset 0 0 0 9999px rgba(88,101,242,.14)}
+.msg[class*=" bb-wf"]:hover::before{box-shadow:inset 0 0 0 9999px rgba(255,255,255,.03)}
+.msg[class*=" bb-wf"].has-mention:hover::before{box-shadow:inset 0 0 0 9999px rgba(250,166,26,.16)}
+/* hovering a bubble message tints inside the bubble only, not a box round it */
+.msg[class*=" bb-wf"]:hover{background:transparent!important}

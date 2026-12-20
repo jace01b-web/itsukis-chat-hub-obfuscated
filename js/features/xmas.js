@@ -151,7 +151,7 @@ function meterHtml(compact){const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter
 function ring(v){const t=v.tier||tierInfo(0),span=t.need!=null?t.need-t.from:1,into=t.need!=null?v.sf-t.from:span,p=Math.max(0,Math.min(1,into/span)),C=2*Math.PI*44;
   return '<div class="xm-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'"/></svg>'+
     '<div class="xm-ring-in"><small>TIER</small><b>'+t.tier+'</b><span>'+SNOW_SVG+' '+fmtN(v.sf)+'</span></div></div>'+
-    '<div class="xm-ring-next">'+(t.need!=null?'<b>'+fmtN(t.need-v.sf)+'</b> '+SF+' to tier '+(t.tier+1):'All 60 tiers done!')+'</div>'}
+    '<div class="xm-ring-next">'+(t.need!=null?'<b>'+fmtN(t.need-v.sf)+'</b> '+SF+' to tier '+(t.tier+1):'All '+X.MAX_TIER+' tiers done!')+'</div>'}
 
 /* ======================= the page ======================= */
 const TABS=[['today','Today','sun'],['wheel','Wheel','starf'],['pass','Pass','star'],['shop','Shop','shop'],['quests','Quests','quest'],['advent','Advent','gift'],['lb','Leaderboard','trophy'],['santa','Secret Santa','gift'],['snow','Snowballs','sparkle'],['set','Settings','settings']];

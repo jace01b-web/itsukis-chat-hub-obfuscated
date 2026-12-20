@@ -691,4 +691,8 @@ document.addEventListener('keydown',e=>{const t=$('#composer');if(!t||e.defaultP
 })();
 /* Discord's composer emoji button: a grey face that turns into a random coloured one on hover */
 (function(){const FACES=['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😍','🥰','😘','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤔','😎','🤓','🥳','🤩','😺','😸','😻'];
-document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.cbtn[data-tab="emoji"]');if(!b||b.contains(e.relatedTarget))return;const c=b.querySelector('.cemo');if(c)c.textContent=FACES[Math.floor(Math.random()*FACES.length)]})})();
+let pre=false;/* v1.21.8: the faces are loaded ahead and swapped in place, so the button never goes blank */
+document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.cbtn[data-tab="emoji"]');if(!b||b.contains(e.relatedTarget))return;const c=b.querySelector('.cemo');if(!c)return;
+  const f=FACES[Math.floor(Math.random()*FACES.length)],EP=ICH.EmojiPack;if(EP&&EP.swap)EP.swap(c,f);else c.textContent=f});
+document.addEventListener('pointerover',e=>{if(pre||!(e.target.closest&&e.target.closest('#composer,.composer,.cbtn')))return;pre=true;try{ICH.EmojiPack&&ICH.EmojiPack.preload(FACES)}catch(_){}},{passive:true});
+setTimeout(()=>{if(!pre){pre=true;try{ICH.EmojiPack&&ICH.EmojiPack.preload(FACES)}catch(_){}}},4000)})();
