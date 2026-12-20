@@ -106,13 +106,20 @@ async function connect(key,info,o){o=o||{};const me=meId();
   if(v.channel)await Voice.leave(true);
   const occ=occupantsOf(key);if(occ.length>=(CFG().max||10)){ICH.toast('This '+(info.kind==='dm'?'call':'voice channel')+' is full ('+(CFG().max||10)+' people).','err');return false}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof RTCPeerConnection==='undefined'){ICH.toast('This browser can’t do voice calls.','err');return false}
-  if(!await ensurePerm('microphone'))return false;
+  /* v1.21.6: no microphone at all (or it can't be opened): you still join, muted, and can't unmute (listen only) */
+  let noMic=false;try{const ds=await navigator.mediaDevices.enumerateDevices();noMic=Array.isArray(ds)&&ds.length>0&&!ds.some(d=>d.kind==='audioinput')}catch(_){}
+  if(!noMic&&!await ensurePerm('microphone'))return false;
   if(VS.joining||v.channel===key)return v.channel===key;
   VS.joining=true;VS.key=key;VS.info=info;paint();ICH.refresh(['presence']);
   const dev=S().pref('voice.inDev','');
-  try{VS.stream=await navigator.mediaDevices.getUserMedia({audio:Object.assign({echoCancellation:true,noiseSuppression:S().pref('voice.ns',true)!==false,autoGainControl:true},dev?{deviceId:{ideal:dev}}:{}),video:false})}
-  catch(e){VS.joining=false;VS.key=null;VS.info=null;paint();ICH.refresh(['*']);if(/NotAllowed|Security/.test(String(e&&e.name||''))){if(await blockedHelp('microphone'))return connect(key,info,o);return false}ICH.toast(micErr(e),'err');return false}
-  permOk('microphone');VS.iceServers=await iceList();
+  VS.noMic=false;
+  if(noMic)VS.stream=null;else try{VS.stream=await navigator.mediaDevices.getUserMedia({audio:Object.assign({echoCancellation:true,noiseSuppression:S().pref('voice.ns',true)!==false,autoGainControl:true},dev?{deviceId:{ideal:dev}}:{}),video:false})}
+  catch(e){const n=String(e&&e.name||'');
+    if(/NotAllowed|Security/.test(n)){VS.joining=false;VS.key=null;VS.info=null;paint();ICH.refresh(['*']);if(await blockedHelp('microphone'))return connect(key,info,o);return false}
+    noMic=true;VS.stream=null}
+  if(noMic){VS.noMic=true;VS.muteBefore=!!v.mute;v.mute=true;ICH.toast('No microphone found. You joined muted and can listen, but can’t talk.')}
+  else permOk('microphone');
+  VS.iceServers=await iceList();
   VS.sid=rndSid();v.channel=key;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();VS.focus=null;applyMute(true);/* the row below carries muted / deaf */
   try{const r=R(),FB=r.FB,ref=FB.ref(r.db,'voice/members/'+me);try{FB.onDisconnect(ref).remove()}catch(_){}
     await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(key).slice(0,64),cam:false,share:false}});
@@ -132,7 +139,7 @@ Voice.call=async function(dmId,o){o=o||{};const d=S().dm(dmId);if(!d)return;
   if(d.type==='dm'){const other=S().dmOther(d);if(other&&S().iBlocked(other))return ICH.toast('You can’t call someone you’ve blocked.','err')}
   if(!(ICH.route&&ICH.route.page==='dm'&&ICH.route.a===dmId))ICH.go('dm/'+dmId);
   hideRing(true);return connect(callKey(dmId),{kind:'dm',dmId},o)};
-Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
+Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;if(VS.noMic){VS.noMic=false;v.mute=!!VS.muteBefore;applyMute(true)}if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
   stopCam(true);stopShare(true);v.cam=v.share=false;
   VS.peers.forEach(p=>closePeer(p));VS.peers.clear();stopLocal();clearInterval(VS.beat);clearInterval(VS.dog);stopMeter();
   if(ONLINE&&R()&&was){try{R().unlisten('vsig/'+me)}catch(_){}try{await R().update({['voice/members/'+me]:null,['vsig/'+me]:null})}catch(_){}}
@@ -186,7 +193,7 @@ function codecs(t){try{if(!t.setCodecPreferences||!RTCRtpReceiver.getCapabilitie
 function feed(p){const tx=vtx(p),pair=[[tx[0],camTrack(),500e3],[tx[1],scrTrack(),1500e3]];
   pair.forEach(([t,track,bps])=>{if(!t||!t.sender)return;if(t.sender.track===track)return;t.sender.replaceTrack(track).then(()=>{if(!track)return;try{const pr=t.sender.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=bps;t.sender.setParameters(pr).catch(()=>{})}catch(_){}}).catch(()=>{})})}
 function makePeer(id,rsid){const pc=new RTCPeerConnection({iceServers:iceServers(),bundlePolicy:'max-bundle'});const p={id,rsid,pc,audio:null,state:'connecting',an:null};
-  if(VS.stream)VS.stream.getTracks().forEach(t=>pc.addTrack(t,VS.stream));
+  if(VS.stream)VS.stream.getTracks().forEach(t=>pc.addTrack(t,VS.stream));else try{pc.addTransceiver('audio',{direction:'recvonly'})}catch(_){}/* v1.21.6: no mic: still hear everyone */
   pc.ontrack=e=>{
     if(e.track.kind==='video'){const i=vtx(p).indexOf(e.transceiver),k=id+':'+(i===1?'scr':'cam'),el=media(k);el.srcObject=new MediaStream([e.track]);el.play().catch(()=>{});
       e.track.onunmute=()=>{el.play().catch(()=>{});paint()};return}
@@ -261,7 +268,7 @@ new MutationObserver(later).observe(document.documentElement,{childList:true,sub
 function applyMute(noWrite){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{if(p.audio)p.audio.muted=!!v.deaf});
   if(!noWrite&&ONLINE&&v.channel&&VS.sid&&!VS.joining&&R())R().update({['voice/members/'+S().meId()+'/muted']:!on,['voice/members/'+S().meId()+'/deaf']:!!v.deaf}).catch(()=>{})}
 const prevMute=A.toggleMute,prevDeaf=A.toggleDeaf;
-A.toggleMute=()=>{prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{prevDeaf();applyMute();paint();ICH.refresh(['presence'])};
+A.toggleMute=()=>{if(VS.noMic&&v.channel){v.mute=true;return ICH.toast('No microphone found, so you can’t unmute. Plug one in, then leave and join again.','err')}prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{prevDeaf();applyMute();paint();ICH.refresh(['presence'])};
 /* ---------------- who's speaking (a light level meter, only while you're in a call) ---------------- */
 function analyser(stream){try{VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)();const src=VS.ctx.createMediaStreamSource(stream),an=VS.ctx.createAnalyser();an.fftSize=256;src.connect(an);return {an,buf:new Uint8Array(an.fftSize)}}catch(_){return null}}
 let localAn=null;
@@ -290,7 +297,7 @@ function tileHtml(t,o){o=Object.assign({},o,{ringing:o.ringing||t.ring});const U
 /* the control bar */
 function barHtml(o){const i=VS.info||{},canSpeak=i.kind==='server'?(S().can(i.sid,S().meId(),'speak')&&!S().isMuted(i.sid,S().meId())):true,vid=canVideo();
   return '<div class="vbar">'+
-    '<div class="vgrp"><button class="vb'+(v.mute?' red':'')+'" data-act="toggleMute" data-tip="'+(v.mute?'Unmute':'Mute')+'" aria-label="'+(v.mute?'Unmute':'Mute')+'"'+(canSpeak?'':' disabled')+'>'+icon(v.mute?'micoff':'mic',22)+'</button><button class="vb chev" data-act="devMenu" data-k="input" data-tip="Input Options" aria-label="Input options">'+icon('down',14)+'</button></div>'+
+    '<div class="vgrp"><button class="vb'+(v.mute?' red':'')+(VS.noMic?' nomic':'')+'" data-act="toggleMute" data-tip="'+(VS.noMic?'No microphone found':v.mute?'Unmute':'Mute')+'" aria-label="'+(VS.noMic?'No microphone found':v.mute?'Unmute':'Mute')+'"'+(canSpeak?'':' disabled')+'>'+icon(v.mute?'micoff':'mic',22)+'</button><button class="vb chev" data-act="devMenu" data-k="input" data-tip="Input Options" aria-label="Input options">'+icon('down',14)+'</button></div>'+
     '<div class="vgrp"><button class="vb'+(v.cam?' on':'')+'" data-act="vCam" data-tip="'+(v.cam?'Turn Off Camera':'Turn On Camera')+'" aria-label="Camera" aria-pressed="'+!!v.cam+'"'+(vid?'':' disabled')+'>'+icon(v.cam?'video':'videooff',22)+'</button><button class="vb chev" data-act="vCamMenu" data-tip="Video Options" aria-label="Video options">'+icon('down',14)+'</button></div>'+
     '<div class="vgrp"><button class="vb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen" aria-pressed="'+!!v.share+'"'+(vid?'':' disabled')+'>'+icon(v.share?'screenoff':'screen',22)+'</button><button class="vb" data-act="toggleDeaf" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vb" data-act="vFull" data-tip="Full Screen" aria-label="Full screen">'+icon(document.fullscreenElement?'unfullscreen':'fullscreen',22)+'</button></div>'+
     '<button class="vb hang" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',24)+'</button></div>'}
@@ -340,7 +347,7 @@ Voice.main=function(c){
 Voice.panelHtml=function(){if(!v.channel&&!VS.joining)return '';const bad=[...VS.peers.values()].some(p=>p.gaveUp),cn=VS.joining||[...VS.peers.values()].some(p=>p.state!=='connected'&&p.state!=='failed');
   const vid=canVideo();
   return '<div class="vc-card"><div class="vc-top"><button class="vc-ok'+(bad?' bad':cn?' wait':'')+'" data-act="vDetails" data-tip="Connection details">'+icon('signal',16)+(bad?' Can’t Connect':cn?' Connecting…':' Voice Connected')+(ONLINE?'':' <em>(simulated)</em>')+'</button><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',18)+'</button></div>'+
-    '<button class="vc-where" data-act="vGo">'+esc(Voice.label())+'</button>'+
+    '<button class="vc-where" data-act="vGo">'+esc(Voice.label())+(VS.noMic?' · No mic, listening only':'')+'</button>'+
     '<div class="vc-btns"><button class="vcb'+(v.cam?' on':'')+'" data-act="vCam" data-tip="'+(v.cam?'Turn Off Camera':'Turn On Camera')+'" aria-label="Camera"'+(vid?'':' disabled')+'>'+icon(v.cam?'video':'videooff',18)+'</button><button class="vcb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen"'+(vid?'':' disabled')+'>'+icon('screen',18)+'</button></div></div>'};
 /* ---------------- incoming calls ---------------- */
 let ringT=0,ringStop=0;

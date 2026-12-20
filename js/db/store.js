@@ -91,7 +91,10 @@ const Store={
     Store.notify(me,{kind:'friend',text:'You and '+Store.displayName(from)+' are now friends.'});return ok()},
   declineRequest(from){return D().del('friendRequests',from+'>'+Store.meId())},
   cancelRequest(to){return D().del('friendRequests',Store.meId()+'>'+to)},
-  mutualFriends(a,b){const fb=new Set(Store.friendIds(b));return Store.friendIds(a).filter(x=>fb.has(x))},
+  mutualFriends(a,b){const fb=new Set(Store.friendIds(b)),fa=Store.friendIds(a);let r=fa.filter(x=>fb.has(x));
+    /* v1.21.6: the other person's friend list isn't loaded, so ask the database (see Remote.mutualOf) */
+    if(String(a)===String(Store.meId())&&ICH.Remote&&ICH.Remote.mutualOf){const got=ICH.Remote.mutualOf(b);if(got){const fs=new Set(fa.map(String));got.forEach(x=>{if(fs.has(String(x))&&!r.some(y=>String(y)===String(x)))r.push(fa.find(y=>String(y)===String(x)))})}}
+    return r.filter(x=>x!=null&&String(x)!==String(b))},
   mutualServers(a,b){return Store.serversOf(a).filter(s=>Store.isMember(s.id,b))},
   /* ---------- DMs ---------- */
   /* DM delivery rule (server-side in Phase 2). Failure reasons that would reveal the other person's choices

@@ -39,11 +39,29 @@ function bannerCss(b){
 /* the event (Winterfest) themes are free to wear for whoever owns one: [a,b] matches one of them? */
 function isEventTheme(t){const C=ICH.Catalog;if(!Array.isArray(t)||!C||!C.THEMES)return false;const k=(String(t[0])+','+String(t[1]||t[0])).toLowerCase();
   return C.THEMES.some(x=>x.event&&Array.isArray(x.grad)&&(x.grad[0]+','+(x.grad[1]||x.grad[0])).toLowerCase()===k)}
+/* v1.21.6: an avatar's main colour (Discord fills an empty banner with it). Drawn avatars: their two colours mixed. Pictures:
+   read once, small, on a canvas (async; the open cards repaint through the 'ich-banner' event when it's ready). */
+const TINT={},TBUSY={};
+const hex2=x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0');
+const hsl2rgb=(h,sa,l)=>{sa/=100;l/=100;const k=n=>(n+h/30)%12,a=sa*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return [f(0)*255,f(8)*255,f(4)*255]};
+function mixHex(a,b,t){const p=h=>{h=String(h||'').trim();const m=/^hsla?\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%/i.exec(h);if(m)return hsl2rgb(+m[1],+m[2],+m[3]);
+    h=h.replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');if(!/^[0-9a-f]{6}$/i.test(h))return null;const n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255]};const x=p(a),y=p(b)||x;if(!x)return null;return '#'+[0,1,2].map(i=>hex2(x[i]+(y[i]-x[i])*t)).join('')}
+function tintOf(u){if(!u)return null;
+  if(!u.avatarImg){const a=u.avatar||{};return mixHex(a.c1||'#5865f2',a.c2||'#eb459e',.35)}
+  const src=String(u.avatarImg),k=src.length+':'+src.slice(-80);if(TINT[k])return TINT[k];if(TBUSY[k]||typeof document==='undefined')return null;TBUSY[k]=1;
+  try{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,24,24);
+      const d=x.getImageData(0,0,24,24).data,bins={};let best=null;
+      for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const r=d[i],g=d[i+1],bl=d[i+2],mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);if(mx<24||(mn>235))continue;
+        const key=(r>>4)+'.'+(g>>4)+'.'+(bl>>4),w=1+(mx-mn)/64,o=bins[key]||(bins[key]={n:0,r:0,g:0,b:0});o.n+=w;o.r+=r*w;o.g+=g*w;o.b+=bl*w;if(!best||o.n>best.n)best=o}
+      TINT[k]=best?'#'+hex2(best.r/best.n)+hex2(best.g/best.n)+hex2(best.b/best.n):'#2b2d31';
+      if(u.id)window.dispatchEvent(new CustomEvent('ich-banner',{detail:String(u.id)}))}catch(_){TINT[k]='#2b2d31'}};im.onerror=()=>{TINT[k]='#2b2d31'};im.src=src}catch(_){}
+  return null}
 function profileLook(u,preview){u=u||{};const b=u.banner||{},E=ICH.Entitlements,has=p=>preview||!!(E&&u.id&&E.has(u.id,p));
   /* v1.19.1: a Winterfest theme you won is shown without Nitro (the database only lets its owner save it) */
   const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&(has('profileThemes')||isEventTheme(theme));
   const img=!!b.img&&has('profileBanner');
-  const color=b.color||(theme?theme[0]:null)||'#000000';
+  const bc=b.color&&!/^#0{6}$/i.test(String(b.color))?b.color:null;/* #000000 was the old default, not a choice */
+  const color=bc||(theme?theme[0]:null)||tintOf(u)||'#2b2d31';/* v1.21.6: no banner colour = the avatar's colour, like Discord (was black) */
   return {img,themed,a:themed?theme[0]:null,b:themed?(theme[1]||theme[0]):null,banner:img?'background:center/cover no-repeat url('+b.img+')':'background:'+color,color}}
 /* promo artwork: layered gradient + seeded shapes; opts {a,b,c,seed,title,sub,mood} */
 function promo(o){
@@ -62,5 +80,5 @@ function promo(o){
 /* orb gem icon used in quests/wallet */
 const ORB=svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="o" cx=".35" cy=".3"><stop offset="0" stop-color="#9ef"/><stop offset="1" stop-color="#1f6fd6"/></radialGradient></defs><circle cx="50" cy="50" r="44" fill="#1b2a4a" stroke="#6fb6ff" stroke-width="4"/><path d="M50 18l10 22 22 10-22 10-10 22-10-22-22-10 22-10z" fill="url(#o)"/></svg>');
 function emojiImg(){return ''}
-ICH.Art={isEventTheme,svgUri,avatarUri,bannerCss,profileLook,promo,ORB,GLYPH,rng,avatarSvg};
+ICH.Art={tintOf,isEventTheme,svgUri,avatarUri,bannerCss,profileLook,promo,ORB,GLYPH,rng,avatarSvg};
 })();

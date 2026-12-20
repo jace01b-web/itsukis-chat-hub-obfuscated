@@ -1,6 +1,17 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.6',date:'December 20, 2026',title:'57 new Christmas cosmetics, every shop cosmetic redrawn, NEW rewards on the Pass, a new Snowflake Shop, Discord-style DMs and profiles, mutual friends, voice without a mic',items:[
+    ['new','57 new Christmas cosmetics: 12 avatar decorations, 11 profile effects, 8 nameplates, 8 name styles, 6 profile frames, 6 chat bubbles and 6 profile themes. They’re Winterfest exclusives.'],
+    ['new','41 of them are in the Snowflake Shop, which looks like Discord’s shop now: a winter banner, filter chips (New, Decorations, Effects, Nameplates and more), a Hide Owned switch and big preview cards with a NEW tag. Click any card to try it on.'],
+    ['new','The Christmas Pass still stops at tier 100, but tiers 51–100 now have 16 NEW cosmetics in a new NEW row (8 Free, 8 Gold). They’re claimed on their own, so you get them even if you already claimed those tiers. Gold tier 100 is the Santa’s Sleigh Ride profile effect.'],
+    ['new','No microphone? You can still join voice. You join muted and can listen to everyone, but you can’t unmute until you plug a mic in and join again.'],
+    ['change','DMs look more like Discord: Mutual Servers and Mutual Friends rows, a View Full Bio link, and your friend’s custom status in the top bar.'],
+    ['change','Full profiles look like Discord’s: a bigger banner, Mutual Friends and Mutual Servers tabs, and Message as the main button.'],
+    ['change','Every Christmas cosmetic in the Snowflake Shop got redrawn: decorations now wrap around your avatar (bigger art, softer shading, more movement), nameplates are full winter scenes that fade in behind your name, name styles have their own fonts with a moving shine, chat bubbles get a patterned side bar and a little picture, and the new frames have textured borders with art in the corners.'],
+    ['new','Mutual Friends work now: profiles and the DM panel show the friends you have in common.'],
+    ['change','The DM profile panel is one rounded card like Discord’s, with View Full Profile inside it, and the full profile drops the empty Activity tab. Its right side lists your mutual friends and servers and takes on the profile’s theme colours.'],
+    ['fix','Profiles with no banner colour now use a colour from the avatar instead of black.']]},
   {v:'1.21.5',date:'December 20, 2026',title:'DM calls, camera and screen share, a new call screen, GIF avatars for Nitro, banner crop',items:[
     ['change','Christmas boost change: from December 20, Snowflakes count ×5 instead of ×10. Orbs stay ×3, and Christmas Day (December 25) is still ×15 for both, exactly as before.'],
     ['new','Call your friends: the phone and camera buttons at the top of a DM (and group DMs) start a call. Everyone in the DM gets an Incoming Call window with a ringtone, and can answer, answer with video, or decline.'],

@@ -159,6 +159,65 @@ const ITEMS = {
   /* v1.21 tiers 81-100 */
   bb_wfpurple:       { type: 'bb', key: 'wfpurple', name: 'Amethyst Bubble', desc: 'A deep purple glow on your chat messages.' },
   th_wfamethyst:     { type: 'th', key: 'wfamethyst', name: 'Amethyst', desc: 'Glowing violet over a midnight purple.', grad: ['#b26bff', '#1d0b3a'] },
+  /* ---- v1.21.6: 57 new Christmas cosmetics (art: js/ui/xmas-art4.js). 16 are extra Pass rewards on tiers 51-100 (EXTRA
+     below), the other 41 are in the Snowflake Shop (SHOP). ---- */
+  deco_wfcandyhalo:   { type: 'deco', key: 'wfcandyhalo', name: 'Candy Cane Halo', desc: 'A ring of peppermint canes tied with red bows.', anim: true },
+  deco_wfgingerhouse: { type: 'deco', key: 'wfgingerhouse', name: 'Gingerbread House', desc: 'A little iced cottage with a smoking chimney.', anim: true },
+  deco_wfpolarbear:   { type: 'deco', key: 'wfpolarbear', name: 'Polar Pal', desc: 'A polar bear cub in a striped scarf, hugging your avatar.', anim: true },
+  deco_wfcocoa:       { type: 'deco', key: 'wfcocoa', name: 'Hot Cocoa', desc: 'A steaming mug piled with marshmallows.', anim: true },
+  deco_wfbellring:    { type: 'deco', key: 'wfbellring', name: 'Jingle Bells', desc: 'Golden bells on a red ribbon that swing and ring.', anim: true },
+  deco_wfstocking:    { type: 'deco', key: 'wfstocking', name: 'Christmas Stocking', desc: 'A knitted stocking stuffed with a candy cane.', anim: true },
+  deco_wfelfhat:      { type: 'deco', key: 'wfelfhat', name: 'Elf Hat', desc: 'A pointy green elf hat with a jingle bell.', anim: true },
+  deco_wficecrown:    { type: 'deco', key: 'wficecrown', name: 'Ice Crown', desc: 'A crown of ice crystals that glitter.', anim: true },
+  deco_wfaurorahalo:  { type: 'deco', key: 'wfaurorahalo', name: 'Aurora Halo', desc: 'A ring of northern light with drifting stars.', anim: true },
+  deco_wfbaubles:     { type: 'deco', key: 'wfbaubles', name: 'Bauble Garland', desc: 'Shiny glass baubles hanging from a garland.', anim: true },
+  deco_wfflakecrown:  { type: 'deco', key: 'wfflakecrown', name: 'Snowflake Crown', desc: 'Big crystal snowflakes turning slowly around you.', anim: true },
+  deco_wfsnowfox:     { type: 'deco', key: 'wfsnowfox', name: 'Snow Fox', desc: 'A sleepy white fox curled around your avatar.', anim: true },
+  fx_wfsnowglobe:     { type: 'fx', key: 'wfsnowglobe', name: 'Snow Globe Swirl', desc: 'Flakes swirling like a shaken snow globe.' },
+  fx_wfcandyrain:     { type: 'fx', key: 'wfcandyrain', name: 'Candy Cane Rain', desc: 'Peppermint canes tumbling down.' },
+  fx_wfbaubledrop:    { type: 'fx', key: 'wfbaubledrop', name: 'Bauble Drop', desc: 'Shiny ornaments swinging down on ribbons.' },
+  fx_wfstarfall:      { type: 'fx', key: 'wfstarfall', name: 'Wishing Stars', desc: 'Golden shooting stars with sparkling tails.' },
+  fx_wfcrystal:       { type: 'fx', key: 'wfcrystal', name: 'Crystal Flakes', desc: 'Big six-sided snowflakes turning as they fall.' },
+  fx_wffairy:         { type: 'fx', key: 'wffairy', name: 'Fairy Lights', desc: 'A string of glowing bulbs across your card.' },
+  fx_wfgingerrun:     { type: 'fx', key: 'wfgingerrun', name: 'Gingerbread Parade', desc: 'Gingerbread friends running along the bottom.' },
+  fx_wfhearth:        { type: 'fx', key: 'wfhearth', name: 'Cozy Hearth', desc: 'A warm fire and sparks rising.' },
+  fx_wfsleighride:    { type: 'fx', key: 'wfsleighride', name: 'Sleigh Ride', desc: 'Santa’s sleigh flies past the moon.' },
+  fx_wffrost:         { type: 'fx', key: 'wffrost', name: 'Jack Frost', desc: 'Frost creeping in from the corners, glittering.' },
+  fx_wfbokeh:         { type: 'fx', key: 'wfbokeh', name: 'Holiday Bokeh', desc: 'Soft red, green and gold lights drifting.' },
+  np_wfsweater:       { type: 'np', key: 'wfsweater', name: 'Ugly Sweater', desc: 'A knitted Christmas jumper pattern.' },
+  np_wfvillage:       { type: 'np', key: 'wfvillage', name: 'Snowy Village', desc: 'Little houses with warm windows.', anim: true },
+  np_wfreindeer:      { type: 'np', key: 'wfreindeer', name: 'Reindeer Night', desc: 'Reindeer under a big moon.' },
+  np_wfpeppermint:    { type: 'np', key: 'wfpeppermint', name: 'Peppermint', desc: 'Spinning peppermint swirls.', anim: true },
+  np_wficicles:       { type: 'np', key: 'wficicles', name: 'Icicles', desc: 'Icicles that glint along the top.', anim: true },
+  np_wfbaubles:       { type: 'np', key: 'wfbaubles', name: 'Baubles', desc: 'Ornaments hanging on ribbons.' },
+  np_wfcookies:       { type: 'np', key: 'wfcookies', name: 'Cookie Tray', desc: 'Iced Christmas cookies.' },
+  np_wfnorthstar:     { type: 'np', key: 'wfnorthstar', name: 'North Star', desc: 'One bright star over the hills.', anim: true },
+  ns_wfholly:         { type: 'ns', key: 'wfholly', name: 'Holly', desc: 'Holly green and berry red.', anim: true },
+  ns_wfcocoa:         { type: 'ns', key: 'wfcocoa', name: 'Cocoa', desc: 'Warm chocolate and cream.' },
+  ns_wfsnowy:         { type: 'ns', key: 'wfsnowy', name: 'Fresh Snow', desc: 'Bright white with an icy glow.', anim: true },
+  ns_wfember:         { type: 'ns', key: 'wfember', name: 'Yule Log', desc: 'Flickering firelight.', anim: true },
+  ns_wfmint:          { type: 'ns', key: 'wfmint', name: 'Spearmint', desc: 'Cool mint stripes.' },
+  ns_wfstarlight:     { type: 'ns', key: 'wfstarlight', name: 'Starlight', desc: 'Gold and white, twinkling.', anim: true },
+  ns_wfruby:          { type: 'ns', key: 'wfruby', name: 'Ruby', desc: 'Deep red, gleaming.', anim: true },
+  ns_wfmidnight:      { type: 'ns', key: 'wfmidnight', name: 'Midnight Mass', desc: 'Midnight blue with silver light.', anim: true },
+  fr_wfcandy:         { type: 'fr', key: 'wfcandy', name: 'Candy Cane Ring', desc: 'A red and white striped frame.' },
+  fr_wfwreath:        { type: 'fr', key: 'wfwreath', name: 'Wreath Ring', desc: 'A pine wreath with berries.' },
+  fr_wfruby:          { type: 'fr', key: 'wfruby', name: 'Ruby Ring', desc: 'A glowing ruby frame.' },
+  fr_wfaurora:        { type: 'fr', key: 'wfaurora', name: 'Aurora Ring', desc: 'A frame of shifting northern light.', anim: true },
+  fr_wfsnowy:         { type: 'fr', key: 'wfsnowy', name: 'Snowbank', desc: 'A soft ring of fresh snow.' },
+  fr_wfstar:          { type: 'fr', key: 'wfstar', name: 'Starry Ring', desc: 'A gold frame dotted with stars.' },
+  bb_wfcocoa:         { type: 'bb', key: 'wfcocoa', name: 'Cocoa Bubble', desc: 'A warm chocolate colour on your chat messages.' },
+  bb_wfmint:          { type: 'bb', key: 'wfmint', name: 'Mint Bubble', desc: 'A cool mint colour on your chat messages.' },
+  bb_wfruby:          { type: 'bb', key: 'wfruby', name: 'Ruby Bubble', desc: 'A deep ruby colour on your chat messages.' },
+  bb_wfcandy:         { type: 'bb', key: 'wfcandy', name: 'Candy Cane Bubble', desc: 'Red and white stripes on your chat messages.' },
+  bb_wfpine:          { type: 'bb', key: 'wfpine', name: 'Pine Bubble', desc: 'An evergreen colour on your chat messages.' },
+  bb_wfnight:         { type: 'bb', key: 'wfnight', name: 'Silent Night Bubble', desc: 'A starry navy colour on your chat messages.' },
+  th_wfcocoa:         { type: 'th', key: 'wfcocoa', name: 'Hot Cocoa', desc: 'Milk chocolate into dark cocoa.', grad: ['#a8714a', '#1f0f07'] },
+  th_wfmint:          { type: 'th', key: 'wfmint', name: 'Candy Mint', desc: 'Fresh mint into deep teal.', grad: ['#5fe3c0', '#0a2a25'] },
+  th_wfruby:          { type: 'th', key: 'wfruby', name: 'Ruby Night', desc: 'Ruby red into wine.', grad: ['#e0115f', '#2a0514'] },
+  th_wffrost:         { type: 'th', key: 'wffrost', name: 'Hoarfrost', desc: 'Pale ice blue into a winter night.', grad: ['#bfe6ff', '#18283f'] },
+  th_wfcranberry:     { type: 'th', key: 'wfcranberry', name: 'Cranberry & Pine', desc: 'Cranberry red into pine green.', grad: ['#b3123c', '#123222'] },
+  th_wfstarlit:       { type: 'th', key: 'wfstarlit', name: 'Starlit', desc: 'Star gold into a midnight sky.', grad: ['#f3d36b', '#101838'] },
   bd_wf26:        { type: 'bd', key: 'wf26', name: 'Winterfest 2026', desc: 'You celebrated Winterfest 2026.' },
   bd_wf26gold:    { type: 'bd', key: 'wf26gold', name: 'Gold Snowflake', desc: '#1 of Winterfest 2026.' },
   bd_wf26silver:  { type: 'bd', key: 'wf26silver', name: 'Silver Snowflake', desc: '#2 of Winterfest 2026.' },
@@ -232,6 +291,13 @@ const GOLD = {
   87: { o: 450 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 450 }, 90: { fz: 1 }, 91: { o: 500 }, 92: { i: 'fr_wfornament' },
   93: { o: 500 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 600 }, 97: { o: 600 }, 98: { fz: 1 }, 99: { o: 750 }, 100: { o: 1500 },
 };
+/* v1.21.6: new cosmetics on tiers 51-100, ON TOP of what those tiers already give (the Orbs stay). Each is claimed on its own
+   (claim key = track + (EXTRA_OFF + tier), e.g. f161 = tier 61's free extra), so people who already claimed a tier still get it. */
+const EXTRA_OFF = 100;
+const EXTRA = {
+  f: { 51: 'ns_wfmint', 57: 'bb_wfpine', 63: 'np_wfcookies', 69: 'fr_wfsnowy', 77: 'deco_wfelfhat', 83: 'fx_wfbokeh', 91: 'th_wfcranberry', 99: 'deco_wfsnowfox' },
+  g: { 53: 'bb_wfnight', 58: 'np_wfnorthstar', 66: 'fr_wfstar', 73: 'th_wfstarlit', 78: 'fx_wfstarfall', 87: 'deco_wfaurorahalo', 93: 'ns_wfstarlight', 100: 'fx_wfsleighride' },
+};
 /* ================= quests ================= */
 /* daily pool: 3 of these per person per day (picked by the backend, so they can't be re-rolled). n = how many. */
 const DAILY = [
@@ -293,7 +359,10 @@ const needFor = n => CUM[Math.max(0, Math.min(MAX_TIER, n))];
 const tierOf = sf => { let n = 0; while (n < MAX_TIER && CUM[n + 1] <= sf) n++; return n };
 /* v1.20: bonus tiers give what FREE lists for them (51-60 always gave 100 Orbs, so their emoji / decoration never came) */
 /* v1.20.1: the Gold track goes all the way to 80 too */
-const rewardOf = (track, n) => track === 'g' ? (n <= MAX_TIER ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
+const extraOf = (track, n) => { const e = EXTRA[track === 'g' ? 'g' : 'f']; return e && e[n] ? { i: e[n], extra: true } : null };
+/* v1.21.6: tiers above EXTRA_OFF are the extras (tier 161 = tier 61's extra) */
+const rewardOf = (track, n) => n > EXTRA_OFF ? (n <= EXTRA_OFF + MAX_TIER ? extraOf(track, n - EXTRA_OFF) : null) :
+  track === 'g' ? (n <= MAX_TIER ? GOLD[n] || null : null) : (n <= EVENT.pass.tiers ? FREE[n] || null : (n <= MAX_TIER ? FREE[n] || { o: EVENT.pass.bonusOrbs } : null));
 const loginSf = streak => EVENT.login.base + Math.min(EVENT.login.bonusCap, EVENT.login.perDay * Math.max(0, streak - 1));
 const meterBonus = (pct) => EVENT.meter.steps.filter(([p]) => pct >= p);
 const weeklyFor = w => (WEEKLY_ROTA[((w % WEEKLY_ROTA.length) + WEEKLY_ROTA.length) % WEEKLY_ROTA.length] || []).map(id => WEEKLY.find(q => q.id === id)).filter(Boolean);
@@ -361,8 +430,16 @@ const SHOP = {
   em_wfbell: 250, em_wfmitten: 250, em_wfcane: 250, em_wfsock: 250, em_wfsled: 300, em_wfmoon: 300, em_wfwheel: 400, em_wfelf: 400,
   em_wfglobe: 300, em_wfmistletoe: 300, em_wfreindeer: 300, em_wfsantahat: 300,
   deco_wfsnowfall: 1600, deco_wfwreath: 2200, deco_wfsleigh: 2600, np_wfgarland: 2000, fx_wffireworks: 2400, fr_wfornament: 1400, bb_wfgold: 1200, bb_wfpurple: 1500,
+  /* v1.21.6: 41 new Christmas exclusives */
+  deco_wfcandyhalo: 2200, deco_wfgingerhouse: 2600, deco_wfpolarbear: 2800, deco_wfcocoa: 1800, deco_wfbellring: 2000, deco_wfstocking: 1800, deco_wficecrown: 3000, deco_wfbaubles: 2400, deco_wfflakecrown: 2600,
+  fx_wfsnowglobe: 2800, fx_wfcandyrain: 2400, fx_wfbaubledrop: 2600, fx_wfcrystal: 2600, fx_wffairy: 2400, fx_wfgingerrun: 2800, fx_wfhearth: 2600, fx_wffrost: 3000,
+  np_wfsweater: 2000, np_wfvillage: 2400, np_wfreindeer: 2200, np_wfpeppermint: 1800, np_wficicles: 2000, np_wfbaubles: 2000,
+  ns_wfholly: 1600, ns_wfcocoa: 1400, ns_wfsnowy: 1600, ns_wfember: 1800, ns_wfruby: 1800, ns_wfmidnight: 1800,
+  fr_wfcandy: 1400, fr_wfwreath: 1400, fr_wfruby: 1600, fr_wfaurora: 1800,
+  bb_wfcocoa: 1100, bb_wfmint: 1100, bb_wfruby: 1200, bb_wfcandy: 1300,
+  th_wfcocoa: 1500, th_wfmint: 1500, th_wfruby: 1600, th_wffrost: 1600,
 };
-const XMAS = { SHOP, EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
+const XMAS = { SHOP, EXTRA, EXTRA_OFF, extraOf, EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
   dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
 if (typeof module !== 'undefined' && module.exports) module.exports = XMAS;
 else { root.ICH = root.ICH || {}; root.ICH.XMAS = XMAS }

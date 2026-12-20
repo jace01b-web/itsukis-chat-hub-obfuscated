@@ -222,7 +222,7 @@ function composerHtml(ctx){
 /* ---------- top bar / aside ---------- */
 function topDM(ctx){
   const d=ctx.dm;if(!d)return '';const o=d.type==='dm'?S().user(S().dmOther(d)):null;
-  return '<div class="tb-left">'+(o?ui.avatar(o,24,{status:true}):icon('friends',22))+'<h1>'+(o?ui.name(o):esc(S().dmTitle(d)))+'</h1>'+(o&&o.activity&&S().presence(o)!=='offline'?'<span class="tb-sub">'+ui.sub(o)+'</span>':'')+'</div><div class="tb-right">'+
+  return '<div class="tb-left">'+(o?ui.avatar(o,24,{status:true}):icon('friends',22))+'<h1>'+(o?ui.name(o):esc(S().dmTitle(d)))+'</h1>'+(o&&o.activity&&S().presence(o)!=='offline'?'<span class="tb-sub">'+ui.sub(o)+'</span>':o&&(o.customStatus||o.statusEmoji)&&S().presence(o)!=='offline'?'<span class="tb-sub tb-cs">'+(o.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(o.statusEmoji,o.id):esc(o.statusEmoji))+' ':'')+esc(o.customStatus||'')+'</span>':'')+'</div><div class="tb-right">'+
    ui.iconBtn('phone','startCall',ctx.id,'Start Voice Call')+ui.iconBtn('video','startVideo',ctx.id,'Start Video Call')+ui.iconBtn('pin','showPins',ctx.id,'Pinned Messages')+(d.type==='group'?((!d.ownerId||d.ownerId===S().meId())?ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to Group')+ui.iconBtn('edit','renameGroup',ctx.id,'Rename Group'):'')+ui.iconBtn('friends','toggleGroupAside','','Show Member List')+ui.iconBtn('logout','leaveGroup',ctx.id,'Leave Group'):ui.iconBtn('userplus','addPeople',ctx.id,'Add Friends to DM'))+(o?ui.iconBtn('user','toggleAside','','Show User Profile'):'')+'<div class="tsearch"><input id="chatSearch" placeholder="Search '+esc(o?S().displayName(o.id):S().dmTitle(d))+'" aria-label="Search conversation">'+icon('search',16)+'</div></div>';
 }
 function topCh(ctx){const c=ctx.ch;
@@ -275,7 +275,7 @@ ICH.pages.dm=Object.assign({},chatPage,{
           (own&&id!==me?'<button class="ibtn gkick" data-act="groupKick" data-id="'+esc(id)+'" data-dm="'+esc(d.id)+'" data-tip="Remove from Group" aria-label="Remove from Group">'+icon('x',14)+'</button>':'')+'</div>'}).join('')+
         (d.members.length<10?'<button class="btn secondary gm-inv" data-act="addPeople" data-id="'+esc(d.id)+'">'+icon('userplus',16)+'<span>Invite to Group DM</span></button>':'')+'</div>'}
     if(!c.dm||c.dm.type!=='dm'||S().pref('dmAside',true)===false)return '';const o=S().user(S().dmOther(c.dm));
-    return '<div class="dmside">'+ICH.Profile.card(o,{noBubble:true})+'<div class="dmside-foot"><button class="btn secondary w100" data-act="viewFull" data-id="'+o.id+'">View Full Profile</button></div></div>'}
+    return ICH.Profile.side(o)}
 });
 ICH.pages.channel={}; /* rendered via ICH.pages.server */
 Chat.channelPage=Object.assign({},chatPage,{top:R=>topCh(ctxInfo(R)),

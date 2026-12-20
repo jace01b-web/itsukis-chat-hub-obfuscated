@@ -68,13 +68,15 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   for(let n=51;n<=X.MAX_TIER;n++)ok(!!X.rewardOf('g',n),'Gold tier '+n+' has a reward');
   const p=await open(b,'alice',101);
   sim.tree.xmas.rw=await p.evaluate(()=>ICH.XmasFB.table());changed(['xmas/rw']);
-  ok(Object.keys(sim.tree.xmas.rw).filter(k=>/^g\d+$/.test(k)).length===X.MAX_TIER,'the reward table has all '+X.MAX_TIER+' Gold tiers');
+  ok(Object.keys(sim.tree.xmas.rw).filter(k=>/^g\d+$/.test(k)&&+k.slice(1)<=X.MAX_TIER).length===X.MAX_TIER,'the reward table has all '+X.MAX_TIER+' Gold tiers');
   sim.tree.xmas.gold={101:{at:Date.now()}};changed(['xmas/gold/101']);
   /* she already has two of the items the free bonus tiers give (from Gold / the wheel) */
   sim.tree.ich2.inventory=Object.assign(sim.tree.ich2.inventory||{},{101:{em_wfpopper:{at:1,type:'em',ev:E.id,src:'pass'},deco_wfstarhalo:{at:1,type:'deco',ev:E.id,src:'pass'}}});changed(['ich2/inventory/101']);
   await p.evaluate(()=>location.hash='#/christmas');await sleep(4500);
   {const t=sim.tree.xmas.u['101'],add=X.needFor(X.MAX_TIER)+10;t.sg=(t.sg||0)+add;t.sf=(t.sf||0)+add}changed(['xmas/u/101']);await sleep(1500);
-  ok(await p.evaluate(()=>ICH.XmasFB.claimable().length)===X.MAX_TIER*2,'tier 80 on Gold: '+X.MAX_TIER*2+' rewards to claim ('+await p.evaluate(()=>ICH.XmasFB.claimable().length)+')');
+  const EXN=Object.keys(X.EXTRA.f).length+Object.keys(X.EXTRA.g).length;
+  ok(Object.keys(sim.tree.xmas.rw).filter(k=>+k.slice(1)>X.EXTRA_OFF).length===EXN,'the reward table has the '+EXN+' NEW Pass cosmetics');
+  ok(await p.evaluate(()=>ICH.XmasFB.claimable().length)===X.MAX_TIER*2+EXN,'top tier on Gold: '+(X.MAX_TIER*2+EXN)+' rewards to claim ('+await p.evaluate(()=>ICH.XmasFB.claimable().length)+')');
   const o0=sim.get('ich2/orbs/101/n')||0;
   await p.evaluate(()=>{ICH.Xmas.tab='pass';ICH.render()});await sleep(800);
   await p.click('[data-act="xmClaimAll"]');

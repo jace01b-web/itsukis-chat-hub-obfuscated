@@ -1,0 +1,72 @@
+/* css/xmas6.css - v1.21.6 Winterfest: the Snowflake Shop in Discord's shop style, and the NEW cosmetics on Pass tiers 51-100 */
+
+/* ---------------- shop ---------------- */
+.xs2{display:flex;flex-direction:column;gap:22px}
+.xs2-hero{position:relative;overflow:hidden;border-radius:14px;min-height:210px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:26px 28px;
+  background:linear-gradient(180deg,#071330 0%,#132a5c 55%,#2b4d86 100%);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.xs2-sky{position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(1.4px 1.4px at 8% 18%,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 22% 42%,#fff 98%,transparent),radial-gradient(1.6px 1.6px at 35% 12%,#fff6c8 98%,transparent),
+  radial-gradient(1.1px 1.1px at 48% 30%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 62% 16%,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 74% 36%,#cfe3ff 98%,transparent),
+  radial-gradient(1.6px 1.6px at 86% 10%,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 94% 30%,#fff 98%,transparent),
+  radial-gradient(60px 60px at 82% 26%,rgba(255,244,208,.95) 0 40%,rgba(255,244,208,.18) 55%,transparent 72%),
+  radial-gradient(ellipse 60% 40% at 30% 0%,rgba(77,255,181,.18),transparent 70%),radial-gradient(ellipse 50% 35% at 70% 0%,rgba(160,125,255,.16),transparent 70%);animation:xs2Tw 6s ease-in-out infinite}
+@keyframes xs2Tw{50%{filter:brightness(1.18)}}
+.xs2-hills{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath d='M0 70Q120 30 240 62T480 50T800 58V120H0Z' fill='%23cfe1f5'/%3E%3Cpath d='M0 92Q160 60 320 86T640 80T800 88V120H0Z' fill='%23eef5fd'/%3E%3Cg fill='%230f3a2a'%3E%3Cpath d='M420 66l14 -40 14 40z'/%3E%3Cpath d='M442 70l10 -28 10 28z'/%3E%3Cpath d='M520 60l16 -46 16 46z'/%3E%3Cpath d='M548 64l11 -30 11 30z'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Cpath d='M428 46l6 -20 6 20q-6 -4 -12 0z'/%3E%3Cpath d='M528 38l8 -24 8 24q-8 -5 -16 0z'/%3E%3C/g%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+.xs2-hero-in{position:relative;z-index:1;max-width:560px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.xs2-hero-in small{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#bfe6ff}
+.xs2-hero-in h3{font-size:34px;line-height:1.1;margin:4px 0 6px;font-weight:900;letter-spacing:-.01em}
+.xs2-hero-in p{color:#e3edf9;font-size:14px;max-width:460px}
+.xs2-cta{margin-top:12px;background:#fff!important;color:#0b1a38!important;font-weight:700;border-radius:8px;height:38px;padding:0 16px}
+.xs2-cta:hover{background:#e8f1ff!important}
+.xs2-wallet{position:relative;z-index:1;display:grid;gap:2px;justify-items:end;text-align:right;padding:12px 16px;border-radius:12px;background:rgba(7,19,48,.82);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
+.xs2-wallet b{font-size:24px;display:inline-flex;align-items:center;gap:6px}.xs2-wallet small{color:#c7d6ea;font-size:12px}
+.xs2-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:3;padding:8px 0;background:var(--bg-main)}
+.xs2-chip{border:1px solid var(--border);background:var(--bg-float);color:var(--text);border-radius:999px;height:32px;padding:0 14px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.xs2-chip:hover{background:var(--bg-mod-hover,rgba(255,255,255,.06))}
+.xs2-chip.on{background:#fff;color:#111;border-color:#fff}
+.xs2-dot{width:8px;height:8px;border-radius:50%;background:#e3263d;box-shadow:0 0 6px #e3263d}
+.xs2-hide{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--text-muted);cursor:pointer}
+.xs2-sec{display:flex;flex-direction:column;gap:12px}
+.xs2-sh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.xs2-sh h4{font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;margin:0}
+.xs2-sh .btn{margin-left:auto}
+.xs2-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px}
+.xs2-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.xs2-sec.feat{padding:18px;border-radius:14px;background:linear-gradient(135deg,rgba(200,16,46,.16),rgba(31,138,72,.12) 60%,rgba(240,178,50,.08));border:1px solid rgba(255,255,255,.08)}
+/* the card */
+.xs2-card{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--bg-float);border:1px solid var(--border);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s;outline:none}
+.xs2-card:hover,.xs2-card:focus-visible{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.35);border-color:rgba(255,255,255,.16)}
+.xs2-card.role{cursor:default}
+.xs2-pv{--tint:#4a7bd8;position:relative;height:140px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--tint) 38%,transparent),transparent 68%),linear-gradient(180deg,#1b2440,#10141f)}
+.xs2-card.big .xs2-pv{height:180px}
+.t-deco .xs2-pv{--tint:#e3263d}.t-fx .xs2-pv{--tint:#7f9cff}.t-np .xs2-pv{--tint:#2fbf6a}.t-ns .xs2-pv{--tint:#f5c842}.t-fr .xs2-pv{--tint:#e6b422}.t-bb .xs2-pv{--tint:#3fe0b0}.t-em .xs2-pv{--tint:#ff9aa8}
+.xs2-pv::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(1px 1px at 14% 20%,#fff 98%,transparent),radial-gradient(1px 1px at 80% 16%,#fff 98%,transparent),radial-gradient(1px 1px at 66% 70%,#fff 98%,transparent),radial-gradient(1px 1px at 24% 78%,#fff 98%,transparent);opacity:.55}
+.xs2-new{position:absolute;top:10px;left:10px;z-index:2;font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:#fff;color:#c8102e;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.xs2-pv .xm-mini{transform:scale(1.35)}.xs2-card.big .xs2-pv .xm-mini{transform:scale(1.6)}
+.t-ns .xs2-pv .xm-mini,.t-bb .xs2-pv .xm-mini{transform:none}.t-ns .xs2-card.big .xs2-pv .xm-mini{transform:scale(1.1)}
+.xs2-pv .nsprev .nm{font-size:22px;max-width:130px}.xs2-card.big .xs2-pv .nsprev .nm{font-size:24px}
+.xs2-pv .bbprev{min-width:0;width:88%;max-width:240px;padding:8px 10px 8px 14px}.xs2-pv .bbprev .bbp-t span{font-size:12px}
+.t-deco .xs2-pv .xm-pv-deco{transform:scale(1.45)}.xs2-card.big.t-deco .xs2-pv .xm-pv-deco{transform:scale(1.55)}
+.t-fr .xs2-pv .frprev{transform:scale(1.3)}.xs2-card.big.t-fr .xs2-pv .frprev{transform:scale(1.5)}
+.t-np .xs2-pv .xm-mini-np{min-width:150px;transform:scale(1.2)}
+.xs2-pv .xm-mini-card{width:96px}.xs2-pv .xm-mini-np{min-width:120px}
+.xs2-info{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px;flex:1}
+.xs2-n{font-size:15px;font-weight:700;line-height:1.25}
+.xs2-info small{color:var(--text-muted);font-size:12px}
+.xs2-info .btn{margin-top:8px;align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.xs2-own{margin-top:8px;font-size:13px;font-weight:700;color:#23a55a;display:inline-flex;align-items:center;gap:4px}
+.xs2-card.own{opacity:.8}
+.anim-still .xs2-sky,.reduce-motion .xs2-sky{animation:none}
+@media (max-width:700px){.xs2-hero{flex-direction:column;align-items:flex-start;min-height:0}.xs2-wallet{justify-items:start;text-align:left}.xs2-hero-in h3{font-size:26px}.xs2-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.xs2-hide{margin-left:0}}
+
+/* ---------------- Pass: the NEW row (cosmetics on tiers 51-100, claimed on their own) ---------------- */
+.xm-rowlabels,.xm-col{grid-template-rows:26px 132px 132px 132px}
+@media (max-width:700px){.xm-rowlabels,.xm-col{grid-template-rows:24px 118px 118px 118px}}
+.xm-lbl-new{color:#ff6b7f}
+.xm-cell.xm-ex-empty{background:transparent;border:1px dashed rgba(255,255,255,.05)}
+.xm-cell.xm-ex{cursor:pointer;padding-top:18px;background:radial-gradient(circle at 50% 40%,rgba(227,38,61,.22),transparent 70%),var(--bg-card);border-color:rgba(227,38,61,.45)}
+.xm-cell.xm-ex.g{background:radial-gradient(circle at 50% 40%,rgba(240,178,50,.22),transparent 70%),var(--bg-card);border-color:rgba(240,178,50,.5)}
+.xm-cell.xm-ex.can{box-shadow:0 0 0 1px #f0b232,0 0 14px rgba(240,178,50,.35)}
+.xm-new{position:absolute;top:5px;left:6px;white-space:nowrap;font-size:9px;font-weight:800;letter-spacing:.05em;padding:0 6px;border-radius:999px;background:#e3263d;color:#fff;line-height:15px}
+.xm-ex.g .xm-new{background:linear-gradient(90deg,#e6b422,#f5d76e);color:#3a2600}

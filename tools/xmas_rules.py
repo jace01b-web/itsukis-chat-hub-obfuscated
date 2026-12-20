@@ -748,6 +748,13 @@ def v1215(r):
         '$other': {'.validate': False}}
 
 
+
+def v1216(r):
+    """v1.21.6 mutual friends: friends/<a>/<b> (is a friends with b?) can be read by anyone who is friends with b themselves.
+    So a profile can show the friends you share with someone, without anyone seeing friends of theirs you don't know."""
+    r['friends']['$a']['$b']['.read'] = "auth!=null&&root.child('friends/'+root.child('uidToId/'+auth.uid).val()+'/'+$b).exists()"
+
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
@@ -1088,6 +1095,7 @@ def main():
     v121(r)
     v1213(r)
     v1215(r)
+    v1216(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

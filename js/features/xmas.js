@@ -45,7 +45,9 @@ function wProgress(u,qid,t){const wq=u.wq||{};
     case 'quests8':return num(wq.qn);case 'snow15':return num(wq.hits);case 'msgs100':return num(wq.msgs);case 'doors5':return num(wq.doors);
     default:return num((wq.p||{})[qid])}}
 function claimList(u,gold){const tier=X.tierOf(num(u.sf)),out=[],cl=u.cl||{};
-  for(let n=1;n<=tier;n++){if(X.rewardOf('f',n)&&!(cl.f||{})[n])out.push(['f',n]);if(gold&&X.rewardOf('g',n)&&!(cl.g||{})[n])out.push(['g',n])}return out}
+  for(let n=1;n<=tier;n++){if(X.rewardOf('f',n)&&!(cl.f||{})[n])out.push(['f',n]);if(gold&&X.rewardOf('g',n)&&!(cl.g||{})[n])out.push(['g',n])}
+  /* v1.21.6: the new cosmetics on tiers 51-100 */
+  if(X.EXTRA)['f','g'].forEach(tr=>{if(tr==='g'&&!gold)return;Object.keys(X.EXTRA[tr]||{}).forEach(n=>{const k=X.EXTRA_OFF+ +n;if(+n<=tier&&!(cl[tr]||{})[k])out.push([tr,k])})});return out}
 const tierInfo=sf=>{const tier=X.tierOf(sf);return {tier,need:tier<X.MAX_TIER?X.needFor(tier+1):null,from:X.needFor(tier)}};
 function nitroHere(){const me=meId();if(!me)return false;if(me===String(ICH.SUPER_ID||'3000'))return true;try{const r=ICH.Entitlements&&ICH.Entitlements.row(me);return !!(r&&r.tier==='nitro'&&!r.until)}catch(_){return false}}
 function goldNow(){const v=XS.v||{};return !!(v.gold||XS.gold||(XS.u&&XS.u.gg)||nitroHere())}
@@ -189,15 +191,21 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
       return '<div class="xm-cell'+(claimed?' claimed':can?' can':' locked')+(tr==='g'?' g':'')+'"'+(it?' data-act="xmPreview" data-item="'+rw.i+'" role="button" tabindex="0"':'')+' aria-label="Tier '+n+(tr==='g'?' Gold':'')+': '+esc(rewardName(rw))+'">'+
         '<div class="xm-cell-art">'+rewardIcon(rw,52)+'</div><small>'+esc(rewardName(rw))+'</small>'+
         (claimed?'<span class="xm-st ok">'+icon('check',12)+'</span>':can?'<button class="btn xm-claim" data-act="xmClaim" data-track="'+tr+'" data-tier="'+n+'"'+(XS.busy?' disabled':'')+'>Claim</button>':(tr==='g'&&!gold?'<span class="xm-st">'+icon('lock',12)+'</span>':'<span class="xm-st">'+icon('lock',12)+'</span>'))+'</div>'};
-    cols+='<div class="xm-col'+(got?' got':'')+(n===tier+1?' next':'')+(bonus?' bonus':'')+'" data-tier="'+n+'"><div class="xm-tn">'+n+'</div>'+cell('f',f)+cell('g',g)+'</div>'}
+    /* v1.21.6: a NEW cosmetic on top of this tier's reward, claimed on its own */
+    const exCell=()=>{const tr=X.extraOf&&X.extraOf('f',n)?'f':X.extraOf&&X.extraOf('g',n)?'g':null;if(!tr)return '<div class="xm-cell xm-ex-empty" aria-hidden="true"></div>';
+      const ex=X.extraOf(tr,n),k=X.EXTRA_OFF+n,it=X.ITEMS[ex.i],claimed=!!(cl[tr]||{})[k],can=got&&!claimed&&(tr==='f'||gold);
+      return '<div class="xm-cell xm-ex'+(claimed?' claimed':can?' can':' locked')+(tr==='g'?' g':'')+'" data-act="xmPreview" data-item="'+ex.i+'" role="button" tabindex="0" aria-label="New, tier '+n+(tr==='g'?' Gold':' Free')+': '+esc(it?it.name:'')+'">'+
+        '<span class="xm-new">NEW · '+(tr==='g'?'GOLD':'FREE')+'</span><div class="xm-cell-art">'+rewardIcon(ex,52)+'</div><small>'+esc(it?it.name:'')+'</small>'+
+        (claimed?'<span class="xm-st ok">'+icon('check',12)+'</span>':can?'<button class="btn xm-claim" data-act="xmClaim" data-track="'+tr+'" data-tier="'+k+'"'+(XS.busy?' disabled':'')+'>Claim</button>':'<span class="xm-st">'+icon('lock',12)+'</span>')+'</div>'};
+    cols+='<div class="xm-col'+(got?' got':'')+(n===tier+1?' next':'')+(bonus?' bonus':'')+'" data-tier="'+n+'"><div class="xm-tn">'+n+'</div>'+cell('f',f)+cell('g',g)+exCell()+'</div>'}
   const emo=Object.keys(X.EMOJI).filter(k=>S().owns&&S().owns('em_'+k));
   /* v1.19: buy one level's worth of Snowflakes with Orbs */
   const lvlPrice=E.pass.levelOrbs||350,maxed=tier>=X.MAX_TIER,lvlSf=maxed?0:Math.min(E.pass.last,X.tierCost(tier+1));
   const buy=ONLINE&&E.pass.levelOrbs?'<div class="xm-gold xm-buylvl">'+icon('sparkle',20)+'<div><b>Buy a level</b><small>'+(maxed?'You’ve reached the last tier.':'Get '+fmtN(lvlSf)+' Snowflakes (tier '+(tier+1)+'’s worth) for '+fmtN(lvlPrice)+' Orbs. They count on the leaderboards too.')+'</small></div>'+(maxed?'':'<button class="btn primary" data-act="xmBuyLevel"'+(XS.busy?' disabled':'')+'>Buy – '+fmtN(lvlPrice)+' Orbs</button>')+'</div>':'';
   return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
-    '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span></div>'+cols+'</div>'+
-    '<p class="muted sm">Bonus tiers 51–'+X.MAX_TIER+' keep going after tier 50: more Orbs, Streak Freezes, emoji, decorations and the purple Amethyst Bubble for everyone, and on Gold themes, chat bubbles and name styles only Gold has. Everything you unlock is yours forever.</p>'+
+    '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span><span class="xm-lbl-new">NEW</span></div>'+cols+'</div>'+
+    '<p class="muted sm">The Pass stops at tier '+X.MAX_TIER+'. Tiers 51–'+X.MAX_TIER+' now also have 16 NEW Christmas cosmetics in the NEW row, claimed on their own, so you get them even if you already claimed those tiers. Bonus tiers also give more Orbs, Streak Freezes, emoji, decorations and the purple Amethyst Bubble for everyone, and on Gold themes, chat bubbles and name styles only Gold has. Everything you unlock is yours forever.</p>'+
     (emo.length?'<div class="xm-emo"><b>Your Winterfest emoji</b><small>Tap one to add it to your message, or type its code.</small><div>'+emo.map(k=>'<button class="xm-emo-b" data-act="xmEmoji" data-k="'+k+'" data-tip=":'+k+':">'+ART().emoji(k,26)+'</button>').join('')+'</div></div>':'')+
     bubbleCard()}
 /* v1.14: pick any chat bubble you own (yours to keep after the event too) */
@@ -431,19 +439,39 @@ function patchChat(R0){const bar=document.querySelector('#topbar .xm-topmeter i'
 
 /* ======================= v1.20 the Snowflake Shop ======================= */
 const TYPE_NAMES={deco:'Avatar decoration',np:'Nameplate',fx:'Profile effect',ns:'Name style',th:'Profile theme',bb:'Chat bubble',fr:'Profile frame',em:'Winterfest emoji',bd:'Badge'};
+/* v1.21.6: the Snowflake Shop looks like Discord's shop: a winter banner with your Snowflakes, filter chips, sections of big
+   cards (picture on top, name, price) with NEW on the Christmas exclusives. Click a card to preview it. */
+const NEW_SHOP=new Set(['deco_wfcandyhalo','deco_wfgingerhouse','deco_wfpolarbear','deco_wfcocoa','deco_wfbellring','deco_wfstocking','deco_wficecrown','deco_wfbaubles','deco_wfflakecrown','fx_wfsnowglobe','fx_wfcandyrain','fx_wfbaubledrop','fx_wfcrystal','fx_wffairy','fx_wfgingerrun','fx_wfhearth','fx_wffrost',
+  'np_wfsweater','np_wfvillage','np_wfreindeer','np_wfpeppermint','np_wficicles','np_wfbaubles','ns_wfholly','ns_wfcocoa','ns_wfsnowy','ns_wfember','ns_wfruby','ns_wfmidnight','fr_wfcandy','fr_wfwreath','fr_wfruby','fr_wfaurora','bb_wfcocoa','bb_wfmint','bb_wfruby','bb_wfcandy','th_wfcocoa','th_wfmint','th_wfruby','th_wffrost']);
+const SHOP_SECS=[['new','New: Christmas Exclusives','Only this Winterfest. Gone when it ends.',k=>NEW_SHOP.has(k)],['deco','Avatar Decorations','',k=>k.startsWith('deco_')],['fx','Profile Effects','',k=>k.startsWith('fx_')],['np','Nameplates','',k=>k.startsWith('np_')],
+  ['ns','Name Styles','',k=>k.startsWith('ns_')],['fr','Profile Frames','',k=>k.startsWith('fr_')],['bb','Chat Bubbles','',k=>k.startsWith('bb_')],['th','Profile Themes','',k=>k.startsWith('th_')],['r','Winter Roles','Shown next to your name in Itsuki’s Chat Hub.',k=>k.startsWith('r_')],['em','Winterfest Emoji','',k=>k.startsWith('em_')]];
 function shopTab(v){const sh=(ICH.XmasFB&&ICH.XmasFB.shopLeft&&ICH.XmasFB.started&&ICH.XmasFB.shopLeft())||v.shop||null,roles=v.roles||{},live=phase()==='live',left=sh?num(sh.left):0;
   if(!ONLINE)return '<p class="muted pad">The Snowflake Shop is on the live site.</p>';
-  const card=([k,price])=>{const isR=k.startsWith('r_'),r=isR?X.ROLES[k.slice(2)]:null,it=isR?null:X.ITEMS[k];if(!r&&!it)return '';
-    const own=isR?!!roles[k.slice(2)]:!!(S().owns&&S().owns(k)),gone=isR&&r.until&&now()>=r.until,can=left>=price&&live&&!own&&!gone;
-    const pv=isR?'<div class="xs-role" style="--c:'+r.color+'"><span class="xs-rdot"></span><span>'+esc(r.name)+'</span></div>':rewardIcon({i:k},54);
-    return '<div class="xs-it'+(own?' own':'')+(isR?' role':'')+'"'+(isR?'':' data-act="xmPreview" data-item="'+k+'" role="button" tabindex="0"')+'><div class="xs-pv">'+pv+'</div><b class="xs-n">'+esc(isR?r.name:it.name)+'</b><small>'+(isR?(r.until?'Role · only until Christmas':'Winter role · shown in the member list'):esc(TYPE_NAMES[it.type]||'Winterfest item'))+'</small>'+
-      (own?'<span class="xs-own">'+icon('check',14)+' Owned</span>':gone?'<span class="xs-own">Gone for this year</span>':'<button class="btn '+(can?'primary':'secondary')+' sm xs-buy" data-act="xmShopBuy" data-k="'+esc(k)+'"'+(can?'':' disabled')+'>'+SF+' '+fmtN(price)+'</button>')+'</div>'};
-  const all=Object.entries(X.SHOP||{}),grp=f=>all.filter(([k])=>f(k)).map(card).join('');
-  return '<div class="xs"><div class="xs-head"><div><h3>Snowflake Shop</h3><p class="muted">Spend your Snowflakes on winter roles and Winterfest items. Shopping never costs you Pass tiers or leaderboard spots: those count every Snowflake you’ve earned.</p></div>'+
-    '<div class="xs-wallet"><small>To spend</small><b>'+SF+' '+fmtN(left)+'</b>'+(sh&&sh.spent?'<small>'+fmtN(sh.spent)+' spent</small>':'')+'</div></div>'+
-    '<h4 class="xs-h">Roles</h4><div class="xs-grid">'+grp(k=>k.startsWith('r_'))+'</div>'+
-    '<h4 class="xs-h">Cosmetics</h4><div class="xs-grid">'+grp(k=>!k.startsWith('r_')&&!k.startsWith('em_'))+'</div>'+
-    '<h4 class="xs-h">Winterfest emoji</h4><div class="xs-grid">'+grp(k=>k.startsWith('em_'))+'</div></div>'}
+  const flt=XS.shopF||'all',hide=!!XS.shopHide,all=Object.entries(X.SHOP||{});
+  const owns=k=>k.startsWith('r_')?!!roles[k.slice(2)]:!!(S().owns&&S().owns(k));
+  const card=([k,price],big)=>{const isR=k.startsWith('r_'),r=isR?X.ROLES[k.slice(2)]:null,it=isR?null:X.ITEMS[k];if(!r&&!it)return '';
+    const own=owns(k),gone=isR&&r.until&&now()>=r.until,can=left>=price&&live&&!own&&!gone;if(hide&&own)return '';
+    const pv=isR?'<div class="xs-role" style="--c:'+r.color+'"><span class="xs-rdot"></span><span>'+esc(r.name)+'</span></div>':rewardIcon({i:k},big?92:76);
+    const tint=isR?r.color:it.type==='th'?it.grad[0]:null;
+    return '<div class="xs2-card'+(own?' own':'')+(isR?' role':'')+(big?' big':'')+' t-'+(isR?'r':it.type)+'"'+(isR?'':' data-act="xmPreview" data-item="'+k+'" role="button" tabindex="0"')+' aria-label="'+esc((isR?r.name:it.name)+', '+fmtN(price)+' Snowflakes')+'">'+
+      '<div class="xs2-pv"'+(tint?' style="--tint:'+tint+'"':'')+'>'+(NEW_SHOP.has(k)&&!own?'<span class="xs2-new">NEW</span>':'')+pv+'</div>'+
+      '<div class="xs2-info"><b class="xs2-n">'+esc(isR?r.name:it.name)+'</b><small>'+(isR?(r.until?'Role · until Christmas':'Winter role'):esc(TYPE_NAMES[it.type]||'Winterfest item'))+'</small>'+
+      (own?'<span class="xs2-own">'+icon('check',14)+' Owned</span>':gone?'<span class="xs2-own">Gone for this year</span>':'<button class="btn '+(can?'primary':'secondary')+' sm xs-buy" data-act="xmShopBuy" data-k="'+esc(k)+'"'+(can?'':' disabled')+(!can&&left<price&&live?' data-tip="You need '+fmtN(price-left)+' more Snowflakes"':'')+'>'+SF+' '+fmtN(price)+'</button>')+'</div></div>'};
+  const secs=SHOP_SECS.filter(([id])=>flt==='all'?id!=='new':id===flt);
+  const newL=all.filter(([k])=>NEW_SHOP.has(k)),ownN=newL.filter(([k])=>owns(k)).length;
+  let h='<div class="xs2"><div class="xs2-hero"><div class="xs2-sky" aria-hidden="true"></div><div class="xs2-hills" aria-hidden="true"></div>'+
+    '<div class="xs2-hero-in"><small>Winterfest 2026</small><h3>Snowflake Shop</h3><p>'+newL.length+' new Christmas exclusives, only until Winterfest ends. Shopping never costs you Pass tiers or leaderboard spots.</p>'+
+    (flt!=='new'?'<button class="btn xs2-cta" data-act="xmShopF" data-f="new">Shop the Christmas Exclusives</button>':'')+'</div>'+
+    '<div class="xs2-wallet"><small>To spend</small><b>'+SF+' '+fmtN(left)+'</b>'+(sh&&sh.spent?'<small>'+fmtN(sh.spent)+' spent</small>':'')+(ownN?'<small>'+ownN+' / '+newL.length+' exclusives owned</small>':'')+'</div></div>';
+  h+='<div class="xs2-chips" role="toolbar" aria-label="Filter the shop">'+[['all','All']].concat(SHOP_SECS.map(([id,t])=>[id,id==='new'?'New':t.replace(/^Avatar |^Profile |^Winter |^Winterfest /,'')])).map(([id,t])=>'<button class="xs2-chip'+(flt===id?' on':'')+'" data-act="xmShopF" data-f="'+id+'"'+(flt===id?' aria-pressed="true"':' aria-pressed="false"')+'>'+(id==='new'?'<span class="xs2-dot"></span>':'')+esc(t)+'</button>').join('')+
+    '<label class="xs2-hide"><input type="checkbox" data-act="xmShopHide"'+(hide?' checked':'')+'> Hide owned</label></div>';
+  if(flt==='all'){const ex=newL.slice(0,8);h+='<section class="xs2-sec feat"><div class="xs2-sh"><h4>'+icon('sparkle',18)+' New: Christmas Exclusives</h4><button class="btn secondary sm" data-act="xmShopF" data-f="new">See all '+newL.length+'</button></div><div class="xs2-row">'+ex.map(e=>card(e,true)).join('')+'</div></section>'}
+  secs.forEach(([id,t,sub,fn])=>{const cards=all.filter(([k])=>fn(k)).sort((a,b)=>(NEW_SHOP.has(b[0])-NEW_SHOP.has(a[0]))||(a[1]-b[1])).map(e=>card(e,false)).join('');if(!cards)return;
+    h+='<section class="xs2-sec"><div class="xs2-sh"><h4>'+esc(t)+'</h4>'+(sub?'<small class="muted">'+esc(sub)+'</small>':'')+'</div><div class="xs2-grid">'+cards+'</div></section>'});
+  if(hide&&!h.includes('xs2-card'))h+='<p class="muted pad">You own everything here. Nice!</p>';
+  return h+'</div>'}
+A.xmShopF=el=>{XS.shopF=el.dataset.f||'all';ICH.render();const p=document.querySelector('.xs2');if(p)p.scrollIntoView({block:'start',behavior:'smooth'})};
+A.xmShopHide=el=>{XS.shopHide=!!el.checked;ICH.render()};
 A.xmShopBuy=async el=>{const k=el.dataset.k,price=num((X.SHOP||{})[k]);if(!price)return;const isR=k.startsWith('r_'),nm=isR?X.ROLES[k.slice(2)].name+' role':(X.ITEMS[k]||{}).name||k;
   if(!(await ICH.modal.confirm({title:'Buy '+nm+'?',text:'This spends '+fmtN(price)+' Snowflakes. Your Pass tier and leaderboard spot don’t change.',ok:'Buy – '+fmtN(price)+' Snowflakes'})))return;
   const j=await act('shopBuy',{k},()=>isR?'You’re now a '+nm.replace(/ role$/,'')+' in Itsuki’s Chat Hub!':nm+' is yours!');

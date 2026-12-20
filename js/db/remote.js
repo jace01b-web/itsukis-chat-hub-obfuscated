@@ -945,6 +945,17 @@ R.srvStats=function(sid){const st=stats[sid];
   if(!statWant.has(sid)&&FB&&ME){statWant.add(sid);FB.get(FB.ref(db,'serverMembers/'+sid)).then(sn=>{const v=sn.val()||{};stats[sid]={ids:Object.keys(v)};emit('servers','stats',sid)}).catch(()=>{stats[sid]={ids:null};emit('servers','stats',sid)})}
   const d=raw.discovery[sid]||{};if(!st||!st.ids)return {members:N(d.members)||0,online:null};
   let on=0;st.ids.forEach(u=>{if(raw.online.has(u))on++});return {members:st.ids.length,online:on}};
+/* v1.21.6 mutual friends: only your own friend list is loaded, so ask, for each of your friends, whether they're on the
+   other person's list too (friends/<them>/<your friend>, readable because that person is your friend). Kept for a minute. */
+const mutual=new Map();
+R.mutualOf=function(uid){uid=String(uid);if(!FB||!ME||uid===String(ME))return null;const c=mutual.get(uid);
+  if(c&&(c.busy||Date.now()-c.at<60000))return c.ids;
+  const mine=Object.keys(raw.friendsMine||{});const ids0=(ICH.Store&&ICH.Store.friendIds?ICH.Store.friendIds(ME):mine).map(String).filter(x=>x&&x!==uid&&x!==String(ME));
+  mutual.set(uid,{at:Date.now(),busy:true,ids:c?c.ids:null});
+  Promise.all(ids0.map(x=>FB.get(FB.ref(db,'friends/'+uid+'/'+x)).then(sn=>sn.val()===true?x:null).catch(()=>null))).then(r=>{
+    const ids=r.filter(Boolean);mutual.set(uid,{at:Date.now(),busy:false,ids});
+    try{window.dispatchEvent(new CustomEvent('ich-mutual',{detail:uid}))}catch(_){}});
+  return c?c.ids:null};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
 R.stop=function(){mine.clear();ownAsk.clear();try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   Object.keys(blk).forEach(k=>delete blk[k]);histBusy.clear();Object.keys(rxhRange).forEach(k=>delete rxhRange[k]);

@@ -68,7 +68,7 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   /* give her 2000 Snowflakes the way 3000 would (sg), straight into the database */
   {const t=sim.tree.xmas.u['101'];t.sg=(t.sg||0)+2000;t.sf=(t.sf||0)+2000}changed(['xmas/u/101']);await sleep(1200);
   await p.evaluate(()=>{const t=document.querySelector('[data-act="xmTab"][data-k="shop"]');t&&t.click()});await sleep(1500);
-  ok(await p.evaluate(()=>!!document.querySelector('.xs-grid [data-act="xmShopBuy"][data-k="r_special"]')),'the Shop tab lists the Special Snowflake role');
+  ok(await p.evaluate(()=>!!document.querySelector('.xs2-grid [data-act="xmShopBuy"][data-k="r_special"]')),'the Shop tab lists the Special Snowflake role');
   ok(await p.evaluate(()=>/Snowflake Shop/.test(document.body.innerText)),"Shop tab drawn");
   const sf0=sim.get('xmas/u/101').sf;
   await p.evaluate(()=>{ICH.modal.confirm=async()=>true;document.querySelector('[data-act="xmShopBuy"][data-k="r_special"]').click()});await sleep(4000);

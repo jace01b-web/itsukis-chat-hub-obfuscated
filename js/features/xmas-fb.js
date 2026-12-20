@@ -36,6 +36,8 @@ const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
 function table(){const rw={};const conv=(r,need)=>{if(!r)return null;const o={need};if(r.o)o.o=r.o;if(r.fz)o.fz=r.fz;if(r.i){o.i=r.i;if(r.i==='bd_wf26')o.b='wf26'}return o};
   for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('f',n),X.needFor(n));if(c)rw['f'+n]=c}
   for(let n=1;n<=E.pass.tiers+E.pass.bonusTiers;n++){const c=conv(X.rewardOf('g',n),X.needFor(n));if(c)rw['g'+n]=c}
+  /* v1.21.6: the new cosmetics on tiers 51-100 (claim key f/g + 100 + tier, same Snowflakes needed as the tier) */
+  if(X.EXTRA)['f','g'].forEach(tr=>Object.keys(X.EXTRA[tr]||{}).forEach(n=>{const c=conv(X.extraOf(tr,+n),X.needFor(+n));if(c)rw[tr+(X.EXTRA_OFF+ +n)]=c}));
   for(let d=1;d<=E.advent.doors;d++)rw['d'+d]=Object.assign({at:X.ct(2026,12,d,0,0)},d>=E.advent.specialFrom?{orn:true}:{});
   /* the event themes, so the rules let their owners wear them without Nitro */
   rw.thc={};Object.entries(X.ITEMS).forEach(([id,it])=>{if(it.type==='th'&&it.grad)rw.thc[it.grad.slice(0,2).join(',').replace(/#/g,'').replace(',','_')]=id});
@@ -187,7 +189,8 @@ const RW=()=>FB.rw||(FB.rw=table());
 function goldHere(){const me=meId();if(me===String(ICH.SUPER_ID||'3000'))return true;if(FB.gold)return true;try{const r=ICH.Entitlements&&ICH.Entitlements.row(me);return !!(r&&r.tier==='nitro'&&!r.until)}catch(_){return false}}
 FB.goldHere=goldHere;
 function claimable(){const u=base(),tier=X.tierOf(u.sf),out=[],gold=goldHere();
-  for(let n=1;n<=tier;n++){if(RW()['f'+n]&&!u.cls.includes(',f'+n+','))out.push('f'+n);if(gold&&RW()['g'+n]&&!u.cls.includes(',g'+n+','))out.push('g'+n)}return out}
+  for(let n=1;n<=tier;n++){if(RW()['f'+n]&&!u.cls.includes(',f'+n+','))out.push('f'+n);if(gold&&RW()['g'+n]&&!u.cls.includes(',g'+n+','))out.push('g'+n)}
+  if(X.EXTRA)['f','g'].forEach(tr=>{if(tr==='g'&&!gold)return;Object.keys(X.EXTRA[tr]||{}).forEach(n=>{const k=tr+(X.EXTRA_OFF+ +n);if(+n<=tier&&RW()[k]&&!u.cls.includes(','+k+','))out.push(k)})});return out}
 FB.claimable=claimable;
 async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();if(!rw)return {ok:false,reason:'locked'};
   if(u.cls.includes(','+k+','))return {ok:false,reason:'claimed'};if(u.sf<rw.need)return {ok:false,reason:'locked'};if(k[0]==='g'&&!goldHere())return {ok:false,reason:'gold'};
