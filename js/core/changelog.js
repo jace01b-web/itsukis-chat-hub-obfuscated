@@ -1,6 +1,23 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.5',date:'December 20, 2026',title:'DM calls, camera and screen share, a new call screen, GIF avatars for Nitro, banner crop',items:[
+    ['change','Christmas boost change: from December 20, Snowflakes count ×5 instead of ×10. Orbs stay ×3, and Christmas Day (December 25) is still ×15 for both, exactly as before.'],
+    ['new','Call your friends: the phone and camera buttons at the top of a DM (and group DMs) start a call. Everyone in the DM gets an Incoming Call window with a ringtone, and can answer, answer with video, or decline.'],
+    ['new','Camera and screen share in calls and voice channels. Use the buttons under the call, or Camera / Screen in the Voice Connected panel. Click someone’s video or screen to make it big.'],
+    ['new','The call screen looks like Discord’s now: tiles on black, name tags, LIVE on shared screens, and the control bar with mic, camera, screen share, deafen, full screen and hang up.'],
+    ['new','Settings → Voice & Video: pick your camera, and turn the ringtone for incoming calls on or off.'],
+    ['fix','Fixed people getting stuck on “Connecting…” in voice while everyone else was connected. A connection that doesn’t go through is now tried again by itself, and messages that were too long (computers with lots of network adapters) no longer get cut off.'],
+    ['new','Joining voice or turning on your camera explains what your browser is about to ask first. If it was blocked before, it shows how to unblock it.'],
+    ['new','Click “Voice Connected” to see how you’re connected to each person, with a Reconnect button.'],
+    ['fix','Message search works again. What you typed used to get wiped whenever the top bar updated.'],
+    ['new','Search works like Discord’s now: a Filters dropdown (from:, in:, has:, mentions:, dates, pinned:) with suggestions, your search History, and results in a panel on the right, grouped by channel, with Sort and Jump. Searching a server looks through every channel you can see. Ctrl+F jumps to the search box.'],
+    ['new','Pinned Messages uses the same cards as search, with Jump and an Unpin button.'],
+    ['fix','Nitro: setting a GIF as your avatar works again. GIFs over 2 MB used to quietly fall back to a still picture; now they’re resized to avatar size so they fit, and keep moving. Like Discord, your avatar shows its first frame in chat and lists, and plays on your profile.'],
+    ['new','Choose GIF is a real picker now: search GIPHY, pick from your GIF Favorites, or paste a link (GIPHY page links work too).'],
+    ['new','Banners: after picking one you get an Edit Image window to drag and zoom it, so you choose which part shows.'],
+    ['fix','Picking one of your Recent Avatars no longer adds it as a new one. It just moves to the front. GIF avatars stay animated when you switch back to them.'],
+  ]},
   {v:'1.21.4',date:'December 19, 2026',title:'Animations work on every PC again, one server per tag, deleted servers give boosts back',items:[
     ['new','Server tags are one per server now: once a server uses a tag (like GOAT), no other server can pick it. Servers that already shared a tag keep theirs. Changing or removing your tag frees the old one for others.'],
     ['fix','When a server is deleted, everyone who boosted it gets their boosts back to use on another server (they’re told), and its tag comes off everyone who wore it. Its tag stops showing on profiles and in chat, and the tag is free for other servers.'],

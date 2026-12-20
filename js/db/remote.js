@@ -174,7 +174,7 @@ function buildOfficial(){const sid=OFFICIAL;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
   ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,staffPolls:!!c.staffPolls,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes})});
   setSeg('channels','ich:builtin',rows);
-  const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
+  const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,video:true/* v1.21.5: camera + screen share in ICH voice */,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
     /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
        accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */

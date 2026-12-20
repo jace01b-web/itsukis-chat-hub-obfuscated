@@ -1,0 +1,67 @@
+/* css/search.css - v1.21.5 message search (js/features/msgsearch.js) and Pinned Messages, Discord's look */
+/* the box: a bit bigger, a clear (x) button once there's text, focused outline */
+.tsearch input{height:28px;border-radius:6px;padding:0 28px 0 8px;font-size:14px;border:1px solid transparent;transition:width var(--t-med) var(--ease),border-color .12s}
+.tsearch input{width:180px}
+.tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:260px;border-color:var(--brand,#5865f2)}
+@media (min-width:1500px){.tsearch input{width:240px}.tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:300px}}
+.tsearch .ts-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--text-muted);display:none;place-items:center;cursor:pointer;padding:0}
+.tsearch .ts-x:hover{color:var(--text)}
+.tsearch.has-q .ts-x{display:grid}.tsearch.has-q>.ic{display:none}
+
+/* the dropdown under the box */
+.sdrop{position:fixed;z-index:1200;overflow-y:auto;padding:8px;border-radius:8px;background:var(--bg-float,#111214);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.45);color:var(--text)}
+.sd-h{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px;font-size:12px;font-weight:700;color:var(--text-muted)}
+.sd-row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:6px;cursor:pointer}
+.sd-row:hover,.sd-row.sel{background:var(--bg-mod-hover,rgba(255,255,255,.06))}
+.sd-ic{width:24px;display:grid;place-items:center;color:var(--text-muted);flex:none}
+.sd-t{display:grid;min-width:0}.sd-t b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-t small{font-size:13px;color:var(--text-muted)}.sd-t small b{font-size:13px;color:var(--text)}
+.sd-sep{height:1px;background:var(--border);margin:8px 4px}
+.sd-bin{border:0;background:none;color:var(--text-muted);cursor:pointer;padding:2px;border-radius:4px;display:grid}
+.sd-bin:hover{color:#f23f43}
+.sd-none{padding:10px 8px;color:var(--text-muted);font-size:14px}
+
+/* the results panel (where the member list is) */
+#content.srch-open #aside{display:none}
+#srchPanel{width:420px;flex:none;border-left:1px solid var(--border);background:var(--bg-secondary,var(--bg-main));display:flex;flex-direction:column;min-height:0}
+.srp{display:flex;flex-direction:column;min-height:0;height:100%}
+.srp-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px;flex:none}
+.srp-head b{font-size:16px}.srp-sp{flex:1}
+.srp-b{display:inline-flex;align-items:center;gap:6px}
+.srp-q{margin:0 16px 8px;padding:6px 10px;border-radius:6px;background:var(--bg-app);font-size:13px;color:var(--text-muted);display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
+.srp-warn{margin:0 16px 8px;font-size:12px;color:#f0b232;display:flex;gap:6px;align-items:center}
+.srp-list{flex:1;min-height:0;overflow-y:auto;padding:0 12px 12px}
+.srp-g{display:flex;align-items:center;gap:4px;padding:12px 4px 6px;font-size:14px;font-weight:700;color:var(--text)}
+.srp-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:48px 16px;color:var(--text-muted)}
+.srp-empty b{color:var(--text);font-size:15px}
+.srp-pages{display:flex;justify-content:center;gap:4px;padding:10px;border-top:1px solid var(--border);flex:none}
+.srp-pg{min-width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;display:grid;place-items:center}
+.srp-pg:hover:not(:disabled){background:var(--bg-mod-hover,rgba(255,255,255,.06));color:var(--text)}
+.srp-pg.on{background:var(--brand,#5865f2);color:#fff}.srp-pg:disabled{opacity:.35;cursor:default}
+
+/* a message card (search results and pins) */
+.mcard{position:relative;display:flex;gap:12px;padding:10px 12px;margin-top:8px;border-radius:8px;background:var(--bg-main);border:1px solid var(--border);cursor:pointer;outline:none}
+.mcard:hover,.mcard:focus-visible{background:var(--bg-mod-hover,rgba(255,255,255,.04));border-color:rgba(255,255,255,.12)}
+.mcard .av{flex:none}
+.mc-b{min-width:0;flex:1}
+.mc-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mc-n{font-weight:600;font-size:15px}.mc-h small{font-size:12px;color:var(--text-muted)}
+.mc-t{margin-top:2px;font-size:15px;line-height:1.375;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.mc-t mark{background:rgba(250,168,26,.3);color:inherit;border-radius:2px;padding:0 1px}
+.mc-img{display:block;margin-top:6px;max-width:220px;max-height:160px;border-radius:6px;object-fit:cover}
+.mc-att{margin-top:4px;font-size:13px;color:var(--text-muted);display:flex;gap:4px;align-items:center}
+.mc-tools{position:absolute;top:6px;right:6px;display:flex;gap:4px;align-items:center;opacity:0;transition:opacity .1s}
+.mcard:hover .mc-tools,.mcard:focus-within .mc-tools{opacity:1}
+.mc-jump{border:0;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;background:var(--bg-app);color:var(--text);cursor:pointer}
+.mc-jump:hover{background:var(--brand,#5865f2);color:#fff}
+.mc-unpin{width:22px;height:22px}
+
+/* Pinned Messages popout (same cards) */
+.pinpop .spop.pins{width:440px;max-width:94vw;max-height:min(560px,calc(100vh - 120px));padding:0;display:flex;flex-direction:column}
+.pinpop .spop.pins .srp-head{gap:8px;border-bottom:1px solid var(--border);padding:12px 16px}
+.pinpop .spop.pins .srp-list{padding:4px 12px 12px}
+
+@media (max-width:900px){
+  #srchPanel{position:absolute;inset:0;width:auto;z-index:20;border-left:0}
+  .tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:170px}
+}

@@ -39,5 +39,5 @@ const sendG=b=>{const grid=b.closest('.ex-grid');const g=(grid.__list||[]).find(
   const c=ICH.Chat.ctxInfo(ICH.route);ICH.popout.close();const rp=ICH.Chat.takeReply?ICH.Chat.takeReply(true):{};const r=S().sendMessage(c.id,Object.assign({text:'',attach:[{type:'gif',url:g.url,w:g.w,h:g.h,title:g.title,src:'giphy'}]},rp));if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');ICH.Chat.takeReply&&ICH.Chat.takeReply()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gphy]');if(!b||e.target.closest('[data-act="gifFav"]'))return;sendG(b)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-gphy]');if(!b||e.target!==b)return;e.preventDefault();sendG(b)});
-ICH.Giphy={fill};
+ICH.Giphy={fill,search:fetchGifs};/* v1.21.5: search is also used by the profile editor's Choose GIF */
 })();

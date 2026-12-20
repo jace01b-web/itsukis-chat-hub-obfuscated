@@ -294,7 +294,7 @@ A.editStatus=()=>{const me=S().me();ICH.popout.close();
   statusModal(me,{text:me.customStatus||'',emoji:me.statusEmoji||''},r=>{const x=S().updateMe({customStatus:r.text,statusEmoji:r.emoji});if(x&&x.ok===false){ICH.toast(x.error,'err');return false}
     if(r.clear!=null||!(r.text||r.emoji)){let at=null;if(r.clear==='today'){const d=new Date();d.setHours(23,59,59,0);at=d.getTime()}else if(r.clear>0)at=Date.now()+r.clear;S().setPref('statusClearAt',(r.text||r.emoji)?at:null)}ICH.toast(r.text||r.emoji?'Status set':'Status cleared','ok')})};
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='home';touched={banner:false,avatar:false};
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='home';touched={banner:false,avatar:false};pickedRecent=null;
   try{if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantBanner)ICH.Remote.wantBanner(me.id)}catch(_){}
   ICH.popout.close();
   ICH.modal.open({raw:true,cls:'editor ed2 ed3',dismissable:false,html:'<button class="modal-x ed3-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button>'+
@@ -342,35 +342,66 @@ const recentList=()=>{const v=S().pref('recentAv',[]);return (Array.isArray(v)?v
 async function recentUrl(fid){if(recentUrls[fid])return recentUrls[fid];if(!ICH.Files)throw new Error('no files');const u=await ICH.Files.url(fid);recentUrls[fid]=u;return u}
 const toDataUrl=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
 const dataBlob=d=>{const i=d.indexOf(','),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:(/^data:([^;,]+)/.exec(d)||[])[1]||'image/jpeg'})};
-/* after saving a new avatar: keep it (and the one it replaced) in your recent avatars, so you can switch back */
-async function rememberAvatar(newImg,oldImg){if(ICH.MODE!=='online'||!ICH.Files)return;try{let l=recentList();const add=async img=>{if(!img||!/^data:image\//.test(img))return;const h=String(ICH.hash(img));if(l.some(x=>x.h===h))return;
-    const fid=await ICH.Files.put(dataBlob(img),{name:'avatar.jpg'});l=[{fid,h,at:Date.now()}].concat(l)};
-  await add(oldImg);await add(newImg);
-  if(newImg){const h=String(ICH.hash(newImg)),i=l.findIndex(x=>x.h===h);if(i>0){const [x]=l.splice(i,1);l.unshift(x)}}
-  const drop=l.slice(RECENT_MAX);l=l.slice(0,RECENT_MAX);await S().setPref('recentAv',l);drop.forEach(x=>{try{ICH.Files.del(x.fid)}catch(_){}})}catch(e){console.warn('[profile] recent avatars',e&&e.message)}}
+/* v1.21.5: stored avatar files come back as application/octet-stream (Files only trusts a few types), so a reused avatar
+   used to look like a new picture: it was re-encoded on save and later came back as a second copy. Pictures are now
+   always labelled JPEG / GIF again, and reusing one just moves it to the front. A Nitro GIF avatar is kept with its still
+   (entry.g = the GIF's file), so switching back brings the animation back too. */
+const asJpeg=d=>String(d||'').replace(/^data:[^;,]*;base64,/,'data:image/jpeg;base64,');
+const asGif=d=>String(d||'').replace(/^data:[^;,]*;base64,/,'data:image/gif;base64,');
+let pickedRecent=null;   /* {fid, img}: the recent avatar picked in this editor */
+let gifBusy=0;           /* a GIF is still being made smaller */
+async function rememberAvatar(newImg,oldImg,o){o=o||{};if(ICH.MODE!=='online'||!ICH.Files)return;try{let l=recentList();
+  const add=async(img,gif)=>{if(!img||!/^data:image\//.test(img))return;img=asJpeg(img);const h=String(ICH.hash(img)),i=l.findIndex(x=>x.h===h);
+    if(i>=0){if(gif&&!l[i].g){try{l[i]=Object.assign({},l[i],{g:await ICH.Files.put(dataBlob(asGif(gif)),{name:'avatar.gif'})})}catch(_){}}return}
+    const fid=await ICH.Files.put(dataBlob(img),{name:'avatar.jpg'});let g=null;
+    if(gif){try{g=await ICH.Files.put(dataBlob(asGif(gif)),{name:'avatar.gif'})}catch(_){}}
+    l=[Object.assign({fid,h,at:Date.now()},g?{g}:{})].concat(l)};
+  await add(oldImg,o.oldGif);
+  const ri=o.fid?l.findIndex(x=>x.fid===o.fid):-1;
+  if(ri>=0){const [x]=l.splice(ri,1);l.unshift(Object.assign({},x,{at:Date.now()}))}   /* reused: it moves to the front, nothing new is stored */
+  else{await add(newImg,o.gif);const h=String(ICH.hash(asJpeg(newImg))),i=l.findIndex(x=>x.h===h);if(i>0){const [x]=l.splice(i,1);l.unshift(x)}}
+  const drop=l.slice(RECENT_MAX);l=l.slice(0,RECENT_MAX);await S().setPref('recentAv',l);
+  drop.forEach(x=>{try{ICH.Files.del(x.fid)}catch(_){}if(x.g)try{ICH.Files.del(x.g)}catch(_){}})}catch(e){console.warn('[profile] recent avatars',e&&e.message)}}
 function selectImage(kind){const av=kind==='avatar',rec=av?recentList():[],nitroGif=av?S().hasPerk('animatedAvatar'):S().hasPerk('profileBanner');
   ICH.modal.open({title:'Select an Image',cls:'sm selimg',html:'<div class="si-tiles"><label class="si-tile si-up">'+icon('image',28)+'<b>Upload Image</b><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="siFile" hidden></label>'+
       '<button class="si-tile si-gif" data-act="siGif" data-k="'+kind+'"><span class="si-gifbg" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="si-gifl"><span class="si-gifb">GIF</span><b>'+(nitroGif?'':icon('nitro',14)+' ')+'Choose GIF</b></span></button></div>'+
-      (av?'<div class="si-rec"><b>Recent Avatars</b><small>Access your '+RECENT_MAX+' most recent avatar uploads.</small><div class="si-recl" id="siRec">'+(rec.length?rec.map(x=>'<button class="si-ra" data-act="siRecent" data-fid="'+esc(x.fid)+'" aria-label="Use this avatar"><span class="spin sm"></span></button>').join(''):'<span class="muted sm">Avatars you upload from now on show up here.</span>')+'</div></div>'
+      (av?'<div class="si-rec"><b>Recent Avatars</b><small>Access your '+RECENT_MAX+' most recent avatar uploads.</small><div class="si-recl" id="siRec">'+(rec.length?rec.map(x=>'<button class="si-ra'+(x.g?' has-gif':'')+'" data-act="siRecent" data-fid="'+esc(x.fid)+'" aria-label="Use this avatar"><span class="spin sm"></span></button>').join(''):'<span class="muted sm">Avatars you upload from now on show up here.</span>')+'</div></div>'
         :'<p class="muted sm si-note">Upload a PNG, JPG, or GIF under 10MB. Images should be at least 680x240.'+(nitroGif?'':' Banner images are a Nitro perk: you can preview one, but it won’t be saved.')+'</p>'),
     mount:(el,close)=>{const f=$('#siFile',el);f.onchange=()=>{const file=f.files[0];if(!file)return;close();useImageFile(kind,file)};
-      if(av)rec.forEach(x=>{recentUrl(x.fid).then(u=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b)b.innerHTML='<img src="'+u+'" alt="">'}).catch(()=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b){b.disabled=true;b.innerHTML=icon('x',14)}})})}})}
-A.siRecent=async el=>{const fid=el.dataset.fid;try{const u=await recentUrl(fid),blob=await (await fetch(u)).blob(),d=await toDataUrl(blob);draft.avatarImg=d;draft.avatarGif=null;touched.avatar=true;closeTop();rerender()}catch(e){ICH.toast('Couldn’t load that avatar.','err')}};
+      if(av)rec.forEach(x=>{recentUrl(x.fid).then(u=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b)b.innerHTML='<img src="'+u+'" alt="">'+(x.g?'<i class="si-gb">GIF</i>':'')}).catch(()=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b){b.disabled=true;b.innerHTML=icon('x',14)}})})}})}
+A.siRecent=async el=>{const fid=el.dataset.fid,x=recentList().find(y=>y.fid===fid);if(el.__busy)return;el.__busy=true;
+  try{const u=await recentUrl(fid),d=asJpeg(await toDataUrl(await (await fetch(u)).blob()));let g=null;
+    if(x&&x.g){try{g=asGif(await toDataUrl(await (await fetch(await ICH.Files.url(x.g))).blob()))}catch(_){}}
+    draft.avatarImg=d;draft.avatarGif=g;touched.avatar=true;pickedRecent={fid,img:d};closeTop();rerender();
+    if(g&&!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}
+  catch(e){ICH.toast('Couldn’t load that avatar.','err')}finally{el.__busy=false}};
 const closeTop=()=>{const x=[...document.querySelectorAll('.modal.selimg [data-close]')].pop();if(x)x.click()};
-A.siGif=async el=>{const kind=el.dataset.k,favs=(ICH.GifFavs&&ICH.GifFavs.list?ICH.GifFavs.list():[])||[];
-  const v=await ICH.modal.prompt({title:'Choose a GIF',label:'Paste a GIF link (Tenor, Giphy, any .gif)'+(favs.length?' or pick one of your GIF favorites below':''),max:600,ok:'Use it'});if(!v)return;
-  try{let u=String(v).trim();if(!/^https?:\/\//.test(u))throw new Error('That isn’t a link.');
-    let blob=null;try{blob=await (await fetch(u,{mode:'cors'})).blob()}catch(_){blob=await (await fetch('https://wsrv.nl/?url='+encodeURIComponent(u)+'&output=gif&n=-1',{mode:'cors'})).blob()}
-    if(!/^image\//.test(blob.type||''))throw new Error('That link isn’t a picture.');closeTop();useImageFile(kind,new File([blob],'pick.gif',{type:blob.type}))}catch(e){ICH.toast((e&&e.message)||'Couldn’t use that GIF.','err')}};
+/* v1.21.5: Choose GIF is a real picker now (GIPHY search, your GIF Favorites, or a link; GIPHY page links work too) */
+A.siGif=async el=>{const kind=el.dataset.k;if(!ICH.AvMedia)return;const f=await ICH.AvMedia.pickGif(kind);if(!f)return;closeTop();useImageFile(kind,f)};
 /* an image file for the avatar or banner (same handling as the upload buttons in the side panels) */
-function useImageFile(kind,f){if(!f)return;if(f.size>10e6&&!OWN())return ICH.toast('Image too large (10MB max)','err');
-  const isGif=f.type==='image/gif'||/\.gif$/i.test(f.name||''),w=kind==='avatar'?256:680,h=kind==='avatar'?256:240;
-  const fr=new FileReader();fr.onload=()=>{const src=String(fr.result),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
-      let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);
-      if(kind==='avatar'){draft.avatarImg=out;draft.avatarGif=null;touched.avatar=true;
-        if(isGif){if(f.size>GIF_MAX_OF())ICH.toast('That GIF is too big to animate ('+(GIF_MAX_OF()/1048576)+' MB at most): its first frame is used.','err');else{draft.avatarGif=src.replace(/^data:[^;,]*/,'data:image/gif');if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}}}
-      else{draft.banner=Object.assign({},draft.banner,{img:out});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')}
-      rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=src};fr.readAsDataURL(f)}
+const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Not a valid image'));im.src=src});
+function coverJpeg(im,w,h,max){const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
+  let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>(max||140000)&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);return out}
+async function useImageFile(kind,f){if(!f)return;if(f.size>10e6&&!OWN())return ICH.toast('Image too large (10MB max)','err');
+  const AM=ICH.AvMedia;let type=String(f.type||'').toLowerCase(),src,im;
+  try{if(AM)type=await AM.sniff(f);src=await toDataUrl(f);im=await loadImg(src)}catch(e){return ICH.toast('Not a valid image','err')}
+  /* v1.21.5: banners open the Edit Image window first (drag / zoom to choose the part that shows). A GIF banner is its first frame. */
+  if(kind==='banner'){let base=src;
+    if(/^image\/(gif|webp)$/.test(type)||src.length>6e6){const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);base=c.toDataURL('image/jpeg',.92)}
+    const out=AM?await AM.crop(base,{w:680,h:240,title:'Edit Image'}):coverJpeg(im,680,240);if(!out)return;
+    draft.banner=Object.assign({},draft.banner,{img:out});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.');rerender();return}
+  /* avatar: the still (first frame) is used everywhere; a Nitro GIF plays on your profile */
+  const still=coverJpeg(im,256,256);draft.avatarImg=still;draft.avatarGif=null;touched.avatar=true;rerender();
+  if(!AM||!/^image\/(gif|webp|png)$/.test(type))return;
+  const big=f.size>GIF_MAX_OF();let note=null;gifBusy++;updSave();
+  try{if(big&&type==='image/gif')note=ICH.toast('Making your GIF smaller so it fits…');
+    const r=await AM.animated(f,{maxBytes:GIF_MAX_OF()});
+    if(!r||draft.avatarImg!==still)return;        /* not animated, or you picked something else meanwhile */
+    draft.avatarGif=r.gif;rerender();
+    if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');
+    else if(r.shrunk)ICH.toast('GIF ready: resized to '+r.size+'×'+r.size+' so it fits.','ok')}
+  catch(e){if(draft.avatarImg===still)ICH.toast(((e&&e.message)||'Couldn’t animate that GIF.')+' Its first frame is used.','err')}
+  finally{gifBusy--;updSave()}}
 function openSec(id,scroll){sec=id||'home';rerender();const sc=eroot&&$('#eSecBody',eroot);if(!sc)return;sc.scrollTop=0;
   if(scroll){const h=[...sc.querySelectorAll('.sub-h')].find(x=>x.textContent.trim().toLowerCase().startsWith(String(scroll).toLowerCase()));if(h)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8)}}
 A.eHome=()=>{sec='home';rerender()};
@@ -399,7 +430,7 @@ A.wUp=el=>wMove(el.dataset.id,-1);A.wDown=el=>wMove(el.dataset.id,1);
 A.wAddGame=async el=>{const g=await ICH.modal.prompt({title:'Add a game',label:'Game name',max:30,ok:'Add'});if(!g)return;const w=draft.widgets.find(x=>x.id===el.dataset.id);if((w.games||[]).length>=20)return ICH.toast('Up to 20 games','err');w.games=(w.games||[]).concat(g);rerender()};
 A.wRemGame=el=>{const w=draft.widgets.find(x=>x.id===el.dataset.id);w.games=w.games.filter(g=>g!==el.dataset.g);rerender()};
 A.editorReset=()=>{const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));touched={banner:false,avatar:false};rerender()};
-A.editorSave=()=>{const rejected=[];
+A.editorSave=()=>{if(gifBusy)return ICH.toast('Your GIF is still being prepared. Try again in a moment.');const rejected=[];
   [['deco','deco'],['fr','frame'],['fx','effect'],['np','nameplate'],['ns','nameStyle']].forEach(([t,k])=>{if(!owned(t,draft[k])){rejected.push(k);draft[k]=S().me()[k]}});
   if(!draft.display.trim())draft.display=S().me().display;
   {const me0=S().me();if(!canStyle()&&(draft.nameFont!==(me0.nameFont||null)||draft.nameEffect!==(me0.nameEffect||null)||JSON.stringify(draft.nameColors||null)!==JSON.stringify(me0.nameColors||null))){rejected.push('display name style (Nitro)');draft.nameFont=me0.nameFont||null;draft.nameEffect=me0.nameEffect||null;draft.nameColors=me0.nameColors||null}
@@ -414,7 +445,7 @@ A.editorSave=()=>{const rejected=[];
   if(draft.avatarGif&&draft.avatarGif!==meNow.avatarGif&&!S().hasPerk('animatedAvatar')){rejected.push('animation (Nitro): your avatar is the GIF’s first frame');draft.avatarGif=null}
   const avChanged=(draft.avatarImg||null)!==(meNow.avatarImg||null)&&draft.avatarImg;
   S().updateMe(Object.assign({},draft,{display:draft.display.trim()}));S().track('profile');
-  if(avChanged)rememberAvatar(draft.avatarImg,meNow.avatarImg||null);
+  if(avChanged)rememberAvatar(draft.avatarImg,meNow.avatarImg||null,{fid:pickedRecent&&pickedRecent.img===draft.avatarImg?pickedRecent.fid:null,gif:draft.avatarGif||null,oldGif:meNow.avatarGif||null});pickedRecent=null;
   ICH.toast(rejected.length?'Saved. Locked items were not applied: '+rejected.join(', '):'Profile saved',rejected.length?'':'ok');const m=ICH.modal;m.closeAll()};
 A.editorClose=async()=>{const dirty=isDirty();
   if(!dirty||await ICH.modal.confirm({title:'Discard changes?',text:'Your unsaved profile changes will be lost.',ok:'Discard',danger:true}))ICH.modal.closeAll()};

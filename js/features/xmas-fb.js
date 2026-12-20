@@ -27,7 +27,7 @@ const phase=()=>X.phase(now(),live());
 const isLive=()=>phase()==='live'&&!live().paused;
 const OFFS=()=>ICH.CONFIG.OFFICIAL_SERVER||'ich';
 const h32=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296};
-/* v1.18.6 the Christmas boost: x10 from Dec 20, x15 on Christmas Day (the rules check the same) */
+/* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), Orbs x3, x15 on Christmas Day (the rules check the same) */
 const BX=()=>X.boostAt?X.boostAt(now()):1;FB.boost=BX;
 const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
 const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));

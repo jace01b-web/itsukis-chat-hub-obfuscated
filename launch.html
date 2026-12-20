@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.4+20261219.190958">
+<meta name="ich-build" content="1.21.5+20261220.060938">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3546,6 +3546,236 @@ html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
 @media (max-width:600px){.pendbar.cards{gap:16px;padding:18px 12px 8px}.pcard-a{width:150px;min-width:150px}.pcard-a .pa-media{height:120px}}
 
 </style>
+<style data-src="css/avmedia.css">
+/* css/avmedia.css - v1.21.5 Edit Image (banner crop) and Choose GIF windows (js/features/avatar-media.js) */
+.modal.crpm{width:min(600px,94vw)}
+.crp-stage{position:relative;width:100%;overflow:hidden;border-radius:8px;background:#000;cursor:grab;touch-action:none;user-select:none;outline:none}
+.crp-stage.grab{cursor:grabbing}
+.crp-stage:focus-visible{box-shadow:0 0 0 2px var(--brand,#5865f2)}
+.crp-img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;will-change:transform}
+.crp-frame{position:absolute;inset:0;border:2px solid rgba(255,255,255,.85);border-radius:8px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.crp-zoom{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text-muted)}
+.crp-zoom input{flex:1;accent-color:var(--brand,#5865f2)}
+.crp-tip{margin:8px 0 0}
+.modal.crpm .modal-foot{display:flex;gap:8px;align-items:center}.crp-sp{flex:1}
+
+.modal.agif{width:min(560px,94vw)}
+.agif-q{margin-bottom:10px}
+.agif-tabs{display:flex;gap:6px;margin-bottom:10px}
+.agif-tab{border:0;border-radius:6px;padding:6px 12px;background:var(--bg-secondary,#2b2d31);color:var(--text-muted);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.agif-tab.sel{background:var(--brand,#5865f2);color:#fff}.agif-tab small{opacity:.8}
+.agif-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;height:300px;overflow:auto;align-content:start}
+.agif-grid .pad{grid-column:1/-1}
+.agif-t{border:0;padding:0;border-radius:6px;overflow:hidden;background:var(--bg-secondary,#2b2d31);aspect-ratio:1;cursor:pointer;display:grid;place-items:center}
+.agif-t img{width:100%;height:100%;object-fit:cover;display:block}
+.agif-t:hover{box-shadow:0 0 0 2px var(--brand,#5865f2)}
+.agif-link{display:flex;gap:8px;margin-top:10px}.agif-link .input{flex:1}
+.modal.agif.agif-busy .agif-grid,.modal.agif.agif-busy .agif-link{opacity:.5;pointer-events:none}
+.modal.agif.agif-busy .agif-grid::after{content:'Loading GIF…';grid-column:1/-1;text-align:center;color:var(--text-muted)}
+/* recent avatars that are GIFs */
+.si-ra{position:relative}
+.si-gb{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:9px;font-weight:800;padding:0 4px;border-radius:4px;background:#fff;color:#000;line-height:14px}
+
+</style>
+<style data-src="css/calls.css">
+/* css/calls.css - v1.21.5 voice channels and DM calls, Discord's look (js/features/voice.js). Calls are always dark. */
+.vcall{background:#000;color:#f2f3f5;display:flex;flex-direction:column;position:relative;min-height:0}
+.vcall.vchan{flex:1;height:100%}
+.vcall:fullscreen{height:100vh;width:100vw}
+.vstage{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 16px 0}
+.vcall .v-banner{margin:0 16px 12px;color:#dbdee1}
+
+/* tiles */
+.v-grid{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;container-type:size}
+.vtile{--tw:min(100cqw,calc((100cqh - 8px)*16/9));position:relative;width:var(--tw);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#2b2d31;display:grid;place-items:center;cursor:pointer;outline:none;flex:none}
+.v-grid.n2 .vtile{--tw:min(calc(50cqw - 4px),calc((100cqh - 8px)*16/9))}
+.v-grid.n3 .vtile,.v-grid.n4 .vtile{--tw:min(calc(50cqw - 4px),calc((50cqh - 8px)*16/9))}
+.v-grid.n5 .vtile,.v-grid.n6 .vtile{--tw:min(calc(33.3cqw - 6px),calc((50cqh - 8px)*16/9))}
+.v-grid.n7 .vtile,.v-grid.n8 .vtile,.v-grid.n9 .vtile{--tw:min(calc(33.3cqw - 6px),calc((33.3cqh - 8px)*16/9))}
+.vtile:focus-visible{box-shadow:0 0 0 2px #5865f2}
+.vtile::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:box-shadow .12s}
+.vtile.speaking.has-vid::after{box-shadow:inset 0 0 0 3px #23a55a}
+.vt-bg{position:absolute;inset:0}
+.vt-av{position:relative;border-radius:50%;line-height:0}
+.vt-av .av{transition:box-shadow .12s;border-radius:50%}
+.vtile.speaking .vt-av .av{box-shadow:0 0 0 3px #23a55a,0 0 0 6px rgba(0,0,0,.45)}
+.vt-media{position:absolute;inset:0;background:#000}
+.vt-vid{width:100%;height:100%;object-fit:cover;display:block}
+.is-scr .vt-vid{object-fit:contain}
+.vt-media.mirror .vt-vid{transform:scaleX(-1)}
+.vt-tag{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt-tag .ic{flex:none;color:#dbdee1}
+.vt-live{position:absolute;top:8px;left:8px;padding:1px 6px;border-radius:4px;background:#f23f43;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.vt-st{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#dbdee1;font-size:12px}
+.vtile.ringing .vt-av{opacity:.5;animation:vRingAv 1.6s ease-in-out infinite}
+@keyframes vRingAv{50%{opacity:.85}}
+/* focus: one big tile, the others in a strip */
+.v-grid.focused{flex-direction:column;flex-wrap:nowrap;align-content:stretch}
+.v-main{flex:1;min-height:0;display:flex;justify-content:center;container-type:size;width:100%}
+.v-main .vtile{--tw:min(100cqw,calc(100cqh*16/9))}
+.v-strip{flex:none;height:96px;display:flex;gap:8px;justify-content:center}
+.v-strip .vtile{--tw:auto;height:100%;width:auto}
+.v-strip .vt-av{transform:scale(.55)}
+.v-strip .vt-tag{font-size:12px;left:4px;bottom:4px;padding:1px 6px}
+/* "it's quiet in here" */
+.vtile.v-invite{cursor:default;background:radial-gradient(ellipse at 50% 30%,#4a1a55,#1a0820 70%);display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:center;padding:16px}
+.vi-art{color:#c9a1ff;filter:drop-shadow(0 4px 16px rgba(200,120,255,.5))}
+.v-invite small{color:#c7c9ce}
+.v-invite .btn{margin-top:6px}
+
+/* the control bar */
+.vbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:14px 16px 18px}
+.vgrp{display:flex;gap:2px;padding:4px;border-radius:10px;background:#1a1a1e;border:1px solid rgba(255,255,255,.07)}
+.vb{height:44px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#dbdee1;display:grid;place-items:center;cursor:pointer;transition:background .12s,color .12s}
+.vb:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff}
+.vb.chev{min-width:22px;padding:0 4px}
+.vb.red{color:#f23f43}
+.vb.on{background:rgba(255,255,255,.14);color:#fff}
+.vb:disabled{opacity:.4;cursor:not-allowed}
+.vb.hang{min-width:66px;height:52px;border-radius:10px;background:#da373c;color:#fff}
+.vb.hang:hover{background:#a12828}
+.vb.hang .ic,.vr-b.no .ic,.vc-card [data-act="leaveVoice"] .ic{transform:rotate(135deg)}
+.vcall .v-err{color:#f57d7d;text-align:center;font-size:13px;margin:8px auto 0;max-width:560px}
+
+/* a voice channel you haven't joined */
+.vcall .v-join{margin:auto;display:grid;justify-items:center;gap:10px;text-align:center;padding:24px}
+.vcall .v-join h2{color:#fff;font-size:24px}
+.vcall .v-join .muted{color:#b5bac1}
+.vcall .v-who{display:flex;gap:6px}
+
+/* DM calls: the area at the top of the DM */
+.vdm-slot.on{flex:none}
+.vcall.vdm{height:min(44vh,400px)}
+.vcall.vdm.tall{height:min(64vh,640px)}
+.vdm-head{flex:none;display:flex;align-items:center;gap:6px;padding:10px 16px 0;font-size:14px;color:#dbdee1}
+.vdm-head .muted{color:#949ba4}
+.vdm-tiles{flex:1;min-height:0;display:flex;padding:8px 16px 0}
+.vdm-tiles:not(.vid) .v-grid{gap:24px}
+.vdm-tiles:not(.vid) .vtile{--tw:auto;width:auto;aspect-ratio:auto;background:transparent;overflow:visible;padding:4px}
+.vdm-tiles:not(.vid) .vt-bg,.vdm-tiles:not(.vid) .vt-tag{display:none}
+.vdm-tiles:not(.vid) .vt-st{position:absolute;top:auto;bottom:-26px;right:50%;transform:translateX(50%);white-space:nowrap}
+.vdm .vbar .btn{display:inline-flex;align-items:center;gap:6px}
+
+/* incoming call */
+.vring{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:9000;width:250px;padding:26px 16px 18px;border-radius:14px;background:#111214;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 12px 40px rgba(0,0,0,.65);animation:vRingIn .18s ease-out}
+.vring b{font-size:18px;margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vring small{color:#b5bac1}
+.vr-av .av{border-radius:50%;animation:vPulse 1.6s ease-out infinite}
+@keyframes vPulse{0%{box-shadow:0 0 0 0 rgba(35,165,90,.55)}100%{box-shadow:0 0 0 18px rgba(35,165,90,0)}}
+@keyframes vRingIn{from{opacity:0;transform:translate(-50%,-10px)}}
+.vr-btns{display:flex;gap:14px;margin-top:14px}
+.vr-b{width:48px;height:48px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer}
+.vr-b.no{background:#f23f43}.vr-b.vid{background:#4e5058}.vr-b.yes{background:#23a55a}
+.vr-b:hover{filter:brightness(1.12)}
+
+/* Voice Connected (above your name) */
+.vc-card .vc-ok{background:none;border:0;padding:0;color:#23a55a;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.vc-card .vc-ok.wait{color:#f0b232}.vc-card .vc-ok.bad{color:#f23f43}
+.vc-card .vc-ok:hover{text-decoration:underline}
+.vc-where{background:none;border:0;padding:0;color:var(--text-muted);font-size:12px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.vc-where:hover{text-decoration:underline;color:var(--text-normal,#dbdee1)}
+.vc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.vcb{height:32px;border:0;border-radius:8px;background:var(--btn-secondary,#4e5058);color:var(--text-normal,#dbdee1);display:grid;place-items:center;cursor:pointer}
+.vcb:hover:not(:disabled){background:var(--btn-secondary-hover,#6d6f78)}
+.vcb.on{background:#fff;color:#000}
+.vcb:disabled{opacity:.45;cursor:not-allowed}
+
+@media (max-width:700px){
+  .vstage{padding:8px 8px 0}
+  .vb{height:40px;min-width:40px}
+  .vb[data-act="vFull"]{display:none}
+  .v-grid.n2 .vtile{--tw:min(100cqw,calc((50cqh - 8px)*16/9))}
+  .vcall.vdm{height:min(46vh,360px)}
+}
+
+/* v1.21.5: asking for the microphone / camera, connection details, relay setup */
+.modal.vperm .modal-body{text-align:center}
+.vp-ic{width:72px;height:72px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;background:rgba(88,101,242,.18);color:#5865f2}
+.vp-ic.bad{background:rgba(242,63,67,.16);color:#f23f43}
+.vp-steps{text-align:left;margin:12px auto 6px;padding-left:22px;max-width:360px;display:grid;gap:6px}
+.vdet-t{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.vdet-t th{text-align:left;color:var(--text-muted);font-weight:600;font-size:12px;padding:4px 6px}
+.vdet-t td{padding:6px;border-top:1px solid var(--border)}
+.vdet-t td.ok{color:#23a55a}.vdet-t td.bad{color:#f23f43}.vdet-t td.wait{color:#f0b232}
+.v-tip{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:6px 0;color:var(--text-normal,#dbdee1)}
+.vrelay{margin-top:18px;padding:14px;border-radius:10px;background:var(--bg-card,#2b2d31);display:grid;gap:8px}
+.vrelay .vr-h{font-size:16px;font-weight:700}.vrelay details{display:grid;gap:8px}.vrelay summary{cursor:pointer;color:var(--text-muted);font-size:13px;margin:4px 0}
+.vrelay details .input{margin-bottom:6px}
+.vr-st{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;width:max-content;padding:3px 10px;border-radius:999px}
+.vr-st.on{background:rgba(35,165,90,.16);color:#23a55a}.vr-st.off{background:rgba(240,178,50,.16);color:#f0b232}
+.vr-btns{display:flex;gap:8px;margin-top:4px}
+
+</style>
+<style data-src="css/search.css">
+/* css/search.css - v1.21.5 message search (js/features/msgsearch.js) and Pinned Messages, Discord's look */
+/* the box: a bit bigger, a clear (x) button once there's text, focused outline */
+.tsearch input{height:28px;border-radius:6px;padding:0 28px 0 8px;font-size:14px;border:1px solid transparent;transition:width var(--t-med) var(--ease),border-color .12s}
+.tsearch input{width:180px}
+.tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:260px;border-color:var(--brand,#5865f2)}
+@media (min-width:1500px){.tsearch input{width:240px}.tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:300px}}
+.tsearch .ts-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--text-muted);display:none;place-items:center;cursor:pointer;padding:0}
+.tsearch .ts-x:hover{color:var(--text)}
+.tsearch.has-q .ts-x{display:grid}.tsearch.has-q>.ic{display:none}
+
+/* the dropdown under the box */
+.sdrop{position:fixed;z-index:1200;overflow-y:auto;padding:8px;border-radius:8px;background:var(--bg-float,#111214);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.45);color:var(--text)}
+.sd-h{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 4px;font-size:12px;font-weight:700;color:var(--text-muted)}
+.sd-row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:6px;cursor:pointer}
+.sd-row:hover,.sd-row.sel{background:var(--bg-mod-hover,rgba(255,255,255,.06))}
+.sd-ic{width:24px;display:grid;place-items:center;color:var(--text-muted);flex:none}
+.sd-t{display:grid;min-width:0}.sd-t b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-t small{font-size:13px;color:var(--text-muted)}.sd-t small b{font-size:13px;color:var(--text)}
+.sd-sep{height:1px;background:var(--border);margin:8px 4px}
+.sd-bin{border:0;background:none;color:var(--text-muted);cursor:pointer;padding:2px;border-radius:4px;display:grid}
+.sd-bin:hover{color:#f23f43}
+.sd-none{padding:10px 8px;color:var(--text-muted);font-size:14px}
+
+/* the results panel (where the member list is) */
+#content.srch-open #aside{display:none}
+#srchPanel{width:420px;flex:none;border-left:1px solid var(--border);background:var(--bg-secondary,var(--bg-main));display:flex;flex-direction:column;min-height:0}
+.srp{display:flex;flex-direction:column;min-height:0;height:100%}
+.srp-head{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px;flex:none}
+.srp-head b{font-size:16px}.srp-sp{flex:1}
+.srp-b{display:inline-flex;align-items:center;gap:6px}
+.srp-q{margin:0 16px 8px;padding:6px 10px;border-radius:6px;background:var(--bg-app);font-size:13px;color:var(--text-muted);display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
+.srp-warn{margin:0 16px 8px;font-size:12px;color:#f0b232;display:flex;gap:6px;align-items:center}
+.srp-list{flex:1;min-height:0;overflow-y:auto;padding:0 12px 12px}
+.srp-g{display:flex;align-items:center;gap:4px;padding:12px 4px 6px;font-size:14px;font-weight:700;color:var(--text)}
+.srp-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:48px 16px;color:var(--text-muted)}
+.srp-empty b{color:var(--text);font-size:15px}
+.srp-pages{display:flex;justify-content:center;gap:4px;padding:10px;border-top:1px solid var(--border);flex:none}
+.srp-pg{min-width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;display:grid;place-items:center}
+.srp-pg:hover:not(:disabled){background:var(--bg-mod-hover,rgba(255,255,255,.06));color:var(--text)}
+.srp-pg.on{background:var(--brand,#5865f2);color:#fff}.srp-pg:disabled{opacity:.35;cursor:default}
+
+/* a message card (search results and pins) */
+.mcard{position:relative;display:flex;gap:12px;padding:10px 12px;margin-top:8px;border-radius:8px;background:var(--bg-main);border:1px solid var(--border);cursor:pointer;outline:none}
+.mcard:hover,.mcard:focus-visible{background:var(--bg-mod-hover,rgba(255,255,255,.04));border-color:rgba(255,255,255,.12)}
+.mcard .av{flex:none}
+.mc-b{min-width:0;flex:1}
+.mc-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mc-n{font-weight:600;font-size:15px}.mc-h small{font-size:12px;color:var(--text-muted)}
+.mc-t{margin-top:2px;font-size:15px;line-height:1.375;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.mc-t mark{background:rgba(250,168,26,.3);color:inherit;border-radius:2px;padding:0 1px}
+.mc-img{display:block;margin-top:6px;max-width:220px;max-height:160px;border-radius:6px;object-fit:cover}
+.mc-att{margin-top:4px;font-size:13px;color:var(--text-muted);display:flex;gap:4px;align-items:center}
+.mc-tools{position:absolute;top:6px;right:6px;display:flex;gap:4px;align-items:center;opacity:0;transition:opacity .1s}
+.mcard:hover .mc-tools,.mcard:focus-within .mc-tools{opacity:1}
+.mc-jump{border:0;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;background:var(--bg-app);color:var(--text);cursor:pointer}
+.mc-jump:hover{background:var(--brand,#5865f2);color:#fff}
+.mc-unpin{width:22px;height:22px}
+
+/* Pinned Messages popout (same cards) */
+.pinpop .spop.pins{width:440px;max-width:94vw;max-height:min(560px,calc(100vh - 120px));padding:0;display:flex;flex-direction:column}
+.pinpop .spop.pins .srp-head{gap:8px;border-bottom:1px solid var(--border);padding:12px 16px}
+.pinpop .spop.pins .srp-list{padding:4px 12px 12px}
+
+@media (max-width:900px){
+  #srchPanel{position:absolute;inset:0;width:auto;z-index:20;border-left:0}
+  .tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:170px}
+}
+
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -3652,12 +3882,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.4';
+window.ICH.VERSION='1.21.5';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-18';
+window.ICH.BUILT='2026-12-20';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.4+20261219.190958';
-window.ICH.BUILD_N=20261219190958;
+window.ICH.BUILD_ID='1.21.5+20261220.060938';
+window.ICH.BUILD_N=20261220060938;
 
 </script>
 <script data-src="js/core/config.js">
@@ -4439,10 +4669,10 @@ const EVENT = {
     wf26day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)],
     wf27ny: [ct(2026, 12, 31, 0, 0), ct(2027, 1, 2, 0, 0)],
   },
-  /* ---- v1.18.6 the Christmas boost: from Dec 20 until the event ends, every Snowflake you earn is x (10) and every Orb ox (3)
+  /* ---- v1.18.6 the Christmas boost: from Dec 20 until the event ends, every Snowflake you earn is x (5; was 10 before v1.21.5) and every Orb ox (3)
      (Orbs: on top of the Daily Spin's x5); on Christmas Day (Central) both are dayX (15) instead. Snowball hits stay 1 each
      (they're also the snowball leaderboard) and Secret Santa gifts between players aren't multiplied. The rules check the same numbers. ---- */
-  boost: { from: ct(2026, 12, 20, 0, 0), x: 10, ox: 3, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15 },
+  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 3, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15 },
   /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs (x the boost, so 1,500) and item i ---- */
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
@@ -4918,7 +5148,7 @@ function buildOfficial(){const sid=OFFICIAL;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
   ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,staffPolls:!!c.staffPolls,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes})});
   setSeg('channels','ich:builtin',rows);
-  const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,changeNickname:false,createInvite:false};
+  const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,video:true/* v1.21.5: camera + screen share in ICH voice */,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
     /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
        accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */
@@ -8276,7 +8506,7 @@ function userArea(){
   let h='';
   if(me.activity&&me.activity.type==='playing'&&S().presence(me)!=='offline')h+='<div class="act-card"><span class="act-ic" style="background:'+ui.gameColor(me.activity.name)+'">'+esc(me.activity.name[0])+'</span><div class="act-t"><b>'+esc(me.activity.name)+'</b><small><kbd>ALT</kbd><kbd>C</kbd> to clip</small></div>'+
     '<button class="ibtn sm" data-act="actNA" data-what="Inviting friends to your game" data-tip="Invite to Activity" aria-label="Invite to activity">'+icon('userplus',18)+'</button><button class="ibtn sm" data-act="actNA" data-what="Clips" data-tip="Clips" aria-label="Clips">'+icon('clip',18)+'</button><button class="ibtn sm" data-act="actNA" data-what="Streaming your game" data-tip="Stream '+esc(me.activity.name)+'" aria-label="Go Live">'+icon('screen',18)+'</button></div>';
-  if(voice.channel){const c=S().channel(voice.channel);h+='<div class="vc-card"><div class="vc-top"><span class="vc-ok">'+icon('speaker',16)+' Voice Connected'+(ICH.MODE==='online'?'':' <em>(simulated)</em>')+'</span><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',16)+'</button></div><small>'+esc(c?c.name:'')+'</small></div>'}
+  if(ICH.Voice&&ICH.Voice.panelHtml)h+=ICH.Voice.panelHtml();else if(voice.channel){const c=S().channel(voice.channel);h+='<div class="vc-card"><div class="vc-top"><span class="vc-ok">'+icon('speaker',16)+' Voice Connected'+(ICH.MODE==='online'?'':' <em>(simulated)</em>')+'</span><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',16)+'</button></div><small>'+esc(c?c.name:'')+'</small></div>'}
   const line=me.activity&&S().presence(me)!=='offline'?'<span class="up-act">'+icon(me.activity.type==='listening'?'music':'gamepad',13)+esc(me.activity.name)+' •</span>':esc(me.customStatus||me.username);
   const np=me.nameplate&&me.nameplate!=='none';
   h+='<div class="userpanel'+(np?' np np-'+me.nameplate:'')+'">'+(np?ui.nameplateBg(me.nameplate):'')+'<button class="up-id" data-act="accountPop" aria-label="Open account menu">'+ui.avatar(me,32,{status:true})+'<span class="up-t"><b>'+ui.name(me)+'</b><small>'+line+'</small></span></button>'+
@@ -8525,6 +8755,183 @@ Social.newDmPicker=function(anchor,group,opts){opts=opts||{};
         const r=S().createGroupDm(all);r.ok?ICH.go('dm/'+r.dm.id):ICH.toast(r.error,'err')};
       sync();setTimeout(()=>q.focus(),30)}});
 };
+})();
+
+</script>
+<script data-src="js/vendor/gifenc.js">
+/* js/vendor/gifenc.js - gifenc 1.0.3 by Matt DesLauriers (https://github.com/mattdesl/gifenc), a small GIF encoder.
+ * Used by js/features/avatar-media.js to shrink big animated avatars so they fit the database. Unchanged except for
+ * the wrapper: the ES module export became window.ICH.GifEnc.
+ *
+ * The MIT License (MIT)
+ * Copyright (c) 2017 Matt DesLauriers
+ * 
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * 
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * 
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+ * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+ * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+ * OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+(function(){
+"use strict";
+var X={signature:"GIF",version:"89a",trailer:59,extensionIntroducer:33,applicationExtensionLabel:255,graphicControlExtensionLabel:249,imageSeparator:44,signatureSize:3,versionSize:3,globalColorTableFlagMask:128,colorResolutionMask:112,sortFlagMask:8,globalColorTableSizeMask:7,applicationIdentifierSize:8,applicationAuthCodeSize:3,disposalMethodMask:28,userInputFlagMask:2,transparentColorFlagMask:1,localColorTableFlagMask:128,interlaceFlagMask:64,idSortFlagMask:32,localColorTableSizeMask:7};function F(t=256){let e=0,s=new Uint8Array(t);return{get buffer(){return s.buffer},reset(){e=0},bytesView(){return s.subarray(0,e)},bytes(){return s.slice(0,e)},writeByte(r){n(e+1),s[e]=r,e++},writeBytes(r,o=0,i=r.length){n(e+i);for(let c=0;c<i;c++)s[e++]=r[c+o]},writeBytesView(r,o=0,i=r.byteLength){n(e+i),s.set(r.subarray(o,o+i),e),e+=i}};function n(r){var o=s.length;if(o>=r)return;var i=1024*1024;r=Math.max(r,o*(o<i?2:1.125)>>>0),o!=0&&(r=Math.max(r,256));let c=s;s=new Uint8Array(r),e>0&&s.set(c.subarray(0,e),0)}}var O=12,J=5003,lt=[0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767,65535];function at(t,e,s,n,r=F(512),o=new Uint8Array(256),i=new Int32Array(J),c=new Int32Array(J)){let x=i.length,a=Math.max(2,n);o.fill(0),c.fill(0),i.fill(-1);let l=0,f=0,g=a+1,h=g,b=!1,w=h,_=(1<<w)-1,u=1<<g-1,k=u+1,B=u+2,p=0,A=s[0],z=0;for(let y=x;y<65536;y*=2)++z;z=8-z,r.writeByte(a),I(u);let d=s.length;for(let y=1;y<d;y++){t:{let m=s[y],v=(m<<O)+A,M=m<<z^A;if(i[M]===v){A=c[M];break t}let V=M===0?1:x-M;for(;i[M]>=0;)if(M-=V,M<0&&(M+=x),i[M]===v){A=c[M];break t}I(A),A=m,B<1<<O?(c[M]=B++,i[M]=v):(i.fill(-1),B=u+2,b=!0,I(u))}}return I(A),I(k),r.writeByte(0),r.bytesView();function I(y){for(l&=lt[f],f>0?l|=y<<f:l=y,f+=w;f>=8;)o[p++]=l&255,p>=254&&(r.writeByte(p),r.writeBytesView(o,0,p),p=0),l>>=8,f-=8;if((B>_||b)&&(b?(w=h,_=(1<<w)-1,b=!1):(++w,_=w===O?1<<w:(1<<w)-1)),y==k){for(;f>0;)o[p++]=l&255,p>=254&&(r.writeByte(p),r.writeBytesView(o,0,p),p=0),l>>=8,f-=8;p>0&&(r.writeByte(p),r.writeBytesView(o,0,p),p=0)}}}var $=at;function D(t,e,s){return t<<8&63488|e<<2&992|s>>3}function G(t,e,s,n){return t>>4|e&240|(s&240)<<4|(n&240)<<8}function j(t,e,s){return t>>4<<8|e&240|s>>4}function R(t,e,s){return t<e?e:t>s?s:t}function T(t){return t*t}function tt(t,e,s){var n=0,r=1e100;let o=t[e],i=o.cnt,c=o.ac,x=o.rc,a=o.gc,l=o.bc;for(var f=o.fw;f!=0;f=t[f].fw){let h=t[f],b=h.cnt,w=i*b/(i+b);if(!(w>=r)){var g=0;s&&(g+=w*T(h.ac-c),g>=r)||(g+=w*T(h.rc-x),!(g>=r)&&(g+=w*T(h.gc-a),!(g>=r)&&(g+=w*T(h.bc-l),!(g>=r)&&(r=g,n=f))))}}o.err=r,o.nn=n}function Q(){return{ac:0,rc:0,gc:0,bc:0,cnt:0,nn:0,fw:0,bk:0,tm:0,mtm:0,err:0}}function ut(t,e){let s=e==="rgb444"?4096:65536,n=new Array(s),r=t.length;if(e==="rgba4444")for(let o=0;o<r;++o){let i=t[o],c=i>>24&255,x=i>>16&255,a=i>>8&255,l=i&255,f=G(l,a,x,c),g=f in n?n[f]:n[f]=Q();g.rc+=l,g.gc+=a,g.bc+=x,g.ac+=c,g.cnt++}else if(e==="rgb444")for(let o=0;o<r;++o){let i=t[o],c=i>>16&255,x=i>>8&255,a=i&255,l=j(a,x,c),f=l in n?n[l]:n[l]=Q();f.rc+=a,f.gc+=x,f.bc+=c,f.cnt++}else for(let o=0;o<r;++o){let i=t[o],c=i>>16&255,x=i>>8&255,a=i&255,l=D(a,x,c),f=l in n?n[l]:n[l]=Q();f.rc+=a,f.gc+=x,f.bc+=c,f.cnt++}return n}function H(t,e,s={}){let{format:n="rgb565",clearAlpha:r=!0,clearAlphaColor:o=0,clearAlphaThreshold:i=0,oneBitAlpha:c=!1}=s;if(!t||!t.buffer)throw new Error("quantize() expected RGBA Uint8Array data");if(!(t instanceof Uint8Array)&&!(t instanceof Uint8ClampedArray))throw new Error("quantize() expected RGBA Uint8Array data");let x=new Uint32Array(t.buffer),a=s.useSqrt!==!1,l=n==="rgba4444",f=ut(x,n),g=f.length,h=g-1,b=new Uint32Array(g+1);for(var w=0,u=0;u<g;++u){let C=f[u];if(C!=null){var _=1/C.cnt;l&&(C.ac*=_),C.rc*=_,C.gc*=_,C.bc*=_,f[w++]=C}}T(e)/w<.022&&(a=!1);for(var u=0;u<w-1;++u)f[u].fw=u+1,f[u+1].bk=u,a&&(f[u].cnt=Math.sqrt(f[u].cnt));a&&(f[u].cnt=Math.sqrt(f[u].cnt));var k,B,p;for(u=0;u<w;++u){tt(f,u,!1);var A=f[u].err;for(B=++b[0];B>1&&(p=B>>1,!(f[k=b[p]].err<=A));B=p)b[B]=k;b[B]=u}var z=w-e;for(u=0;u<z;){for(var d;;){var I=b[1];if(d=f[I],d.tm>=d.mtm&&f[d.nn].mtm<=d.tm)break;d.mtm==h?I=b[1]=b[b[0]--]:(tt(f,I,!1),d.tm=u);var A=f[I].err;for(B=1;(p=B+B)<=b[0]&&(p<b[0]&&f[b[p]].err>f[b[p+1]].err&&p++,!(A<=f[k=b[p]].err));B=p)b[B]=k;b[B]=I}var y=f[d.nn],m=d.cnt,v=y.cnt,_=1/(m+v);l&&(d.ac=_*(m*d.ac+v*y.ac)),d.rc=_*(m*d.rc+v*y.rc),d.gc=_*(m*d.gc+v*y.gc),d.bc=_*(m*d.bc+v*y.bc),d.cnt+=y.cnt,d.mtm=++u,f[y.bk].fw=y.fw,f[y.fw].bk=y.bk,y.mtm=h}let M=[];var V=0;for(u=0;;++V){let L=R(Math.round(f[u].rc),0,255),C=R(Math.round(f[u].gc),0,255),Y=R(Math.round(f[u].bc),0,255),E=255;if(l){if(E=R(Math.round(f[u].ac),0,255),c){let st=typeof c=="number"?c:127;E=E<=st?0:255}r&&E<=i&&(L=C=Y=o,E=0)}let K=l?[L,C,Y,E]:[L,C,Y];if(xt(M,K)||M.push(K),(u=f[u].fw)==0)break}return M}function xt(t,e){for(let s=0;s<t.length;s++){let n=t[s],r=n[0]===e[0]&&n[1]===e[1]&&n[2]===e[2],o=n.length>=4&&e.length>=4?n[3]===e[3]:!0;if(r&&o)return!0}return!1}function U(t,e){var s=0,n;for(n=0;n<t.length;n++){let r=t[n]-e[n];s+=r*r}return s}function P(t,e){return e>1?Math.round(t/e)*e:t}function et(t,{roundRGB:e=5,roundAlpha:s=10,oneBitAlpha:n=null}={}){let r=new Uint32Array(t.buffer);for(let o=0;o<r.length;o++){let i=r[o],c=i>>24&255,x=i>>16&255,a=i>>8&255,l=i&255;if(c=P(c,s),n){let f=typeof n=="number"?n:127;c=c<=f?0:255}l=P(l,e),a=P(a,e),x=P(x,e),r[o]=c<<24|x<<16|a<<8|l<<0}}function nt(t,e,s="rgb565"){if(!t||!t.buffer)throw new Error("quantize() expected RGBA Uint8Array data");if(!(t instanceof Uint8Array)&&!(t instanceof Uint8ClampedArray))throw new Error("quantize() expected RGBA Uint8Array data");if(e.length>256)throw new Error("applyPalette() only works with 256 colors or less");let n=new Uint32Array(t.buffer),r=n.length,o=s==="rgb444"?4096:65536,i=new Uint8Array(r),c=new Array(o),x=s==="rgba4444";if(s==="rgba4444")for(let a=0;a<r;a++){let l=n[a],f=l>>24&255,g=l>>16&255,h=l>>8&255,b=l&255,w=G(b,h,g,f),_=w in c?c[w]:c[w]=gt(b,h,g,f,e);i[a]=_}else{let a=s==="rgb444"?j:D;for(let l=0;l<r;l++){let f=n[l],g=f>>16&255,h=f>>8&255,b=f&255,w=a(b,h,g),_=w in c?c[w]:c[w]=bt(b,h,g,e);i[l]=_}}return i}function gt(t,e,s,n,r){let o=0,i=1e100;for(let c=0;c<r.length;c++){let x=r[c],a=x[3],l=q(a-n);if(l>i)continue;let f=x[0];if(l+=q(f-t),l>i)continue;let g=x[1];if(l+=q(g-e),l>i)continue;let h=x[2];l+=q(h-s),!(l>i)&&(i=l,o=c)}return o}function bt(t,e,s,n){let r=0,o=1e100;for(let i=0;i<n.length;i++){let c=n[i],x=c[0],a=q(x-t);if(a>o)continue;let l=c[1];if(a+=q(l-e),a>o)continue;let f=c[2];a+=q(f-s),!(a>o)&&(o=a,r=i)}return r}function rt(t,e,s=5){if(!t.length||!e.length)return;let n=t.map(i=>i.slice(0,3)),r=s*s,o=t[0].length;for(let i=0;i<e.length;i++){let c=e[i];c.length<o?c=[c[0],c[1],c[2],255]:c.length>o?c=c.slice(0,3):c=c.slice();let x=N(n,c.slice(0,3),U),a=x[0],l=x[1];l>0&&l<=r&&(t[a]=c)}}function q(t){return t*t}function W(t,e,s=U){let n=Infinity,r=-1;for(let o=0;o<t.length;o++){let i=t[o],c=s(e,i);c<n&&(n=c,r=o)}return r}function N(t,e,s=U){let n=Infinity,r=-1;for(let o=0;o<t.length;o++){let i=t[o],c=s(e,i);c<n&&(n=c,r=o)}return[r,n]}function ot(t,e,s=U){return t[W(t,e,s)]}function ct(t={}){let{initialCapacity:e=4096,auto:s=!0}=t,n=F(e),r=5003,o=new Uint8Array(256),i=new Int32Array(r),c=new Int32Array(r),x=!1;return{reset(){n.reset(),x=!1},finish(){n.writeByte(X.trailer)},bytes(){return n.bytes()},bytesView(){return n.bytesView()},get buffer(){return n.buffer},get stream(){return n},writeHeader:a,writeFrame(l,f,g,h={}){let{transparent:b=!1,transparentIndex:w=0,delay:_=0,palette:u=null,repeat:k=0,colorDepth:B=8,dispose:p=-1}=h,A=!1;if(s?x||(A=!0,a(),x=!0):A=Boolean(h.first),f=Math.max(0,Math.floor(f)),g=Math.max(0,Math.floor(g)),A){if(!u)throw new Error("First frame must include a { palette } option");pt(n,f,g,u,B),it(n,u),k>=0&&dt(n,k)}let z=Math.round(_/10);wt(n,p,z,b,w);let d=Boolean(u)&&!A;ht(n,f,g,d?u:null),d&&it(n,u),yt(n,l,f,g,B,o,i,c)}};function a(){ft(n,"GIF89a")}}function wt(t,e,s,n,r){t.writeByte(33),t.writeByte(249),t.writeByte(4),r<0&&(r=0,n=!1);var o,i;n?(o=1,i=2):(o=0,i=0),e>=0&&(i=e&7),i<<=2;let c=0;t.writeByte(0|i|c|o),S(t,s),t.writeByte(r||0),t.writeByte(0)}function pt(t,e,s,n,r=8){let o=1,i=0,c=Z(n.length)-1,x=o<<7|r-1<<4|i<<3|c,a=0,l=0;S(t,e),S(t,s),t.writeBytes([x,a,l])}function dt(t,e){t.writeByte(33),t.writeByte(255),t.writeByte(11),ft(t,"NETSCAPE2.0"),t.writeByte(3),t.writeByte(1),S(t,e),t.writeByte(0)}function it(t,e){let s=1<<Z(e.length);for(let n=0;n<s;n++){let r=[0,0,0];n<e.length&&(r=e[n]),t.writeByte(r[0]),t.writeByte(r[1]),t.writeByte(r[2])}}function ht(t,e,s,n){if(t.writeByte(44),S(t,0),S(t,0),S(t,e),S(t,s),n){let r=0,o=0,i=Z(n.length)-1;t.writeByte(128|r|o|0|i)}else t.writeByte(0)}function yt(t,e,s,n,r=8,o,i,c){$(s,n,e,r,t,o,i,c)}function S(t,e){t.writeByte(e&255),t.writeByte(e>>8&255)}function ft(t,e){for(var s=0;s<e.length;s++)t.writeByte(e.charCodeAt(s))}function Z(t){return Math.max(Math.ceil(Math.log2(t)),1)}var Bt=ct;
+window.ICH=window.ICH||{};window.ICH.GifEnc={GIFEncoder:ct,quantize:H,applyPalette:nt};
+})();
+
+</script>
+<script data-src="js/features/avatar-media.js">
+/* js/features/avatar-media.js - v1.21.5 pictures for your profile (used by js/features/profile.js):
+ *
+ *   ICH.AvMedia.animated(file, {maxBytes, size})  an animated avatar that fits the database. A GIF (or animated WebP / PNG,
+ *        which GIPHY often hands out) bigger than the limit used to fall back to its first frame, so most GIFs "didn't work".
+ *        Now it is redrawn at avatar size (256 px, then smaller / fewer frames until it fits) with js/vendor/gifenc.js.
+ *        Resolves {gif: 'data:image/gif;base64,...', shrunk} or null (not animated, or this browser can't read frames).
+ *   ICH.AvMedia.crop(src, {w, h, title})          Discord's "Edit Image" window for banners: drag to move, slider / wheel to
+ *        zoom, then Apply. Resolves a JPEG data URL of w x h, or null when cancelled.
+ *   ICH.AvMedia.pickGif(kind)                     the Choose GIF window: GIPHY search, your GIF Favorites, or paste a link.
+ *        Resolves a File, or null.
+ *   ICH.AvMedia.sniff(blob)                       the real picture type from its first bytes (links often lie about it). */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH;
+const AM=ICH.AvMedia={};
+const yieldUi=()=>new Promise(r=>setTimeout(r,0));
+
+/* ---------- what a picture really is ---------- */
+async function sniff(blob){try{const b=new Uint8Array(await blob.slice(0,16).arrayBuffer());
+  if(b[0]===0x47&&b[1]===0x49&&b[2]===0x46)return 'image/gif';
+  if(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50)return 'image/webp';
+  if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47)return 'image/png';
+  if(b[0]===0xff&&b[1]===0xd8)return 'image/jpeg';}catch(_){}
+  return String(blob.type||'').toLowerCase()}
+AM.sniff=sniff;
+const blobToDataUrl=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
+AM.dataUrl=blobToDataUrl;
+const canDecode=async t=>{try{return typeof ImageDecoder==='function'&&await ImageDecoder.isTypeSupported(t)}catch(_){return false}};
+
+/* ---------- animated avatars ---------- */
+const FRAME_CAP=200;   /* more frames than this are thinned out evenly (their delays are added together) */
+/* every frame drawn square (cover, centred) at `S` px: [{px: ImageData, ms}] */
+async function readFrames(blob,type,S){const dec=new ImageDecoder({data:await blob.arrayBuffer(),type});
+  try{await dec.tracks.ready;const tr=dec.tracks.selectedTrack,n=tr?tr.frameCount:0;if(!(n>1))return null;
+    const every=Math.ceil(n/FRAME_CAP),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
+    const out=[];let carry=0;
+    for(let i=0;i<n;i++){const r=await dec.decode({frameIndex:i});const f=r.image;
+      const ms=Math.max(20,Math.round((f.duration||100000)/1000));
+      if(i%every){carry+=ms;f.close();continue}
+      const w=f.displayWidth,h=f.displayHeight,s=Math.min(w,h);x.clearRect(0,0,S,S);x.drawImage(f,(w-s)/2,(h-s)/2,s,s,0,0,S,S);f.close();
+      if(out.length)out[out.length-1].ms+=carry;carry=0;out.push({px:x.getImageData(0,0,S,S),ms});if(i%8===7)await yieldUi()}
+    if(out.length)out[out.length-1].ms+=carry;return out.length>1?out:null}
+  finally{try{dec.close()}catch(_){}}}
+function scaled(fr,from,to){if(from===to)return fr.px.data;const a=document.createElement('canvas');a.width=a.height=from;a.getContext('2d').putImageData(fr.px,0,0);
+  const b=document.createElement('canvas');b.width=b.height=to;const y=b.getContext('2d',{willReadFrequently:true});y.imageSmoothingQuality='high';y.drawImage(a,0,0,to,to);return y.getImageData(0,0,to,to).data}
+async function encode(frames,S0,size,step,colors){const G=ICH.GifEnc,gif=G.GIFEncoder();
+  for(let i=0;i<frames.length;i+=step){let ms=0;for(let k=i;k<Math.min(i+step,frames.length);k++)ms+=frames[k].ms;
+    const d=scaled(frames[i],S0,size),pal=G.quantize(d,colors,{format:'rgba4444',oneBitAlpha:true}),idx=G.applyPalette(d,pal,'rgba4444'),ti=pal.findIndex(p=>p[3]===0);
+    gif.writeFrame(idx,size,size,{palette:pal,delay:ms,transparent:ti>=0,transparentIndex:ti>=0?ti:0});if((i/step)%6===5)await yieldUi()}
+  gif.finish();return new Blob([gif.bytes()],{type:'image/gif'})}
+/* tries from best to smallest; skips tries that can't possibly fit going by the last result */
+const TRIES=[[256,1,256],[224,1,256],[192,1,256],[160,1,256],[160,2,256],[128,2,192],[128,3,128],[112,3,128],[96,4,96],[80,5,64]];
+AM.animated=async function(file,o){o=o||{};const max=o.maxBytes||2*1048576,type=await sniff(file);
+  if(!/^image\/(gif|webp|png)$/.test(type))return null;
+  /* a GIF that already fits is kept exactly as it is (best quality) */
+  if(type==='image/gif'&&file.size<=max&&!o.force){const d=await blobToDataUrl(file);return {gif:d.replace(/^data:[^;,]*/,'data:image/gif'),shrunk:false}}
+  if(!ICH.GifEnc||!await canDecode(type)){if(type==='image/gif')throw Object.assign(new Error('This browser can’t shrink GIFs. Pick one under '+(max/1048576).toFixed(1).replace(/\.0$/,'')+' MB.'),{tooBig:true});return null}
+  const S0=TRIES[0][0],frames=await readFrames(file,type,S0);if(!frames)return null;
+  let last=null;
+  for(const [size,step,colors] of TRIES){
+    if(last){const est=last.bytes*(size*size)/(last.size*last.size)*(last.step/step)*(colors<last.colors?.8:1);if(est>max*1.25)continue}
+    const b=await encode(frames,S0,size,step,colors);last={bytes:b.size,size,step,colors};
+    if(b.size<=max){const d=await blobToDataUrl(b);return {gif:d,shrunk:true,size,frames:Math.ceil(frames.length/step)}}}
+  throw Object.assign(new Error('That GIF is too long to animate, even made smaller. Try a shorter one.'),{tooBig:true})};
+
+/* ---------- Edit Image (crop) ---------- */
+AM.crop=function(src,o){o=o||{};const W0=o.w||680,H0=o.h||240;
+  return new Promise(res=>{let done=false;
+    ICH.modal.open({title:o.title||'Edit Image',cls:'sm crpm',
+      html:'<div class="crp-stage" style="aspect-ratio:'+W0+'/'+H0+'"><img class="crp-img" alt="" draggable="false"><div class="crp-frame" aria-hidden="true"></div></div>'+
+        '<div class="crp-zoom"><span aria-hidden="true">'+ICH.icon('image',14)+'</span><input type="range" class="crp-z" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">'+ICH.icon('image',20)+'</span></div>'+
+        '<p class="muted sm crp-tip">Drag to move. Use the slider or your mouse wheel to zoom.</p>',
+      footer:'<button class="btn ghost crp-reset" type="button">Reset</button><span class="crp-sp"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-ok>Apply</button>',
+      onClose:v=>{if(!done)res(v||null)},
+      mount:(el,close)=>{const st=el.querySelector('.crp-stage'),im=el.querySelector('.crp-img'),zr=el.querySelector('.crp-z');
+        let iw=0,ih=0,z=1,ox=0,oy=0;
+        const box=()=>({W:st.clientWidth||W0,H:st.clientHeight||H0});
+        const base=()=>{const {W,H}=box();return Math.max(W/iw,H/ih)};
+        const clamp=()=>{const {W,H}=box(),dw=iw*base()*z,dh=ih*base()*z;ox=Math.min(0,Math.max(W-dw,ox));oy=Math.min(0,Math.max(H-dh,oy))};
+        const draw=()=>{clamp();const b=base()*z;im.style.width=(iw*b)+'px';im.style.height=(ih*b)+'px';im.style.transform='translate('+ox+'px,'+oy+'px)'};
+        const centre=()=>{const {W,H}=box(),b=base()*z;ox=(W-iw*b)/2;oy=(H-ih*b)/2;draw()};
+        const zoomAt=(nz,cx,cy)=>{nz=Math.min(4,Math.max(1,nz));const b0=base()*z,b1=base()*nz;ox=cx-(cx-ox)*b1/b0;oy=cy-(cy-oy)*b1/b0;z=nz;zr.value=z;draw()};
+        im.onload=()=>{iw=im.naturalWidth;ih=im.naturalHeight;if(!iw||!ih){ICH.toast('Not a valid image','err');return close()}centre()};
+        im.onerror=()=>{ICH.toast('Not a valid image','err');close()};im.src=src;
+        zr.oninput=()=>{const {W,H}=box();zoomAt(+zr.value,W/2,H/2)};
+        st.addEventListener('wheel',e=>{e.preventDefault();const r=st.getBoundingClientRect();zoomAt(z*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+        let drag=null;
+        st.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox,oy};st.setPointerCapture(e.pointerId);st.classList.add('grab')});
+        st.addEventListener('pointermove',e=>{if(!drag)return;ox=drag.ox+e.clientX-drag.x;oy=drag.oy+e.clientY-drag.y;draw()});
+        const end=()=>{drag=null;st.classList.remove('grab')};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+        st.tabIndex=0;st.setAttribute('aria-label','Image position. Arrow keys move it.');
+        st.onkeydown=e=>{const d={ArrowLeft:[10,0],ArrowRight:[-10,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];if(d){e.preventDefault();ox+=d[0];oy+=d[1];draw()}};
+        el.querySelector('.crp-reset').onclick=()=>{z=1;zr.value=1;centre()};
+        el.querySelector('[data-ok]').onclick=()=>{if(!iw)return;const {W}=box(),k=W0/W,b=base()*z,c=document.createElement('canvas');c.width=W0;c.height=H0;
+          const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W0,H0);x.imageSmoothingQuality='high';x.drawImage(im,ox*k,oy*k,iw*b*k,ih*b*k);
+          let out=c.toDataURL('image/jpeg',.9);for(let q=.82;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);
+          done=true;res(out);close(out)};
+        new ResizeObserver(()=>{if(iw)draw()}).observe(st)}})})};
+
+/* ---------- Choose GIF ---------- */
+const giphyId=u=>{const s=String(u||''),m=/giphy\.com\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]{6,40})\//.exec(s)||/i\.giphy\.com\/(?:media\/)?([A-Za-z0-9]{6,40})(?:\/|\.(?:gif|webp))/.exec(s)||/giphy\.com\/(?:gifs|stickers)\/(?:[^/?#]*-)?([A-Za-z0-9]{6,40})(?:[/?#]|$)/.exec(s);return m?m[1]:null};
+const proxyUrl=id=>{const G=ICH.Guard,b=G&&G.bases&&G.bases()[0];return b?b+(ICH.CONFIG.API_EP||'/api/z')+'?g='+encodeURIComponent(id):''};
+async function grab(u){const r=await fetch(u,{mode:'cors'});if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!/^image\//.test(await sniff(b)))throw new Error('not a picture');return b}
+/* a GIF link -> its picture. GIPHY page links work too; every GIPHY GIF can also come from i.giphy.com or our backend */
+async function fetchGif(u){const id=giphyId(u),tries=[];
+  if(/^https?:\/\/(www\.)?tenor\.com\/view\//i.test(u))throw new Error('That’s a Tenor page, not the GIF itself. Right-click the GIF and choose “Copy image address”, then paste that.');
+  if(!(id&&/giphy\.com\/(gifs|stickers)\//.test(u)))tries.push(u);
+  if(id){tries.push('https://i.giphy.com/media/'+id+'/giphy.gif');const p=proxyUrl(id);if(p)tries.push(p)}
+  tries.push('https://wsrv.nl/?url='+encodeURIComponent(u)+'&output=gif&n=-1');
+  for(const t of tries){try{return await grab(t)}catch(_){}}
+  throw new Error('Couldn’t load that GIF. Try another link.')}
+AM.fetchGif=fetchGif;
+AM.pickGif=function(kind){const GF=ICH.GifFavs,favs=(GF&&GF.list?GF.list():[])||[],GP=ICH.Giphy&&ICH.Giphy.search;
+  return new Promise(res=>{let done=false;
+    const finish=(close,f)=>{done=true;res(f);close()};
+    ICH.modal.open({title:'Choose a GIF',cls:'sm agif',
+      html:(GP?'<input class="input agif-q" placeholder="Search GIPHY" aria-label="Search GIFs" autocomplete="off">':'')+
+        '<div class="agif-tabs">'+(GP?'<button type="button" class="agif-tab sel" data-t="search">'+(ICH.icon('search',14)||'')+' GIPHY</button>':'')+'<button type="button" class="agif-tab'+(GP?'':' sel')+'" data-t="favs">★ Favorites <small>'+favs.length+'</small></button></div>'+
+        '<div class="agif-grid" role="list"></div>'+
+        '<div class="agif-link"><input class="input agif-u" placeholder="…or paste a GIF link (GIPHY, Tenor image address, any .gif)" aria-label="GIF link" maxlength="800"><button class="btn primary sm agif-go" type="button">Use link</button></div>'+
+        (kind==='banner'?'<p class="muted sm">Banners can’t move: you’ll crop the GIF’s first frame.</p>':''),
+      onClose:()=>{if(!done)res(null)},
+      mount:(el,close)=>{const grid=el.querySelector('.agif-grid'),q=el.querySelector('.agif-q');let tab=GP?'search':'favs',seq=0;
+        const busy=on=>{el.classList.toggle('agif-busy',!!on)};
+        const use=async(get)=>{if(el.classList.contains('agif-busy'))return;busy(true);try{const b=await get();const t=await sniff(b);finish(close,new File([b],'pick.'+(t.split('/')[1]||'gif'),{type:t}))}catch(e){busy(false);ICH.toast((e&&e.message)||'Couldn’t use that GIF.','err')}};
+        const tile=(i,thumb,label)=>'<button type="button" class="agif-t" data-i="'+i+'" aria-label="'+esc(label||'GIF')+'"><img src="'+esc(thumb)+'" alt="" loading="lazy"></button>';
+        const showFavs=()=>{grid.__list=favs;if(!favs.length){grid.innerHTML='<p class="muted pad">No favorite GIFs yet. Star GIFs in chat and they show up here.</p>';return}
+          grid.innerHTML=favs.map((x,i)=>x.u?tile(i,x.u,x.t):'<button type="button" class="agif-t" data-i="'+i+'" aria-label="'+esc(x.t||'GIF')+'"><span class="spin sm"></span></button>').join('');
+          favs.forEach((x,i)=>{if(!x.f||!ICH.Files)return;ICH.Files.url(x.f).then(u=>{const b=grid.querySelector('.agif-t[data-i="'+i+'"]');if(b&&grid.__list===favs)b.innerHTML='<img src="'+u+'" alt="">'}).catch(()=>{const b=grid.querySelector('.agif-t[data-i="'+i+'"]');if(b){b.disabled=true;b.innerHTML=ICH.icon('x',14)}})})};
+        const search=async v=>{const my=++seq;grid.innerHTML='<p class="muted pad">Loading GIFs…</p>';try{const l=await GP(v);if(my!==seq||tab!=='search')return;grid.__list=l;
+            grid.innerHTML=l.length?l.map((g,i)=>tile(i,g.thumb,g.title)).join(''):'<p class="muted pad">No GIFs found.</p>'}catch(e){if(my===seq)grid.innerHTML='<p class="muted pad">'+esc((e&&e.message)||'GIFs unavailable.')+'</p>'}};
+        const show=t=>{tab=t;el.querySelectorAll('.agif-tab').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));if(q)q.hidden=t!=='search';if(t==='favs')showFavs();else search(q?q.value:'')};
+        el.querySelectorAll('.agif-tab').forEach(b=>b.onclick=()=>show(b.dataset.t));
+        let qt=0;if(q)q.oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>search(q.value),450)};
+        grid.onclick=e=>{const b=e.target.closest('.agif-t');if(!b||b.disabled)return;const x=(grid.__list||[])[+b.dataset.i];if(!x)return;
+          if(grid.__list===favs){if(x.f)return use(async()=>{const u=await ICH.Files.url(x.f);return (await fetch(u)).blob()});return use(()=>fetchGif(x.u))}
+          use(()=>fetchGif(x.url||x.thumb))};
+        const u=el.querySelector('.agif-u'),go=()=>{const v=String(u.value||'').trim();if(!/^https?:\/\//i.test(v))return ICH.toast('Paste a link that starts with https://','err');use(()=>fetchGif(v))};
+        el.querySelector('.agif-go').onclick=go;u.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+        show(tab);if(q)setTimeout(()=>q.focus(),30)}})})};
 })();
 
 </script>
@@ -8825,7 +9232,7 @@ A.editStatus=()=>{const me=S().me();ICH.popout.close();
   statusModal(me,{text:me.customStatus||'',emoji:me.statusEmoji||''},r=>{const x=S().updateMe({customStatus:r.text,statusEmoji:r.emoji});if(x&&x.ok===false){ICH.toast(x.error,'err');return false}
     if(r.clear!=null||!(r.text||r.emoji)){let at=null;if(r.clear==='today'){const d=new Date();d.setHours(23,59,59,0);at=d.getTime()}else if(r.clear>0)at=Date.now()+r.clear;S().setPref('statusClearAt',(r.text||r.emoji)?at:null)}ICH.toast(r.text||r.emoji?'Status set':'Status cleared','ok')})};
 P.openEditor=function(){
-  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='home';touched={banner:false,avatar:false};
+  const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));sec='home';touched={banner:false,avatar:false};pickedRecent=null;
   try{if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantBanner)ICH.Remote.wantBanner(me.id)}catch(_){}
   ICH.popout.close();
   ICH.modal.open({raw:true,cls:'editor ed2 ed3',dismissable:false,html:'<button class="modal-x ed3-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button>'+
@@ -8873,35 +9280,66 @@ const recentList=()=>{const v=S().pref('recentAv',[]);return (Array.isArray(v)?v
 async function recentUrl(fid){if(recentUrls[fid])return recentUrls[fid];if(!ICH.Files)throw new Error('no files');const u=await ICH.Files.url(fid);recentUrls[fid]=u;return u}
 const toDataUrl=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=()=>rej(fr.error);fr.readAsDataURL(blob)});
 const dataBlob=d=>{const i=d.indexOf(','),b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:(/^data:([^;,]+)/.exec(d)||[])[1]||'image/jpeg'})};
-/* after saving a new avatar: keep it (and the one it replaced) in your recent avatars, so you can switch back */
-async function rememberAvatar(newImg,oldImg){if(ICH.MODE!=='online'||!ICH.Files)return;try{let l=recentList();const add=async img=>{if(!img||!/^data:image\//.test(img))return;const h=String(ICH.hash(img));if(l.some(x=>x.h===h))return;
-    const fid=await ICH.Files.put(dataBlob(img),{name:'avatar.jpg'});l=[{fid,h,at:Date.now()}].concat(l)};
-  await add(oldImg);await add(newImg);
-  if(newImg){const h=String(ICH.hash(newImg)),i=l.findIndex(x=>x.h===h);if(i>0){const [x]=l.splice(i,1);l.unshift(x)}}
-  const drop=l.slice(RECENT_MAX);l=l.slice(0,RECENT_MAX);await S().setPref('recentAv',l);drop.forEach(x=>{try{ICH.Files.del(x.fid)}catch(_){}})}catch(e){console.warn('[profile] recent avatars',e&&e.message)}}
+/* v1.21.5: stored avatar files come back as application/octet-stream (Files only trusts a few types), so a reused avatar
+   used to look like a new picture: it was re-encoded on save and later came back as a second copy. Pictures are now
+   always labelled JPEG / GIF again, and reusing one just moves it to the front. A Nitro GIF avatar is kept with its still
+   (entry.g = the GIF's file), so switching back brings the animation back too. */
+const asJpeg=d=>String(d||'').replace(/^data:[^;,]*;base64,/,'data:image/jpeg;base64,');
+const asGif=d=>String(d||'').replace(/^data:[^;,]*;base64,/,'data:image/gif;base64,');
+let pickedRecent=null;   /* {fid, img}: the recent avatar picked in this editor */
+let gifBusy=0;           /* a GIF is still being made smaller */
+async function rememberAvatar(newImg,oldImg,o){o=o||{};if(ICH.MODE!=='online'||!ICH.Files)return;try{let l=recentList();
+  const add=async(img,gif)=>{if(!img||!/^data:image\//.test(img))return;img=asJpeg(img);const h=String(ICH.hash(img)),i=l.findIndex(x=>x.h===h);
+    if(i>=0){if(gif&&!l[i].g){try{l[i]=Object.assign({},l[i],{g:await ICH.Files.put(dataBlob(asGif(gif)),{name:'avatar.gif'})})}catch(_){}}return}
+    const fid=await ICH.Files.put(dataBlob(img),{name:'avatar.jpg'});let g=null;
+    if(gif){try{g=await ICH.Files.put(dataBlob(asGif(gif)),{name:'avatar.gif'})}catch(_){}}
+    l=[Object.assign({fid,h,at:Date.now()},g?{g}:{})].concat(l)};
+  await add(oldImg,o.oldGif);
+  const ri=o.fid?l.findIndex(x=>x.fid===o.fid):-1;
+  if(ri>=0){const [x]=l.splice(ri,1);l.unshift(Object.assign({},x,{at:Date.now()}))}   /* reused: it moves to the front, nothing new is stored */
+  else{await add(newImg,o.gif);const h=String(ICH.hash(asJpeg(newImg))),i=l.findIndex(x=>x.h===h);if(i>0){const [x]=l.splice(i,1);l.unshift(x)}}
+  const drop=l.slice(RECENT_MAX);l=l.slice(0,RECENT_MAX);await S().setPref('recentAv',l);
+  drop.forEach(x=>{try{ICH.Files.del(x.fid)}catch(_){}if(x.g)try{ICH.Files.del(x.g)}catch(_){}})}catch(e){console.warn('[profile] recent avatars',e&&e.message)}}
 function selectImage(kind){const av=kind==='avatar',rec=av?recentList():[],nitroGif=av?S().hasPerk('animatedAvatar'):S().hasPerk('profileBanner');
   ICH.modal.open({title:'Select an Image',cls:'sm selimg',html:'<div class="si-tiles"><label class="si-tile si-up">'+icon('image',28)+'<b>Upload Image</b><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="siFile" hidden></label>'+
       '<button class="si-tile si-gif" data-act="siGif" data-k="'+kind+'"><span class="si-gifbg" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="si-gifl"><span class="si-gifb">GIF</span><b>'+(nitroGif?'':icon('nitro',14)+' ')+'Choose GIF</b></span></button></div>'+
-      (av?'<div class="si-rec"><b>Recent Avatars</b><small>Access your '+RECENT_MAX+' most recent avatar uploads.</small><div class="si-recl" id="siRec">'+(rec.length?rec.map(x=>'<button class="si-ra" data-act="siRecent" data-fid="'+esc(x.fid)+'" aria-label="Use this avatar"><span class="spin sm"></span></button>').join(''):'<span class="muted sm">Avatars you upload from now on show up here.</span>')+'</div></div>'
+      (av?'<div class="si-rec"><b>Recent Avatars</b><small>Access your '+RECENT_MAX+' most recent avatar uploads.</small><div class="si-recl" id="siRec">'+(rec.length?rec.map(x=>'<button class="si-ra'+(x.g?' has-gif':'')+'" data-act="siRecent" data-fid="'+esc(x.fid)+'" aria-label="Use this avatar"><span class="spin sm"></span></button>').join(''):'<span class="muted sm">Avatars you upload from now on show up here.</span>')+'</div></div>'
         :'<p class="muted sm si-note">Upload a PNG, JPG, or GIF under 10MB. Images should be at least 680x240.'+(nitroGif?'':' Banner images are a Nitro perk: you can preview one, but it won’t be saved.')+'</p>'),
     mount:(el,close)=>{const f=$('#siFile',el);f.onchange=()=>{const file=f.files[0];if(!file)return;close();useImageFile(kind,file)};
-      if(av)rec.forEach(x=>{recentUrl(x.fid).then(u=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b)b.innerHTML='<img src="'+u+'" alt="">'}).catch(()=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b){b.disabled=true;b.innerHTML=icon('x',14)}})})}})}
-A.siRecent=async el=>{const fid=el.dataset.fid;try{const u=await recentUrl(fid),blob=await (await fetch(u)).blob(),d=await toDataUrl(blob);draft.avatarImg=d;draft.avatarGif=null;touched.avatar=true;closeTop();rerender()}catch(e){ICH.toast('Couldn’t load that avatar.','err')}};
+      if(av)rec.forEach(x=>{recentUrl(x.fid).then(u=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b)b.innerHTML='<img src="'+u+'" alt="">'+(x.g?'<i class="si-gb">GIF</i>':'')}).catch(()=>{const b=el.querySelector('.si-ra[data-fid="'+x.fid+'"]');if(b){b.disabled=true;b.innerHTML=icon('x',14)}})})}})}
+A.siRecent=async el=>{const fid=el.dataset.fid,x=recentList().find(y=>y.fid===fid);if(el.__busy)return;el.__busy=true;
+  try{const u=await recentUrl(fid),d=asJpeg(await toDataUrl(await (await fetch(u)).blob()));let g=null;
+    if(x&&x.g){try{g=asGif(await toDataUrl(await (await fetch(await ICH.Files.url(x.g))).blob()))}catch(_){}}
+    draft.avatarImg=d;draft.avatarGif=g;touched.avatar=true;pickedRecent={fid,img:d};closeTop();rerender();
+    if(g&&!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}
+  catch(e){ICH.toast('Couldn’t load that avatar.','err')}finally{el.__busy=false}};
 const closeTop=()=>{const x=[...document.querySelectorAll('.modal.selimg [data-close]')].pop();if(x)x.click()};
-A.siGif=async el=>{const kind=el.dataset.k,favs=(ICH.GifFavs&&ICH.GifFavs.list?ICH.GifFavs.list():[])||[];
-  const v=await ICH.modal.prompt({title:'Choose a GIF',label:'Paste a GIF link (Tenor, Giphy, any .gif)'+(favs.length?' or pick one of your GIF favorites below':''),max:600,ok:'Use it'});if(!v)return;
-  try{let u=String(v).trim();if(!/^https?:\/\//.test(u))throw new Error('That isn’t a link.');
-    let blob=null;try{blob=await (await fetch(u,{mode:'cors'})).blob()}catch(_){blob=await (await fetch('https://wsrv.nl/?url='+encodeURIComponent(u)+'&output=gif&n=-1',{mode:'cors'})).blob()}
-    if(!/^image\//.test(blob.type||''))throw new Error('That link isn’t a picture.');closeTop();useImageFile(kind,new File([blob],'pick.gif',{type:blob.type}))}catch(e){ICH.toast((e&&e.message)||'Couldn’t use that GIF.','err')}};
+/* v1.21.5: Choose GIF is a real picker now (GIPHY search, your GIF Favorites, or a link; GIPHY page links work too) */
+A.siGif=async el=>{const kind=el.dataset.k;if(!ICH.AvMedia)return;const f=await ICH.AvMedia.pickGif(kind);if(!f)return;closeTop();useImageFile(kind,f)};
 /* an image file for the avatar or banner (same handling as the upload buttons in the side panels) */
-function useImageFile(kind,f){if(!f)return;if(f.size>10e6&&!OWN())return ICH.toast('Image too large (10MB max)','err');
-  const isGif=f.type==='image/gif'||/\.gif$/i.test(f.name||''),w=kind==='avatar'?256:680,h=kind==='avatar'?256:240;
-  const fr=new FileReader();fr.onload=()=>{const src=String(fr.result),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
-      let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>140000&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);
-      if(kind==='avatar'){draft.avatarImg=out;draft.avatarGif=null;touched.avatar=true;
-        if(isGif){if(f.size>GIF_MAX_OF())ICH.toast('That GIF is too big to animate ('+(GIF_MAX_OF()/1048576)+' MB at most): its first frame is used.','err');else{draft.avatarGif=src.replace(/^data:[^;,]*/,'data:image/gif');if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.')}}}
-      else{draft.banner=Object.assign({},draft.banner,{img:out});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.')}
-      rerender()};im.onerror=()=>ICH.toast('Not a valid image','err');im.src=src};fr.readAsDataURL(f)}
+const loadImg=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Not a valid image'));im.src=src});
+function coverJpeg(im,w,h,max){const c=document.createElement('canvas'),r=Math.max(w/im.width,h/im.height);c.width=w;c.height=h;c.getContext('2d').drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);
+  let out=c.toDataURL('image/jpeg',.88);for(let q=.8;out.length>(max||140000)&&q>.3;q-=.08)out=c.toDataURL('image/jpeg',q);return out}
+async function useImageFile(kind,f){if(!f)return;if(f.size>10e6&&!OWN())return ICH.toast('Image too large (10MB max)','err');
+  const AM=ICH.AvMedia;let type=String(f.type||'').toLowerCase(),src,im;
+  try{if(AM)type=await AM.sniff(f);src=await toDataUrl(f);im=await loadImg(src)}catch(e){return ICH.toast('Not a valid image','err')}
+  /* v1.21.5: banners open the Edit Image window first (drag / zoom to choose the part that shows). A GIF banner is its first frame. */
+  if(kind==='banner'){let base=src;
+    if(/^image\/(gif|webp)$/.test(type)||src.length>6e6){const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);base=c.toDataURL('image/jpeg',.92)}
+    const out=AM?await AM.crop(base,{w:680,h:240,title:'Edit Image'}):coverJpeg(im,680,240);if(!out)return;
+    draft.banner=Object.assign({},draft.banner,{img:out});delete draft.banner.grad;touched.banner=true;if(!S().hasPerk('profileBanner'))ICH.toast('Banner images are a Nitro perk. Preview only.');rerender();return}
+  /* avatar: the still (first frame) is used everywhere; a Nitro GIF plays on your profile */
+  const still=coverJpeg(im,256,256);draft.avatarImg=still;draft.avatarGif=null;touched.avatar=true;rerender();
+  if(!AM||!/^image\/(gif|webp|png)$/.test(type))return;
+  const big=f.size>GIF_MAX_OF();let note=null;gifBusy++;updSave();
+  try{if(big&&type==='image/gif')note=ICH.toast('Making your GIF smaller so it fits…');
+    const r=await AM.animated(f,{maxBytes:GIF_MAX_OF()});
+    if(!r||draft.avatarImg!==still)return;        /* not animated, or you picked something else meanwhile */
+    draft.avatarGif=r.gif;rerender();
+    if(!S().hasPerk('animatedAvatar'))ICH.toast('Animated avatars are a Nitro perk. Preview only: saving keeps the first frame.');
+    else if(r.shrunk)ICH.toast('GIF ready: resized to '+r.size+'×'+r.size+' so it fits.','ok')}
+  catch(e){if(draft.avatarImg===still)ICH.toast(((e&&e.message)||'Couldn’t animate that GIF.')+' Its first frame is used.','err')}
+  finally{gifBusy--;updSave()}}
 function openSec(id,scroll){sec=id||'home';rerender();const sc=eroot&&$('#eSecBody',eroot);if(!sc)return;sc.scrollTop=0;
   if(scroll){const h=[...sc.querySelectorAll('.sub-h')].find(x=>x.textContent.trim().toLowerCase().startsWith(String(scroll).toLowerCase()));if(h)sc.scrollTop=Math.max(0,h.offsetTop-sc.offsetTop-8)}}
 A.eHome=()=>{sec='home';rerender()};
@@ -8930,7 +9368,7 @@ A.wUp=el=>wMove(el.dataset.id,-1);A.wDown=el=>wMove(el.dataset.id,1);
 A.wAddGame=async el=>{const g=await ICH.modal.prompt({title:'Add a game',label:'Game name',max:30,ok:'Add'});if(!g)return;const w=draft.widgets.find(x=>x.id===el.dataset.id);if((w.games||[]).length>=20)return ICH.toast('Up to 20 games','err');w.games=(w.games||[]).concat(g);rerender()};
 A.wRemGame=el=>{const w=draft.widgets.find(x=>x.id===el.dataset.id);w.games=w.games.filter(g=>g!==el.dataset.g);rerender()};
 A.editorReset=()=>{const me=S().me();draft=JSON.parse(JSON.stringify(baseDraft()));touched={banner:false,avatar:false};rerender()};
-A.editorSave=()=>{const rejected=[];
+A.editorSave=()=>{if(gifBusy)return ICH.toast('Your GIF is still being prepared. Try again in a moment.');const rejected=[];
   [['deco','deco'],['fr','frame'],['fx','effect'],['np','nameplate'],['ns','nameStyle']].forEach(([t,k])=>{if(!owned(t,draft[k])){rejected.push(k);draft[k]=S().me()[k]}});
   if(!draft.display.trim())draft.display=S().me().display;
   {const me0=S().me();if(!canStyle()&&(draft.nameFont!==(me0.nameFont||null)||draft.nameEffect!==(me0.nameEffect||null)||JSON.stringify(draft.nameColors||null)!==JSON.stringify(me0.nameColors||null))){rejected.push('display name style (Nitro)');draft.nameFont=me0.nameFont||null;draft.nameEffect=me0.nameEffect||null;draft.nameColors=me0.nameColors||null}
@@ -8945,7 +9383,7 @@ A.editorSave=()=>{const rejected=[];
   if(draft.avatarGif&&draft.avatarGif!==meNow.avatarGif&&!S().hasPerk('animatedAvatar')){rejected.push('animation (Nitro): your avatar is the GIF’s first frame');draft.avatarGif=null}
   const avChanged=(draft.avatarImg||null)!==(meNow.avatarImg||null)&&draft.avatarImg;
   S().updateMe(Object.assign({},draft,{display:draft.display.trim()}));S().track('profile');
-  if(avChanged)rememberAvatar(draft.avatarImg,meNow.avatarImg||null);
+  if(avChanged)rememberAvatar(draft.avatarImg,meNow.avatarImg||null,{fid:pickedRecent&&pickedRecent.img===draft.avatarImg?pickedRecent.fid:null,gif:draft.avatarGif||null,oldGif:meNow.avatarGif||null});pickedRecent=null;
   ICH.toast(rejected.length?'Saved. Locked items were not applied: '+rejected.join(', '):'Profile saved',rejected.length?'':'ok');const m=ICH.modal;m.closeAll()};
 A.editorClose=async()=>{const dirty=isDirty();
   if(!dirty||await ICH.modal.confirm({title:'Discard changes?',text:'Your unsaved profile changes will be lost.',ok:'Discard',danger:true}))ICH.modal.closeAll()};
@@ -9232,7 +9670,7 @@ const chatPage={
       st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
     Chat.seen(c.id);
     const lh=listHtml(c);st.firstHtml=lh;
-    return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div class="jp-dock"><div class="jump-present" id="jumpPresent" hidden><span>You’re Viewing Older Messages</span><button type="button" data-act="jumpPresent">Jump To Present</button></div></div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
+    return '<div class="chat">'+(c.dm&&ICH.Voice&&ICH.Voice.dmSlot?ICH.Voice.dmSlot(c.id):'')+'<div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div class="jp-dock"><div class="jump-present" id="jumpPresent" hidden><span>You’re Viewing Older Messages</span><button type="button" data-act="jumpPresent">Jump To Present</button></div></div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
   mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){if(st.firstHtml!=null){m.__html=st.firstHtml;stampRows(m,st.firstHtml);st.firstHtml=null}else stampRows(m);stick(m);
       /* v1.20.6: back to where you were (any way you left: another channel, Friends, Settings...) */
       {const a=viewOf(c.id).anchor;if(a){const cssId=window.CSS&&CSS.escape?CSS.escape(a.id):a.id;
@@ -9254,7 +9692,7 @@ const chatPage={
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,ah):a.innerHTML=ah;a.__h=ah;a.hidden=!ah;if(a.scrollTop!==k)a.scrollTop=k}}}catch(e){console.error('[ich] page parts',e)}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){if(ICH.MsgSearch)ICH.MsgSearch.beforeRedraw();tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,ah):a.innerHTML=ah;a.__h=ah;a.hidden=!ah;if(a.scrollTop!==k)a.scrollTop=k}}}catch(e){console.error('[ich] page parts',e)}
     return true;
   }
 };
@@ -9427,7 +9865,7 @@ function addFiles(files){
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 Chat.lastPending=()=>st.pending[st.pending.length-1]||null;
-function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
+function bindSearch(c){if(ICH.MsgSearch)return ICH.MsgSearch.bind(c);const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 /* v1.20.6: search looks further back than what's loaded: older messages are read from the database 200 at a time (up to
    about 2,000 back) until 25 matches turn up; clicking a result jumps there and loads the messages around it */
 const plainOf=m=>(ICH.Mentions?ICH.Mentions.plain(m.text||''):(m.text||''));
@@ -9593,11 +10031,17 @@ document.addEventListener('keydown',e=>{const msgs=e.target.closest&&e.target.cl
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();confirmDelete(id,e.shiftKey)}else if(e.key==='Enter'||e.key==='ContextMenu'){e.preventDefault();const r=cur.getBoundingClientRect();msgMenu(id,r.right-40,r.top+8)}});
 A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.clientX,e.clientY);
 A.showPins=el=>{const c=ctxInfo(ICH.route),RM=RMo();
+  /* v1.21.5: the same cards as search results (ICH.MsgSearch.card), with Jump and, if you can pin, Unpin */
+  const sid=c.ch?c.ch.serverId:null,canPin=!sid||S().can(sid,S().meId(),'manageMessages'),MS=ICH.MsgSearch;
   const draw=busy=>{const p=S().pinned(c.id).slice().sort((a,b)=>(b.pinAt||b.at)-(a.pinAt||a.at));
-    return '<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+esc(m.id)+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(plainOf(m)||'(attachment)')+'</p></div></div>').join(''):busy?'':ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+
-      (busy?'<div class="loadmore auto"><span class="spin"></span>Loading pins…</div>':'')+'</div>'};
-  ICH.popout.open(draw(!!RM),el,{place:'left',cls:'searchpop pinpop'});
-  if(RM&&RM.pinsOf)RM.pinsOf(c.id).then(()=>{const e=document.querySelector('.pinpop .spop');if(e)e.outerHTML=draw(false)})};
+    const card=m=>MS?MS.card(Object.assign({},m,{chId:c.id}),{act:'jumpTo',cls:'pin',tools:canPin?'<button class="ibtn sm mc-unpin" type="button" data-act="unpinHere" data-id="'+esc(m.id)+'" data-tip="Unpin" aria-label="Unpin message">'+icon('x',14)+'</button>':''}):'<div class="sres" data-act="jumpTo" data-id="'+esc(m.id)+'">'+esc(plainOf(m))+'</div>';
+    return '<div class="spop pins"><div class="srp-head">'+icon('pin',20)+'<b>Pinned Messages</b></div><div class="srp-list">'+(p.length?p.map(card).join(''):busy?'':'<div class="srp-empty">'+icon('pin',56)+'<b>This '+(c.dm?'conversation':'channel')+' doesn’t have any pinned messages… yet.</b><p class="muted">Pin a message from its … menu (or hover it and press P).</p></div>')+
+      (busy?'<div class="loadmore auto"><span class="spin"></span>Loading pins…</div>':'')+'</div></div>'};
+  const at=el.getBoundingClientRect?el.getBoundingClientRect():el;ICH.popout.open(draw(!!RM),{left:at.left,right:at.right,top:at.bottom+6,bottom:at.bottom+6},{place:'left',cls:'searchpop pinpop'});
+  const pp=ICH.popout.el();if(pp){const w=pp.offsetWidth;pp.style.left=Math.max(8,Math.min(at.right-w,innerWidth-w-8))+'px';pp.style.top=(at.bottom+8)+'px'}
+  A.showPins._re=()=>{const e=document.querySelector('.pinpop .spop');if(e)e.outerHTML=draw(false)};
+  if(RM&&RM.pinsOf)RM.pinsOf(c.id).then(A.showPins._re)};
+A.unpinHere=el=>{const r=S().togglePin(el.dataset.id);if(r&&!r.ok)return ICH.toast(r.error,'err');setTimeout(()=>A.showPins._re&&A.showPins._re(),60)};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
 A.toggleMembers=()=>{
   /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */
@@ -9681,6 +10125,198 @@ document.addEventListener('keydown',e=>{const t=$('#composer');if(!t||e.defaultP
 /* Discord's composer emoji button: a grey face that turns into a random coloured one on hover */
 (function(){const FACES=['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😍','🥰','😘','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤔','😎','🤓','🥳','🤩','😺','😸','😻'];
 document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.cbtn[data-tab="emoji"]');if(!b||b.contains(e.relatedTarget))return;const c=b.querySelector('.cemo');if(c)c.textContent=FACES[Math.floor(Math.random()*FACES.length)]})})();
+
+</script>
+<script data-src="js/features/msgsearch.js">
+/* js/features/msgsearch.js - v1.21.5 message search, like Discord's.
+ *
+ * Why it "didn't work": the top bar is rebuilt whenever anything in it changes (someone's status or activity, a topic,
+ * the voice chip...), and that wiped what you were typing and took the cursor out of the box. Now the box keeps its text
+ * and cursor through redraws, and the search lives here:
+ *   - the dropdown under the box (on focus): Filters (from: / in: / has: / mentions: / more: before: after: during:
+ *     pinned:), suggestions for each filter (people, channels, types, dates) and your search History (with a bin).
+ *     Arrow keys / Enter / Tab pick; Escape closes.
+ *   - the results panel on the right (where the member list is, which it hides while open): "N Results", Sort
+ *     (Newest / Oldest / Most Relevant), results grouped by channel (# name) or DM (@ name), each a card like the Pinned
+ *     Messages ones, with Jump. 25 a page with page buttons. Jumping keeps the panel open, like Discord.
+ *   - a server searches every channel you can see in it: what's on this device plus older messages read from the
+ *     database (this channel up to ~2,000 back, the others ~400 back); a DM searches that DM.
+ *   - Ctrl+F (Cmd+F) jumps to the box.
+ * Pinned Messages (chat.js A.showPins) uses the same cards (ICH.MsgSearch.card). */
+(function(){
+'use strict';
+const ICH=window.ICH,{esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions;
+const MS=ICH.MsgSearch={};
+Object.assign(ICH.ICONS,{paperclip:'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  sort:'<path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/>'});
+const RM=()=>(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.scan)?ICH.Remote:null;
+const ST={chId:null,q:'',open:false,sort:'new',page:0,res:[],busy:false,run:0,read:0,scope:null,sel:-1,items:[],dropOpen:false,lastQ:''};
+const PER=25,MAXRES=1000;
+const plainOf=m=>(ICH.Mentions?ICH.Mentions.plain(m.text||''):(m.text||''));
+const HAS=[['link','link','A link'],['embed','link','An embed (a link preview)'],['file','paperclip','Any file'],['image','image','An image'],['video','video','A video'],['sound','music','A sound or voice message'],['gif','gif','A GIF'],['sticker','smile','A sticker'],['poll','chart','A poll']];
+/* ---------------- where we are ---------------- */
+function scope(){const r=ICH.route||{},me=S().meId();
+  if(r.page==='dm'&&r.a){const d=S().dm(r.a);if(!d)return null;return {kind:'dm',chId:d.id,chs:[d.id],users:d.members.map(String),name:S().dmTitle(d)}}
+  if(r.page==='server'&&r.a&&r.b){const s=S().server(r.a),c=S().channel(r.b);if(!s||!c)return null;
+    const seen=x=>(x.type==='text'||x.type==='announce')&&(!ICH.chAllowed||ICH.chAllowed(x,me,'view'));
+    return {kind:'server',sid:s.id,chId:c.id,chs:S().channels(s.id).filter(seen).map(x=>x.id),users:null,name:s.name}}
+  return null}
+function people(sc){if(!sc)return [];let ids=sc.users;
+  if(!ids){const set=new Set();sc.chs.forEach(ch=>S().messages(ch).slice(-300).forEach(m=>set.add(String(m.authorId))));
+    try{S().membersOf(sc.sid).slice(0,4000).forEach(m=>set.add(String(m.userId)))}catch(_){}ids=[...set]}
+  return ids.map(id=>S().user(id)).filter(u=>u&&!u.deleted)}
+/* ---------------- the query ---------------- */
+const KEYS=['from','mentions','has','in','before','after','during','pinned'];
+function tokens(q){const out=[],re=/(\b(?:from|mentions|has|in|before|after|during|pinned):)(?:"([^"]*)"|(\S*))/gi;let m,rest=q;
+  while((m=re.exec(q))){out.push({k:m[1].slice(0,-1).toLowerCase(),v:(m[2]!=null?m[2]:m[3]||'').trim()})}
+  rest=q.replace(re,' ').replace(/\s+/g,' ').trim();return {f:out.filter(t=>t.v),text:rest}}
+const day=s=>{s=String(s||'').toLowerCase().trim();const n=new Date();n.setHours(0,0,0,0);if(s==='today')return n.getTime();if(s==='yesterday')return n.getTime()-864e5;
+  let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);if(m)return new Date(+m[1],+m[2]-1,+m[3]).getTime();
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s);if(m)return new Date(+m[3]<100?2000+ +m[3]:+m[3],+m[1]-1,+m[2]).getTime();return NaN};
+function userOf(v,sc){v=String(v||'').replace(/^@/,'').toLowerCase();if(!v)return null;const l=people(sc);
+  return l.find(u=>String(u.username||'').toLowerCase()===v)||l.find(u=>String(S().displayName(u.id)||'').toLowerCase()===v)||(S().userByName&&S().userByName(v))||null}
+function chanOf(v,sc){v=String(v||'').replace(/^#/,'').toLowerCase();if(!sc||sc.kind!=='server')return null;return sc.chs.map(id=>S().channel(id)).find(c=>c&&String(c.name).toLowerCase()===v)||null}
+/* a test for one message, from the query */
+function compile(q,sc){const {f,text}=tokens(q),bad=[];const terms=text.toLowerCase().split(/\s+/).filter(Boolean);
+  const from=new Set(),ment=new Set(),has=new Set(),ins=new Set();let lo=-Infinity,hi=Infinity,pin=null;
+  f.forEach(t=>{if(t.k==='from'||t.k==='mentions'){const u=userOf(t.v,sc);if(!u)return bad.push(t.k+':'+t.v);(t.k==='from'?from:ment).add(String(u.id))}
+    else if(t.k==='has'){const v=t.v.toLowerCase();if(!HAS.some(h=>h[0]===v))return bad.push('has:'+t.v);has.add(v)}
+    else if(t.k==='in'){const c=chanOf(t.v,sc);if(!c)return bad.push('in:'+t.v);ins.add(c.id)}
+    else if(t.k==='pinned'){pin=/^(true|yes|1)$/i.test(t.v)}
+    else{const d=day(t.v);if(!isFinite(d))return bad.push(t.k+':'+t.v);if(t.k==='before')hi=Math.min(hi,d);else if(t.k==='after')lo=Math.max(lo,d+864e5-1);else{lo=Math.max(lo,d-1);hi=Math.min(hi,d+864e5)}}});
+  const kinds=m=>{const a=m.attach||[],t=m.text||'',k=new Set();if(/https?:\/\/\S/i.test(t)){k.add('link');k.add('embed')}
+    if(a.length)k.add('file');a.forEach(x=>{const ty=x&&x.type;if(ty==='image')k.add('image');if(ty==='gif'){k.add('gif');k.add('image')}if(ty==='video')k.add('video');if(ty==='audio')k.add('sound');if(ty==='sticker'){k.add('sticker');k.delete('file')}});if(m.poll)k.add('poll');return k};
+  const test=m=>{if(!m||m.sys||m.deleted||(ICH.Vus&&ICH.Vus.isMsg(m))||S().hiddenKind(m))return 0;
+    if(from.size&&!from.has(String(m.authorId)))return 0;if(ins.size&&!ins.has(m.chId))return 0;if(!(m.at>lo&&m.at<hi))return 0;if(pin!=null&&!!m.pinned!==pin)return 0;
+    if(ment.size){const t=m.text||'';if(![...ment].some(id=>t.indexOf('<@'+id+'>')>=0))return 0}
+    if(has.size){const k=kinds(m);if(![...has].every(h=>k.has(h)))return 0}
+    if(!terms.length)return 1;const p=(plainOf(m)+' '+(m.attach||[]).map(a=>a&&a.name||'').join(' ')).toLowerCase();let score=0;
+    for(const w of terms){const i=p.indexOf(w);if(i<0)return 0;score+=1+(p.split(w).length-2)*.3}return score};
+  return {test,terms,bad,empty:!f.length&&!terms.length,ins}}
+/* ---------------- history ---------------- */
+const hist=()=>{const h=S().pref('searchHist',[]);return Array.isArray(h)?h.filter(x=>typeof x==='string').slice(0,8):[]};
+function remember(q){const h=hist().filter(x=>x!==q);h.unshift(q);S().setPref('searchHist',h.slice(0,8))}
+/* ---------------- the box ---------------- */
+let input=null;
+MS.bind=function(c){const i=document.getElementById('chatSearch');if(!i)return;input=i;const sc=scope();const id=sc?sc.chId:null;
+  /* a new channel: a new search (Discord keeps one per channel) */
+  if(ST.chId!==id){if(ST.open&&!(sc&&ST.scope&&sc.kind==='server'&&ST.scope.kind==='server'&&sc.sid===ST.scope.sid))closePanel(true);if(!ST.open)ST.q='';ST.chId=id}
+  i.value=ST.q;i.setAttribute('autocomplete','off');i.setAttribute('spellcheck','false');const box=i.closest('.tsearch');if(box)box.classList.toggle('has-q',!!ST.q);
+  if(box&&!box.querySelector('.ts-x')){const x=document.createElement('button');x.type='button';x.className='ts-x';x.setAttribute('aria-label','Clear search');x.innerHTML=icon('x',14);x.onmousedown=e=>{e.preventDefault();clear(true)};box.appendChild(x)}
+  i.onfocus=()=>{ST.focus=true;if(box)box.classList.add('foc');drop()};
+  i.onblur=()=>{setTimeout(()=>{if(document.activeElement!==input){ST.focus=false;if(box)box.classList.remove('foc');closeDrop()}},120)};
+  i.oninput=()=>{ST.q=i.value;if(box)box.classList.toggle('has-q',!!ST.q);ST.sel=-1;drop()};
+  i.onkeydown=e=>{const n=ST.items.length;
+    if(e.key==='ArrowDown'&&ST.dropOpen&&n){e.preventDefault();ST.sel=(ST.sel+1)%n;mark()}
+    else if(e.key==='ArrowUp'&&ST.dropOpen&&n){e.preventDefault();ST.sel=(ST.sel-1+n)%n;mark()}
+    else if((e.key==='Enter'||e.key==='Tab')&&ST.dropOpen&&ST.sel>=0&&ST.items[ST.sel]){e.preventDefault();pick(ST.items[ST.sel])}
+    else if(e.key==='Enter'){e.preventDefault();go()}
+    else if(e.key==='Escape'){e.preventDefault();if(ST.dropOpen)closeDrop();else if(ST.q)clear(false);else i.blur()}};
+  if(ST.refocus){ST.refocus=false;i.focus();try{i.setSelectionRange(ST.caret,ST.caret)}catch(_){}}};
+/* chat.js calls this before it rebuilds the top bar, so the cursor stays in the box */
+MS.beforeRedraw=()=>{const i=document.getElementById('chatSearch');if(i&&document.activeElement===i){ST.refocus=true;ST.caret=i.selectionStart}};
+function clear(keepFocus){ST.q='';if(input){input.value='';const b=input.closest('.tsearch');if(b)b.classList.remove('has-q');if(keepFocus)input.focus()}closePanel();if(keepFocus)drop()}
+/* ---------------- the dropdown ---------------- */
+let dropEl=null;
+function closeDrop(){ST.dropOpen=false;ST.items=[];ST.sel=-1;if(dropEl){dropEl.remove();dropEl=null}}
+function cur(){const v=input?input.value:'',pos=input?input.selectionStart:v.length,before=v.slice(0,pos),m=/(\S*)$/.exec(before),w=m?m[1]:'';
+  const t=/^(from|mentions|has|in|before|after|during|pinned):(.*)$/i.exec(w);return {w,start:pos-w.length,end:pos,key:t?t[1].toLowerCase():null,val:t?t[2]:null}}
+function drop(){if(!input||!ST.focus)return;const sc=scope();if(!sc)return closeDrop();const c=cur(),items=[];let h='';
+  const row=(it,ic,main,sub)=>{items.push(it);return '<div class="sd-row" data-i="'+(items.length-1)+'" role="option">'+(ic||'')+'<div class="sd-t"><b>'+main+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div></div>'};
+  if(c.key==='from'||c.key==='mentions'){const v=c.val.replace(/^@/,'').toLowerCase();
+    const l=people(sc).filter(u=>!v||String(u.username||'').toLowerCase().indexOf(v)>=0||String(S().displayName(u.id)||'').toLowerCase().indexOf(v)>=0).slice(0,8);
+    h='<div class="sd-h">'+(c.key==='from'?'From user':'Mentions user')+'</div>'+(l.length?l.map(u=>row({ins:c.key+':'+u.username+' '},ui.avatar(u,24,{deco:false}),esc(S().displayName(u.id)),esc(u.username))).join(''):'<p class="sd-none">No one matches.</p>')}
+  else if(c.key==='has'){const v=c.val.toLowerCase();h='<div class="sd-h">Message contains</div>'+HAS.filter(x=>!v||x[0].indexOf(v)===0).map(x=>row({ins:'has:'+x[0]+' '},'<span class="sd-ic">'+icon(x[1],18)+'</span>',x[0],x[2])).join('')}
+  else if(c.key==='in'){if(sc.kind!=='server')h='<p class="sd-none">in: works in servers.</p>';else{const v=c.val.replace(/^#/,'').toLowerCase();
+    h='<div class="sd-h">In channel</div>'+sc.chs.map(id=>S().channel(id)).filter(x=>x&&(!v||String(x.name).toLowerCase().indexOf(v)>=0)).slice(0,10).map(x=>row({ins:'in:'+x.name+' '},'<span class="sd-ic">'+icon('hash',18)+'</span>',esc(x.name),'')).join('')}}
+  else if(c.key==='before'||c.key==='after'||c.key==='during'){const n=new Date(),f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    h='<div class="sd-h">Date (YYYY-MM-DD)</div>'+[0,1,7,30,365].map(k=>{const d=new Date(n.getTime()-k*864e5);return row({ins:c.key+':'+f(d)+' '},'<span class="sd-ic">'+icon('calendar',18)+'</span>',f(d),k===0?'Today':k===1?'Yesterday':k===7?'A week ago':k===30?'A month ago':'A year ago')}).join('')}
+  else if(c.key==='pinned'){h='<div class="sd-h">Pinned</div>'+row({ins:'pinned:true '},'<span class="sd-ic">'+icon('pin',18)+'</span>','true','Only pinned messages')+row({ins:'pinned:false '},'<span class="sd-ic">'+icon('pin',18)+'</span>','false','Only messages that aren’t pinned')}
+  else{const F=[['from:','user','From a specific user','from: user'],sc.kind==='server'?['in:','hash','Sent in a specific channel','in: channel']:null,['has:','paperclip','Includes a specific type of data','has: link, embed or file'],['mentions:','at','Mentions a specific user','mentions: user']].filter(Boolean);
+    h='<div class="sd-h">Filters</div>'+F.map(x=>row({ins:x[0],raw:1},'<span class="sd-ic">'+icon(x[1],20)+'</span>',esc(x[2]),'<b>'+esc(x[3].split(':')[0])+':</b>'+esc(x[3].split(':')[1]))).join('');
+    if(ST.more)h+=[['before:','calendar','Before a date','before: 2026-12-01'],['after:','calendar','After a date','after: 2026-12-01'],['during:','calendar','On a day','during: today'],['pinned:','pin','Pinned or not','pinned: true']].map(x=>row({ins:x[0],raw:1},'<span class="sd-ic">'+icon(x[1],20)+'</span>',esc(x[2]),'<b>'+esc(x[3].split(':')[0])+':</b>'+esc(x[3].split(':').slice(1).join(':')))).join('');
+    else h+=row({more:1},'<span class="sd-ic">'+icon('sliders',20)+'</span>','More filters','dates, pinned, and more');
+    const H=hist().filter(x=>!c.w||x.toLowerCase().indexOf(input.value.trim().toLowerCase())>=0);
+    if(H.length)h+='<div class="sd-sep"></div><div class="sd-h">History<button class="sd-bin" type="button" data-bin="1" aria-label="Clear search history" data-tip="Clear History">'+icon('trash',16)+'</button></div>'+H.map(x=>row({q:x},'<span class="sd-ic">'+icon('search',18)+'</span>',esc(x),'')).join('')}
+  ST.items=items;if(ST.sel>=items.length)ST.sel=-1;
+  if(!dropEl){dropEl=document.createElement('div');dropEl.className='sdrop';dropEl.setAttribute('role','listbox');document.body.appendChild(dropEl);
+    dropEl.addEventListener('mousedown',e=>{e.preventDefault();const b=e.target.closest('[data-bin]');if(b){S().setPref('searchHist',[]);drop();return}const r=e.target.closest('.sd-row');if(r)pick(ST.items[+r.dataset.i])})}
+  dropEl.innerHTML=h;ST.dropOpen=true;place();mark()}
+function place(){if(!dropEl||!input)return;const r=(input.closest('.tsearch')||input).getBoundingClientRect(),w=Math.min(400,innerWidth-16);dropEl.style.width=w+'px';
+  dropEl.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';dropEl.style.top=(r.bottom+6)+'px';dropEl.style.maxHeight=(innerHeight-r.bottom-20)+'px'}
+addEventListener('resize',place);
+function mark(){if(!dropEl)return;dropEl.querySelectorAll('.sd-row').forEach(r=>r.classList.toggle('sel',+r.dataset.i===ST.sel));const s=dropEl.querySelector('.sd-row.sel');if(s)s.scrollIntoView({block:'nearest'})}
+function pick(it){if(!it||!input)return;if(it.more){ST.more=true;drop();return}
+  if(it.q){input.value=ST.q=it.q;go();return}
+  const c=cur(),v=input.value;let nv,pos;
+  if(it.raw){const sp=c.w&&!c.key?c.start:c.end;nv=v.slice(0,sp)+(sp&&!/\s$/.test(v.slice(0,sp))?' ':'')+it.ins+v.slice(c.end);pos=nv.length-v.slice(c.end).length}
+  else{nv=v.slice(0,c.start)+it.ins+v.slice(c.end).replace(/^\s+/,'');pos=c.start+it.ins.length}
+  input.value=ST.q=nv;const b=input.closest('.tsearch');if(b)b.classList.add('has-q');input.focus();try{input.setSelectionRange(pos,pos)}catch(_){}ST.sel=-1;drop()}
+/* ---------------- searching ---------------- */
+function go(){const q=(input?input.value:ST.q).trim();ST.q=q;closeDrop();const sc=scope();if(!q||!sc)return;
+  const C=compile(q,sc);if(C.bad.length&&C.empty)return ICH.toast('Couldn’t understand '+C.bad.join(', ')+'.','err');
+  if(C.empty)return;remember(q);ST.lastQ=q;ST.scope=sc;ST.page=0;ST.open=true;ST.bad=C.bad;
+  const run=++ST.run,res=new Map();ST.res=[];ST.busy=true;ST.read=0;
+  const chs=C.ins.size?[...C.ins]:sc.chs;
+  const add=m=>{if(res.size>=MAXRES||res.has(m.id))return;const s=C.test(m);if(s)res.set(m.id,Object.assign({},m,{_s:s}))};
+  chs.forEach(ch=>S().messages(ch).forEach(add));
+  const flush=()=>{if(run!==ST.run)return;ST.res=[...res.values()];show()};flush();if(input)input.blur();
+  const R=RM();if(!R){ST.busy=false;return flush()}
+  (async()=>{try{const order=[sc.chId].concat(chs.filter(x=>x!==sc.chId)).filter(x=>chs.includes(x));
+      for(const ch of order){if(run!==ST.run)return;const lim=ch===sc.chId||chs.length===1?2000:400;let before=Date.now()+6e4,read=0;
+        while(run===ST.run&&read<lim&&res.size<MAXRES){let page;try{page=await R.scan(ch,before,200)}catch(e){break}if(run!==ST.run)return;if(!page||!page.length)break;
+          read+=page.length;ST.read+=page.length;page.forEach(m=>{if(!m.chId)m.chId=ch;add(m)});const lo=page[page.length-1].at;if(!(lo<before)||page.length<200)break;before=lo;flush()}}}
+    catch(e){console.warn('[search]',e)}if(run!==ST.run)return;ST.busy=false;flush()})()}
+MS.run=q=>{if(input){input.value=q;ST.q=q}go()};
+/* ---------------- results panel ---------------- */
+function sorted(){const l=ST.res.slice();if(ST.sort==='old')l.sort((a,b)=>a.at-b.at);else if(ST.sort==='rel')l.sort((a,b)=>(b._s-a._s)||(b.at-a.at));else l.sort((a,b)=>b.at-a.at);return l}
+const hl=(t,terms)=>{let h=esc(t);if(!terms.length)return h;const re=new RegExp('('+terms.map(w=>esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');return h.replace(re,'<mark>$1</mark>')};
+/* one message as a card (search results and Pinned Messages) */
+MS.card=function(m,o){o=o||{};const u=S().user(m.authorId)||{id:m.authorId},txt=plainOf(m),a=(m.attach||[]).filter(Boolean),img=a.find(x=>(x.type==='image'||x.type==='gif')&&x.src&&/^(data:image\/|https:)/.test(x.src));
+  const other=a.filter(x=>x!==img).map(x=>x.type==='sticker'?'Sticker':x.type==='audio'?'Voice message':x.type==='video'?'Video':x.type==='gif'?'GIF':x.type==='image'?'Image':(x.name||'File'));
+  return '<div class="mcard'+(o.cls?' '+o.cls:'')+'" data-act="'+(o.act||'srchJump')+'" data-id="'+esc(m.id)+'" data-ch="'+esc(m.chId||'')+'" role="button" tabindex="0">'+ui.avatar(u,40,{deco:false})+
+    '<div class="mc-b"><div class="mc-h"><span class="mc-n">'+(ui.name?ui.name(u):esc(S().displayName(u.id)))+'</span><small>'+ICH.stamp(m.at)+'</small></div>'+
+    (txt?'<div class="mc-t">'+hl(txt.length>900?txt.slice(0,900)+'…':txt,o.terms||[])+'</div>':'')+
+    (img?'<img class="mc-img" src="'+esc(img.src)+'" alt="" loading="lazy">':'')+(other.length?'<div class="mc-att">'+icon('paperclip',14)+' '+esc(other.join(', '))+'</div>':'')+(m.poll?'<div class="mc-att">'+icon('chart',14)+' Poll</div>':'')+'</div>'+
+    '<div class="mc-tools">'+(o.tools||'')+'<button class="mc-jump" type="button" data-act="'+(o.act||'srchJump')+'" data-id="'+esc(m.id)+'" data-ch="'+esc(m.chId||'')+'">Jump</button></div></div>'};
+function panelHtml(){const l=sorted(),n=l.length,pages=Math.max(1,Math.ceil(n/PER)),p=Math.min(ST.page,pages-1),terms=compile(ST.lastQ,ST.scope).terms,sc=ST.scope;
+  let h='<div class="srp-head"><b>'+(n>=MAXRES?MAXRES+'+':n)+(ST.busy?'+':'')+' Result'+(n===1&&!ST.busy?'':'s')+'</b><span class="srp-sp"></span>'+
+    '<button class="btn sm secondary srp-b" data-act="srchSort">'+icon('sort',16)+' '+({new:'Newest',old:'Oldest',rel:'Relevant'}[ST.sort])+'</button><button class="ibtn" data-act="srchClose" data-tip="Close" aria-label="Close search">'+icon('x',18)+'</button></div>'+
+    '<div class="srp-q">'+icon('search',14)+' '+esc(ST.lastQ)+'</div>'+(ST.bad&&ST.bad.length?'<p class="srp-warn">'+icon('alert',14)+' Ignored: '+esc(ST.bad.join(', '))+'</p>':'');
+  h+='<div class="srp-list">';
+  if(!n&&!ST.busy)h+='<div class="srp-empty">'+icon('search',56)+'<b>No results found</b><p class="muted">Try a different word or filter'+(sc&&sc.kind==='server'?'':'')+'.</p></div>';
+  let last=null;l.slice(p*PER,p*PER+PER).forEach(m=>{if(m.chId!==last){last=m.chId;const c=S().channel(m.chId),d=!c&&S().dm(m.chId);
+      h+='<div class="srp-g">'+(c?icon('hash',16)+' '+esc(c.name):'@ '+esc(d?S().dmTitle(d):''))+'</div>'}h+=MS.card(m,{terms})});
+  if(ST.busy)h+='<div class="loadmore auto"><span class="spin"></span>Searching older messages… ('+ST.read+' read)</div>';
+  h+='</div>';
+  if(pages>1){const b=(i,lab,dis)=>'<button class="srp-pg'+(i===p&&!lab?' on':'')+'" data-act="srchPage" data-p="'+i+'"'+(dis?' disabled':'')+'>'+(lab||i+1)+'</button>';let s='';const from=Math.max(0,Math.min(p-2,pages-5)),to=Math.min(pages,from+5);
+    s+=b(p-1,icon('left',14),p===0);for(let i=from;i<to;i++)s+=b(i);s+=b(p+1,icon('right',14),p>=pages-1);h+='<div class="srp-pages">'+s+'</div>'}
+  return '<div class="srp" role="region" aria-label="Search results">'+h+'</div>'}
+let pT=0;
+function show(){if(pT)return;pT=requestAnimationFrame(()=>{pT=0;paint()})}
+function paint(){if(!ST.open)return;const ct=document.getElementById('content');if(!ct)return;let el=document.getElementById('srchPanel');
+  if(!el){el=document.createElement('aside');el.id='srchPanel';const a=document.getElementById('aside');ct.insertBefore(el,a||null)}
+  const k=el.querySelector('.srp-list'),top=k?k.scrollTop:0,h=panelHtml();if(el.__h!==h){el.innerHTML=h;el.__h=h;const k2=el.querySelector('.srp-list');if(k2&&!el.__reset)k2.scrollTop=top;el.__reset=false}
+  ct.classList.add('srch-open')}
+function closePanel(silent){ST.open=false;ST.run++;ST.busy=false;ST.res=[];const el=document.getElementById('srchPanel');if(el)el.remove();const ct=document.getElementById('content');if(ct)ct.classList.remove('srch-open')}
+MS.close=closePanel;MS.isOpen=()=>ST.open;
+/* the panel survives page redraws (they rebuild #content's children only for the page / side panel, but just in case) */
+new MutationObserver(()=>{if(ST.open&&!document.getElementById('srchPanel')){const sc=scope();if(sc&&ST.scope&&(sc.chId===ST.chId||(sc.kind==='server'&&ST.scope.kind==='server'&&sc.sid===ST.scope.sid)))paint();else closePanel()}}).observe(document.documentElement,{childList:true,subtree:true});
+/* ---------------- actions ---------------- */
+A.srchClose=()=>clear(false);
+A.srchPage=el=>{ST.page=Math.max(0,+el.dataset.p||0);const p=document.getElementById('srchPanel');if(p)p.__reset=true;paint();const k=document.querySelector('#srchPanel .srp-list');if(k)k.scrollTop=0};
+A.srchSort=el=>ICH.menu.openFor(el,[{header:'Sort by'},{label:'Newest',checked:ST.sort==='new',onClick:()=>{ST.sort='new';ST.page=0;paint()}},{label:'Oldest',checked:ST.sort==='old',onClick:()=>{ST.sort='old';ST.page=0;paint()}},{label:'Most Relevant',checked:ST.sort==='rel',onClick:()=>{ST.sort='rel';ST.page=0;paint()}}],{align:'right'});
+/* Jump: goes to the channel if it's another one, loads the messages around it and flashes it. The panel stays open. */
+A.srchJump=el=>{const id=String(el.dataset.id||''),ch=String(el.dataset.ch||'');if(!id)return;const r=ICH.route||{};
+  const here=(r.page==='dm'&&r.a===ch)||(r.page==='server'&&r.b===ch);
+  if(here||!ch){ICH.Chat.jump(r.page==='dm'?r.a:r.b,id);return}
+  const c=S().channel(ch);if(c){ST.chId=ch;ICH.go('server/'+c.serverId+'/'+ch)}else if(S().dm(ch))ICH.go('dm/'+ch);else return;
+  let n=0;const t=setInterval(()=>{const R2=ICH.route||{};if((R2.b===ch||R2.a===ch)&&document.getElementById('msgs')){clearInterval(t);ICH.Chat.jump(ch,id)}else if(++n>40)clearInterval(t)},100)};
+document.addEventListener('keydown',e=>{if(e.target&&e.target.matches&&e.target.matches('.mcard')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const a=A[e.target.dataset.act];if(a)a(e.target)}
+  /* Ctrl+F / Cmd+F: the search box (on a chat page) */
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='f'){const i=document.getElementById('chatSearch');if(i&&i.offsetParent){e.preventDefault();i.focus();i.select()}}});
+MS._state=ST;
+})();
 
 </script>
 <script data-src="js/features/media.js">
@@ -10385,14 +11021,23 @@ setInterval(()=>{const all=S().pref&&S().meId()?S().pref('notifSet',{}):{};if(Ob
 
 </script>
 <script data-src="js/features/voice.js">
-/* js/features/voice.js - voice channels.
+/* js/features/voice.js - voice channels and DM calls, with camera and screen share.
  * v1.20: REAL voice on the live site. Audio goes straight between people's devices (WebRTC, peer-to-peer, everyone in a
  * channel connects to everyone else, up to CONFIG.VOICE.max). Firebase only carries who is in which channel
  * (voice/members/<id>, the same node the old site used) and the short connection notes (vsig/<to>/<from>/<key>), which the
  * receiver deletes as soon as it reads them. Nothing is recorded or stored, so it costs no storage.
+ * v1.21.5:
+ *   - DM calls (1:1 and group DMs). A call is a voice "channel" called 'call:<hash of the DM id>' in voice/members, so it
+ *     uses the same connections and rules. Everyone in the DM gets an Incoming Call window (with a ring) for 40 seconds.
+ *   - Camera and screen share, in voice channels and DM calls. Every connection carries 1 audio + 2 video lines from the
+ *     start (camera, screen), so turning them on or off just swaps what's sent (no new connection notes). voice/members
+ *     says cam / share so everyone knows to show the video. Server channels need the Video permission.
+ *   - Discord's call look: tiles on black, the user's banner colour behind their avatar, name tags, LIVE on screens,
+ *     click a tile to focus it, the control bar (mic, camera, screen, fullscreen, red hang up), Voice Connected panel
+ *     with Camera / Screen buttons.
  * Works on Chromebooks (Chrome has WebRTC) as long as the microphone isn't blocked by the school's admin and the network
  * allows direct calls; for strict networks add a TURN relay in js/core/config.js (VOICE.turn).
- * The offline preview (?mode=local) keeps the old simulated voice. */
+ * The offline preview (?mode=local) keeps the old simulated voice (your own camera / screen still show for you). */
 (function(){
 'use strict';
 const ICH=window.ICH,{$,esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,v=ICH.voice;
@@ -10401,125 +11046,395 @@ const ONLINE=ICH.MODE==='online';
 const R=()=>ICH.Remote;
 const CFG=()=>(ICH.CONFIG&&ICH.CONFIG.VOICE)||{max:10,ice:[{urls:'stun:stun.l.google.com:19302'}],turn:[]};
 const SV={'.sv':'timestamp'};
+Object.assign(ICH.ICONS,{
+  videooff:'<path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L22 8v8"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/>',
+  screenoff:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m9 8 6 6M15 8l-6 6"/>',
+  fullscreen:'<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+  unfullscreen:'<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
+  signal:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>'});
 /* ---------------- shared state ---------------- */
-const VS={members:{},stream:null,peers:new Map(),sid:null,ch:null,key:null,joining:false,beat:0,meter:0,speaking:new Set(),err:null,inbox:null,done:new Set(),ctx:null};
+const VS={members:{},stream:null,peers:new Map(),sid:null,key:null,info:null,joining:false,beat:0,meter:0,speaking:new Set(),err:null,inbox:null,done:new Set(),ctx:null,
+  cam:null,scr:null,focus:null,ring:null,dismissed:new Set(),left:new Map(),relay:null,ice:null,iceAt:0,iceServers:null,relayErr:null,dog:0};
 const now=()=>Date.now()+((R()&&+R().skew)||0);
 const fresh=m=>m&&typeof m==='object'&&typeof m.seen==='number'&&Math.abs(now()-m.seen)<170e3;
-/* who is in a voice channel right now (from voice/members) */
-Voice.occupants=function(chId){if(!ONLINE)return v.channel===chId?[S().meId()].concat(ICH.simVoice(chId)):[];
-  return Object.entries(VS.members).filter(([id,m])=>fresh(m)&&m.ch===chId).map(([id])=>String(id))};
+const meId=()=>String(S().meId());
+/* a DM call's channel name: the DM id isn't readable from it */
+const callKey=dmId=>'call:'+ICH.hash('ich-call:'+dmId).toString(36);
+Voice.callKey=callKey;
+const isCall=k=>typeof k==='string'&&k.indexOf('call:')===0;
+function myDms(){const me=meId();try{return (ICH.IDB.all('dms')||[]).filter(d=>d&&Array.isArray(d.members)&&d.members.map(String).includes(me))}catch(_){return []}}
+function dmOfKey(k){if(!isCall(k))return null;if(VS.info&&VS.info.kind==='dm'&&VS.key===k)return VS.info.dmId;const d=myDms().find(x=>callKey(x.id)===k);return d?d.id:null}
+/* who is in a voice channel / call right now (from voice/members) */
+function occupantsOf(key){if(!ONLINE)return v.channel===key?[meId()].concat(isCall(key)?[]:ICH.simVoice(key)):[];
+  return Object.entries(VS.members).filter(([id,m])=>fresh(m)&&m.ch===key).map(([id])=>String(id))}
+Voice.occupants=occupantsOf;
 Voice.memberOf=id=>VS.members[id]||null;
 ICH.voiceOcc=Voice.occupants;
 ICH.simVoice=chId=>{if(ONLINE)return [];const c=S().channel(chId);if(!c)return[];return S().membersOf(c.serverId).map(m=>m.userId).filter(u=>u!==S().meId()&&S().presence(u)==='online').slice(0,2)};
 let watching=false;
 function watch(){if(watching||!ONLINE||!R()||!R().ready)return;watching=true;
-  R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};sync();soft()})}
-setInterval(()=>{if(ICH.ready)watch()},1500);
-/* redraw only the voice bits (channel rows, the voice page, the panel) */
-let sT=0;function soft(){if(sT)return;sT=setTimeout(()=>{sT=0;ICH.refresh&&ICH.refresh(['presence']);const r=ICH.route||{},c=r.page==='server'&&S().channel(r.b);if(c&&c.type==='voice'&&!document.querySelector('#page textarea:focus'))ICH.render()},120)}
+  R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};sync();soft();checkRing()});
+  R().listenRaw('voice/relay',(val,err)=>{if(err)return;VS.relay=val&&typeof val==='object'?val:null;VS.ice=null;VS.iceAt=0})}
+setInterval(()=>{if(ICH.ready){watch();checkRing()}},1500);
+/* redraw only the voice bits (channel rows, the call stages, the panel) */
+let sT=0;function soft(){if(sT)return;sT=setTimeout(()=>{sT=0;ICH.refresh&&ICH.refresh(['presence']);paint();const r=ICH.route||{},c=r.page==='server'&&S().channel(r.b);
+  if(c&&c.type==='voice'&&!document.querySelector('[data-vstage="'+c.id+'"]')&&!document.querySelector('#page textarea:focus'))ICH.render()},120)}
+/* ---------------- asking for the microphone / camera (v1.21.5) ----------------
+   Before the browser's own question, a window like Discord's says what's about to be asked and why. If it was blocked
+   earlier, it says how to unblock it; if ICH is inside another page that doesn't allow it (a launcher frame), it says so. */
+const PERM={microphone:{icon:'mic',name:'microphone',title:'Allow microphone access',why:'so people can hear you when you talk in voice and calls'},
+  camera:{icon:'video',name:'camera',title:'Allow camera access',why:'so people in the call can see you'}};
+const policyBlocks=f=>{try{const fp=document.permissionsPolicy||document.featurePolicy;return !!(fp&&fp.allowsFeature&&!fp.allowsFeature(f))}catch(_){return false}};
+const permOk=k=>{try{localStorage.setItem('ich-perm-'+k,'1')}catch(_){}};
+function permModal(o){return new Promise(res=>{let done=false;ICH.modal.open({title:o.title,cls:'sm vperm',
+  html:'<div class="vp-ic'+(o.bad?' bad':'')+'">'+icon(o.icon,34)+'</div><p>'+o.text+'</p>'+(o.steps?'<ol class="vp-steps">'+o.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+(o.note?'<p class="muted sm">'+o.note+'</p>':''),
+  footer:'<button class="btn ghost" data-close>'+esc(o.cancel||'Cancel')+'</button>'+(o.ok?'<button class="btn primary" data-ok autofocus>'+esc(o.ok)+'</button>':''),
+  onClose:v=>{if(!done)res(!!v)},mount:(el,close)=>{const b=el.querySelector('[data-ok]');if(b)b.onclick=()=>{done=true;res(true);close(true);o.onOk&&o.onOk()}}})})}
+function framedHelp(kind){const P=PERM[kind]||{icon:'screen',name:'screen sharing'},here=/^https?:/.test(location.href)?location.href.split('#')[0]:(ICH.CONFIG&&ICH.CONFIG.SITE_URL)||'';
+  return permModal({icon:P.icon,bad:true,title:'Can’t use your '+P.name+' here',text:'ICH is open inside another page (like a launcher) that doesn’t let it use your '+esc(P.name)+'. Open ICH in its own tab to use it.',
+    ok:here?'Open in a New Tab':'',onOk:()=>{try{window.open(here,'_blank','noopener')}catch(_){}},cancel:'Close'}).then(()=>false)}
+function blockedHelp(kind){const P=PERM[kind];
+  return permModal({icon:P.icon,bad:true,title:(kind==='camera'?'Camera':'Microphone')+' blocked',text:'Your browser is blocking ICH from using your '+P.name+'. To fix it:',
+    steps:['Click the icon at the left of the web address (a lock or sliders).','Set <b>'+(kind==='camera'?'Camera':'Microphone')+'</b> to <b>Allow</b>.','Press <b>Try Again</b> (or reload the page).'],
+    note:'On a school Chromebook, your school may block it. Then only they can turn it on.',ok:'Try Again',cancel:'Close'})}
+async function ensurePerm(kind){const P=PERM[kind];if(policyBlocks(kind))return framedHelp(kind);
+  let st='unknown';try{st=(await navigator.permissions.query({name:kind})).state}catch(_){}
+  if(st==='granted')return true;
+  if(st==='denied')return blockedHelp(kind);
+  try{if(st==='unknown'&&localStorage.getItem('ich-perm-'+kind)==='1')return true}catch(_){}
+  return permModal({icon:P.icon,title:P.title,text:'ICH needs your '+P.name+' '+P.why+'. Your browser will ask next: choose <b>Allow</b>.',note:'Calls go straight between devices. Nothing is recorded.',ok:'Continue'})}
+Voice.ensurePerm=ensurePerm;
+/* ---------------- relay (TURN) for networks that block direct calls ----------------
+   voice/relay (set by 3000 in Settings -> Voice & Video): {api} a Metered "TURN credentials" address (free 20 GB a month), or
+   {urls, username, credential} for any TURN server. Without one, people on school networks, hotspots or VPNs often can't
+   connect to anyone (they sit on "Connecting…"). */
+const baseIce=()=>{const c=CFG();return (c.ice||[]).concat(c.turn||[])};
+const relayOn=()=>!!(VS.relay&&(VS.relay.api||VS.relay.urls))||!!(CFG().turn||[]).length;
+async function iceList(force){const base=baseIce(),r=VS.relay;if(!r||typeof r!=='object')return base;
+  if(r.urls)return base.concat([{urls:String(r.urls).split(/[\s,]+/).filter(Boolean),username:String(r.username||''),credential:String(r.credential||'')}]);
+  if(r.api){if(!force&&VS.ice&&Date.now()-VS.iceAt<30*60e3)return base.concat(VS.ice);
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000);
+    try{const j=await (await fetch(r.api,{signal:ctl.signal,cache:'no-store'})).json();const l=(Array.isArray(j)?j:(j&&j.iceServers)||[]).filter(x=>x&&x.urls);
+      if(!l.length)throw new Error('empty');VS.ice=l;VS.iceAt=Date.now();VS.relayErr=null;return base.concat(l)}
+    catch(e){VS.relayErr='Couldn’t reach the relay';console.warn('[voice] relay',e&&e.message);return base.concat(VS.ice||[])}finally{clearTimeout(t)}}
+  return base}
+Voice.iceList=iceList;
 /* ---------------- joining / leaving ---------------- */
 function rndSid(){const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,20)}
-Voice.join=async function(chId){
-  const c=S().channel(chId),me=S().meId();if(!c)return;
-  if(S().isBanned(c.serverId,me))return ICH.toast('You are banned from this server','err');
-  if(!S().can(c.serverId,me,'connect'))return ICH.toast('You don’t have permission to connect to this channel','err');
-  if(!ONLINE){v.channel=chId;v.joinedAt=Date.now();S().track('voice');ICH.go('server/'+c.serverId+'/'+chId);ICH.refresh(['*']);return}
-  if(VS.joining)return;if(v.channel===chId)return ICH.go('server/'+c.serverId+'/'+chId);
+const micErr=e=>{const n=String(e&&e.name||'');return /NotAllowed|Security/.test(n)?'Your microphone is blocked. Allow it with the icon in the address bar. (On a school Chromebook the school may block it.)':/NotFound/.test(n)?'No microphone found.':'Couldn’t start your microphone ('+(n||'error')+').'};
+/* join a voice channel (info.kind 'server') or a DM call (info.kind 'dm') */
+async function connect(key,info,o){o=o||{};const me=meId();
+  if(!ONLINE){if(v.channel)await Voice.leave(true);v.channel=key;VS.key=key;VS.info=info;v.joinedAt=Date.now();S().track('voice');paint();ICH.refresh(['*']);if(o.video)startCam();return true}
+  if(VS.joining)return false;if(v.channel===key){if(o.video&&!v.cam)startCam();return true}
   if(v.channel)await Voice.leave(true);
-  const occ=Voice.occupants(chId);if(occ.length>=(CFG().max||10))return ICH.toast('This voice channel is full ('+(CFG().max||10)+' people).','err');
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof RTCPeerConnection==='undefined')return ICH.toast('This browser can’t do voice calls.','err');
-  VS.joining=true;ICH.go('server/'+c.serverId+'/'+chId);
+  const occ=occupantsOf(key);if(occ.length>=(CFG().max||10)){ICH.toast('This '+(info.kind==='dm'?'call':'voice channel')+' is full ('+(CFG().max||10)+' people).','err');return false}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof RTCPeerConnection==='undefined'){ICH.toast('This browser can’t do voice calls.','err');return false}
+  if(!await ensurePerm('microphone'))return false;
+  if(VS.joining||v.channel===key)return v.channel===key;
+  VS.joining=true;VS.key=key;VS.info=info;paint();ICH.refresh(['presence']);
   const dev=S().pref('voice.inDev','');
   try{VS.stream=await navigator.mediaDevices.getUserMedia({audio:Object.assign({echoCancellation:true,noiseSuppression:S().pref('voice.ns',true)!==false,autoGainControl:true},dev?{deviceId:{ideal:dev}}:{}),video:false})}
-  catch(e){VS.joining=false;const n=String(e&&e.name||'');ICH.toast(/NotAllowed|Security/.test(n)?'Your microphone is blocked. Allow it with the icon in the address bar. (On a school Chromebook the school may block it.)':/NotFound/.test(n)?'No microphone found.':'Couldn’t start your microphone ('+(n||'error')+').','err');ICH.refresh(['*']);return}
-  VS.sid=rndSid();VS.ch=chId;v.channel=chId;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();applyMute();
+  catch(e){VS.joining=false;VS.key=null;VS.info=null;paint();ICH.refresh(['*']);if(/NotAllowed|Security/.test(String(e&&e.name||''))){if(await blockedHelp('microphone'))return connect(key,info,o);return false}ICH.toast(micErr(e),'err');return false}
+  permOk('microphone');VS.iceServers=await iceList();
+  VS.sid=rndSid();v.channel=key;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();VS.focus=null;applyMute(true);/* the row below carries muted / deaf */
   try{const r=R(),FB=r.FB,ref=FB.ref(r.db,'voice/members/'+me);try{FB.onDisconnect(ref).remove()}catch(_){}
-    await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(chId).slice(0,64)}});
+    await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(key).slice(0,64),cam:false,share:false}});
     await r.update({['vsig/'+me]:null}).catch(()=>{});
     r.listenRaw('vsig/'+me,inbox);
     clearInterval(VS.beat);VS.beat=setInterval(()=>{if(v.channel)R().update({['voice/members/'+me+'/seen']:SV}).catch(()=>{})},50e3)}
-  catch(e){VS.joining=false;stopLocal();v.channel=null;ICH.toast(/denied/i.test(e&&e.message||'')?'You can’t join voice right now (timed out, or voice is turned off).':'Couldn’t join voice.','err');ICH.refresh(['*']);return}
-  VS.joining=false;S().track('voice');startMeter();sync();ICH.refresh(['*']);playTone(true)};
-Voice.leave=async function(quiet){const me=S().meId(),was=v.channel;v.channel=null;v.cam=v.share=false;
-  VS.peers.forEach(p=>closePeer(p));VS.peers.clear();stopLocal();clearInterval(VS.beat);stopMeter();
+  catch(e){VS.joining=false;stopLocal();v.channel=null;VS.key=null;VS.info=null;ICH.toast(/denied/i.test(e&&e.message||'')?'You can’t join voice right now (timed out, or voice is turned off).':'Couldn’t join voice.','err');paint();ICH.refresh(['*']);return false}
+  VS.joining=false;S().track('voice');startMeter();clearInterval(VS.dog);VS.dog=setInterval(watchdog,3000);sync();paint();ICH.refresh(['*']);playTone(true);if(o.video)startCam();return true}
+Voice.join=async function(chId,o){
+  const c=S().channel(chId),me=S().meId();if(!c)return;
+  if(S().isBanned(c.serverId,me))return ICH.toast('You are banned from this server','err');
+  if(!S().can(c.serverId,me,'connect'))return ICH.toast('You don’t have permission to connect to this channel','err');
+  ICH.go('server/'+c.serverId+'/'+chId);
+  return connect(chId,{kind:'server',sid:c.serverId,chId},o)};
+/* v1.21.5: start (or join) the call in a DM */
+Voice.call=async function(dmId,o){o=o||{};const d=S().dm(dmId);if(!d)return;
+  if(d.type==='dm'){const other=S().dmOther(d);if(other&&S().iBlocked(other))return ICH.toast('You can’t call someone you’ve blocked.','err')}
+  if(!(ICH.route&&ICH.route.page==='dm'&&ICH.route.a===dmId))ICH.go('dm/'+dmId);
+  hideRing(true);return connect(callKey(dmId),{kind:'dm',dmId},o)};
+Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
+  stopCam(true);stopShare(true);v.cam=v.share=false;
+  VS.peers.forEach(p=>closePeer(p));VS.peers.clear();stopLocal();clearInterval(VS.beat);clearInterval(VS.dog);stopMeter();
   if(ONLINE&&R()&&was){try{R().unlisten('vsig/'+me)}catch(_){}try{await R().update({['voice/members/'+me]:null,['vsig/'+me]:null})}catch(_){}}
-  VS.ch=null;VS.sid=null;if(!quiet){playTone(false);ICH.refresh(['*'])}};
+  VS.key=null;VS.info=null;VS.sid=null;VS.focus=null;VS.err=null;
+  if(document.fullscreenElement&&document.fullscreenElement.closest&&document.fullscreenElement.closest('.vcall'))document.exitFullscreen().catch(()=>{});
+  paint();if(!quiet){playTone(false);ICH.refresh(['*'])}};
 function stopLocal(){if(VS.stream){VS.stream.getTracks().forEach(t=>t.stop());VS.stream=null}}
+/* what the current call is, for the panel */
+Voice.label=function(){const i=VS.info;if(!i)return '';if(i.kind==='dm'){const d=S().dm(i.dmId);return d?S().dmTitle(d):'Call'}
+  const c=S().channel(i.chId),s=c&&S().server(c.serverId);return (c?c.name:'')+(s?' / '+s.name:'')};
+Voice.info=()=>VS.info;
+/* ---------------- camera and screen share ---------------- */
+const camTrack=()=>VS.cam&&VS.cam.getVideoTracks()[0]||null,scrTrack=()=>VS.scr&&VS.scr.getVideoTracks()[0]||null;
+function canVideo(){const i=VS.info;if(!i)return false;if(i.kind==='dm')return true;const me=S().meId();return S().can(i.sid,me,'video')!==false}
+function pubFlags(){if(ONLINE&&v.channel&&R())R().update({['voice/members/'+meId()+'/cam']:!!v.cam,['voice/members/'+meId()+'/share']:!!v.share}).catch(()=>{})}
+async function startCam(){if(!v.channel||v.cam)return;if(!canVideo())return ICH.toast('You don’t have permission to use video in this channel.','err');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return ICH.toast('This browser can’t use a camera.','err');
+  if(!await ensurePerm('camera'))return;if(!v.channel||v.cam)return;
+  const dev=S().pref('voice.camDev','');
+  try{VS.cam=await navigator.mediaDevices.getUserMedia({video:Object.assign({width:{ideal:640},height:{ideal:360},frameRate:{ideal:24,max:30}},dev?{deviceId:{ideal:dev}}:{}),audio:false})}
+  catch(e){const n=String(e&&e.name||'');if(/NotAllowed|Security/.test(n)){if(await blockedHelp('camera'))return startCam();return}return ICH.toast(/NotFound|Overconstrained/.test(n)?'No camera found.':/NotReadable/.test(n)?'Your camera is being used by another app.':'Couldn’t start your camera ('+(n||'error')+').','err')}
+  permOk('camera');if(!v.channel){VS.cam.getTracks().forEach(t=>t.stop());VS.cam=null;return}
+  const t=camTrack();if(t)t.onended=()=>stopCam();
+  v.cam=true;media(meId()+':cam').srcObject=VS.cam;VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
+function stopCam(silent){if(VS.cam){VS.cam.getTracks().forEach(t=>t.stop());VS.cam=null}const was=v.cam;v.cam=false;dropMedia(meId()+':cam');
+  if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}
+async function startShare(){if(!v.channel||v.share)return;if(!canVideo())return ICH.toast('You don’t have permission to share your screen in this channel.','err');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return ICH.toast('This browser can’t share the screen (phones and some Chromebooks can’t).','err');
+  if(policyBlocks('display-capture'))return framedHelp('screen');
+  try{VS.scr=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
+  catch(e){if(/NotAllowed|Abort/.test(String(e&&e.name||'')))return;return ICH.toast('Couldn’t share your screen.','err')}
+  if(!v.channel){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null;return}
+  const t=scrTrack();if(t){try{t.contentHint='detail'}catch(_){}t.onended=()=>stopShare()}
+  v.share=true;media(meId()+':scr').srcObject=VS.scr;VS.focus=meId()+':scr';VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
+function stopShare(silent){if(VS.scr){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null}const was=v.share;v.share=false;dropMedia(meId()+':scr');if(VS.focus===meId()+':scr')VS.focus=null;
+  if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}
+Voice.startCam=startCam;Voice.stopCam=stopCam;Voice.startShare=startShare;Voice.stopShare=stopShare;
 /* ---------------- peers ---------------- */
-const iceServers=()=>{const c=CFG();return (c.ice||[]).concat(c.turn||[])};
-function sync(){if(!ONLINE||!v.channel||!VS.sid)return;const me=String(S().meId());
+const iceServers=()=>VS.iceServers||baseIce();
+function sync(){if(!ONLINE||!v.channel||!VS.sid)return;const me=meId();
   const want=new Map();Object.entries(VS.members).forEach(([id,m])=>{if(String(id)!==me&&fresh(m)&&m.ch===v.channel&&m.sid)want.set(String(id),m)});
   /* gone (or rejoined with a new session) */
   VS.peers.forEach((p,id)=>{const m=want.get(id);if(!m||m.sid!==p.rsid){closePeer(p);VS.peers.delete(id)}});
   want.forEach((m,id)=>{if(!VS.peers.has(id)){const p=makePeer(id,m.sid);VS.peers.set(id,p);if(VS.sid<m.sid)offer(p)}const p=VS.peers.get(id);if(p&&p.audio)p.audio.muted=!!v.deaf})}
-function makePeer(id,rsid){const pc=new RTCPeerConnection({iceServers:iceServers()});const p={id,rsid,pc,audio:null,state:'connecting',an:null};
+/* the two video lines of a connection: [camera, screen] (in the order they were made, the same on both sides) */
+const vtx=p=>p.pc.getTransceivers().filter(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='video'&&!t.stopped);
+function codecs(t){try{if(!t.setCodecPreferences||!RTCRtpReceiver.getCapabilities)return;let seen264=false;
+  const l=RTCRtpReceiver.getCapabilities('video').codecs.filter(c=>{const m=String(c.mimeType).toLowerCase();if(m==='video/h264'){if(seen264)return false;seen264=true;return true}return /vp8|rtx|red|ulpfec/.test(m)});
+  if(l.some(c=>/vp8/i.test(c.mimeType)))t.setCodecPreferences(l)}catch(_){}}
+/* send what you have on (camera / screen) on a connection, or nothing */
+function feed(p){const tx=vtx(p),pair=[[tx[0],camTrack(),500e3],[tx[1],scrTrack(),1500e3]];
+  pair.forEach(([t,track,bps])=>{if(!t||!t.sender)return;if(t.sender.track===track)return;t.sender.replaceTrack(track).then(()=>{if(!track)return;try{const pr=t.sender.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=bps;t.sender.setParameters(pr).catch(()=>{})}catch(_){}}).catch(()=>{})})}
+function makePeer(id,rsid){const pc=new RTCPeerConnection({iceServers:iceServers(),bundlePolicy:'max-bundle'});const p={id,rsid,pc,audio:null,state:'connecting',an:null};
   if(VS.stream)VS.stream.getTracks().forEach(t=>pc.addTrack(t,VS.stream));
-  pc.ontrack=e=>{const st=e.streams&&e.streams[0]||new MediaStream([e.track]);if(!p.audio){p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.playsInline=true;box().appendChild(p.audio)}
+  pc.ontrack=e=>{
+    if(e.track.kind==='video'){const i=vtx(p).indexOf(e.transceiver),k=id+':'+(i===1?'scr':'cam'),el=media(k);el.srcObject=new MediaStream([e.track]);el.play().catch(()=>{});
+      e.track.onunmute=()=>{el.play().catch(()=>{});paint()};return}
+    const st=e.streams&&e.streams[0]||new MediaStream([e.track]);if(!p.audio){p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.playsInline=true;box().appendChild(p.audio)}
     p.audio.srcObject=st;p.audio.muted=!!v.deaf;p.audio.volume=Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));const pl=p.audio.play();if(pl&&pl.catch)pl.catch(()=>needClick());p.an=analyser(st)};
-  pc.onconnectionstatechange=()=>{p.state=pc.connectionState;if(pc.connectionState==='failed'){VS.err='Couldn’t connect to '+S().displayName(id)+'. Their network (or yours) blocks direct calls; a TURN relay fixes that (see config.js).';if(VS.sid<p.rsid)setTimeout(()=>{if(VS.peers.get(id)===p&&pc.connectionState==='failed'){try{pc.restartIce()}catch(_){}offer(p,true)}},1500)}soft()};
+  pc.onconnectionstatechange=()=>{p.state=pc.connectionState;if(pc.connectionState==='connected'){p.tries=0;p.badAt=0;p.gaveUp=false;if(![...VS.peers.values()].some(x=>x.gaveUp))VS.err=null}soft()};
   return p}
-function closePeer(p){try{p.pc.close()}catch(_){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}}
+function closePeer(p){try{p.pc.close()}catch(_){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}dropMedia(p.id+':cam');dropMedia(p.id+':scr')}
 let boxEl=null;const box=()=>{if(!boxEl||!boxEl.isConnected){boxEl=document.createElement('div');boxEl.id='voiceAudio';boxEl.hidden=true;document.body.appendChild(boxEl)}return boxEl};
 /* the connection notes: sent once ICE gathering is done (or after 2.5 s), so one offer + one answer is all it takes */
 function gathered(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
-async function send(to,t,d){const me=S().meId();try{await R().update({['vsig/'+to+'/'+me+'/'+R().pushId()]:{t,d:JSON.stringify(d).slice(0,12000),s:VS.sid}})}catch(e){console.warn('[voice] signal',e&&e.message)}}
-async function offer(p,restart){try{const o=await p.pc.createOffer(restart?{iceRestart:true}:{});await p.pc.setLocalDescription(o);await gathered(p.pc);await send(p.id,'o',p.pc.localDescription)}catch(e){console.warn('[voice] offer',e)}}
+/* v1.21.5: the note is trimmed so it always fits the rules (30,000): useless "tcptype active" addresses go first, then
+   IPv6 local ones, then all TCP ones, then local addresses (a PC with VPN / Hyper-V / WSL adapters lists dozens).
+   Before, a note over 12,000 was cut off mid-way, couldn't be read, and that person stayed on "Connecting…" for good. */
+function slim(d){let sdp=String(d&&d.sdp||'');const size=()=>JSON.stringify({type:d.type,sdp}).length;
+  const drop=fn=>{sdp=sdp.split('\r\n').filter(l=>{if(l.indexOf('a=candidate:')!==0)return true;const f=l.split(' ');return !fn(f)}).join('\r\n')};
+  drop(f=>/tcp/i.test(f[2])&&f.join(' ').indexOf('tcptype active')>=0);
+  if(size()>29000)drop(f=>f[7]==='host'&&f[4].indexOf(':')>=0);
+  if(size()>29000)drop(f=>/tcp/i.test(f[2]));
+  if(size()>29000)drop(f=>f[7]==='host');
+  return {type:d.type,sdp}}
+async function send(to,t,d){const me=S().meId(),s=JSON.stringify(slim(d));if(s.length>30000)console.warn('[voice] connection note too long',s.length);
+  try{await R().update({['vsig/'+to+'/'+me+'/'+R().pushId()]:{t,d:s,s:VS.sid}})}catch(e){console.warn('[voice] signal',e&&e.message)}}
+async function offer(p,restart){if(p.making)return;p.making=true;try{
+    if(vtx(p).length<2)for(let i=vtx(p).length;i<2;i++)codecs(p.pc.addTransceiver('video',{direction:'sendrecv'}));
+    feed(p);const o=await p.pc.createOffer(restart?{iceRestart:true}:{});await p.pc.setLocalDescription(o);await gathered(p.pc);await send(p.id,'o',p.pc.localDescription)}catch(e){console.warn('[voice] offer',e)}finally{p.making=false}}
 async function inbox(val){if(!val||typeof val!=='object'||!v.channel)return;const me=S().meId(),del={};
   for(const [from,msgs] of Object.entries(val)){if(!msgs||typeof msgs!=='object')continue;
     for(const [k,m] of Object.entries(msgs)){del['vsig/'+me+'/'+from+'/'+k]=null;if(VS.done.has(k)||!m||typeof m!=='object')continue;VS.done.add(k);
       let p=VS.peers.get(String(from));const mm=VS.members[from];if(!p&&fresh(mm)&&mm.ch===v.channel&&mm.sid===m.s){p=makePeer(String(from),m.s);VS.peers.set(String(from),p)}
-      if(!p||p.rsid!==m.s)continue;let d=null;try{d=JSON.parse(m.d)}catch(_){continue}
-      try{if(m.t==='o'){await p.pc.setRemoteDescription(d);const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);await gathered(p.pc);await send(p.id,'a',p.pc.localDescription)}
-        else if(m.t==='a'){if(p.pc.signalingState==='have-local-offer')await p.pc.setRemoteDescription(d)}}catch(e){console.warn('[voice] signal in',e)}}}
+      if(!p||p.rsid!==m.s)continue;let d=null;try{d=JSON.parse(m.d)}catch(_){console.warn('[voice] damaged note from',from);p.badAt=1;continue}
+      try{if(m.t==='o'){
+          /* both sides offered at once: the "polite" one (bigger session id) gives way, the other ignores the clash */
+          const polite=VS.sid>p.rsid,clash=p.making||p.pc.signalingState!=='stable';if(clash&&!polite)continue;
+          if(p.pc.signalingState==='have-local-offer'){try{await p.pc.setLocalDescription({type:'rollback'})}catch(_){}}
+          await p.pc.setRemoteDescription(d);vtx(p).forEach(t=>{try{if(t.direction!=='sendrecv')t.direction='sendrecv'}catch(_){}});feed(p);
+          const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);await gathered(p.pc);await send(p.id,'a',p.pc.localDescription)}
+        else if(m.t==='a'){if(p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d);feed(p)}}}catch(e){console.warn('[voice] signal in',e)}}}
   if(Object.keys(del).length)R().update(del).catch(()=>{})}
+/* v1.21.5: anyone not connected after ~10 s is tried again (fresh relay details, new addresses), by EITHER side, up to 5
+   times. Before, only one side could retry and only after "failed", so a lost or damaged note meant "Connecting…" forever. */
+function watchdog(){if(!v.channel)return;const t=Date.now();VS.peers.forEach((p,id)=>{const st=p.pc.connectionState;if(st==='connected'){p.tries=0;p.badAt=0;return}
+  if(!p.badAt){p.badAt=t;return}
+  const wait=(st==='failed'?2500:st==='disconnected'?6000:10000)+(p.tries||0)*3000;if(t-p.badAt<wait)return;
+  if((p.tries||0)>=5){if(!p.gaveUp){p.gaveUp=true;p.state='failed';VS.err='Couldn’t connect to '+S().displayName(id)+'. '+(relayOn()?'Try leaving and joining again.':'Their network or yours blocks direct calls (school Wi-Fi, hotspots and VPNs often do). A relay fixes this: '+(meId()===String(ICH.SUPER_ID||'3000')?'set one up in Settings → Voice & Video.':'ask the site owner to set one up.'));soft()}return}
+  p.tries=(p.tries||0)+1;p.badAt=t;p.state='retry';soft();
+  (async()=>{const list=await iceList(p.tries>=2);VS.iceServers=list;try{p.pc.setConfiguration(Object.assign({},p.pc.getConfiguration(),{iceServers:list}))}catch(_){}try{p.pc.restartIce()}catch(_){}offer(p,true)})()})}
+A.vRetry=()=>{VS.err=null;VS.peers.forEach(p=>{p.tries=0;p.gaveUp=false;p.badAt=1});watchdog();paint()};
+/* connection details (click "Voice Connected"): how each person is connected, and what your network allows */
+A.vDetails=async()=>{const rows=[],mine=new Set();
+  for(const [id,p] of VS.peers){let via='',rtt=null;try{const st=await p.pc.getStats();let sel=null;st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)sel=st.get(r.selectedCandidatePairId)});
+      if(!sel)st.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&r.state==='succeeded')sel=r});if(sel){const l=st.get(sel.localCandidateId),rm=st.get(sel.remoteCandidateId);via=(l&&l.candidateType==='relay')||(rm&&rm.candidateType==='relay')?'relay':'direct';rtt=sel.currentRoundTripTime}}catch(_){}
+    String(p.pc.localDescription&&p.pc.localDescription.sdp||'').split('\n').forEach(l=>{if(l.indexOf('a=candidate:')===0)mine.add(l.split(' ')[7])});
+    const st=p.pc.connectionState;rows.push('<tr><td>'+esc(nameOf(id))+'</td><td class="'+(st==='connected'?'ok':st==='failed'||p.gaveUp?'bad':'wait')+'">'+(st==='connected'?'Connected'+(via?' ('+via+')':''):p.gaveUp||st==='failed'?'Can’t connect':'Connecting…'+(p.tries?' (try '+p.tries+')':''))+'</td><td>'+(rtt!=null?Math.round(rtt*1000)+' ms':'')+'</td></tr>')}
+  const tips=[],stuck=[...VS.peers.values()].some(p=>p.pc.connectionState!=='connected');if(stuck&&!mine.has('srflx')&&!mine.has('relay'))tips.push('Your network blocks the connection check (STUN). Direct calls can’t work here: a relay is needed.');
+  if(!stuck);else if(!relayOn())tips.push('No relay is set up. People on school Wi-Fi, hotspots or VPNs often can’t connect without one.');else if(VS.relayErr)tips.push(VS.relayErr+'.');else if(VS.peers.size&&!mine.has('relay'))tips.push('The relay didn’t answer from your network.');
+  const own=meId()===String(ICH.SUPER_ID||'3000');
+  ICH.modal.open({title:'Voice Connection',cls:'sm vdet',html:(rows.length?'<table class="vdet-t"><tr><th>Person</th><th>Status</th><th>Ping</th></tr>'+rows.join('')+'</table>':'<p class="muted">No one else is in this call yet.</p>')+
+    '<p class="muted sm">Relay: '+(relayOn()?'on':'off')+' · Your network: '+(mine.size?[...mine].map(x=>({host:'local',srflx:'public',relay:'relay',prflx:'public'})[x]||x).join(', '):'not checked yet')+'</p>'+tips.map(t=>'<p class="v-tip">'+icon('info',14)+' '+esc(t)+'</p>').join(''),
+    footer:(own&&!relayOn()?'<button class="btn ghost" data-act="vRelayGo">Set Up Relay</button>':'')+'<button class="btn secondary" data-act="vRetry" data-close>Reconnect</button><button class="btn primary" data-close>Done</button>'})};
+A.vRelayGo=()=>{ICH.modal.closeAll();ICH.go('settings/voice')};
 /* a browser that won't play sound until you click somewhere */
-let clickWait=false;function needClick(){if(clickWait)return;clickWait=true;ICH.toast('Click anywhere to hear voice.','err');const go=()=>{clickWait=false;VS.peers.forEach(p=>{if(p.audio)p.audio.play().catch(()=>{})});removeEventListener('pointerdown',go,true)};addEventListener('pointerdown',go,true)}
+let clickWait=false;function needClick(){if(clickWait)return;clickWait=true;ICH.toast('Click anywhere to hear voice.','err');const go=()=>{clickWait=false;VS.peers.forEach(p=>{if(p.audio)p.audio.play().catch(()=>{})});pool.forEach(el=>el.play().catch(()=>{}));removeEventListener('pointerdown',go,true)};addEventListener('pointerdown',go,true)}
+/* ---------------- video elements: kept here, moved into the tiles after every redraw ---------------- */
+const pool=new Map();
+function media(k){let el=pool.get(k);if(!el){el=document.createElement('video');el.autoplay=true;el.playsInline=true;el.muted=true;el.setAttribute('playsinline','');el.className='vt-vid';pool.set(k,el)}return el}
+function dropMedia(k){const el=pool.get(k);if(el){el.srcObject=null;el.remove();pool.delete(k)}}
+function attach(){document.querySelectorAll('[data-vm]').forEach(ph=>{const el=pool.get(ph.dataset.vm);if(el&&el.parentNode!==ph){ph.appendChild(el);el.play().catch(()=>{})}})}
+let aT=0;const later=()=>{if(aT)return;aT=requestAnimationFrame(()=>{aT=0;fillSlots();attach();lightSpeakers()})};
+new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true});
 /* ---------------- mute / deafen ---------------- */
-function applyMute(){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{if(p.audio)p.audio.muted=!!v.deaf});
-  if(ONLINE&&v.channel&&R())R().update({['voice/members/'+S().meId()+'/muted']:!on,['voice/members/'+S().meId()+'/deaf']:!!v.deaf}).catch(()=>{})}
+function applyMute(noWrite){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{if(p.audio)p.audio.muted=!!v.deaf});
+  if(!noWrite&&ONLINE&&v.channel&&VS.sid&&!VS.joining&&R())R().update({['voice/members/'+S().meId()+'/muted']:!on,['voice/members/'+S().meId()+'/deaf']:!!v.deaf}).catch(()=>{})}
 const prevMute=A.toggleMute,prevDeaf=A.toggleDeaf;
-A.toggleMute=()=>{prevMute();applyMute();if(ICH.route.page==='server')ICH.render()};A.toggleDeaf=()=>{prevDeaf();applyMute();if(ICH.route.page==='server')ICH.render()};
+A.toggleMute=()=>{prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{prevDeaf();applyMute();paint();ICH.refresh(['presence'])};
 /* ---------------- who's speaking (a light level meter, only while you're in a call) ---------------- */
 function analyser(stream){try{VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)();const src=VS.ctx.createMediaStreamSource(stream),an=VS.ctx.createAnalyser();an.fftSize=256;src.connect(an);return {an,buf:new Uint8Array(an.fftSize)}}catch(_){return null}}
 let localAn=null;
 function level(a){if(!a)return 0;a.an.getByteTimeDomainData(a.buf);let s=0;for(let i=0;i<a.buf.length;i+=4){const x=a.buf[i]-128;s+=x*x}return Math.sqrt(s/(a.buf.length/4))}
-function startMeter(){stopMeter();localAn=VS.stream?analyser(VS.stream):null;VS.meter=setInterval(()=>{if(document.hidden)return;const me=String(S().meId()),on=new Set();
+function lightSpeakers(){document.querySelectorAll('[data-vu]').forEach(el=>el.classList.toggle('speaking',VS.speaking.has(el.dataset.vu)))}
+function startMeter(){stopMeter();localAn=VS.stream?analyser(VS.stream):null;VS.meter=setInterval(()=>{if(document.hidden)return;const me=meId(),on=new Set();
     if(!v.mute&&!v.deaf&&level(localAn)>6)on.add(me);VS.peers.forEach((p,id)=>{if(level(p.an)>6)on.add(id)});
-    if([...on].join()!==[...VS.speaking].join()){VS.speaking=on;document.querySelectorAll('[data-vu]').forEach(el=>el.classList.toggle('speaking',on.has(el.dataset.vu)))}},180)}
+    if([...on].join()!==[...VS.speaking].join()){VS.speaking=on;lightSpeakers()}},180)}
 function stopMeter(){clearInterval(VS.meter);VS.meter=0;VS.speaking=new Set();localAn=null}
 /* a soft blip when you join / leave */
 function playTone(up){try{const c=VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=up?660:440;o.frequency.linearRampToValueAtTime(up?880:330,c.currentTime+.12);g.gain.value=.06;g.gain.linearRampToValueAtTime(0,c.currentTime+.18);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.2)}catch(_){}}
-/* ---------------- the voice channel page ---------------- */
+/* ---------------- the call view (Discord's look) ---------------- */
+const nameOf=u=>S().displayName(u);
+function tileBg(U){const c=U&&U.banner&&U.banner.color;return /^#[0-9a-f]{6}$/i.test(c||'')&&c.toLowerCase()!=='#000000'?'color-mix(in srgb,'+c+' 55%,#111214)':'#2b2d31'}
+/* the tiles of a call: one per person, and one more for each shared screen */
+function tilesOf(key,people){const me=meId(),out=[];
+  people.forEach(u=>{u=String(u);const m=u===me?{cam:v.cam,share:v.share}:(VS.members[u]||{});out.push({k:u+':u',u,scr:false,vid:!!m.cam&&(u!==me||!!VS.cam)});
+    if(m.share&&(u!==me||VS.scr))out.push({k:u+':scr',u,scr:true,vid:true})});return out}
+function tileHtml(t,o){o=Object.assign({},o,{ringing:o.ringing||t.ring});const U=S().user(t.u)||{id:t.u},me=meId(),isMe=t.u===me,m=isMe?{}:(VS.members[t.u]||{}),p=VS.peers.get(t.u);
+  const muted=isMe?(v.mute||v.deaf):!!m.muted,deaf=isMe?v.deaf:!!m.deaf;
+  const st=!isMe&&ONLINE&&p&&p.state!=='connected'&&!t.scr?(p.gaveUp?'Can’t connect':p.tries?'Reconnecting…':'Connecting…'):'';
+  return '<div class="vtile'+(t.vid?' has-vid':'')+(t.scr?' is-scr':'')+(o.ringing?' ringing':'')+(VS.focus===t.k?' foc':'')+'" data-vu="'+(t.scr?'':esc(t.u))+'" data-act="vFocus" data-k="'+esc(t.k)+'" role="button" tabindex="0" aria-label="'+esc(nameOf(t.u)+(t.scr?'’s screen':''))+'">'+
+    (t.vid?'<div class="vt-media'+(isMe&&!t.scr?' mirror':'')+'" data-vm="'+esc(t.u+':'+(t.scr?'scr':'cam'))+'"></div>':'<div class="vt-bg" style="background:'+tileBg(U)+'"></div><div class="vt-av">'+ui.avatar(U,o.big?96:80,{deco:false})+'</div>')+
+    '<div class="vt-tag">'+(t.scr?icon('screen',14)+' ':'')+esc(nameOf(t.u))+(t.scr?'’s screen':'')+(!t.scr&&deaf?' '+icon('deaf',14):!t.scr&&muted?' '+icon('micoff',14):'')+'</div>'+
+    (t.scr?'<span class="vt-live">LIVE</span>':'')+(st?'<span class="vt-st">'+st+'</span>':'')+(o.ringing?'<span class="vt-st">Ringing…</span>':'')+'</div>'}
+/* the control bar */
+function barHtml(o){const i=VS.info||{},canSpeak=i.kind==='server'?(S().can(i.sid,S().meId(),'speak')&&!S().isMuted(i.sid,S().meId())):true,vid=canVideo();
+  return '<div class="vbar">'+
+    '<div class="vgrp"><button class="vb'+(v.mute?' red':'')+'" data-act="toggleMute" data-tip="'+(v.mute?'Unmute':'Mute')+'" aria-label="'+(v.mute?'Unmute':'Mute')+'"'+(canSpeak?'':' disabled')+'>'+icon(v.mute?'micoff':'mic',22)+'</button><button class="vb chev" data-act="devMenu" data-k="input" data-tip="Input Options" aria-label="Input options">'+icon('down',14)+'</button></div>'+
+    '<div class="vgrp"><button class="vb'+(v.cam?' on':'')+'" data-act="vCam" data-tip="'+(v.cam?'Turn Off Camera':'Turn On Camera')+'" aria-label="Camera" aria-pressed="'+!!v.cam+'"'+(vid?'':' disabled')+'>'+icon(v.cam?'video':'videooff',22)+'</button><button class="vb chev" data-act="vCamMenu" data-tip="Video Options" aria-label="Video options">'+icon('down',14)+'</button></div>'+
+    '<div class="vgrp"><button class="vb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen" aria-pressed="'+!!v.share+'"'+(vid?'':' disabled')+'>'+icon(v.share?'screenoff':'screen',22)+'</button><button class="vb" data-act="toggleDeaf" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vb" data-act="vFull" data-tip="Full Screen" aria-label="Full screen">'+icon(document.fullscreenElement?'unfullscreen':'fullscreen',22)+'</button></div>'+
+    '<button class="vb hang" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',24)+'</button></div>'}
+function gridHtml(tiles,o){if(!tiles.length)return '';const foc=VS.focus&&tiles.find(t=>t.k===VS.focus);
+  if(foc){const rest=tiles.filter(t=>t!==foc);return '<div class="v-grid focused"><div class="v-main">'+tileHtml(foc,Object.assign({big:true},o))+'</div>'+(rest.length?'<div class="v-strip">'+rest.map(t=>tileHtml(t,o)).join('')+'</div>':'')+'</div>'}
+  return '<div class="v-grid n'+Math.min(tiles.length,9)+'">'+tiles.map(t=>tileHtml(t,o)).join('')+'</div>'}
+/* a voice channel you're in */
+function chanStage(c){const people=occupantsOf(c.id),me=meId();if(v.channel===c.id&&!people.includes(me))people.unshift(me);const tiles=tilesOf(c.id,people);
+  let h=gridHtml(tiles,{});
+  if(people.length<2&&!VS.focus)h=h.replace('<div class="v-grid n1">','<div class="v-grid n2">').replace(/<\/div>$/,'<div class="vtile v-invite"><div class="vi-art">'+icon('voice',56)+'</div><b>It’s quiet in here</b><small>Invite friends to hang out in '+esc(c.name)+'.</small><button class="btn secondary sm" data-act="vInvite">'+icon('userplus',16)+' Invite to Voice</button></div></div>');
+  if(VS.err)h+='<p class="v-err">'+icon('alert',14)+' '+esc(VS.err)+'</p>';
+  return h+barHtml({})}
+/* the call area at the top of a DM */
+function dmStage(dmId){const d=S().dm(dmId);if(!d)return '';const key=callKey(dmId),me=meId(),joined=v.channel===key,people=occupantsOf(key);
+  if(joined&&!people.includes(me))people.unshift(me);
+  if(!people.length&&!(VS.joining&&VS.key===key))return '';
+  const others=d.members.map(String).filter(x=>x!==me);
+  let tiles=tilesOf(key,people);const ringing=joined?others.filter(x=>!people.includes(x)):[];
+  const anyVid=tiles.some(t=>t.vid);
+  let h='<div class="vdm-head">'+icon('phone',16)+' <b>'+esc(S().dmTitle(d))+'</b>'+(joined?'':' <span class="muted">· '+people.length+' in call</span>')+'</div>';
+  const ringTiles=ringing.map(u=>({k:u+':ring',u,scr:false,vid:false,ring:true}));
+  h+='<div class="vdm-tiles'+(anyVid?' vid':'')+'">'+gridHtml(tiles.concat(ringTiles),{})+'</div>';
+  if(VS.err&&joined)h+='<p class="v-err">'+icon('alert',14)+' '+esc(VS.err)+'</p>';
+  if(joined)h+=barHtml({dm:true});
+  else if(VS.joining&&VS.key===key)h+='<div class="vbar"><span class="muted">Connecting…</span></div>';
+  else h+='<div class="vbar"><button class="btn success" data-act="vJoinCall" data-id="'+esc(dmId)+'">'+icon('phone',16)+' Join Call</button><button class="btn secondary" data-act="vJoinCall" data-id="'+esc(dmId)+'" data-video="1">'+icon('video',16)+' Join with Video</button></div>';
+  return h}
+Voice.dmSlot=dmId=>'<div class="vdm-slot" data-vdm="'+esc(dmId)+'"></div>';
+/* redraw every call view on the screen (only when what it shows changed) */
+function fillSlots(){document.querySelectorAll('[data-vdm]').forEach(el=>{const h=dmStage(el.dataset.vdm);if(el.__h===h)return;el.__h=h;
+    el.innerHTML=h?'<div class="vcall vdm'+(h.indexOf('has-vid')>=0?' tall':'')+'">'+h+'</div>':'';el.classList.toggle('on',!!h)});
+  document.querySelectorAll('[data-vstage]').forEach(el=>{const c=S().channel(el.dataset.vstage);if(!c)return;const h=chanStage(c);if(el.__h===h)return;el.__h=h;el.innerHTML=h})}
+function paint(){fillSlots();attach();lightSpeakers();const pc=document.querySelector('.vc-card');if(pc&&ICH.Shell){const n=document.createElement('div');n.innerHTML=Voice.panelHtml();if(n.firstChild&&pc.outerHTML!==n.firstChild.outerHTML)pc.replaceWith(n.firstChild)}}
+Voice.paint=paint;
+/* the voice channel page */
 Voice.main=function(c){
   const me=S().meId(),joined=v.channel===c.id,sid=c.serverId;
   const people=ONLINE?Voice.occupants(c.id):(joined?[me].concat(ICH.simVoice(c.id)):[]);
-  const canSpeak=S().can(sid,me,'speak')&&!S().isMuted(sid,me);
-  let h='<div class="voice"><div class="v-banner">'+icon('info',16)+(ONLINE?' Voice goes straight between your devices (peer-to-peer). Nothing is recorded or stored.':' Simulated voice channel — no audio is captured or transmitted in the offline preview.')+'</div>';
-  if(!joined){h+='<div class="v-join"><div class="gicon big">'+icon('speaker',40)+'</div><h2>'+esc(c.name)+'</h2><p class="muted">'+(people.length?people.length+' in voice':'No one is currently in voice.')+' '+(S().can(sid,me,'connect')?'Hop in!':'You don’t have permission to connect.')+'</p>'+
-      (people.length?'<div class="v-who">'+people.slice(0,8).map(id=>ui.avatar(S().user(id),32,{deco:false})).join('')+'</div>':'')+
-      '<button class="btn success" data-act="joinVoice" data-id="'+c.id+'"'+(S().can(sid,me,'connect')&&!VS.joining?'':' disabled')+'>'+(VS.joining?'Connecting…':'Join Voice')+'</button></div></div>';return h}
-  h+='<div class="v-grid">'+people.map(u=>{const U=S().user(u),m=ONLINE?VS.members[u]||{}:{},isMe=u===me,p=VS.peers.get(String(u));
-      const muted=isMe?(v.mute||v.deaf):!!m.muted,deaf=isMe?v.deaf:!!m.deaf;
-      return '<div class="vtile'+(VS.speaking.has(String(u))?' speaking':'')+'" data-vu="'+esc(u)+'">'+ui.avatar(U,80,{deco:false})+'<div class="vt-name">'+esc(S().displayName(u))+(deaf?' '+icon('deaf',14):muted?' '+icon('micoff',14):'')+'</div>'+
-        (!isMe&&ONLINE&&p&&p.state!=='connected'?'<small class="vt-st">'+(p.state==='failed'?'Can’t connect':'Connecting…')+'</small>':'')+'</div>'}).join('')+'</div>';
-  if(VS.err)h+='<p class="v-err">'+icon('alert',14)+' '+esc(VS.err)+'</p>';
-  h+='<div class="v-ctl"><button class="vbtn'+(v.mute?' off':'')+'" data-act="toggleMute" aria-label="Mute" data-tip="'+(v.mute?'Unmute':'Mute')+'"'+(canSpeak?'':' disabled')+'>'+icon(v.mute?'micoff':'mic',22)+'</button><button class="vbtn'+(v.deaf?' off':'')+'" data-act="toggleDeaf" aria-label="Deafen" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vbtn leave" data-act="leaveVoice" aria-label="Disconnect" data-tip="Disconnect">'+icon('phone',22)+'</button></div>';
-  return h+'</div>'};
+  if(joined)return '<div class="vcall vchan"><div class="vstage" data-vstage="'+esc(c.id)+'"></div>'+(ONLINE?'':'<div class="v-banner">'+icon('info',16)+' Simulated voice channel: no audio is sent in the offline preview.</div>')+'</div>';
+  const connecting=VS.joining&&VS.key===c.id;
+  return '<div class="vcall vchan"><div class="v-join">'+
+    (people.length?'<div class="v-who">'+people.slice(0,8).map(id=>ui.avatar(S().user(id),48,{deco:false})).join('')+'</div>':'<div class="vi-art">'+icon('voice',56)+'</div>')+
+    '<h2>'+esc(c.name)+'</h2><p class="muted">'+(people.length?people.slice(0,3).map(nameOf).map(esc).join(', ')+(people.length>3?' and '+(people.length-3)+' more':'')+(people.length===1?' is':' are')+' in voice.':'No one is currently in voice.')+'</p>'+
+    '<button class="btn success" data-act="joinVoice" data-id="'+c.id+'"'+(S().can(sid,me,'connect')&&!connecting?'':' disabled')+'>'+(connecting?'Connecting…':'Join Voice')+'</button>'+
+    (S().can(sid,me,'connect')?'':'<p class="muted sm">You don’t have permission to connect.</p>')+'</div></div>'};
+/* the Voice Connected panel above your name */
+Voice.panelHtml=function(){if(!v.channel&&!VS.joining)return '';const bad=[...VS.peers.values()].some(p=>p.gaveUp),cn=VS.joining||[...VS.peers.values()].some(p=>p.state!=='connected'&&p.state!=='failed');
+  const vid=canVideo();
+  return '<div class="vc-card"><div class="vc-top"><button class="vc-ok'+(bad?' bad':cn?' wait':'')+'" data-act="vDetails" data-tip="Connection details">'+icon('signal',16)+(bad?' Can’t Connect':cn?' Connecting…':' Voice Connected')+(ONLINE?'':' <em>(simulated)</em>')+'</button><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',18)+'</button></div>'+
+    '<button class="vc-where" data-act="vGo">'+esc(Voice.label())+'</button>'+
+    '<div class="vc-btns"><button class="vcb'+(v.cam?' on':'')+'" data-act="vCam" data-tip="'+(v.cam?'Turn Off Camera':'Turn On Camera')+'" aria-label="Camera"'+(vid?'':' disabled')+'>'+icon(v.cam?'video':'videooff',18)+'</button><button class="vcb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen"'+(vid?'':' disabled')+'>'+icon('screen',18)+'</button></div></div>'};
+/* ---------------- incoming calls ---------------- */
+let ringT=0,ringStop=0;
+function checkRing(){if(!ONLINE||!ICH.ready||!S().me())return;const me=meId();let best=null;const keys=new Map(myDms().map(d=>[callKey(d.id),d]));
+  Object.entries(VS.members).forEach(([id,m])=>{id=String(id);if(id===me||!fresh(m)||!isCall(m.ch)||m.ch===v.channel)return;const d=keys.get(m.ch);if(!d||!d.members.map(String).includes(id))return;
+    if(S().iBlocked(id))return;if(now()-(+m.at||0)>40e3)return;const lt=VS.left.get(m.ch);if(lt&&(+m.at||0)<=lt)return;const tag=m.ch+'|'+id+'|'+m.at;if(VS.dismissed.has(tag))return;
+    if(occupantsOf(m.ch).includes(me))return;if(!best||(+m.at||0)<(+best.m.at||0))best={id,m,d,tag}});
+  if(best){if(!VS.ring||VS.ring.tag!==best.tag)showRing(best)}else if(VS.ring)hideRing()}
+function showRing(b){hideRing(true);VS.ring=b;const U=S().user(b.id)||{id:b.id},grp=b.d.type==='group';
+  const el=document.createElement('div');el.id='vRing';el.className='vring';el.setAttribute('role','alertdialog');el.setAttribute('aria-label','Incoming call from '+nameOf(b.id));
+  el.innerHTML='<div class="vr-av">'+ui.avatar(U,80,{deco:false})+'</div><b>'+esc(grp?S().dmTitle(b.d):nameOf(b.id))+'</b><small>'+(grp?esc(nameOf(b.id))+' is calling…':'Incoming call…')+'</small>'+
+    '<div class="vr-btns"><button class="vr-b no" data-act="vRingNo" data-tip="Decline" aria-label="Decline">'+icon('phone',22)+'</button><button class="vr-b vid" data-act="vRingYes" data-video="1" data-tip="Join with Video" aria-label="Join with video">'+icon('video',22)+'</button><button class="vr-b yes" data-act="vRingYes" data-tip="Join Call" aria-label="Join call">'+icon('phone',22)+'</button></div>';
+  document.body.appendChild(el);ringTone();clearInterval(ringT);ringT=setInterval(ringTone,2600);clearTimeout(ringStop);ringStop=setTimeout(()=>{if(VS.ring===b){VS.dismissed.add(b.tag);hideRing()}},40e3)}
+function hideRing(dismiss){if(dismiss&&VS.ring)VS.dismissed.add(VS.ring.tag);VS.ring=null;clearInterval(ringT);ringT=0;clearTimeout(ringStop);const el=document.getElementById('vRing');if(el)el.remove()}
+function ringTone(){if(S().pref('voice.ring',true)===false)return;try{const c=VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)(),t=c.currentTime;
+  [[0,784],[.18,988],[.5,784],[.68,988]].forEach(([d,f])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.08,t+d+.02);g.gain.linearRampToValueAtTime(0,t+d+.16);o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+.18)})}catch(_){}}
+A.vRingYes=el=>{const b=VS.ring;if(!b)return;const video=!!(el&&el.dataset.video);hideRing(true);Voice.call(b.d.id,{video})};
+A.vRingNo=()=>hideRing(true);
+/* ---------------- actions ---------------- */
 A.joinVoice=el=>Voice.join(el.dataset.id);
-A.leaveVoice=()=>{Voice.leave();ICH.render()};
-A.toggleCam=()=>{v.cam=!v.cam;ICH.render()};A.toggleShare=()=>{v.share=!v.share;ICH.render()};
+A.leaveVoice=()=>{Voice.leave();const r=ICH.route||{};if(r.page==='server')ICH.render()};
+A.vJoinCall=el=>Voice.call(el.dataset.id,{video:!!el.dataset.video});
+A.startCall=el=>{const id=(el&&el.dataset&&el.dataset.id)||(ICH.route&&ICH.route.a);if(id)Voice.call(id)};
+A.startVideo=el=>{const id=(el&&el.dataset&&el.dataset.id)||(ICH.route&&ICH.route.a);if(id)Voice.call(id,{video:true})};
+A.toggleCam=A.vCam=()=>{if(!v.channel)return;if(v.cam)stopCam();else startCam()};
+A.toggleShare=A.vShare=()=>{if(!v.channel)return;if(v.share)stopShare();else startShare()};
+A.vFocus=el=>{const k=el.dataset.k;if(!k||/:ring$/.test(k))return;VS.focus=VS.focus===k?null:k;paint()};
+A.vFull=el=>{const box=el.closest('.vcall')||document.querySelector('.vcall');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(box&&box.requestFullscreen)box.requestFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('[data-vdm],[data-vstage]').forEach(el=>el.__h=null);paint()});
+A.vGo=()=>{const i=VS.info;if(!i)return;if(i.kind==='dm')ICH.go('dm/'+i.dmId);else ICH.go('server/'+i.sid+'/'+i.chId)};
+A.vInvite=()=>{const i=VS.info;if(i&&i.kind==='server'&&A.invitePeople)return A.invitePeople({dataset:{id:i.sid}});const s=i&&S().server(i.sid);ICH.toast('Use “Invite People” in '+(s?s.name:'the server')+'’s menu to invite friends.')};
+A.vCamMenu=async el=>{let cams=[];try{cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(_){}const cur=S().pref('voice.camDev','');
+  ICH.menu.openFor(el,[{header:'Camera'},{label:'Default',checked:!cur,onClick:()=>setCam('')}].concat(cams.map((d,i)=>({label:d.label||('Camera '+(i+1)),checked:d.deviceId===cur,onClick:()=>setCam(d.deviceId)})),[{sep:1},{label:'Video Settings',icon:'settings',onClick:()=>ICH.go('settings/voice')}]),{up:true})};
+function setCam(id){S().setPref('voice.camDev',id);if(v.cam){stopCam(true);v.cam=false;startCam()}}
+/* the call ends for this tab when it closes */
 addEventListener('pagehide',()=>{if(v.channel&&ONLINE)try{R().update({['voice/members/'+S().meId()]:null})}catch(_){}});
 /* Settings > Voice & Video (real on the live site) */
-let devs=null;async function listDevs(){try{if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');if(ICH.route&&ICH.route.page==='settings')ICH.render()}catch(_){}}
-Voice.settingsHtml=(row,sw)=>{if(!devs){devs=[];listDevs()}const cur=S().pref('voice.inDev','');
-  return '<h2>Voice & Video</h2><div class="scope-note">'+icon('info',16)+' Voice goes straight between your devices (peer-to-peer). Nothing is recorded or stored. Your browser asks for the microphone the first time you join a voice channel.</div>'+
-    row('Microphone','Used the next time you join a voice channel.','<select class="input sm" data-vdev>'+'<option value="">Default</option>'+devs.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||('Microphone '+(i+1)))+'</option>').join('')+'</select>')+
+let devs=null,cams=null;async function listDevs(){try{if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;const all=await navigator.mediaDevices.enumerateDevices();devs=all.filter(d=>d.kind==='audioinput');cams=all.filter(d=>d.kind==='videoinput');if(ICH.route&&ICH.route.page==='settings')ICH.render()}catch(_){}}
+Voice.settingsHtml=(row,sw)=>{if(!devs){devs=[];cams=[];listDevs()}const cur=S().pref('voice.inDev',''),cc=S().pref('voice.camDev','');
+  return '<h2>Voice & Video</h2><div class="scope-note">'+icon('info',16)+' Calls go straight between your devices (peer-to-peer). Nothing is recorded or stored. Your browser asks for the microphone the first time you join a call, and for the camera the first time you turn it on.</div>'+
+    row('Microphone','Used the next time you join a call.','<select class="input sm" data-vdev>'+'<option value="">Default</option>'+devs.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||('Microphone '+(i+1)))+'</option>').join('')+'</select>')+
+    row('Camera','Used when you turn your camera on in a call.','<select class="input sm" data-vcam>'+'<option value="">Default</option>'+(cams||[]).map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cc?' selected':'')+'>'+esc(d.label||('Camera '+(i+1)))+'</option>').join('')+'</select>')+
     row('Output volume','How loud other people are.','<input type="range" min="0" max="100" value="'+S().pref('voice.out',80)+'" data-act="rangePref" data-id="voice.out" aria-label="Output volume">')+
     row('Noise suppression','Filters out background noise (fans, typing).',sw('voice.ns',true))+
+    row('Ring for incoming calls','Play a ringtone when someone calls you in a DM.',sw('voice.ring',true))+
     row('Echo cancellation','Always on, so people on speakers don\u2019t hear themselves.','<span class="muted sm">On</span>')+
-    row('If voice won\u2019t connect','Some school networks block direct calls. The site owner can add a relay (TURN) server in config.js.','')};
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-vdev'))S().setPref('voice.inDev',t.value)});
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.id==='voice.out'){const v=Math.max(0,Math.min(1,(+t.value||0)/100));VS.peers.forEach(p=>{if(p.audio)p.audio.volume=v})}});
+    (meId()===String(ICH.SUPER_ID||'3000')?relayHtml(row):row('If calls won\u2019t connect','Some networks (school Wi-Fi, hotspots, VPNs) block direct calls. '+(relayOn()?'A relay is set up, so calls go through it when they have to.':'The site owner can set up a relay.'),''))};
+/* the relay setup (3000 only; voice/relay) */
+function relayHtml(row){const r=VS.relay||{},mode=r.urls?'turn':'api';
+  return '<div class="vrelay"><div class="vr-h">Call Relay (TURN)</div><p class="muted sm">People on school Wi-Fi, mobile hotspots or VPNs often can\u2019t connect directly and sit on \u201cConnecting\u2026\u201d. A relay passes their call along (still encrypted end to end). '+
+    'Free option: make a free account at <b>metered.ca</b> \u2192 TURN Server (Open Relay, 20 GB a month) \u2192 copy the <b>credentials API</b> link (it looks like https://yourapp.metered.live/api/v1/turn/credentials?apiKey=\u2026) and paste it here.</p>'+
+    '<div class="vr-st '+(relayOn()?'on':'off')+'">'+icon(relayOn()?'shield':'alert',14)+' Relay is '+(relayOn()?'ON':'OFF')+'</div>'+
+    '<label class="lbl" for="vrApi">Metered credentials link</label><input class="input" id="vrApi" maxlength="600" placeholder="https://yourapp.metered.live/api/v1/turn/credentials?apiKey=..." value="'+esc(r.api||'')+'">'+
+    '<details'+(mode==='turn'?' open':'')+'><summary>Or any TURN server</summary><label class="lbl" for="vrUrls">TURN address(es)</label><input class="input" id="vrUrls" maxlength="600" placeholder="turn:relay.example.com:443?transport=tcp" value="'+esc(r.urls||'')+'">'+
+    '<label class="lbl" for="vrUser">Username</label><input class="input" id="vrUser" maxlength="200" value="'+esc(r.username||'')+'"><label class="lbl" for="vrCred">Password</label><input class="input" id="vrCred" type="password" maxlength="200" value="'+esc(r.credential||'')+'"></details>'+
+    '<div class="vr-btns"><button class="btn primary sm" data-act="vRelaySave">Save Relay</button><button class="btn secondary sm" data-act="vRelayTest">Test</button>'+(relayOn()?'<button class="btn ghost sm" data-act="vRelayOff">Remove</button>':'')+'</div></div>'}
+const relayIn=()=>{const g=id=>String((document.getElementById(id)||{}).value||'').trim();const api=g('vrApi'),urls=g('vrUrls');
+  if(urls)return {urls,username:g('vrUser'),credential:g('vrCred'),at:Date.now()};if(api)return {api,at:Date.now()};return null};
+A.vRelaySave=async()=>{const r=relayIn();if(!r)return ICH.toast('Paste the Metered link (or a TURN address) first.','err');
+  if(r.api&&!/^https:\/\//.test(r.api))return ICH.toast('The link has to start with https://','err');if(r.urls&&!/^turns?:/.test(r.urls))return ICH.toast('A TURN address starts with turn: or turns:','err');
+  try{await R().update({'voice/relay':r});VS.relay=r;VS.ice=null;ICH.toast('Relay saved. Everyone’s next call uses it.','ok');ICH.render()}catch(e){ICH.toast('Couldn’t save the relay'+(/denied/i.test(e&&e.message||'')?' (publish the v1.21.5 rules first).':'.'),'err')}};
+A.vRelayOff=async()=>{try{await R().update({'voice/relay':null});VS.relay=null;VS.ice=null;ICH.toast('Relay removed.');ICH.render()}catch(_){ICH.toast('Couldn’t remove it.','err')}};
+/* gathers addresses through the relay only: a "relay" address back means it works from this network */
+A.vRelayTest=async()=>{const r=relayIn()||VS.relay;if(!r)return ICH.toast('Paste the Metered link (or a TURN address) first.','err');const keep=VS.relay;VS.relay=r;VS.ice=null;
+  ICH.toast('Testing the relay…');let ok=false,why='';try{const l=(await iceList(true)).filter(x=>/^turns?:/.test([].concat(x.urls)[0]||''));if(!l.length)throw new Error(VS.relayErr||'no relay servers in the answer');
+    const pc=new RTCPeerConnection({iceServers:l,iceTransportPolicy:'relay'});pc.createDataChannel('t');await pc.setLocalDescription(await pc.createOffer());
+    ok=await new Promise(res=>{const t=setTimeout(()=>res(false),8000);pc.onicecandidate=e=>{if(e.candidate&&/ typ relay /.test(e.candidate.candidate)){clearTimeout(t);res(true)}}});pc.close()}catch(e){why=e&&e.message||''}
+  VS.relay=keep;VS.ice=null;ICH.toast(ok?'The relay works from this network.':'The relay didn’t answer'+(why?' ('+why+')':'')+'. Check the link / password.',ok?'ok':'err')};
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute)return;if(t.hasAttribute('data-vdev'))S().setPref('voice.inDev',t.value);if(t.hasAttribute('data-vcam'))setCam(t.value)});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.id==='voice.out'){const x=Math.max(0,Math.min(1,(+t.value||0)/100));VS.peers.forEach(p=>{if(p.audio)p.audio.volume=x})}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.vtile[data-act="vFocus"]')){e.preventDefault();A.vFocus(e.target)}});
 Voice._state=VS;
 })();
 
@@ -12012,7 +12927,7 @@ const sendG=b=>{const grid=b.closest('.ex-grid');const g=(grid.__list||[]).find(
   const c=ICH.Chat.ctxInfo(ICH.route);ICH.popout.close();const rp=ICH.Chat.takeReply?ICH.Chat.takeReply(true):{};const r=S().sendMessage(c.id,Object.assign({text:'',attach:[{type:'gif',url:g.url,w:g.w,h:g.h,title:g.title,src:'giphy'}]},rp));if(!r.ok&&!r.undeliverable)return ICH.toast(r.error,'err');ICH.Chat.takeReply&&ICH.Chat.takeReply()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gphy]');if(!b||e.target.closest('[data-act="gifFav"]'))return;sendG(b)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-gphy]');if(!b||e.target!==b)return;e.preventDefault();sendG(b)});
-ICH.Giphy={fill};
+ICH.Giphy={fill,search:fetchGifs};/* v1.21.5: search is also used by the profile editor's Choose GIF */
 })();
 
 </script>
@@ -13897,7 +14812,7 @@ const phase=()=>X.phase(now(),live());
 const isLive=()=>phase()==='live'&&!live().paused;
 const OFFS=()=>ICH.CONFIG.OFFICIAL_SERVER||'ich';
 const h32=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296};
-/* v1.18.6 the Christmas boost: x10 from Dec 20, x15 on Christmas Day (the rules check the same) */
+/* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), Orbs x3, x15 on Christmas Day (the rules check the same) */
 const BX=()=>X.boostAt?X.boostAt(now()):1;FB.boost=BX;
 const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
 const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
@@ -14392,7 +15307,7 @@ const OFF=()=>ONLINE?'ich':'s_ich';
 const num=v=>typeof v==='number'&&isFinite(v)?v:0;
 const now=()=>Date.now()+(ONLINE&&R()?(+R().skew||0):0);
 const DAYMS=86400e3;
-/* v1.18.6 the Christmas boost (x10 from Dec 20, x15 on Christmas Day) */
+/* v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20, Orbs x3, x15 on Christmas Day) */
 const BOOST=t=>X.boostAt?X.boostAt(t==null?now():t):1;
 const OBOOST=t=>X.orbBoostAt?X.orbBoostAt(t==null?now():t):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
 const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:'today',lb:'wk',err:false,loading:false,busy:'',lastTier:null,hitSeen:null,
@@ -14537,7 +15452,7 @@ function hero(v,ph){const t=now(),xm=E.christmas,end=(XS.live&&XS.live.end)||E.e
       '<div class="xm-counts">'+(t<xm?'<div class="xm-count"><b>'+cd(xm-t)+'</b><span>until Christmas</span></div>':'<div class="xm-count"><b>🎄</b><span>Merry Christmas!</span></div>')+
       (ph==='live'?'<div class="xm-count"><b>'+cd(end-t)+'</b><span>until the event ends</span></div>':'')+'</div></div>'+
     '<div class="xm-hero-r">'+ring(v)+'</div></div>'+boostStrip(ph)+meterHtml(false)}
-/* v1.18.6 the Christmas boost: a strip under the hero (coming soon / x10 / x15 on Christmas Day) */
+/* v1.18.6 the Christmas boost: a strip under the hero (coming soon / x5 / x15 on Christmas Day) */
 function boostStrip(ph){const b=E.boost;if(!b||ph!=='live')return '';const t=now(),m=BOOST(t);
   if(m>1){const xd=m===b.dayX;return '<div class="xm-boost on'+(xd?' xday':'')+'"><span class="xm-boost-x">×'+m+'</span><span><b>'+(xd?'Merry Christmas! Every Snowflake and Orb counts 15 times today.':'Christmas boost: Snowflakes ×'+m+' and Orbs ×'+OBOOST(t)+'.')+'</b><small>'+(xd?'Chat, quests, hourly gifts, doors, the Pass, the wheel and the Daily Spin. Don’t forget to open your present!':'Chat, quests, hourly gifts, doors, the Pass, the wheel and the Daily Spin, until the event ends. On Christmas Day both are ×'+b.dayX+'.')+'</small></span>'+(xd?'':'<span class="xm-boost-cd">'+(t<b.day[0]?cd(b.day[0]-t)+'<small>until ×'+b.dayX+'</small>':'')+'</span>')+'</div>'}
   if(t<b.from)return '<div class="xm-boost"><span class="xm-boost-x">×'+b.x+'</span><span><b>The Christmas boost starts December 20.</b><small>From then Snowflakes count '+b.x+' times and Orbs '+(b.ox||b.x)+' times, and both '+b.dayX+' times on Christmas Day.</small></span><span class="xm-boost-cd">'+cd(b.from-t)+'<small>to go</small></span></div>';
@@ -16569,6 +17484,23 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.5',date:'December 20, 2026',title:'DM calls, camera and screen share, a new call screen, GIF avatars for Nitro, banner crop',items:[
+    ['change','Christmas boost change: from December 20, Snowflakes count ×5 instead of ×10. Orbs stay ×3, and Christmas Day (December 25) is still ×15 for both, exactly as before.'],
+    ['new','Call your friends: the phone and camera buttons at the top of a DM (and group DMs) start a call. Everyone in the DM gets an Incoming Call window with a ringtone, and can answer, answer with video, or decline.'],
+    ['new','Camera and screen share in calls and voice channels. Use the buttons under the call, or Camera / Screen in the Voice Connected panel. Click someone’s video or screen to make it big.'],
+    ['new','The call screen looks like Discord’s now: tiles on black, name tags, LIVE on shared screens, and the control bar with mic, camera, screen share, deafen, full screen and hang up.'],
+    ['new','Settings → Voice & Video: pick your camera, and turn the ringtone for incoming calls on or off.'],
+    ['fix','Fixed people getting stuck on “Connecting…” in voice while everyone else was connected. A connection that doesn’t go through is now tried again by itself, and messages that were too long (computers with lots of network adapters) no longer get cut off.'],
+    ['new','Joining voice or turning on your camera explains what your browser is about to ask first. If it was blocked before, it shows how to unblock it.'],
+    ['new','Click “Voice Connected” to see how you’re connected to each person, with a Reconnect button.'],
+    ['fix','Message search works again. What you typed used to get wiped whenever the top bar updated.'],
+    ['new','Search works like Discord’s now: a Filters dropdown (from:, in:, has:, mentions:, dates, pinned:) with suggestions, your search History, and results in a panel on the right, grouped by channel, with Sort and Jump. Searching a server looks through every channel you can see. Ctrl+F jumps to the search box.'],
+    ['new','Pinned Messages uses the same cards as search, with Jump and an Unpin button.'],
+    ['fix','Nitro: setting a GIF as your avatar works again. GIFs over 2 MB used to quietly fall back to a still picture; now they’re resized to avatar size so they fit, and keep moving. Like Discord, your avatar shows its first frame in chat and lists, and plays on your profile.'],
+    ['new','Choose GIF is a real picker now: search GIPHY, pick from your GIF Favorites, or paste a link (GIPHY page links work too).'],
+    ['new','Banners: after picking one you get an Edit Image window to drag and zoom it, so you choose which part shows.'],
+    ['fix','Picking one of your Recent Avatars no longer adds it as a new one. It just moves to the front. GIF avatars stay animated when you switch back to them.'],
+  ]},
   {v:'1.21.4',date:'December 19, 2026',title:'Animations work on every PC again, one server per tag, deleted servers give boosts back',items:[
     ['new','Server tags are one per server now: once a server uses a tag (like GOAT), no other server can pick it. Servers that already shared a tag keep theirs. Changing or removing your tag frees the old one for others.'],
     ['fix','When a server is deleted, everyone who boosted it gets their boosts back to use on another server (they’re told), and its tag comes off everyone who wore it. Its tag stops showing on profiles and in chat, and the tag is free for other servers.'],

@@ -1,4 +1,4 @@
-/* tests/rules.boost.test.js - v1.18.6 the Christmas boost (x10 from Dec 20, x15 on Christmas Day) and the Christmas present,
+/* tests/rules.boost.test.js - v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20 since v1.21.5 (was x10), Orbs x3, x15 on Christmas Day) and the Christmas present,
  * run in tests/rulesim.js.   node tests/rules.boost.test.js */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -24,8 +24,8 @@ function run(at, fn) { const sim = makeSim(RULES, seed()); const U = () => sim.g
 const send = (sim, at, text) => { const key = '-M' + crypto.randomBytes(6).toString('hex'); const r = sim.update('u101', { ['rate/101/' + (at - 300)]: at - 300, ['lastSend/101']: { '.sv': 'timestamp' }, ['messages/global/' + key]: { senderId: 101, at: at - 300, text } }, at); return r.ok ? 'global/' + key : null };
 
 console.log('Christmas boost rules (simulated)');
-ok(X.orbBoostAt(D21) === 3 && X.orbBoostAt(D25) === 15 && X.boostAt(D19) === 1 && X.boostAt(D21) === 10 && X.boostAt(D25) === 15 && X.boostAt(E.end + 1) === 1, 'boostAt: 1 / 10 / 15 / 1');
-for (const [at, m, om] of [[D19, 1, 1], [D21, 10, 3], [D25, 15, 15]]) {
+ok(X.orbBoostAt(D21) === 3 && X.orbBoostAt(D25) === 15 && X.boostAt(D19) === 1 && X.boostAt(D21) === 5 && X.boostAt(D25) === 15 && X.boostAt(E.end + 1) === 1, 'boostAt: 1 / 5 / 15 / 1 (Snowflakes x5 since v1.21.5, was x10)');
+for (const [at, m, om] of [[D19, 1, 1], [D21, 5, 3], [D25, 15, 15]]) {
   const tag = ' (x' + m + ', Orbs x' + om + ')';
   run(at, ({ sim, U, put }) => {
     /* chat */
@@ -54,8 +54,8 @@ for (const [at, m, om] of [[D19, 1, 1], [D21, 10, 3], [D25, 15, 15]]) {
   });
 }
 /* doors (Dec 24) and the wheel's Snowflakes */
-run(D24, ({ sim, U, put }) => { const u = U(); u.drs += '24,'; u.dl = '24'; u.dk = 's'; u.dv = 40; u.dt = D24; u.sd = 400;
-  ok(put(u).ok, 'Advent door on Dec 24: 40 Snowflakes x10 = 400') });
+run(D24, ({ sim, U, put }) => { const u = U(); u.drs += '24,'; u.dl = '24'; u.dk = 's'; u.dv = 40; u.dt = D24; u.sd = 200;
+  ok(put(u).ok, 'Advent door on Dec 24: 40 Snowflakes x5 = 200') });
 /* v1.18.6 Winterfest emoji reactions and the public "who owns which" list */
 run(D21, ({ sim }) => {
   const ref = send(sim, D21, 'hello there all'), RX = 'reactions/' + ref + '/';

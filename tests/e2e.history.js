@@ -105,9 +105,9 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   const qids=()=>q.evaluate(()=>[...document.querySelectorAll('#msgs > .msg[data-mid]')].map(e=>e.dataset.mid));
   ok(!(await qids()).includes(id(20)),'message 20 isn’t loaded yet');
   await q.click('[data-act="showPins"]');await sleep(1800);
-  const pins=await q.evaluate(()=>[...document.querySelectorAll('.pinpop .sres')].map(e=>e.dataset.id));
+  const pins=await q.evaluate(()=>[...document.querySelectorAll('.pinpop .mcard')].map(e=>e.dataset.id));
   ok(pins.includes('-H0020')&&pins.includes('-H0350'),'Pinned Messages lists both pins, the old one too: '+pins.join(','));
-  const t1=Date.now();await q.click('.pinpop .sres[data-id="-H0020"]');await q.waitForSelector('#msgs .msg[data-mid="-H0020"]',{timeout:8000}).catch(()=>{});const dt=Date.now()-t1;
+  const t1=Date.now();await q.click('.pinpop .mcard[data-id="-H0020"]');await q.waitForSelector('#msgs .msg[data-mid="-H0020"]',{timeout:8000}).catch(()=>{});const dt=Date.now()-t1;
   let ql=await qids();ok(ql.includes(id(20)),'clicking it jumps to message 20 ('+dt+' ms)');
   ok(!ql.includes('-Hreply')&&ql.length<=70,'only the messages around it are loaded and drawn ('+ql.length+')');
   ok(await q.evaluate(()=>{const t=document.querySelector('#msgs .msg[data-mid="-H0020"]'),m=document.getElementById('msgs');const r=t.getBoundingClientRect(),mr=m.getBoundingClientRect();return r.top>=mr.top-2&&r.bottom<=mr.bottom+2}),'and it’s on screen');
@@ -135,9 +135,9 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   ok(await q.evaluate(()=>!!document.querySelector('#msgs .msg[data-mid="-H0005"].hl')),'…and highlights it');
   /* search finds old messages that aren't loaded */
   await q.click('#jumpPresent button');await sleep(600);
-  await q.fill('#chatSearch','pineapple');await q.press('#chatSearch','Enter');await q.waitForSelector('.searchpop .sres[data-id="-H0030"]',{timeout:10000}).catch(()=>{});
-  ok(await q.evaluate(()=>!!document.querySelector('.searchpop .sres[data-id="-H0030"]')),'search finds an old message that wasn’t loaded');
-  await q.click('.searchpop .sres[data-id="-H0030"]');await q.waitForSelector('#msgs .msg[data-mid="-H0030"]',{timeout:8000}).catch(()=>{});
+  await q.fill('#chatSearch','pineapple');await q.press('#chatSearch','Enter');await q.waitForSelector('#srchPanel .mcard[data-id="-H0030"]',{timeout:10000}).catch(()=>{});
+  ok(await q.evaluate(()=>!!document.querySelector('#srchPanel .mcard[data-id="-H0030"]')),'search finds an old message that wasn’t loaded');
+  await q.click('#srchPanel .mcard[data-id="-H0030"]');await q.waitForSelector('#msgs .msg[data-mid="-H0030"]',{timeout:8000}).catch(()=>{});
   ok((await qids()).includes(id(30)),'clicking the result jumps there');
   /* pins are saved: alice (a mod) pins an old message from where she is */
   await q.evaluate(()=>ICH.Store.togglePin('-H0031'));await sleep(1500);

@@ -82,7 +82,7 @@ console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,sign
   b0:E.boost.from,bx:E.boost.x,box:E.boost.ox,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
-# v1.18.6 the Christmas boost: every Snowflake / Orb amount is multiplied by M (x10 from Dec 20, x15 on Christmas Day)
+# v1.18.6 the Christmas boost: every Snowflake amount is multiplied by M (x5 from Dec 20 since v1.21.5, was x10; x15 on Christmas Day), Orbs by MO (x3, x15)
 M = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], CFG['bdx'], CFG['b0'], CFG['bend'], CFG['bx']))
 XDAY = "(now>=%d&&now<%d)" % (CFG['bd0'], CFG['bd1'])
 def mx(a):
@@ -722,6 +722,32 @@ def v1213(r):
         '$o': {'.validate': False}}}, '$o': {'.validate': False}}
 
 
+def v1215(r):
+    """v1.21.5 calls: camera and screen share in voice channels and DM calls.
+    1. voice/members/<id> may say cam / share (true or false) so everyone in the call knows to show your video.
+       ch already takes any short string: a DM call is 'call:<hash of the DM>' (the DM itself isn't readable from it).
+    2. vsig connection notes up to 30,000 characters (12,000 before): a note with video in it is ~6-10 KB, and networks with
+       many addresses add more. They are still deleted by the receiver as soon as it reads them."""
+    m = r['voice']['members']['$id']
+    m['cam'] = {'.validate': "newData.isBoolean()"}
+    m['share'] = {'.validate': "newData.isBoolean()"}
+    k = r['vsig']['$to']['$from']['$k']
+    k['.validate'] = swap1(k['.validate'], "newData.child('d').val().length <= 12000", "newData.child('d').val().length <= 30000")
+    # 3. voice/relay: the TURN relay for networks that block direct calls (schools, hotspots, VPNs). Only 3000 sets it (in
+    #    Settings -> Voice & Video); everyone signed in reads it, because every call needs it. Either api = a Metered
+    #    "TURN credentials" address (https://<app>.metered.live/api/v1/turn/credentials?apiKey=...) or urls + username +
+    #    credential of any TURN server.
+    r['voice']['relay'] = {
+        '.read': "auth != null && root.child('uidToId/'+auth.uid).exists()",
+        '.write': "auth != null && (root.child('uidToId/'+auth.uid).val()+'') === '3000'",
+        'api': {'.validate': "newData.isString() && newData.val().length <= 600 && newData.val().beginsWith('https://')"},
+        'urls': {'.validate': "newData.isString() && newData.val().length <= 600 && newData.val().matches(/^turns?:/)"},
+        'username': {'.validate': "newData.isString() && newData.val().length <= 200"},
+        'credential': {'.validate': "newData.isString() && newData.val().length <= 200"},
+        'at': {'.validate': "newData.isNumber()"},
+        '$other': {'.validate': False}}
+
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
@@ -1061,6 +1087,7 @@ def main():
 
     v121(r)
     v1213(r)
+    v1215(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

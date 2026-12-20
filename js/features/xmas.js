@@ -17,7 +17,7 @@ const OFF=()=>ONLINE?'ich':'s_ich';
 const num=v=>typeof v==='number'&&isFinite(v)?v:0;
 const now=()=>Date.now()+(ONLINE&&R()?(+R().skew||0):0);
 const DAYMS=86400e3;
-/* v1.18.6 the Christmas boost (x10 from Dec 20, x15 on Christmas Day) */
+/* v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20, Orbs x3, x15 on Christmas Day) */
 const BOOST=t=>X.boostAt?X.boostAt(t==null?now():t):1;
 const OBOOST=t=>X.orbBoostAt?X.orbBoostAt(t==null?now():t):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
 const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:'today',lb:'wk',err:false,loading:false,busy:'',lastTier:null,hitSeen:null,
@@ -162,7 +162,7 @@ function hero(v,ph){const t=now(),xm=E.christmas,end=(XS.live&&XS.live.end)||E.e
       '<div class="xm-counts">'+(t<xm?'<div class="xm-count"><b>'+cd(xm-t)+'</b><span>until Christmas</span></div>':'<div class="xm-count"><b>🎄</b><span>Merry Christmas!</span></div>')+
       (ph==='live'?'<div class="xm-count"><b>'+cd(end-t)+'</b><span>until the event ends</span></div>':'')+'</div></div>'+
     '<div class="xm-hero-r">'+ring(v)+'</div></div>'+boostStrip(ph)+meterHtml(false)}
-/* v1.18.6 the Christmas boost: a strip under the hero (coming soon / x10 / x15 on Christmas Day) */
+/* v1.18.6 the Christmas boost: a strip under the hero (coming soon / x5 / x15 on Christmas Day) */
 function boostStrip(ph){const b=E.boost;if(!b||ph!=='live')return '';const t=now(),m=BOOST(t);
   if(m>1){const xd=m===b.dayX;return '<div class="xm-boost on'+(xd?' xday':'')+'"><span class="xm-boost-x">×'+m+'</span><span><b>'+(xd?'Merry Christmas! Every Snowflake and Orb counts 15 times today.':'Christmas boost: Snowflakes ×'+m+' and Orbs ×'+OBOOST(t)+'.')+'</b><small>'+(xd?'Chat, quests, hourly gifts, doors, the Pass, the wheel and the Daily Spin. Don’t forget to open your present!':'Chat, quests, hourly gifts, doors, the Pass, the wheel and the Daily Spin, until the event ends. On Christmas Day both are ×'+b.dayX+'.')+'</small></span>'+(xd?'':'<span class="xm-boost-cd">'+(t<b.day[0]?cd(b.day[0]-t)+'<small>until ×'+b.dayX+'</small>':'')+'</span>')+'</div>'}
   if(t<b.from)return '<div class="xm-boost"><span class="xm-boost-x">×'+b.x+'</span><span><b>The Christmas boost starts December 20.</b><small>From then Snowflakes count '+b.x+' times and Orbs '+(b.ox||b.x)+' times, and both '+b.dayX+' times on Christmas Day.</small></span><span class="xm-boost-cd">'+cd(b.from-t)+'<small>to go</small></span></div>';

@@ -237,7 +237,7 @@ const chatPage={
       st.ch=c.id;Chat.keepUnread=null;st.unreadFrom=S().readOf(c.id);st.replyTo=null;st.replyMention=true;st.editing=null;st.pending=[];st.limit=150;st.highlight=null;st.shownHidden=new Set()}
     Chat.seen(c.id);
     const lh=listHtml(c);st.firstHtml=lh;
-    return '<div class="chat"><div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div class="jp-dock"><div class="jump-present" id="jumpPresent" hidden><span>You’re Viewing Older Messages</span><button type="button" data-act="jumpPresent">Jump To Present</button></div></div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
+    return '<div class="chat">'+(c.dm&&ICH.Voice&&ICH.Voice.dmSlot?ICH.Voice.dmSlot(c.id):'')+'<div class="msgs" id="msgs" data-keep="msgs" tabindex="0" aria-label="Messages. Use the arrow keys to move between messages.">'+lh+'</div><div class="jp-dock"><div class="jump-present" id="jumpPresent" hidden><span>You’re Viewing Older Messages</span><button type="button" data-act="jumpPresent">Jump To Present</button></div></div><div id="composerWrap">'+composerHtml(c)+'</div></div>'},
   mount(R,page){const c=ctxInfo(R),m=$('#msgs',page);if(m){if(st.firstHtml!=null){m.__html=st.firstHtml;stampRows(m,st.firstHtml);st.firstHtml=null}else stampRows(m);stick(m);
       /* v1.20.6: back to where you were (any way you left: another channel, Friends, Settings...) */
       {const a=viewOf(c.id).anchor;if(a){const cssId=window.CSS&&CSS.escape?CSS.escape(a.id):a.id;
@@ -259,7 +259,7 @@ const chatPage={
            DM-list update moved your caret to the end and could drop focus while you typed */
         const strip=h=>h.replace(/<textarea[\s\S]*?<\/textarea>/,'');if(!t0||strip(nh)!==strip(w.__h||'')){const v=t0?t0.value:null,a0=document.activeElement===t0,ss=t0?t0.selectionStart:0,se=t0?t0.selectionEnd:0;
           w.innerHTML=nh;w.__h=nh;const keep=ICH.noAutofocus;ICH.noAutofocus=!a0;bindComposer($('#page'),c);ICH.noAutofocus=keep;const t=$('#composer');if(v!=null&&t){t.value=v;if(a0){try{t.setSelectionRange(ss,se)}catch(_){}}}}}
-      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,ah):a.innerHTML=ah;a.__h=ah;a.hidden=!ah;if(a.scrollTop!==k)a.scrollTop=k}}}catch(e){console.error('[ich] page parts',e)}
+      const tb=this.top(R),tbe=$('#topbar');if(tbe&&tbe.__h!==tb){if(ICH.MsgSearch)ICH.MsgSearch.beforeRedraw();tbe.innerHTML=tb;tbe.__h=tb;bindSearch(c)}const a=$('#aside');if(a&&this.aside){let ah;try{ah=this.aside(R)}catch(e){console.error('[ich] side panel',e)}if(ah!=null&&a.__h!==ah){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,ah):a.innerHTML=ah;a.__h=ah;a.hidden=!ah;if(a.scrollTop!==k)a.scrollTop=k}}}catch(e){console.error('[ich] page parts',e)}
     return true;
   }
 };
@@ -432,7 +432,7 @@ function addFiles(files){
 }
 Chat.addFiles=files=>{if(document.getElementById('composer'))addFiles(files)};
 Chat.lastPending=()=>st.pending[st.pending.length-1]||null;
-function bindSearch(c){const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
+function bindSearch(c){if(ICH.MsgSearch)return ICH.MsgSearch.bind(c);const i=$('#chatSearch');if(!i)return;i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim())searchPop(i,c,i.value.trim())};}
 /* v1.20.6: search looks further back than what's loaded: older messages are read from the database 200 at a time (up to
    about 2,000 back) until 25 matches turn up; clicking a result jumps there and loads the messages around it */
 const plainOf=m=>(ICH.Mentions?ICH.Mentions.plain(m.text||''):(m.text||''));
@@ -598,11 +598,17 @@ document.addEventListener('keydown',e=>{const msgs=e.target.closest&&e.target.cl
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();confirmDelete(id,e.shiftKey)}else if(e.key==='Enter'||e.key==='ContextMenu'){e.preventDefault();const r=cur.getBoundingClientRect();msgMenu(id,r.right-40,r.top+8)}});
 A.msgMore=el=>msgMenu(el.dataset.id,0,0,el);ICH.ctx.msg=(id,e)=>msgMenu(id,e.clientX,e.clientY);
 A.showPins=el=>{const c=ctxInfo(ICH.route),RM=RMo();
+  /* v1.21.5: the same cards as search results (ICH.MsgSearch.card), with Jump and, if you can pin, Unpin */
+  const sid=c.ch?c.ch.serverId:null,canPin=!sid||S().can(sid,S().meId(),'manageMessages'),MS=ICH.MsgSearch;
   const draw=busy=>{const p=S().pinned(c.id).slice().sort((a,b)=>(b.pinAt||b.at)-(a.pinAt||a.at));
-    return '<div class="spop"><b>Pinned Messages</b>'+(p.length?p.map(m=>'<div class="sres" data-act="jumpTo" data-id="'+esc(m.id)+'">'+ui.avatar(S().user(m.authorId),24,{deco:false})+'<div><b>'+esc(S().displayName(m.authorId))+'</b> <small>'+ICH.stamp(m.at)+'</small><p>'+esc(plainOf(m)||'(attachment)')+'</p></div></div>').join(''):busy?'':ui.empty('pin','No pins yet','Pin a message from its \u2026 menu.'))+
-      (busy?'<div class="loadmore auto"><span class="spin"></span>Loading pins…</div>':'')+'</div>'};
-  ICH.popout.open(draw(!!RM),el,{place:'left',cls:'searchpop pinpop'});
-  if(RM&&RM.pinsOf)RM.pinsOf(c.id).then(()=>{const e=document.querySelector('.pinpop .spop');if(e)e.outerHTML=draw(false)})};
+    const card=m=>MS?MS.card(Object.assign({},m,{chId:c.id}),{act:'jumpTo',cls:'pin',tools:canPin?'<button class="ibtn sm mc-unpin" type="button" data-act="unpinHere" data-id="'+esc(m.id)+'" data-tip="Unpin" aria-label="Unpin message">'+icon('x',14)+'</button>':''}):'<div class="sres" data-act="jumpTo" data-id="'+esc(m.id)+'">'+esc(plainOf(m))+'</div>';
+    return '<div class="spop pins"><div class="srp-head">'+icon('pin',20)+'<b>Pinned Messages</b></div><div class="srp-list">'+(p.length?p.map(card).join(''):busy?'':'<div class="srp-empty">'+icon('pin',56)+'<b>This '+(c.dm?'conversation':'channel')+' doesn’t have any pinned messages… yet.</b><p class="muted">Pin a message from its … menu (or hover it and press P).</p></div>')+
+      (busy?'<div class="loadmore auto"><span class="spin"></span>Loading pins…</div>':'')+'</div></div>'};
+  const at=el.getBoundingClientRect?el.getBoundingClientRect():el;ICH.popout.open(draw(!!RM),{left:at.left,right:at.right,top:at.bottom+6,bottom:at.bottom+6},{place:'left',cls:'searchpop pinpop'});
+  const pp=ICH.popout.el();if(pp){const w=pp.offsetWidth;pp.style.left=Math.max(8,Math.min(at.right-w,innerWidth-w-8))+'px';pp.style.top=(at.bottom+8)+'px'}
+  A.showPins._re=()=>{const e=document.querySelector('.pinpop .spop');if(e)e.outerHTML=draw(false)};
+  if(RM&&RM.pinsOf)RM.pinsOf(c.id).then(A.showPins._re)};
+A.unpinHere=el=>{const r=S().togglePin(el.dataset.id);if(r&&!r.ok)return ICH.toast(r.error,'err');setTimeout(()=>A.showPins._re&&A.showPins._re(),60)};
 A.toggleAside=()=>{S().setPref('dmAside',!(S().pref('dmAside',true)!==false));ICH.render()};
 A.toggleMembers=()=>{
   /* phones: the member list is a slide-over panel that starts closed (it used to be hidden for good) */

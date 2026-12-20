@@ -1,0 +1,126 @@
+/* css/calls.css - v1.21.5 voice channels and DM calls, Discord's look (js/features/voice.js). Calls are always dark. */
+.vcall{background:#000;color:#f2f3f5;display:flex;flex-direction:column;position:relative;min-height:0}
+.vcall.vchan{flex:1;height:100%}
+.vcall:fullscreen{height:100vh;width:100vw}
+.vstage{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 16px 0}
+.vcall .v-banner{margin:0 16px 12px;color:#dbdee1}
+
+/* tiles */
+.v-grid{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;container-type:size}
+.vtile{--tw:min(100cqw,calc((100cqh - 8px)*16/9));position:relative;width:var(--tw);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#2b2d31;display:grid;place-items:center;cursor:pointer;outline:none;flex:none}
+.v-grid.n2 .vtile{--tw:min(calc(50cqw - 4px),calc((100cqh - 8px)*16/9))}
+.v-grid.n3 .vtile,.v-grid.n4 .vtile{--tw:min(calc(50cqw - 4px),calc((50cqh - 8px)*16/9))}
+.v-grid.n5 .vtile,.v-grid.n6 .vtile{--tw:min(calc(33.3cqw - 6px),calc((50cqh - 8px)*16/9))}
+.v-grid.n7 .vtile,.v-grid.n8 .vtile,.v-grid.n9 .vtile{--tw:min(calc(33.3cqw - 6px),calc((33.3cqh - 8px)*16/9))}
+.vtile:focus-visible{box-shadow:0 0 0 2px #5865f2}
+.vtile::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:box-shadow .12s}
+.vtile.speaking.has-vid::after{box-shadow:inset 0 0 0 3px #23a55a}
+.vt-bg{position:absolute;inset:0}
+.vt-av{position:relative;border-radius:50%;line-height:0}
+.vt-av .av{transition:box-shadow .12s;border-radius:50%}
+.vtile.speaking .vt-av .av{box-shadow:0 0 0 3px #23a55a,0 0 0 6px rgba(0,0,0,.45)}
+.vt-media{position:absolute;inset:0;background:#000}
+.vt-vid{width:100%;height:100%;object-fit:cover;display:block}
+.is-scr .vt-vid{object-fit:contain}
+.vt-media.mirror .vt-vid{transform:scaleX(-1)}
+.vt-tag{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt-tag .ic{flex:none;color:#dbdee1}
+.vt-live{position:absolute;top:8px;left:8px;padding:1px 6px;border-radius:4px;background:#f23f43;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.vt-st{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#dbdee1;font-size:12px}
+.vtile.ringing .vt-av{opacity:.5;animation:vRingAv 1.6s ease-in-out infinite}
+@keyframes vRingAv{50%{opacity:.85}}
+/* focus: one big tile, the others in a strip */
+.v-grid.focused{flex-direction:column;flex-wrap:nowrap;align-content:stretch}
+.v-main{flex:1;min-height:0;display:flex;justify-content:center;container-type:size;width:100%}
+.v-main .vtile{--tw:min(100cqw,calc(100cqh*16/9))}
+.v-strip{flex:none;height:96px;display:flex;gap:8px;justify-content:center}
+.v-strip .vtile{--tw:auto;height:100%;width:auto}
+.v-strip .vt-av{transform:scale(.55)}
+.v-strip .vt-tag{font-size:12px;left:4px;bottom:4px;padding:1px 6px}
+/* "it's quiet in here" */
+.vtile.v-invite{cursor:default;background:radial-gradient(ellipse at 50% 30%,#4a1a55,#1a0820 70%);display:flex;flex-direction:column;justify-content:center;gap:6px;text-align:center;padding:16px}
+.vi-art{color:#c9a1ff;filter:drop-shadow(0 4px 16px rgba(200,120,255,.5))}
+.v-invite small{color:#c7c9ce}
+.v-invite .btn{margin-top:6px}
+
+/* the control bar */
+.vbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:14px 16px 18px}
+.vgrp{display:flex;gap:2px;padding:4px;border-radius:10px;background:#1a1a1e;border:1px solid rgba(255,255,255,.07)}
+.vb{height:44px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#dbdee1;display:grid;place-items:center;cursor:pointer;transition:background .12s,color .12s}
+.vb:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff}
+.vb.chev{min-width:22px;padding:0 4px}
+.vb.red{color:#f23f43}
+.vb.on{background:rgba(255,255,255,.14);color:#fff}
+.vb:disabled{opacity:.4;cursor:not-allowed}
+.vb.hang{min-width:66px;height:52px;border-radius:10px;background:#da373c;color:#fff}
+.vb.hang:hover{background:#a12828}
+.vb.hang .ic,.vr-b.no .ic,.vc-card [data-act="leaveVoice"] .ic{transform:rotate(135deg)}
+.vcall .v-err{color:#f57d7d;text-align:center;font-size:13px;margin:8px auto 0;max-width:560px}
+
+/* a voice channel you haven't joined */
+.vcall .v-join{margin:auto;display:grid;justify-items:center;gap:10px;text-align:center;padding:24px}
+.vcall .v-join h2{color:#fff;font-size:24px}
+.vcall .v-join .muted{color:#b5bac1}
+.vcall .v-who{display:flex;gap:6px}
+
+/* DM calls: the area at the top of the DM */
+.vdm-slot.on{flex:none}
+.vcall.vdm{height:min(44vh,400px)}
+.vcall.vdm.tall{height:min(64vh,640px)}
+.vdm-head{flex:none;display:flex;align-items:center;gap:6px;padding:10px 16px 0;font-size:14px;color:#dbdee1}
+.vdm-head .muted{color:#949ba4}
+.vdm-tiles{flex:1;min-height:0;display:flex;padding:8px 16px 0}
+.vdm-tiles:not(.vid) .v-grid{gap:24px}
+.vdm-tiles:not(.vid) .vtile{--tw:auto;width:auto;aspect-ratio:auto;background:transparent;overflow:visible;padding:4px}
+.vdm-tiles:not(.vid) .vt-bg,.vdm-tiles:not(.vid) .vt-tag{display:none}
+.vdm-tiles:not(.vid) .vt-st{position:absolute;top:auto;bottom:-26px;right:50%;transform:translateX(50%);white-space:nowrap}
+.vdm .vbar .btn{display:inline-flex;align-items:center;gap:6px}
+
+/* incoming call */
+.vring{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:9000;width:250px;padding:26px 16px 18px;border-radius:14px;background:#111214;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 12px 40px rgba(0,0,0,.65);animation:vRingIn .18s ease-out}
+.vring b{font-size:18px;margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vring small{color:#b5bac1}
+.vr-av .av{border-radius:50%;animation:vPulse 1.6s ease-out infinite}
+@keyframes vPulse{0%{box-shadow:0 0 0 0 rgba(35,165,90,.55)}100%{box-shadow:0 0 0 18px rgba(35,165,90,0)}}
+@keyframes vRingIn{from{opacity:0;transform:translate(-50%,-10px)}}
+.vr-btns{display:flex;gap:14px;margin-top:14px}
+.vr-b{width:48px;height:48px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer}
+.vr-b.no{background:#f23f43}.vr-b.vid{background:#4e5058}.vr-b.yes{background:#23a55a}
+.vr-b:hover{filter:brightness(1.12)}
+
+/* Voice Connected (above your name) */
+.vc-card .vc-ok{background:none;border:0;padding:0;color:#23a55a;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.vc-card .vc-ok.wait{color:#f0b232}.vc-card .vc-ok.bad{color:#f23f43}
+.vc-card .vc-ok:hover{text-decoration:underline}
+.vc-where{background:none;border:0;padding:0;color:var(--text-muted);font-size:12px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.vc-where:hover{text-decoration:underline;color:var(--text-normal,#dbdee1)}
+.vc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.vcb{height:32px;border:0;border-radius:8px;background:var(--btn-secondary,#4e5058);color:var(--text-normal,#dbdee1);display:grid;place-items:center;cursor:pointer}
+.vcb:hover:not(:disabled){background:var(--btn-secondary-hover,#6d6f78)}
+.vcb.on{background:#fff;color:#000}
+.vcb:disabled{opacity:.45;cursor:not-allowed}
+
+@media (max-width:700px){
+  .vstage{padding:8px 8px 0}
+  .vb{height:40px;min-width:40px}
+  .vb[data-act="vFull"]{display:none}
+  .v-grid.n2 .vtile{--tw:min(100cqw,calc((50cqh - 8px)*16/9))}
+  .vcall.vdm{height:min(46vh,360px)}
+}
+
+/* v1.21.5: asking for the microphone / camera, connection details, relay setup */
+.modal.vperm .modal-body{text-align:center}
+.vp-ic{width:72px;height:72px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;background:rgba(88,101,242,.18);color:#5865f2}
+.vp-ic.bad{background:rgba(242,63,67,.16);color:#f23f43}
+.vp-steps{text-align:left;margin:12px auto 6px;padding-left:22px;max-width:360px;display:grid;gap:6px}
+.vdet-t{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.vdet-t th{text-align:left;color:var(--text-muted);font-weight:600;font-size:12px;padding:4px 6px}
+.vdet-t td{padding:6px;border-top:1px solid var(--border)}
+.vdet-t td.ok{color:#23a55a}.vdet-t td.bad{color:#f23f43}.vdet-t td.wait{color:#f0b232}
+.v-tip{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:6px 0;color:var(--text-normal,#dbdee1)}
+.vrelay{margin-top:18px;padding:14px;border-radius:10px;background:var(--bg-card,#2b2d31);display:grid;gap:8px}
+.vrelay .vr-h{font-size:16px;font-weight:700}.vrelay details{display:grid;gap:8px}.vrelay summary{cursor:pointer;color:var(--text-muted);font-size:13px;margin:4px 0}
+.vrelay details .input{margin-bottom:6px}
+.vr-st{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;width:max-content;padding:3px 10px;border-radius:999px}
+.vr-st.on{background:rgba(35,165,90,.16);color:#23a55a}.vr-st.off{background:rgba(240,178,50,.16);color:#f0b232}
+.vr-btns{display:flex;gap:8px;margin-top:4px}
