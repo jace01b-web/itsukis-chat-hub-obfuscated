@@ -14,6 +14,22 @@
  *     with Camera / Screen buttons.
  * Works on Chromebooks (Chrome has WebRTC) as long as the microphone isn't blocked by the school's admin and the network
  * allows direct calls; for strict networks add a TURN relay in js/core/config.js (VOICE.turn).
+ * v1.22.2: screen share with sound. getDisplayMedia asks for audio too (tab audio / system audio, Chrome and Edge). A
+ *   connection gets a SECOND audio line (after the two video lines) that carries the screen's sound, swapped in and out
+ *   with replaceTrack like the video. Every connection note says {sa:1}; the line is only added (one extra offer) once
+ *   the other side's note says so too, because an older build would play it in place of the mic. Audio lines are told
+ *   apart by their order in the notes (atx), not creation order, so a listen-only (no mic) person still lines up. Each
+ *   viewer can mute a stream's sound on its tile. No database / rules changes.
+ * v1.22.3: stream quality. Everyone: 720p at 15 or 30 FPS. Nitro (Entitlements 'hdStreaming', trials too) and 3000: 1080p and
+ *   Source (up to 1440p), and 60 FPS, with a higher bitrate. Picked from the arrow next to the screen button (saved in
+ *   voice.shareRes / voice.shareFps) and applied live while sharing. The cap is enforced by the sender's own page (calls are
+ *   peer-to-peer; nothing on the server can check a stream's quality).
+ * v1.22.4: voice moderation, like Discord. Server Mute / Server Deafen (voice/smod/<server>/<id> = {m, d, by, at}) and
+ *   Disconnect (removes voice/members/<id>). Who may: in ICH mods and up (roles Mod / Admin / Owner have Mute, Deafen and Move
+ *   Members); in other servers the owner and roles with Mute Members / Deafen Members / Move Members, only on people below
+ *   them. The rules check the same (tools/xmas_rules.py v1224). The person's own page can't unmute / undeafen (the rules
+ *   refuse it too), and everyone else's page silences a server-muted person as well. Right-click someone in voice (the
+ *   channel list, a call tile, the member list) for the options.
  * The offline preview (?mode=local) keeps the old simulated voice (your own camera / screen still show for you). */
 (function(){
 'use strict';
@@ -28,10 +44,11 @@ Object.assign(ICH.ICONS,{
   screenoff:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m9 8 6 6M15 8l-6 6"/>',
   fullscreen:'<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
   unfullscreen:'<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
-  signal:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>'});
+  signal:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>',
+  speakeroff:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/>'});
 /* ---------------- shared state ---------------- */
 const VS={members:{},stream:null,peers:new Map(),sid:null,key:null,info:null,joining:false,beat:0,meter:0,speaking:new Set(),err:null,inbox:null,done:new Set(),ctx:null,
-  cam:null,scr:null,focus:null,ring:null,dismissed:new Set(),left:new Map(),relay:null,ice:null,iceAt:0,iceServers:null,relayErr:null,dog:0};
+  cam:null,scr:null,focus:null,ring:null,dismissed:new Set(),left:new Map(),relay:null,ice:null,iceAt:0,iceServers:null,relayErr:null,dog:0,saOff:new Set(),saHint:false,smod:{},smSt:'',forced:null,seenMe:false};
 const now=()=>Date.now()+((R()&&+R().skew)||0);
 const fresh=m=>m&&typeof m==='object'&&typeof m.seen==='number'&&Math.abs(now()-m.seen)<170e3;
 const meId=()=>String(S().meId());
@@ -50,12 +67,63 @@ ICH.voiceOcc=Voice.occupants;
 ICH.simVoice=chId=>{if(ONLINE)return [];const c=S().channel(chId);if(!c)return[];return S().membersOf(c.serverId).map(m=>m.userId).filter(u=>u!==S().meId()&&S().presence(u)==='online').slice(0,2)};
 let watching=false;
 function watch(){if(watching||!ONLINE||!R()||!R().ready)return;watching=true;
-  R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};sync();soft();checkRing()});
+  R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};kicked();sync();soft();checkRing()});
+  R().listenRaw('.info/connected',c=>{if(c===true){VS.upAt=Date.now();setTimeout(kicked,1500)}else VS.lostAt=Date.now()},null,'conn:voice');
+  R().listenRaw('voice/smod',(val,err)=>{if(err)return;VS.smod=val&&typeof val==='object'?val:{};enforce();VS.peers.forEach(audioMute);soft()});
   R().listenRaw('voice/relay',(val,err)=>{if(err)return;VS.relay=val&&typeof val==='object'?val:null;VS.ice=null;VS.iceAt=0})}
 setInterval(()=>{if(ICH.ready){watch();checkRing()}},1500);
 /* redraw only the voice bits (channel rows, the call stages, the panel) */
 let sT=0;function soft(){if(sT)return;sT=setTimeout(()=>{sT=0;ICH.refresh&&ICH.refresh(['presence']);paint();const r=ICH.route||{},c=r.page==='server'&&S().channel(r.b);
   if(c&&c.type==='voice'&&!document.querySelector('[data-vstage="'+c.id+'"]')&&!document.querySelector('#page textarea:focus'))ICH.render()},120)}
+/* ---------------- voice moderation (v1.22.4) ---------------- */
+const sidOfKey=k=>{if(!k||isCall(k))return null;const c=S().channel(k);return c?String(c.serverId):null};
+/* is this person server muted / deafened in the server of channel k (default: the channel they're in)? */
+function smodOf(u,k){u=String(u);if(k===undefined)k=u===meId()?v.channel:(VS.members[u]||{}).ch;const sid=sidOfKey(k),x=sid&&VS.smod[sid]&&VS.smod[sid][u];
+  return {m:!!(x&&x.m===true),d:!!(x&&x.d===true),sid}}
+Voice.smod=smodOf;
+/* a server-muted (or deafened) person is silenced on every page, not only their own */
+function audioMute(p){if(p&&p.audio){const x=smodOf(p.id);p.audio.muted=!!v.deaf||x.m||x.d}}
+/* your own page follows it: forced muted / deafened, and back to how you were when it's lifted */
+function enforce(noWrite){if(!v.channel||!ONLINE)return;const x=smodOf(meId(),v.channel),st=(x.m?'m':'')+(x.d?'d':'');if(st===VS.smSt)return;const was=VS.smSt;VS.smSt=st;
+  if(st&&!VS.forced)VS.forced={mute:!!v.mute,deaf:!!v.deaf};
+  if(st){v.mute=true;v.deaf=x.d?true:VS.forced.deaf}else if(VS.forced){v.mute=VS.noMic?true:VS.forced.mute;v.deaf=VS.forced.deaf;VS.forced=null}
+  applyMute(noWrite);if(noWrite)return;paint();ICH.refresh(['presence']);
+  ICH.toast(x.d?'You were server deafened by a moderator.':x.m?(was==='md'?'You’re no longer server deafened, but you’re still server muted.':'You were server muted by a moderator.'):'You’re no longer server '+(was.indexOf('d')>=0?'deafened':'muted')+'.',st?'err':'ok')}
+/* your voice row was removed while you were in the channel: a moderator disconnected you
+   (unless your connection just dropped: then Firebase removed it, and it's put back) */
+function kicked(){if(!v.channel||!VS.sid||VS.joining||VS.rejoining)return;const mine=VS.members[meId()];
+  if(mine&&mine.sid===VS.sid){VS.seenMe=true;return}
+  if(!VS.seenMe||mine)return;
+  const blip=!!VS.lostAt&&(!VS.upAt||VS.upAt<VS.lostAt||Date.now()-VS.upAt<20e3);
+  if(blip){if(VS.upAt>VS.lostAt)rejoinRow();return}
+  VS.seenMe=false;Voice.leave();ICH.toast('You were disconnected from voice by a moderator.','err')}
+async function rejoinRow(){const me=meId();VS.rejoining=true;try{const r=R(),ref=r.FB.ref(r.db,'voice/members/'+me);try{r.FB.onDisconnect(ref).remove()}catch(_){}
+    await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(v.channel).slice(0,64),cam:!!v.cam,share:!!v.share}})}
+  catch(_){VS.seenMe=false;Voice.leave();ICH.toast('You were disconnected from voice.','err')}finally{VS.rejoining=false;VS.lostAt=0}}
+/* can I do this (mute / deaf / move) to them in that server? the server's own permissions + role order (the rules check too) */
+const MODP={mute:'muteMembers',deaf:'deafenMembers',move:'moveMembers'};
+function canVMod(sid,u,kind){const me=meId();u=String(u);if(!ONLINE||!sid||u===me)return false;
+  /* ICH: staff ranks, the same ladder the rules use (mods over members, admins over mods, owners over admins; never an owner) */
+  if(sid==='ich'||(S().server(sid)||{}).official){const tr=ICH.ichRole?ICH.ichRole(u):null;return !!(ICH.ichRole&&ICH.ichRole(me)&&ICH.ichOutranks(me,u)&&tr!=='owner'&&tr!=='super')}
+  if(!S().can(sid,me,MODP[kind]))return false;return S().canManageMember(sid,me,u)}
+Voice.canMod=canVMod;
+async function setSmod(sid,u,k,on){const cur=(VS.smod[sid]||{})[u]||{},n={m:k==='m'?!!on:cur.m===true,d:k==='d'?!!on:cur.d===true};
+  const val=(n.m||n.d||sid!=='ich')?{m:n.m,d:n.d,by:+meId(),at:SV}:null;/* outside ICH the entry is never deleted (the rules want the flags set false) */
+  try{await R().update({['voice/smod/'+sid+'/'+u]:val});ICH.toast((on?'':'Un-')+(k==='m'?'server muted ':'server deafened ')+S().displayName(u)+'.','ok')}
+  catch(e){ICH.toast(/denied/i.test(e&&e.message||'')?'You don’t have permission to do that (publish the v1.22.4 rules if this keeps happening).':'Couldn’t change that.','err')}}
+Voice.serverMute=(sid,u,on)=>setSmod(sid,String(u),'m',on);
+Voice.serverDeafen=(sid,u,on)=>setSmod(sid,String(u),'d',on);
+Voice.disconnect=async(sid,u)=>{u=String(u);if(!canVMod(sid,u,'move'))return ICH.toast('You don’t have permission to disconnect them.','err');
+  try{await R().update({['voice/members/'+u]:null});ICH.toast('Disconnected '+S().displayName(u)+' from voice.','ok')}
+  catch(e){ICH.toast(/denied/i.test(e&&e.message||'')?'You don’t have permission to disconnect them (publish the v1.22.4 rules if this keeps happening).':'Couldn’t disconnect them.','err')}};
+/* the menu items for someone, in server sid: Server Mute / Server Deafen (also when already set, so you can lift it), and
+   Disconnect while they're in one of that server's voice channels */
+Voice.modItems=function(sid,u){if(!ONLINE||!sid)return [];u=String(u);const m=VS.members[u],ch=fresh(m)?m.ch:null,inSrv=!!ch&&sidOfKey(ch)===String(sid),x=(VS.smod[sid]||{})[u]||{};
+  const cm=canVMod(sid,u,'mute'),cd=canVMod(sid,u,'deaf'),cv=canVMod(sid,u,'move'),out=[];
+  if(cm&&(inSrv||x.m===true))out.push({label:'Server Mute',icon:'micoff',checked:x.m===true,onClick:()=>Voice.serverMute(sid,u,x.m!==true)});
+  if(cd&&(inSrv||x.d===true))out.push({label:'Server Deafen',icon:'deaf',checked:x.d===true,onClick:()=>Voice.serverDeafen(sid,u,x.d!==true)});
+  if(cv&&inSrv)out.push({label:'Disconnect',icon:'phone',danger:true,onClick:()=>Voice.disconnect(sid,u)});
+  return out.length?[{sep:1}].concat(out):[]};
 /* ---------------- asking for the microphone / camera (v1.21.5) ----------------
    Before the browser's own question, a window like Discord's says what's about to be asked and why. If it was blocked
    earlier, it says how to unblock it; if ICH is inside another page that doesn't allow it (a launcher frame), it says so. */
@@ -120,7 +188,7 @@ async function connect(key,info,o){o=o||{};const me=meId();
   if(noMic){VS.noMic=true;VS.muteBefore=!!v.mute;v.mute=true;ICH.toast('No microphone found. You joined muted and can listen, but can’t talk.')}
   else permOk('microphone');
   VS.iceServers=await iceList();
-  VS.sid=rndSid();v.channel=key;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();VS.focus=null;applyMute(true);/* the row below carries muted / deaf */
+  VS.sid=rndSid();v.channel=key;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();VS.focus=null;VS.seenMe=false;VS.smSt='';VS.forced=null;applyMute(true);enforce(true);/* the row below carries muted / deaf */
   try{const r=R(),FB=r.FB,ref=FB.ref(r.db,'voice/members/'+me);try{FB.onDisconnect(ref).remove()}catch(_){}
     await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(key).slice(0,64),cam:false,share:false}});
     await r.update({['vsig/'+me]:null}).catch(()=>{});
@@ -139,7 +207,7 @@ Voice.call=async function(dmId,o){o=o||{};const d=S().dm(dmId);if(!d)return;
   if(d.type==='dm'){const other=S().dmOther(d);if(other&&S().iBlocked(other))return ICH.toast('You can’t call someone you’ve blocked.','err')}
   if(!(ICH.route&&ICH.route.page==='dm'&&ICH.route.a===dmId))ICH.go('dm/'+dmId);
   hideRing(true);return connect(callKey(dmId),{kind:'dm',dmId},o)};
-Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;if(VS.noMic){VS.noMic=false;v.mute=!!VS.muteBefore;applyMute(true)}if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
+Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;VS.seenMe=false;VS.smSt='';if(VS.forced){v.mute=VS.forced.mute;v.deaf=VS.forced.deaf;VS.forced=null}if(VS.noMic){VS.noMic=false;v.mute=!!VS.muteBefore;applyMute(true)}if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
   stopCam(true);stopShare(true);v.cam=v.share=false;
   VS.peers.forEach(p=>closePeer(p));VS.peers.clear();stopLocal();clearInterval(VS.beat);clearInterval(VS.dog);stopMeter();
   if(ONLINE&&R()&&was){try{R().unlisten('vsig/'+me)}catch(_){}try{await R().update({['voice/members/'+me]:null,['vsig/'+me]:null})}catch(_){}}
@@ -152,7 +220,7 @@ Voice.label=function(){const i=VS.info;if(!i)return '';if(i.kind==='dm'){const d
   const c=S().channel(i.chId),s=c&&S().server(c.serverId);return (c?c.name:'')+(s?' / '+s.name:'')};
 Voice.info=()=>VS.info;
 /* ---------------- camera and screen share ---------------- */
-const camTrack=()=>VS.cam&&VS.cam.getVideoTracks()[0]||null,scrTrack=()=>VS.scr&&VS.scr.getVideoTracks()[0]||null;
+const camTrack=()=>VS.cam&&VS.cam.getVideoTracks()[0]||null,scrTrack=()=>VS.scr&&VS.scr.getVideoTracks()[0]||null,scrAudio=()=>VS.scr&&VS.scr.getAudioTracks()[0]||null;
 function canVideo(){const i=VS.info;if(!i)return false;if(i.kind==='dm')return true;const me=S().meId();return S().can(i.sid,me,'video')!==false}
 function pubFlags(){if(ONLINE&&v.channel&&R())R().update({['voice/members/'+meId()+'/cam']:!!v.cam,['voice/members/'+meId()+'/share']:!!v.share}).catch(()=>{})}
 async function startCam(){if(!v.channel||v.cam)return;if(!canVideo())return ICH.toast('You don’t have permission to use video in this channel.','err');
@@ -166,13 +234,38 @@ async function startCam(){if(!v.channel||v.cam)return;if(!canVideo())return ICH.
   v.cam=true;media(meId()+':cam').srcObject=VS.cam;VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
 function stopCam(silent){if(VS.cam){VS.cam.getTracks().forEach(t=>t.stop());VS.cam=null}const was=v.cam;v.cam=false;dropMedia(meId()+':cam');
   if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}
+/* ---------------- stream quality (v1.22.3) ---------------- */
+const RES={'720':{w:1280,h:720,bps:2.5e6,label:'720p'},'1080':{w:1920,h:1080,bps:4.5e6,label:'1080p',hd:true},source:{w:2560,h:1440,bps:7e6,label:'Source',hd:true}};
+const FPS={15:{k:.6,label:'15 FPS'},30:{k:1,label:'30 FPS'},60:{k:1.5,label:'60 FPS',hd:true}};
+const hdOk=()=>{const me=meId();if(me===String(ICH.SUPER_ID||'3000'))return true;try{return !!ICH.Entitlements.has(me,'hdStreaming')}catch(_){return false}};
+/* what this person's stream runs at: their pick, brought down to 720p / 30 FPS without Nitro */
+function shareQ(){const hd=hdOk();let r=String(S().pref('voice.shareRes',hd?'1080':'720')),f=+S().pref('voice.shareFps',hd?60:30);
+  if(!RES[r]||(RES[r].hd&&!hd))r='720';if(!FPS[f]||(FPS[f].hd&&!hd))f=30;
+  /* many people at once: each one gets their own copy of the stream, so the bitrate is shared out */
+  const n=Math.max(1,VS.peers.size),bps=Math.round(RES[r].bps*FPS[f].k*(n>3?3/n:1));return {r,f,w:RES[r].w,h:RES[r].h,bps,hd}}
+Voice.shareQ=shareQ;
+function shareVideo(q){return {width:{max:q.w},height:{max:q.h},frameRate:{ideal:q.f,max:q.f}}}
+/* 60 FPS is for games and video (keep it smooth); otherwise keep text sharp */
+function hintFor(t,q){if(t)try{t.contentHint=q.f>=60?'motion':'detail'}catch(_){}}
+async function requality(){const q=shareQ(),t=scrTrack();if(!t)return;hintFor(t,q);try{await t.applyConstraints(shareVideo(q))}catch(_){}VS.peers.forEach(p=>{const tx=vtx(p)[1];if(tx&&tx.sender)tuneSender(tx.sender,q.bps,q)});paint()}
+function setQ(k,val){const o=(k==='res'?RES:FPS)[val];if(!o)return;if(o.hd&&!hdOk())return nitroUp(o.label);S().setPref(k==='res'?'voice.shareRes':'voice.shareFps',k==='res'?String(val):+val);if(v.share)requality();else ICH.toast('Your next stream: '+shareLabel(shareQ())+'.')}
+const shareLabel=q=>RES[q.r].label+' '+q.f+' FPS';
+function nitroUp(what){ICH.modal.open({title:'Stream in HD with Nitro',cls:'sm',html:'<p>'+esc(what)+' streaming is a Nitro perk. With Nitro your screen share can go up to 1080p or Source quality and 60 FPS.</p><p class="muted sm">Everyone can stream at 720p and up to 30 FPS.</p>',
+  footer:'<button class="btn ghost" data-close>Not Now</button><button class="btn primary" data-ok>'+icon('nitro',16)+' Get Nitro</button>',mount:(el,close)=>{const b=el.querySelector('[data-ok]');if(b)b.onclick=()=>{close(true);ICH.go('nitro')}}})}
+A.vShareMenu=el=>{const q=shareQ(),hd=q.hd,lock=o=>o.hd&&!hd;
+  const item=(k,val,o)=>({labelHtml:esc(o.label)+(o.hd?' <span class="vq-nitro" data-tip="Nitro">'+icon('nitro',12)+'</span>':''),checked:String(k==='res'?q.r:q.f)===String(val),desc:lock(o)?'Nitro':undefined,onClick:()=>setQ(k,val)});
+  ICH.menu.openFor(el,[{header:'Stream Quality'}].concat(['720','1080','source'].map(r=>item('res',r,RES[r])),[{sep:1},{header:'Frame Rate'}],[15,30,60].map(f=>item('fps',f,FPS[f])),
+    hd?[]:[{sep:1},{label:'Get Nitro for 1080p / 60 FPS',icon:'nitro',onClick:()=>ICH.go('nitro')}]),{up:true})};
 async function startShare(){if(!v.channel||v.share)return;if(!canVideo())return ICH.toast('You don’t have permission to share your screen in this channel.','err');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return ICH.toast('This browser can’t share the screen (phones and some Chromebooks can’t).','err');
   if(policyBlocks('display-capture'))return framedHelp('screen');
-  try{VS.scr=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
+  const q=shareQ(),opts={video:shareVideo(q),audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'};
+  try{try{VS.scr=await navigator.mediaDevices.getDisplayMedia(opts)}catch(e){if(e&&e.name==='TypeError'){delete opts.systemAudio;delete opts.selfBrowserSurface;VS.scr=await navigator.mediaDevices.getDisplayMedia(opts)}else throw e}}
   catch(e){if(/NotAllowed|Abort/.test(String(e&&e.name||'')))return;return ICH.toast('Couldn’t share your screen.','err')}
   if(!v.channel){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null;return}
-  const t=scrTrack();if(t){try{t.contentHint='detail'}catch(_){}t.onended=()=>stopShare()}
+  const t=scrTrack();if(t){hintFor(t,q);t.onended=()=>stopShare()}
+  const sa=scrAudio();if(sa){try{sa.contentHint='music'}catch(_){}}
+  else if(!VS.saHint&&/Chrome|Edg/.test(navigator.userAgent||'')){VS.saHint=true;ICH.toast('Sharing without sound. For sound, share a tab (turn on “Share tab audio”) or your entire screen (turn on “Share system audio”).')}
   v.share=true;media(meId()+':scr').srcObject=VS.scr;VS.focus=meId()+':scr';VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
 function stopShare(silent){if(VS.scr){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null}const was=v.share;v.share=false;dropMedia(meId()+':scr');if(VS.focus===meId()+':scr')VS.focus=null;
   if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}
@@ -183,25 +276,38 @@ function sync(){if(!ONLINE||!v.channel||!VS.sid)return;const me=meId();
   const want=new Map();Object.entries(VS.members).forEach(([id,m])=>{if(String(id)!==me&&fresh(m)&&m.ch===v.channel&&m.sid)want.set(String(id),m)});
   /* gone (or rejoined with a new session) */
   VS.peers.forEach((p,id)=>{const m=want.get(id);if(!m||m.sid!==p.rsid){closePeer(p);VS.peers.delete(id)}});
-  want.forEach((m,id)=>{if(!VS.peers.has(id)){const p=makePeer(id,m.sid);VS.peers.set(id,p);if(VS.sid<m.sid)offer(p)}const p=VS.peers.get(id);if(p&&p.audio)p.audio.muted=!!v.deaf})}
+  want.forEach((m,id)=>{if(!VS.peers.has(id)){const p=makePeer(id,m.sid);VS.peers.set(id,p);if(VS.sid<m.sid)offer(p)}const p=VS.peers.get(id);audioMute(p);if(p)saLevel(p)})}
 /* the two video lines of a connection: [camera, screen] (in the order they were made, the same on both sides) */
 const vtx=p=>p.pc.getTransceivers().filter(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='video'&&!t.stopped);
 function codecs(t){try{if(!t.setCodecPreferences||!RTCRtpReceiver.getCapabilities)return;let seen264=false;
   const l=RTCRtpReceiver.getCapabilities('video').codecs.filter(c=>{const m=String(c.mimeType).toLowerCase();if(m==='video/h264'){if(seen264)return false;seen264=true;return true}return /vp8|rtx|red|ulpfec/.test(m)});
   if(l.some(c=>/vp8/i.test(c.mimeType)))t.setCodecPreferences(l)}catch(_){}}
 /* send what you have on (camera / screen) on a connection, or nothing */
-function feed(p){const tx=vtx(p),pair=[[tx[0],camTrack(),500e3],[tx[1],scrTrack(),1500e3]];
-  pair.forEach(([t,track,bps])=>{if(!t||!t.sender)return;if(t.sender.track===track)return;t.sender.replaceTrack(track).then(()=>{if(!track)return;try{const pr=t.sender.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=bps;t.sender.setParameters(pr).catch(()=>{})}catch(_){}}).catch(()=>{})})}
+/* v1.22.2: the audio lines in the order of the connection notes: [microphone, screen sound]. A line with no place in the
+   notes yet goes last, in the order it was made. */
+function atx(p){const sdp=String((p.pc.remoteDescription||p.pc.localDescription||{}).sdp||''),mids=[];sdp.replace(/^a=mid:(\S+)/gm,(_,m)=>{mids.push(m);return ''});const all=p.pc.getTransceivers();
+  return all.filter(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio'&&!t.stopped).map(t=>{const i=t.mid!=null?mids.indexOf(String(t.mid)):-1;return {t,o:i>=0?i:1000+all.indexOf(t)}}).sort((a,b)=>a.o-b.o).map(x=>x.t)}
+function tuneSender(sd,bps,q){try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=bps;
+    if(q){pr.encodings[0].maxFramerate=q.f;pr.encodings[0].scaleResolutionDownBy=1;pr.degradationPreference=q.f>=60?'maintain-framerate':'maintain-resolution'}
+    sd.setParameters(pr).catch(()=>{if(q){delete pr.degradationPreference;sd.setParameters(pr).catch(()=>{})}})}catch(_){}}
+function feed(p){const tx=vtx(p),ax=atx(p),q=v.share?shareQ():null,pair=[[tx[0],camTrack(),500e3],[tx[1],scrTrack(),q?q.bps:2.5e6,q],[ax[1],scrAudio(),128e3]];
+  pair.forEach(([t,track,bps,q])=>{if(!t||!t.sender)return;if(t.sender.track===track)return;t.sender.replaceTrack(track).then(()=>{if(track)tuneSender(t.sender,bps,q)}).catch(()=>{})})}
 function makePeer(id,rsid){const pc=new RTCPeerConnection({iceServers:iceServers(),bundlePolicy:'max-bundle'});const p={id,rsid,pc,audio:null,state:'connecting',an:null};
   if(VS.stream)VS.stream.getTracks().forEach(t=>pc.addTrack(t,VS.stream));else try{pc.addTransceiver('audio',{direction:'recvonly'})}catch(_){}/* v1.21.6: no mic: still hear everyone */
   pc.ontrack=e=>{
     if(e.track.kind==='video'){const i=vtx(p).indexOf(e.transceiver),k=id+':'+(i===1?'scr':'cam'),el=media(k);el.srcObject=new MediaStream([e.track]);el.play().catch(()=>{});
       e.track.onunmute=()=>{el.play().catch(()=>{});paint()};return}
-    const st=e.streams&&e.streams[0]||new MediaStream([e.track]);if(!p.audio){p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.playsInline=true;box().appendChild(p.audio)}
-    p.audio.srcObject=st;p.audio.muted=!!v.deaf;p.audio.volume=Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));const pl=p.audio.play();if(pl&&pl.catch)pl.catch(()=>needClick());p.an=analyser(st)};
+    const ai=atx(p).indexOf(e.transceiver);
+    if(ai===1){/* v1.22.2: a shared screen's sound */
+      if(!p.sa){p.sa=document.createElement('audio');p.sa.autoplay=true;p.sa.playsInline=true;box().appendChild(p.sa)}
+      p.sa.srcObject=new MediaStream([e.track]);p.saTrack=e.track;p.saRx=e.transceiver.receiver;saLevel(p);const pl=p.sa.play();if(pl&&pl.catch)pl.catch(()=>needClick());
+      e.track.onmute=e.track.onunmute=()=>{if(!e.track.muted)p.sa.play().catch(()=>{});paint()};return}
+    if(ai>1)return;
+    const st=new MediaStream([e.track]);if(!p.audio){p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.playsInline=true;box().appendChild(p.audio)}
+    p.audio.srcObject=st;audioMute(p);p.audio.volume=Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));const pl=p.audio.play();if(pl&&pl.catch)pl.catch(()=>needClick());p.an=analyser(st)};
   pc.onconnectionstatechange=()=>{p.state=pc.connectionState;if(pc.connectionState==='connected'){p.tries=0;p.badAt=0;p.gaveUp=false;if(![...VS.peers.values()].some(x=>x.gaveUp))VS.err=null}soft()};
   return p}
-function closePeer(p){try{p.pc.close()}catch(_){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}dropMedia(p.id+':cam');dropMedia(p.id+':scr')}
+function closePeer(p){try{p.pc.close()}catch(_){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}if(p.sa){p.sa.srcObject=null;p.sa.remove()}dropMedia(p.id+':cam');dropMedia(p.id+':scr')}
 let boxEl=null;const box=()=>{if(!boxEl||!boxEl.isConnected){boxEl=document.createElement('div');boxEl.id='voiceAudio';boxEl.hidden=true;document.body.appendChild(boxEl)}return boxEl};
 /* the connection notes: sent once ICE gathering is done (or after 2.5 s), so one offer + one answer is all it takes */
 function gathered(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
@@ -215,23 +321,24 @@ function slim(d){let sdp=String(d&&d.sdp||'');const size=()=>JSON.stringify({typ
   if(size()>29000)drop(f=>/tcp/i.test(f[2]));
   if(size()>29000)drop(f=>f[7]==='host');
   return {type:d.type,sdp}}
-async function send(to,t,d){const me=S().meId(),s=JSON.stringify(slim(d));if(s.length>30000)console.warn('[voice] connection note too long',s.length);
+async function send(to,t,d){const me=S().meId(),s=JSON.stringify(Object.assign(slim(d),{sa:1}));/* sa: this build can carry a screen's sound */if(s.length>30000)console.warn('[voice] connection note too long',s.length);
   try{await R().update({['vsig/'+to+'/'+me+'/'+R().pushId()]:{t,d:s,s:VS.sid}})}catch(e){console.warn('[voice] signal',e&&e.message)}}
 async function offer(p,restart){if(p.making)return;p.making=true;try{
     if(vtx(p).length<2)for(let i=vtx(p).length;i<2;i++)codecs(p.pc.addTransceiver('video',{direction:'sendrecv'}));
+    if(p.saOk&&atx(p).length<2)try{p.pc.addTransceiver('audio',{direction:'sendrecv'})}catch(_){}/* v1.22.2: the screen's sound, only once they're on 1.22.2+ too */
     feed(p);const o=await p.pc.createOffer(restart?{iceRestart:true}:{});await p.pc.setLocalDescription(o);await gathered(p.pc);await send(p.id,'o',p.pc.localDescription)}catch(e){console.warn('[voice] offer',e)}finally{p.making=false}}
 async function inbox(val){if(!val||typeof val!=='object'||!v.channel)return;const me=S().meId(),del={};
   for(const [from,msgs] of Object.entries(val)){if(!msgs||typeof msgs!=='object')continue;
     for(const [k,m] of Object.entries(msgs)){del['vsig/'+me+'/'+from+'/'+k]=null;if(VS.done.has(k)||!m||typeof m!=='object')continue;VS.done.add(k);
       let p=VS.peers.get(String(from));const mm=VS.members[from];if(!p&&fresh(mm)&&mm.ch===v.channel&&mm.sid===m.s){p=makePeer(String(from),m.s);VS.peers.set(String(from),p)}
-      if(!p||p.rsid!==m.s)continue;let d=null;try{d=JSON.parse(m.d)}catch(_){console.warn('[voice] damaged note from',from);p.badAt=1;continue}
+      if(!p||p.rsid!==m.s)continue;let d=null;try{d=JSON.parse(m.d)}catch(_){console.warn('[voice] damaged note from',from);p.badAt=1;continue}if(d&&d.sa)p.saOk=true;d={type:d&&d.type,sdp:d&&d.sdp};
       try{if(m.t==='o'){
           /* both sides offered at once: the "polite" one (bigger session id) gives way, the other ignores the clash */
           const polite=VS.sid>p.rsid,clash=p.making||p.pc.signalingState!=='stable';if(clash&&!polite)continue;
           if(p.pc.signalingState==='have-local-offer'){try{await p.pc.setLocalDescription({type:'rollback'})}catch(_){}}
-          await p.pc.setRemoteDescription(d);vtx(p).forEach(t=>{try{if(t.direction!=='sendrecv')t.direction='sendrecv'}catch(_){}});feed(p);
+          await p.pc.setRemoteDescription(d);vtx(p).concat(atx(p).slice(1,2)).forEach(t=>{try{if(t.direction!=='sendrecv')t.direction='sendrecv'}catch(_){}});feed(p);
           const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);await gathered(p.pc);await send(p.id,'a',p.pc.localDescription)}
-        else if(m.t==='a'){if(p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d);feed(p)}}}catch(e){console.warn('[voice] signal in',e)}}}
+        else if(m.t==='a'){if(p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d);feed(p);if(p.saOk&&atx(p).length<2)setTimeout(()=>offer(p),50)/* add the screen-sound line now we know they can take it */}}}catch(e){console.warn('[voice] signal in',e)}}}
   if(Object.keys(del).length)R().update(del).catch(()=>{})}
 /* v1.21.5: anyone not connected after ~10 s is tried again (fresh relay details, new addresses), by EITHER side, up to 5
    times. Before, only one side could retry and only after "failed", so a lost or damaged note meant "Connecting…" forever. */
@@ -256,7 +363,7 @@ A.vDetails=async()=>{const rows=[],mine=new Set();
     footer:(own&&!relayOn()?'<button class="btn ghost" data-act="vRelayGo">Set Up Relay</button>':'')+'<button class="btn secondary" data-act="vRetry" data-close>Reconnect</button><button class="btn primary" data-close>Done</button>'})};
 A.vRelayGo=()=>{ICH.modal.closeAll();ICH.go('settings/voice')};
 /* a browser that won't play sound until you click somewhere */
-let clickWait=false;function needClick(){if(clickWait)return;clickWait=true;ICH.toast('Click anywhere to hear voice.','err');const go=()=>{clickWait=false;VS.peers.forEach(p=>{if(p.audio)p.audio.play().catch(()=>{})});pool.forEach(el=>el.play().catch(()=>{}));removeEventListener('pointerdown',go,true)};addEventListener('pointerdown',go,true)}
+let clickWait=false;function needClick(){if(clickWait)return;clickWait=true;ICH.toast('Click anywhere to hear voice.','err');const go=()=>{clickWait=false;VS.peers.forEach(p=>{if(p.audio)p.audio.play().catch(()=>{});if(p.sa)p.sa.play().catch(()=>{})});pool.forEach(el=>el.play().catch(()=>{}));removeEventListener('pointerdown',go,true)};addEventListener('pointerdown',go,true)}
 /* ---------------- video elements: kept here, moved into the tiles after every redraw ---------------- */
 const pool=new Map();
 function media(k){let el=pool.get(k);if(!el){el=document.createElement('video');el.autoplay=true;el.playsInline=true;el.muted=true;el.setAttribute('playsinline','');el.className='vt-vid';pool.set(k,el)}return el}
@@ -264,11 +371,19 @@ function dropMedia(k){const el=pool.get(k);if(el){el.srcObject=null;el.remove();
 function attach(){document.querySelectorAll('[data-vm]').forEach(ph=>{const el=pool.get(ph.dataset.vm);if(el&&el.parentNode!==ph){ph.appendChild(el);el.play().catch(()=>{})}})}
 let aT=0;const later=()=>{if(aT)return;aT=requestAnimationFrame(()=>{aT=0;fillSlots();attach();lightSpeakers()})};
 new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true});
+/* v1.22.2: a stream's sound follows Deafen, the output volume, and the speaker button on its tile */
+const outVol=()=>Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));
+function saLevel(p){if(!p||!p.sa)return;p.sa.muted=!!v.deaf||VS.saOff.has(p.id);p.sa.volume=outVol()}
+/* is sound arriving on this person's screen-sound line? (packets in the last 1.5 s; Chrome doesn't always mark the track muted) */
+const hasSa=u=>{const p=VS.peers.get(String(u));if(!(p&&p.saTrack&&p.saTrack.readyState==='live'&&p.saRx))return false;
+  try{const l=p.saRx.getSynchronizationSources();if(l)return l.some(x=>{const ts=+x.timestamp||0;return (ts>1e12?Date.now():performance.now())-ts<1500})}catch(_){}return !p.saTrack.muted};
+let saSeen='';
+A.vStreamSound=el=>{const u=String(el.dataset.u||'');if(!u)return;if(VS.saOff.has(u))VS.saOff.delete(u);else VS.saOff.add(u);saLevel(VS.peers.get(u));paint()};
 /* ---------------- mute / deafen ---------------- */
-function applyMute(noWrite){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{if(p.audio)p.audio.muted=!!v.deaf});
+function applyMute(noWrite){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{audioMute(p);saLevel(p)});
   if(!noWrite&&ONLINE&&v.channel&&VS.sid&&!VS.joining&&R())R().update({['voice/members/'+S().meId()+'/muted']:!on,['voice/members/'+S().meId()+'/deaf']:!!v.deaf}).catch(()=>{})}
 const prevMute=A.toggleMute,prevDeaf=A.toggleDeaf;
-A.toggleMute=()=>{if(VS.noMic&&v.channel){v.mute=true;return ICH.toast('No microphone found, so you can’t unmute. Plug one in, then leave and join again.','err')}prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{prevDeaf();applyMute();paint();ICH.refresh(['presence'])};
+A.toggleMute=()=>{if(v.channel&&VS.smSt){return ICH.toast(VS.smSt.indexOf('d')>=0?'You’ve been server deafened. A moderator has to undeafen you.':'You’ve been server muted. A moderator has to unmute you.','err')}if(VS.noMic&&v.channel){v.mute=true;return ICH.toast('No microphone found, so you can’t unmute. Plug one in, then leave and join again.','err')}prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{if(v.channel&&VS.smSt.indexOf('d')>=0)return ICH.toast('You’ve been server deafened. A moderator has to undeafen you.','err');prevDeaf();if(v.channel&&VS.smSt){if(VS.forced)VS.forced.deaf=!!v.deaf;v.mute=true}applyMute();paint();ICH.refresh(['presence'])};
 /* ---------------- who's speaking (a light level meter, only while you're in a call) ---------------- */
 function analyser(stream){try{VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)();const src=VS.ctx.createMediaStreamSource(stream),an=VS.ctx.createAnalyser();an.fftSize=256;src.connect(an);return {an,buf:new Uint8Array(an.fftSize)}}catch(_){return null}}
 let localAn=null;
@@ -276,7 +391,8 @@ function level(a){if(!a)return 0;a.an.getByteTimeDomainData(a.buf);let s=0;for(l
 function lightSpeakers(){document.querySelectorAll('[data-vu]').forEach(el=>el.classList.toggle('speaking',VS.speaking.has(el.dataset.vu)))}
 function startMeter(){stopMeter();localAn=VS.stream?analyser(VS.stream):null;VS.meter=setInterval(()=>{if(document.hidden)return;const me=meId(),on=new Set();
     if(!v.mute&&!v.deaf&&level(localAn)>6)on.add(me);VS.peers.forEach((p,id)=>{if(level(p.an)>6)on.add(id)});
-    if([...on].join()!==[...VS.speaking].join()){VS.speaking=on;lightSpeakers()}},180)}
+    if([...on].join()!==[...VS.speaking].join()){VS.speaking=on;lightSpeakers()}
+    const sa=[...VS.peers.keys()].filter(hasSa).join();if(sa!==saSeen){saSeen=sa;paint()}},180)}
 function stopMeter(){clearInterval(VS.meter);VS.meter=0;VS.speaking=new Set();localAn=null}
 /* a soft blip when you join / leave */
 function playTone(up){try{const c=VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=up?660:440;o.frequency.linearRampToValueAtTime(up?880:330,c.currentTime+.12);g.gain.value=.06;g.gain.linearRampToValueAtTime(0,c.currentTime+.18);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.2)}catch(_){}}
@@ -288,18 +404,20 @@ function tilesOf(key,people){const me=meId(),out=[];
   people.forEach(u=>{u=String(u);const m=u===me?{cam:v.cam,share:v.share}:(VS.members[u]||{});out.push({k:u+':u',u,scr:false,vid:!!m.cam&&(u!==me||!!VS.cam)});
     if(m.share&&(u!==me||VS.scr))out.push({k:u+':scr',u,scr:true,vid:true})});return out}
 function tileHtml(t,o){o=Object.assign({},o,{ringing:o.ringing||t.ring});const U=S().user(t.u)||{id:t.u},me=meId(),isMe=t.u===me,m=isMe?{}:(VS.members[t.u]||{}),p=VS.peers.get(t.u);
-  const muted=isMe?(v.mute||v.deaf):!!m.muted,deaf=isMe?v.deaf:!!m.deaf;
+  const sm=smodOf(t.u),muted=isMe?(v.mute||v.deaf):!!m.muted||sm.m||sm.d,deaf=isMe?v.deaf:!!m.deaf||sm.d,srvTip=sm.d?'Server Deafened':sm.m?'Server Muted':'';
   const st=!isMe&&ONLINE&&p&&p.state!=='connected'&&!t.scr?(p.gaveUp?'Can’t connect':p.tries?'Reconnecting…':'Connecting…'):'';
-  return '<div class="vtile'+(t.vid?' has-vid':'')+(t.scr?' is-scr':'')+(o.ringing?' ringing':'')+(VS.focus===t.k?' foc':'')+'" data-vu="'+(t.scr?'':esc(t.u))+'" data-act="vFocus" data-k="'+esc(t.k)+'" role="button" tabindex="0" aria-label="'+esc(nameOf(t.u)+(t.scr?'’s screen':''))+'">'+
+  return '<div class="vtile'+(t.vid?' has-vid':'')+(t.scr?' is-scr':'')+(o.ringing?' ringing':'')+(VS.focus===t.k?' foc':'')+'" data-vu="'+(t.scr?'':esc(t.u))+'" data-act="vFocus" data-k="'+esc(t.k)+'"'+(VS.info&&VS.info.kind==='server'&&!t.ring?' data-ctx="member:'+esc(VS.info.sid)+':'+esc(t.u)+'"':'')+' role="button" tabindex="0" aria-label="'+esc(nameOf(t.u)+(t.scr?'’s screen':''))+'">'+
     (t.vid?'<div class="vt-media'+(isMe&&!t.scr?' mirror':'')+'" data-vm="'+esc(t.u+':'+(t.scr?'scr':'cam'))+'"></div>':'<div class="vt-bg" style="background:'+tileBg(U)+'"></div><div class="vt-av">'+ui.avatar(U,o.big?96:80,{deco:false})+'</div>')+
-    '<div class="vt-tag">'+(t.scr?icon('screen',14)+' ':'')+esc(nameOf(t.u))+(t.scr?'’s screen':'')+(!t.scr&&deaf?' '+icon('deaf',14):!t.scr&&muted?' '+icon('micoff',14):'')+'</div>'+
-    (t.scr?'<span class="vt-live">LIVE</span>':'')+(st?'<span class="vt-st">'+st+'</span>':'')+(o.ringing?'<span class="vt-st">Ringing…</span>':'')+'</div>'}
+    '<div class="vt-tag">'+(t.scr?icon('screen',14)+' ':'')+esc(nameOf(t.u))+(t.scr?'’s screen':'')+(!t.scr&&(deaf||muted)?' <span class="vt-mi'+(srvTip?' srv':'')+'"'+(srvTip?' data-tip="'+srvTip+'"':'')+'>'+icon(deaf?'deaf':'micoff',14)+'</span>':'')+'</div>'+
+    (t.scr?'<span class="vt-tl">':'')+(t.scr?'<span class="vt-live">LIVE'+(isMe&&VS.scr?' '+esc(RES[shareQ().r].label.toUpperCase())+(shareQ().f!==30?' '+shareQ().f:''):'')+'</span>':'')+
+    (t.scr&&isMe&&scrAudio()?'<span class="vt-snd" data-tip="Sharing sound">'+icon('speaker',16)+'</span>':'')+
+    (t.scr&&!isMe&&hasSa(t.u)?'<button class="vt-snd btn-snd'+(VS.saOff.has(t.u)?' off':'')+'" data-act="vStreamSound" data-u="'+esc(t.u)+'" data-tip="'+(VS.saOff.has(t.u)?'Unmute Stream':'Mute Stream')+'" aria-label="'+(VS.saOff.has(t.u)?'Unmute stream sound':'Mute stream sound')+'">'+icon(VS.saOff.has(t.u)?'speakeroff':'speaker',16)+'</button>':'')+(t.scr?'</span>':'')+(st?'<span class="vt-st">'+st+'</span>':'')+(o.ringing?'<span class="vt-st">Ringing…</span>':'')+'</div>'}
 /* the control bar */
 function barHtml(o){const i=VS.info||{},canSpeak=i.kind==='server'?(S().can(i.sid,S().meId(),'speak')&&!S().isMuted(i.sid,S().meId())):true,vid=canVideo();
   return '<div class="vbar">'+
     '<div class="vgrp"><button class="vb'+(v.mute?' red':'')+(VS.noMic?' nomic':'')+'" data-act="toggleMute" data-tip="'+(VS.noMic?'No microphone found':v.mute?'Unmute':'Mute')+'" aria-label="'+(VS.noMic?'No microphone found':v.mute?'Unmute':'Mute')+'"'+(canSpeak?'':' disabled')+'>'+icon(v.mute?'micoff':'mic',22)+'</button><button class="vb chev" data-act="devMenu" data-k="input" data-tip="Input Options" aria-label="Input options">'+icon('down',14)+'</button></div>'+
     '<div class="vgrp"><button class="vb'+(v.cam?' on':'')+'" data-act="vCam" data-tip="'+(v.cam?'Turn Off Camera':'Turn On Camera')+'" aria-label="Camera" aria-pressed="'+!!v.cam+'"'+(vid?'':' disabled')+'>'+icon(v.cam?'video':'videooff',22)+'</button><button class="vb chev" data-act="vCamMenu" data-tip="Video Options" aria-label="Video options">'+icon('down',14)+'</button></div>'+
-    '<div class="vgrp"><button class="vb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen" aria-pressed="'+!!v.share+'"'+(vid?'':' disabled')+'>'+icon(v.share?'screenoff':'screen',22)+'</button><button class="vb" data-act="toggleDeaf" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vb" data-act="vFull" data-tip="Full Screen" aria-label="Full screen">'+icon(document.fullscreenElement?'unfullscreen':'fullscreen',22)+'</button></div>'+
+    '<div class="vgrp"><button class="vb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen" aria-pressed="'+!!v.share+'"'+(vid?'':' disabled')+'>'+icon(v.share?'screenoff':'screen',22)+'</button><button class="vb chev" data-act="vShareMenu" data-tip="Stream Quality ('+esc(shareLabel(shareQ()))+')" aria-label="Stream quality"'+(vid?'':' disabled')+'>'+icon('down',14)+'</button><button class="vb" data-act="toggleDeaf" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vb" data-act="vFull" data-tip="Full Screen" aria-label="Full screen">'+icon(document.fullscreenElement?'unfullscreen':'fullscreen',22)+'</button></div>'+
     '<button class="vb hang" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',24)+'</button></div>'}
 function gridHtml(tiles,o){if(!tiles.length)return '';const foc=VS.focus&&tiles.find(t=>t.k===VS.focus);
   if(foc){const rest=tiles.filter(t=>t!==foc);return '<div class="v-grid focused"><div class="v-main">'+tileHtml(foc,Object.assign({big:true},o))+'</div>'+(rest.length?'<div class="v-strip">'+rest.map(t=>tileHtml(t,o)).join('')+'</div>':'')+'</div>'}
@@ -417,7 +535,7 @@ A.vRelayTest=async()=>{const r=relayIn()||VS.relay;if(!r)return ICH.toast('Paste
     ok=await new Promise(res=>{const t=setTimeout(()=>res(false),8000);pc.onicecandidate=e=>{if(e.candidate&&/ typ relay /.test(e.candidate.candidate)){clearTimeout(t);res(true)}}});pc.close()}catch(e){why=e&&e.message||''}
   VS.relay=keep;VS.ice=null;ICH.toast(ok?'The relay works from this network.':'The relay didn’t answer'+(why?' ('+why+')':'')+'. Check the link / password.',ok?'ok':'err')};
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute)return;if(t.hasAttribute('data-vdev'))S().setPref('voice.inDev',t.value);if(t.hasAttribute('data-vcam'))setCam(t.value)});
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.id==='voice.out'){const x=Math.max(0,Math.min(1,(+t.value||0)/100));VS.peers.forEach(p=>{if(p.audio)p.audio.volume=x})}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.id==='voice.out'){const x=Math.max(0,Math.min(1,(+t.value||0)/100));VS.peers.forEach(p=>{if(p.audio)p.audio.volume=x;saLevel(p)})}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.vtile[data-act="vFocus"]')){e.preventDefault();A.vFocus(e.target)}});
 Voice._state=VS;
 })();

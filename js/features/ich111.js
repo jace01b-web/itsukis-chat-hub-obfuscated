@@ -45,6 +45,8 @@ function modItems(t,sp){const me=S().meId();t=String(t);if(!ONLINE||!t||t===me)r
   const u=S().user(t)||{},nm=S().displayName(t),off=OFF();
   if(!outranks(me,t))return [{sep:1},{header:'ICH Moderation'},{label:'You can’t moderate '+(ichRole(t)?'this staff member':'this account'),icon:'shield',disabled:true}];
   const muted=S().isMuted(off,t),banned=S().isBanned(off,t),out=[{sep:1},{header:'ICH Moderation'}];
+  /* v1.22.4: Server Mute / Server Deafen / Disconnect (while they're in ICH voice) */
+  if(ICH.Voice&&ICH.Voice.modItems)ICH.Voice.modItems(off,t).filter(x=>!x.sep).forEach(x=>out.push(x));
   if(can('mute'))out.push(muted?{label:'Remove Timeout',icon:'clock',onClick:()=>{const r=S().unmuteMember(off,t);r.ok?ICH.toast('Timeout removed','ok'):ICH.toast(r.error,'err')}}
     :{label:'Timeout '+nm+'…',icon:'clock',danger:true,onClick:()=>ICH.Servers.modDialog(off,t,'mute')});
   if(can('deleteMsgs'))out.push({label:'Delete Their Messages…',icon:'trash',danger:true,onClick:()=>purgeDialog(t)});

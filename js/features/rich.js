@@ -253,25 +253,7 @@ function pollHtml(m,p){const t=tally(p),mine=myVote(p),over=closed(p),reveal=min
   return '<div class="poll'+(over?' over':'')+(reveal?' reveal':'')+'" data-poll="'+esc(m.id)+'"><div class="poll-q">'+ICH.md(p.text,{emoAuthor:m.authorId})+'</div><div class="poll-sub">'+(p.multi?'Select one or more answers':'Select one answer')+'</div><div class="poll-opts">'+
     p.opts.map((o,i)=>{const n=t.c[i],pct=t.total?Math.round(100*n/t.total):0,on=mine.includes(i),win=over&&n===max&&n>0;
       return '<button class="poll-opt'+(on?' on':'')+(win?' win':'')+'" data-act="pollVote" data-id="'+esc(m.id)+'" data-i="'+i+'"'+(over?' disabled':'')+' aria-pressed="'+on+'">'+(reveal?'<span class="po-fill" style="width:'+pct+'%"></span>':'')+'<span class="po-txt">'+ICH.md(o,{emoAuthor:m.authorId})+'</span>'+(reveal?'<span class="po-n">'+n+' vote'+(n===1?'':'s')+'</span><span class="po-pct">'+pct+'%</span>':'')+'<span class="po-mark'+(p.multi?' sq':'')+'">'+(on?icon('check',12):'')+'</span></button>'}).join('')+
-    '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+(t.total?'<button class="lnk" data-act="pollVoters" data-id="'+esc(m.id)+'">View Votes</button>':'')+'</div></div>'}
-/* v1.21.9 "View Votes", like Discord: who picked each answer. Anyone can open it (right-click the poll, or the link under
-   it). Votes are already readable by everyone who can see the poll, this just shows them. */
-function votersOf(p){const by=p.opts.map(()=>[]);Object.keys(p.votes||{}).forEach(u=>{const raw=String(p.votes[u]||'');if(!/^[0-9](,[0-9])*$/.test(raw))return;
-  const picks=[...new Set(raw.split(',').map(Number))].filter(i=>i<p.opts.length);(p.multi?picks:picks.slice(0,1)).forEach(i=>by[i].push(String(u)))});return by}
-function showVoters(mid,start){const m=ICH.IDB.get('messages',mid),p=pollOf(m);if(!p)return ICH.toast('That poll isn’t loaded.','err');
-  const by=votersOf(p),t=tally(p);let sel=start!=null?start:Math.max(0,t.c.indexOf(Math.max(...t.c)));
-  by.flat().forEach(u=>{if(!S().user(u)&&online()&&R().wantUser)R().wantUser(u)});
-  const list=i=>by[i].length?by[i].map(u=>{const x=S().user(u);return '<button class="pv-u" data-act="profile" data-id="'+esc(u)+'">'+(x?ICH.ui.avatar(x,32,{status:false}):'<span class="pv-av0"></span>')+'<span class="pv-n">'+(x?ICH.ui.name(x):'#'+esc(u))+'</span>'+(x&&x.username?'<small>'+esc(x.username)+'</small>':'')+'</button>'}).join(''):'<p class="muted pv-none">Nobody picked this one yet.</p>';
-  const left=()=>p.opts.map((o,i)=>'<button class="pv-o'+(i===sel?' on':'')+'" data-i="'+i+'"><span class="pv-ot">'+ICH.md(o,{emoAuthor:m.authorId})+'</span><span class="pv-c">'+t.c[i]+'</span></button>').join('');
-  ICH.modal.open({title:'Poll Results',cls:'pollvotes',html:'<div class="pv-q">'+ICH.md(p.text,{emoAuthor:m.authorId})+'</div><div class="pv"><div class="pv-left">'+left()+'</div><div class="pv-right" id="pvList">'+list(sel)+'</div></div><p class="muted sm pv-foot">'+t.total+' vote'+(t.total===1?'':'s')+(closed(p)?' · Poll closed':'')+'</p>',
-    mount:(el,close)=>{el.addEventListener('click',e=>{const b=e.target.closest('.pv-o');if(b){sel=+b.dataset.i;el.querySelectorAll('.pv-o').forEach(x=>x.classList.toggle('on',x===b));const l=el.querySelector('#pvList');if(l)l.innerHTML=list(sel);return}
-      if(e.target.closest('.pv-u'))close()})}})}
-A.pollVoters=el=>showVoters(el.dataset.id);
-ICH.Polls=Object.assign(ICH.Polls||{},{has:id=>!!pollOf(ICH.IDB.get('messages',id)),showVoters});
-/* right-click on the poll itself opens it too */
-document.addEventListener('contextmenu',e=>{const c=e.target.closest&&e.target.closest('.poll[data-poll]');if(!c||e.target.closest('a,input,textarea'))return;
-  if(e.shiftKey)return;/* shift + right-click keeps the normal message menu */
-  e.preventDefault();e.stopPropagation();const id=c.dataset.poll;ICH.menu.open([{label:'View Votes',icon:'chart',onClick:()=>showVoters(id)},{sep:1},{label:'More…',icon:'moreh',onClick:()=>{const mm=ICH.Chat&&ICH.Chat.msgMenu;mm&&mm(id,e.clientX,e.clientY)}}],e.clientX,e.clientY)},true);
+    '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+'</div></div>'}
 async function writeVote(m,list){const me=S().meId();
   if(online())return R().update({['polls/'+m.chId+'/'+m.id+'/v/'+me]:list.length?list.join(','):null});
   const p=Object.assign({},m.poll),v=Object.assign({},p.votes);if(list.length)v[me]=list.join(',');else delete v[me];p.votes=v;ICH.IDB.put('messages',Object.assign({},m,{poll:p}))}

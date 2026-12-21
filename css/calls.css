@@ -26,6 +26,10 @@
 .vt-tag{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vt-tag .ic{flex:none;color:#dbdee1}
 .vt-live{position:absolute;top:8px;left:8px;padding:1px 6px;border-radius:4px;background:#f23f43;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.vt-tl{position:absolute;top:6px;left:8px;display:flex;align-items:center;gap:4px;z-index:1}.vt-tl .vt-live{position:static}
+.vq-nitro{color:#ff73fa;display:inline-flex;vertical-align:-1px}
+.vt-snd{display:grid;place-items:center;width:26px;height:22px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;border:0;padding:0}
+.vt-snd.btn-snd{cursor:pointer}.vt-snd.btn-snd:hover{background:rgba(0,0,0,.8)}.vt-snd.off{color:#f23f43}
 .vt-st{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#dbdee1;font-size:12px}
 .vtile.ringing .vt-av{opacity:.5;animation:vRingAv 1.6s ease-in-out infinite}
 @keyframes vRingAv{50%{opacity:.85}}
@@ -124,3 +128,7 @@
 .vr-st{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;width:max-content;padding:3px 10px;border-radius:999px}
 .vr-st.on{background:rgba(35,165,90,.16);color:#23a55a}.vr-st.off{background:rgba(240,178,50,.16);color:#f0b232}
 .vr-btns{display:flex;gap:8px;margin-top:4px}
+
+/* v1.22.4: server muted / deafened (set by a moderator): a red circle behind the icon, like Discord */
+.vt-mi{display:inline-grid;place-items:center}.vt-mi.srv{color:#fff;background:#f23f43;border-radius:50%;width:18px;height:18px}.vt-mi.srv .ic{color:#fff}
+.vmem i.srv{color:#fff;background:#f23f43;border-radius:50%;width:16px;height:16px;place-items:center}

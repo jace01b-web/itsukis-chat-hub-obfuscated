@@ -56,6 +56,7 @@ function memberMenu(sid,uid,e){
   ICH.menu.open([{label:'Profile',icon:'user',onClick:()=>ICH.Profile.openFull(u)},uid!==me&&{label:'Message',icon:'chat',onClick:()=>A.msgUser({dataset:{id:uid}})},{sep:1},
     {label:'Change Nickname',icon:'edit',onClick:async()=>{const v=await ICH.modal.prompt({title:'Change nickname',label:'Nickname',value:(S().member(sid,uid)||{}).nick||'',max:32});if(v!==null){const r=S().setNick(sid,uid,v);if(!r.ok)ICH.toast(r.error,'err')}}},
     {label:'Roles',icon:'shield',disabled:!canRoles,sub:S().roles(sid).filter(r=>r.pos>0).map(r=>({label:r.name,dot:r.color||'#99aab5',checked:S().member(sid,uid)&&S().member(sid,uid).roles.includes(r.id),keepOpen:false,onClick:()=>{const has=S().member(sid,uid).roles.includes(r.id),x=S().assignRole(sid,uid,r.id,!has);if(!x.ok)ICH.toast(x.error,'err')}}))},{sep:1},
+    ICH.Voice&&ICH.Voice.modItems?ICH.Voice.modItems(sid,uid):[],/* v1.22.4: Server Mute / Server Deafen / Disconnect */
     (()=>{const off=!!(S().server(sid)||{}).official,nm=S().displayName(uid),banned=S().isBanned(sid,uid),self=uid===me;
       return [muted?{label:'Remove Timeout',icon:'clock',disabled:!S().can(sid,me,'timeout'),onClick:()=>{const r=S().unmuteMember(sid,uid);r.ok?ICH.toast('Timeout removed','ok'):ICH.toast(r.error,'err')}}
           :{label:'Timeout '+nm,icon:'clock',danger:true,disabled:self||!S().can(sid,me,'timeout')||!canMod,onClick:()=>V.modDialog(sid,uid,'mute')},

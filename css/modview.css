@@ -77,18 +77,3 @@
 .mv-mmem .mv-person:hover{background:rgba(255,255,255,.06)}
 @media (max-width:900px){.mv-left{width:280px}.mv-mmem{display:none}}
 @media (max-width:700px){.mv{flex-direction:column}.mv-left{width:auto;max-height:45%;border-right:0;border-bottom:1px solid var(--border)}.mv-mside{width:170px}}
-
-/* v1.21.9 poll "View Votes" (js/features/rich.js) */
-.modal.pollvotes{width:min(620px,96vw)}
-.pv-q{font-weight:700;font-size:16px;margin-bottom:12px}
-.pv{display:flex;gap:12px;min-height:260px;max-height:min(60vh,460px)}
-.pv-left{width:44%;flex:none;display:flex;flex-direction:column;gap:4px;overflow-y:auto;scrollbar-width:thin}
-.pv-o{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;border:0;background:var(--bg-float,#2b2d31);color:var(--text);text-align:left;cursor:pointer}
-.pv-o:hover{background:rgba(255,255,255,.08)}.pv-o.on{background:rgba(88,101,242,.25);box-shadow:inset 0 0 0 1px #5865f2}
-.pv-ot{flex:1;min-width:0;word-break:break-word}.pv-c{flex:none;font-weight:700;font-size:13px;min-width:22px;text-align:center;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1)}
-.pv-right{flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
-.pv-u{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;border:0;background:none;color:var(--text);text-align:left;cursor:pointer}
-.pv-u:hover{background:rgba(255,255,255,.06)}.pv-n{font-weight:600}.pv-u small{color:var(--text-muted);margin-left:auto}
-.pv-av0{width:32px;height:32px;border-radius:50%;background:#4e5058;flex:none}
-.pv-none{padding:12px}.pv-foot{margin-top:10px}
-@media (max-width:560px){.pv{flex-direction:column;max-height:none}.pv-left{width:auto}}

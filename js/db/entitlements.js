@@ -23,7 +23,7 @@ const PERKS={
   animatedAvatar: {label:'Animated avatar (GIF upload)',               icon:'image',   live:true},
   perServerProfiles:{label:'Different profile per server',             icon:'user',    live:false},
   superReactions: {label:'Unlimited Super Reactions',                  icon:'react',   live:false},
-  hdStreaming:    {label:'HD video and screen share',                  icon:'screen',  live:false},
+  hdStreaming:    {label:'HD screen share (1080p / Source, 60 FPS)',   icon:'screen',  live:true},
   serverBoosts:   {label:'2 Server Boosts included',                   icon:'boost',   live:false},
 };
 const PLANS={

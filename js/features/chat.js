@@ -564,7 +564,6 @@ function msgMenu(id,x,y,anchor){
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
-    ICH.Polls&&ICH.Polls.has(id)&&{label:'View Votes',icon:'chart',onClick:()=>ICH.Polls.showVoters(id)},
     {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy((ICH.emojiPlain||String)(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text)).then(()=>ICH.toast('Copied text','ok'))},
     {label:m.pinned?'Unpin Message':'Pin Message',icon:'pin',disabled:!canPin,onClick:()=>A.pinMsg({dataset:{id}})},
     {label:S().isBookmarked(id)?'Remove Bookmark':'Bookmark Message',icon:'bookmark',onClick:()=>A.bookmarkMsg({dataset:{id}})},
@@ -574,7 +573,6 @@ function msgMenu(id,x,y,anchor){
     !mine&&{label:'Report Message',icon:'flag',danger:true,onClick:()=>ICH.Reports?ICH.Reports.open('m',id):ICH.toast('Reports need the online site.')},{sep:1},{label:'Copy Message ID',icon:'id',onClick:()=>A.copyMsgId({dataset:{id}})}];
   anchor?ICH.menu.openFor(anchor,items,{align:'right'}):ICH.menu.open(items,x,y);
 }
-ICH.Chat.msgMenu=msgMenu;
 function failMenu(id,x,y,anchor){const items=[{header:'Message failed to send'},{label:'Retry',icon:'reply',onClick:()=>A.retryMsg({dataset:{id}})},{label:'Delete Message',icon:'trash',danger:true,onClick:()=>confirmDelete(id,true)}];anchor?ICH.menu.openFor(anchor,items,{align:'left'}):ICH.menu.open(items,x,y)}
 A.failMenu=el=>failMenu(el.dataset.id,0,0,el);
 A.retryMsg=el=>{const r=S().retryMessage(el.dataset.id);if(r.ok)ICH.toast('Message sent','ok')};

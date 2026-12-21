@@ -764,6 +764,76 @@ def v1218(r):
 
 
 
+def v122(r):
+    """v1.22.1 Sodium: ich2/users/<id>/sodium = the database's time the account was first linked with Sodium (made there,
+    linked there, or signed in there): shows the "Linked with Sodium" badge. Only the account itself can set it (the $id
+    write rule), only as the database's own time, only once; after that only 3000 can change it. The rules can't see Sodium,
+    so a modified page could set it too: it's a badge, not a permission. The "no password yet" note lives in
+    ich2/private/<id>/sodium, which the existing private rules already cover."""
+    r['ich2']['users']['$id']['sodium'] = {'.validate': "(auth!=null&&(root.child('uidToId/'+auth.uid).val()+'')==='3000')||(!data.exists()&&newData.val()===now)"}
+
+
+
+def v1224(r):
+    """v1.22.4 voice moderation: Server Mute, Server Deafen and Disconnect, in ICH (mods and up) and in every server.
+    1. voice/smod/<server>/<id> = {m, d, by, at}: m = server muted, d = server deafened (server 'ich' = ICH). Everyone signed
+       in reads it (to show the icons and silence that person). Who writes it:
+       - ICH: the same staff ladder as voice/forceMuted (owners over everyone but owners, admins over non-admins, mods over
+         non-staff).
+       - Other servers: the server owner, a site owner, or someone whose role has Mute Members (m) / Deafen Members (d)
+         (serverMembers/<server>/<id>/p/voiceMute / voiceDeaf, or the @everyone role). Never on the server's owner.
+         Clearing a flag needs the same permission as setting it (the entry is
+         rewritten with m / d false, never deleted, outside ICH). Role order is checked by the page (like Timeout).
+    2. voice/members/<id>: while that person is server muted (or deafened) in the server of the channel they're in, muted
+       must be true; while server deafened, deaf must be true. A page can't write itself unmuted.
+    3. voice/members/<id> may be removed (Disconnect) by the server owner or someone with Move Members (p/voiceMove) in the
+       server of the channel that person is in, never the owner. ICH staff could already do this.
+    4. Role permissions / channel overrides / the member permission copy take voiceDeaf and voiceMove."""
+    MEID = ME
+    def can(k, S):   # the person writing has permission k in server S (an expression)
+        return ("(root.child('idToUid').child(root.child('servers').child(" + S + ").child('ownerId').val() + '').val() === auth.uid || " + OWNER + " || "
+                "root.child('serverMembers').child(" + S + ").child(" + MEID + ").child('p').child('" + k + "').val() === true || "
+                "(root.child('serverRoles').child(" + S + ").child('everyone').child('perms').child('" + k + "').val() === true && "
+                "root.child('serverMembers').child(" + S + ").child(" + MEID + ").exists()))")
+    LADDER = r['voice']['forceMuted']['$id']['.write']
+    NOT_SOWNER = "$id !== root.child('servers').child($sid).child('ownerId').val() + ''"
+    SRV = "($sid !== 'ich' && root.child('servers').child($sid).exists() && " + NOT_SOWNER + ")"
+    r['voice']['smod'] = {
+        '.read': "auth != null && root.child('uidToId/'+auth.uid).exists()",
+        '$sid': {'$id': {
+            # other servers never delete the entry (lifting both writes m and d false), so each flag's own check covers it
+            '.write': "auth != null && (($sid === 'ich' && (" + LADDER + ")) || (" + SRV + " && newData.exists() && (" + can('voiceMute', '$sid') + " || " + can('voiceDeaf', '$sid') + ")))",
+            '.validate': "newData.hasChildren(['by']) && newData.child('by').val() + '' === " + MEID,
+            'm': {'.validate': "newData.isBoolean() && ($sid === 'ich' || newData.val() === (data.val() === true) || " + can('voiceMute', '$sid') + ")"},
+            'd': {'.validate': "newData.isBoolean() && ($sid === 'ich' || newData.val() === (data.val() === true) || " + can('voiceDeaf', '$sid') + ")"},
+            'by': {'.validate': "newData.isNumber()"},
+            'at': {'.validate': "newData.isNumber()"},
+            '$other': {'.validate': False}}}}
+    m = r['voice']['members']['$id']
+    # the server of the channel in this row: ICH's General Voice, else channelServer/<channel>
+    def flag(k, ch):
+        return ("((" + ch + " === 'ich_voice' && root.child('voice').child('smod').child('ich').child($id).child('" + k + "').val() === true) || "
+                "root.child('voice').child('smod').child(root.child('channelServer').child(" + ch + ").val() + '').child($id).child('" + k + "').val() === true)")
+    NCH = "newData.parent().child('ch').val() + ''"
+    m['muted']['.validate'] = "(" + m['muted']['.validate'] + ") && (newData.val() === true || !(" + flag('m', NCH) + " || " + flag('d', NCH) + "))"
+    m['deaf']['.validate'] = "newData.isBoolean() && (newData.val() === true || !" + flag('d', NCH) + ")"
+    OS = "root.child('channelServer').child(data.child('ch').val() + '').val() + ''"
+    m['.write'] = "(" + m['.write'] + ") || (auth != null && !newData.exists() && data.exists() && root.child('servers').child(" + OS + ").exists() && "
+    m['.write'] += "$id !== root.child('servers').child(" + OS + ").child('ownerId').val() + '' && " + can('voiceMove', OS) + ")"
+    # 4. the new permission keys
+    for k in ('voiceDeaf', 'voiceMove'):
+        r['serverMembers']['$sid']['$id']['p'][k] = {'.validate': "newData.isBoolean()"}
+        perms = r['serverRoles']['$sid']['$rid']['perms']
+        if '$other' in perms:
+            perms[k] = {'.validate': "newData.isBoolean()"}
+        ov = r['serverChannels']['$sid']['$cid'].get('ov')
+        if ov:
+            for a in ('allow', 'deny'):
+                if '$other' in ov['$rid'][a]:
+                    ov['$rid'][a][k] = {'.validate': 'newData.isBoolean()'}
+
+
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
@@ -1106,6 +1176,8 @@ def main():
     v1215(r)
     v1216(r)
     v1218(r)
+    v122(r)
+    v1224(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

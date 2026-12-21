@@ -1,11 +1,36 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
-  {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, see who voted in polls, and fixes for roles, channels and flashing DMs',items:[
+  {v:'1.22.4',date:'December 21, 2026',title:'Server Mute, Server Deafen and Disconnect in voice',items:[
+    ['new','Moderators can now Server Mute, Server Deafen and Disconnect people in voice, like on Discord. Right-click someone in a voice channel, on a call tile, or in the member list.'],
+    ['new','In Itsuki’s Chat Hub, mods and up can do it to people below them. In your own servers, the owner can, and so can any role you give the new Mute Members, Deafen Members or Move Members permissions (Server Settings → Roles).'],
+    ['new','Someone who’s server muted can’t unmute themselves, and everyone else’s Chat Hub keeps them silent too. Server deafened people can’t hear anyone. A red icon shows who’s been server muted or deafened.'],
+    ['new','When it’s lifted, you go back to how you were (muted or not). A server mute stays on in that server until a moderator lifts it.'],
+    ['fix','If your internet drops for a moment while you’re in voice, you now stay in the channel instead of quietly vanishing from the list.']]},
+  {v:'1.22.3',date:'December 21, 2026',title:'HD screen share for Nitro',items:[
+    ['new','Nitro members can stream in 1080p or Source quality (up to 1440p) at up to 60 FPS, with a much higher bitrate, so text stays sharp and games and videos stay smooth. Nitro trials get it too.'],
+    ['new','Pick your stream quality from the arrow next to the screen share button. You can change it while you’re live, and your choice is saved to your account.'],
+    ['new','Everyone else streams at 720p and up to 30 FPS (sharper than before). Your own stream’s tile shows the quality you’re streaming at.'],
+    ['fix','At 60 FPS the stream stays smooth when the connection gets slow. At 15 or 30 FPS it keeps text sharp instead.']]},
+  {v:'1.22.2',date:'December 21, 2026',title:'Screen share with sound',items:[
+    ['new','Screen shares can carry sound now. Share a tab and turn on “Share tab audio”, or share your entire screen and turn on “Share system audio” (Chrome and Edge, on a computer). Everyone in the call or voice channel hears it.'],
+    ['new','A speaker button on a stream mutes or unmutes just that stream’s sound for you, without muting the person’s voice. Deafen mutes stream sound too, and the output volume covers it.'],
+    ['new','If you share without sound, Chat Hub tells you how to turn it on.'],
+    ['fix','People who haven’t updated yet still see and hear you as before; they just don’t get the stream’s sound until they update.']]},
+  {v:'1.22.1',date:'December 21, 2026',title:'Sodium sign-in on every device, and the Sodium badge for everyone linked',items:[
+    ['new','Once Sodium’s cloud accounts are live, signing in to your Sodium account on any device signs you in to Chat Hub there too. Sodium’s server only keeps a locked copy it can’t read.'],
+    ['new','Every account linked with Sodium gets the Sodium badge: accounts made there, accounts linked there, and accounts that just sign in there.']]},
+  {v:'1.22.0',date:'December 21, 2026',title:'Chat Hub on Sodium: your own account, signed in automatically',items:[
+    ['new','Open Chat Hub from the Chat Hub app in Sodium and you get a Sodium-only sign-up: pick a username and display name, add a picture, banner colour, pronouns and an about me. No password to remember.'],
+    ['new','Every time you open Chat Hub in Sodium after that, it signs you in by itself. Each Sodium account has its own Chat Hub account, and switching Sodium accounts switches Chat Hub too.'],
+    ['new','Want to use the regular Chat Hub as well? Settings → Account → Add Password, then log in anywhere with your username and that password. Sodium keeps signing you in.'],
+    ['new','Already have a Chat Hub account? Choose “I already have an account” in Sodium, log in once, and it’s linked.'],
+    ['new','Accounts linked with Sodium get the Sodium badge on their profile.'],
+    ['fix','If your password was changed somewhere else, Sodium now asks for it once instead of failing to sign in.']]},
+  {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, and fixes for roles, channels and flashing DMs',items:[
     ['new','Report Console for the site owner (Reports in the sidebar): every report in one place, grouped by what was reported, with how many people reported it. A reported message shows exactly as it looks in chat (pictures and all) with the messages around it, where it was sent, who reported it and why. If it was deleted or edited afterwards, you still see what it said.'],
     ['new','From a report you can open the author’s or a reporter’s profile, open their account tools, delete the message or server, or dismiss it.'],
     ['new','Watch a server without joining it: see its channels, members and live messages, read-only. Nobody in the server can see you.'],
-    ['new','Polls: View Votes shows who picked each answer, for everyone, not just whoever made the poll. Right-click a poll, or use View Votes under it.'],
     ['fix','Making a new role made two broken roles. It makes one now, and roles move up and down properly (moving did nothing when two roles had the same position).'],
     ['fix','New categories (and the ones a new server starts with) showed up twice for a while. They show once now, and old doubles are cleaned up. Channels move up and down properly too.'],
     ['fix','DMs flashing and disappearing: the DM list kept reordering and drawing every row again whenever someone came online or a chat loaded. Rows now update in place, the order stays put, and a DM you closed doesn’t keep popping back.']]},

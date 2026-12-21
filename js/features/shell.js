@@ -119,7 +119,9 @@ function serverSidebar(){
       '<span class="ch-acts">'+(S().can(sid,me,'createInvite')?'<button class="ibtn sm hov" data-act="invite" data-id="'+sid+'" data-tip="Create Invite" aria-label="Create invite">'+icon('userplus',16)+'</button>':'')+
       (S().can(sid,me,'manageChannels')?'<button class="ibtn sm hov" data-act="editChannel" data-id="'+c.id+'" data-tip="Edit Channel" aria-label="Edit channel">'+icon('settings',16)+'</button>':'')+'</span>'+
       (c.type==='voice'&&c.limit?'<span class="vpill" data-tip="'+occ.length+' of '+c.limit+' connected"><b>'+String(occ.length).padStart(2,'0')+'</b><i>'+String(c.limit).padStart(2,'0')+'</i></span>':'')+'</div>';
-    if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u),vm=ICH.Voice&&ICH.Voice.memberOf?ICH.Voice.memberOf(u):null,mu=u===me?(voice.mute||voice.deaf):!!(vm&&vm.muted),de=u===me?voice.deaf:!!(vm&&vm.deaf);return '<div class="vmem" data-vu="'+esc(u)+'">'+ui.avatar(U,24,{deco:false})+'<span>'+esc(S().displayName(u))+'</span>'+(de?'<i>'+icon('deaf',12)+'</i>':mu?'<i>'+icon('micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
+    if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u),vm=ICH.Voice&&ICH.Voice.memberOf?ICH.Voice.memberOf(u):null,sm=ICH.Voice&&ICH.Voice.smod?ICH.Voice.smod(u,c.id):{},mu=(u===me?(voice.mute||voice.deaf):!!(vm&&vm.muted))||sm.m||sm.d,de=(u===me?voice.deaf:!!(vm&&vm.deaf))||sm.d,tip=sm.d?'Server Deafened':sm.m?'Server Muted':'';
+      /* v1.22.4: right-click for Server Mute / Server Deafen / Disconnect (the member menu) */
+      return '<div class="vmem" data-vu="'+esc(u)+'"'+(ICH.MODE==='online'?' data-ctx="member:'+esc(c.serverId)+':'+esc(u)+'"':'')+'>'+ui.avatar(U,24,{deco:false})+'<span>'+esc(S().displayName(u))+'</span>'+(de||mu?'<i'+(tip?' class="srv" data-tip="'+tip+'"':'')+'>'+icon(de?'deaf':'micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
     return row;
   }catch(e){console.error('[ich] channel row',c&&c.id,e);return ''}};
   chs.filter(c=>!c.parent&&c.type!=='category').forEach(c=>h+=chRow(c));

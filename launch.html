@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.9+20261221.220005">
+<meta name="ich-build" content="1.22.4+20261221.183949">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3606,6 +3606,10 @@ html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
 .vt-tag{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vt-tag .ic{flex:none;color:#dbdee1}
 .vt-live{position:absolute;top:8px;left:8px;padding:1px 6px;border-radius:4px;background:#f23f43;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em}
+.vt-tl{position:absolute;top:6px;left:8px;display:flex;align-items:center;gap:4px;z-index:1}.vt-tl .vt-live{position:static}
+.vq-nitro{color:#ff73fa;display:inline-flex;vertical-align:-1px}
+.vt-snd{display:grid;place-items:center;width:26px;height:22px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;border:0;padding:0}
+.vt-snd.btn-snd{cursor:pointer}.vt-snd.btn-snd:hover{background:rgba(0,0,0,.8)}.vt-snd.off{color:#f23f43}
 .vt-st{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#dbdee1;font-size:12px}
 .vtile.ringing .vt-av{opacity:.5;animation:vRingAv 1.6s ease-in-out infinite}
 @keyframes vRingAv{50%{opacity:.85}}
@@ -3704,6 +3708,10 @@ html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}
 .vr-st{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;width:max-content;padding:3px 10px;border-radius:999px}
 .vr-st.on{background:rgba(35,165,90,.16);color:#23a55a}.vr-st.off{background:rgba(240,178,50,.16);color:#f0b232}
 .vr-btns{display:flex;gap:8px;margin-top:4px}
+
+/* v1.22.4: server muted / deafened (set by a moderator): a red circle behind the icon, like Discord */
+.vt-mi{display:inline-grid;place-items:center}.vt-mi.srv{color:#fff;background:#f23f43;border-radius:50%;width:18px;height:18px}.vt-mi.srv .ic{color:#fff}
+.vmem i.srv{color:#fff;background:#f23f43;border-radius:50%;width:16px;height:16px;place-items:center}
 
 </style>
 <style data-src="css/search.css">
@@ -4077,20 +4085,57 @@ button img.emo{max-width:100%;max-height:100%}
 @media (max-width:900px){.mv-left{width:280px}.mv-mmem{display:none}}
 @media (max-width:700px){.mv{flex-direction:column}.mv-left{width:auto;max-height:45%;border-right:0;border-bottom:1px solid var(--border)}.mv-mside{width:170px}}
 
-/* v1.21.9 poll "View Votes" (js/features/rich.js) */
-.modal.pollvotes{width:min(620px,96vw)}
-.pv-q{font-weight:700;font-size:16px;margin-bottom:12px}
-.pv{display:flex;gap:12px;min-height:260px;max-height:min(60vh,460px)}
-.pv-left{width:44%;flex:none;display:flex;flex-direction:column;gap:4px;overflow-y:auto;scrollbar-width:thin}
-.pv-o{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;border:0;background:var(--bg-float,#2b2d31);color:var(--text);text-align:left;cursor:pointer}
-.pv-o:hover{background:rgba(255,255,255,.08)}.pv-o.on{background:rgba(88,101,242,.25);box-shadow:inset 0 0 0 1px #5865f2}
-.pv-ot{flex:1;min-width:0;word-break:break-word}.pv-c{flex:none;font-weight:700;font-size:13px;min-width:22px;text-align:center;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1)}
-.pv-right{flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
-.pv-u{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;border:0;background:none;color:var(--text);text-align:left;cursor:pointer}
-.pv-u:hover{background:rgba(255,255,255,.06)}.pv-n{font-weight:600}.pv-u small{color:var(--text-muted);margin-left:auto}
-.pv-av0{width:32px;height:32px;border-radius:50%;background:#4e5058;flex:none}
-.pv-none{padding:12px}.pv-foot{margin-top:10px}
-@media (max-width:560px){.pv{flex-direction:column;max-height:none}.pv-left{width:auto}}
+</style>
+<style data-src="css/sodium.css">
+/* css/sodium.css - v1.22: the Sodium sign-up / link screens (js/features/sodium.js) and the Sodium bits in Settings */
+.sd-na{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#0b0d12;color:#fff;border:1px solid rgba(255,255,255,.28);
+  font:800 14px/1 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;letter-spacing:-.02em;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.sd-tag{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(11,13,18,.55);
+  border:1px solid rgba(255,255,255,.22);font-size:12px;font-weight:700;color:#fff}
+.sd-tag .sd-na{width:20px;height:20px;border-radius:6px;font-size:9px}
+.sd-head{text-align:center}
+.sd-pair{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px}
+.sd-pair .sd-plus{color:var(--au-muted,#949ba4);font-weight:700}
+.sd-pair.big .sd-na{width:44px;height:44px;border-radius:13px;font-size:17px}
+.sd-card{width:480px}
+.sd-card.sd-create2{width:520px}
+.sd-gap{margin-top:10px}
+.sd-who{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;color:var(--au-sub,#b5bac1);margin:-6px 0 18px;flex-wrap:wrap}
+.sd-who svg{opacity:.7}
+.sd-perks{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px;font-size:13px;color:var(--au-sub,#b5bac1)}
+.sd-perks li{display:flex;align-items:center;gap:8px}
+.sd-perks svg{color:#23a55a;flex:none}
+.sd-err{background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.4);color:#ffb3b5;border-radius:8px;padding:9px 12px;font-size:13px;margin:0 0 14px;text-align:left}
+.sd-errlbl{display:block;min-height:0;font-size:13px;margin:6px 0 0;text-transform:none}
+.sd-errlbl:not(.bad){display:none}
+.sd-small{font-size:12px;color:var(--au-muted,#949ba4);margin:10px 0 0;line-height:16px;text-align:center}
+.sd-steps{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
+.sd-steps i{width:28px;height:4px;border-radius:999px;background:rgba(255,255,255,.16)}
+.sd-steps i.on{background:#5865f2}
+/* live preview card */
+.sd-prev{position:relative;border-radius:10px;overflow:hidden;background:var(--au-input,#1e1f22);border:1px solid rgba(255,255,255,.08);margin:0 0 18px}
+.sd-pban{height:68px;transition:background .2s}
+.sd-pav{position:absolute;left:16px;top:30px;width:72px;height:72px;border-radius:50%;border:6px solid var(--au-input,#1e1f22);background:#5865f2;display:grid;place-items:center;overflow:hidden;
+  color:#fff;font-weight:800;font-size:28px}
+.sd-pav img{width:100%;height:100%;object-fit:cover}
+.sd-pmeta{padding:40px 16px 14px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px}
+.sd-pmeta b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-pmeta .bdg{display:inline-flex}
+.sd-pmeta small{grid-column:1/-1;color:var(--au-sub,#b5bac1);font-size:13px}
+.sd-pmeta p{grid-column:1/-1;margin:8px 0 0;font-size:13px;white-space:pre-wrap;word-break:break-word;color:var(--au-text,#dbdee1)}
+.sd-pmeta p:empty{display:none}
+.sd-row{display:flex;gap:8px;align-items:center}
+.sd-sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sd-swb{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;padding:0}
+.sd-swb.on{border-color:#fff;box-shadow:0 0 0 2px rgba(88,101,242,.8)}
+#sdCol{width:34px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+.sd-ta{width:100%;box-sizing:border-box;resize:vertical;min-height:64px;border-radius:4px;border:0;padding:10px;font:inherit;font-size:15px;
+  background:var(--au-input,#1e1f22);color:var(--au-text,#dbdee1)}
+@media (max-width:560px){.sd-card,.sd-card.sd-create2{width:auto}.sd-tag{display:none}}
+/* Settings */
+.sd-badge-row{display:inline-flex;vertical-align:-2px;color:#7dd3fc;margin-right:4px}
+.sd-req{font-size:12px}
+.sd-hello .fp-body p{margin:8px 0}
 
 </style>
 </head>
@@ -4199,12 +4244,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.9';
+window.ICH.VERSION='1.22.4';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-20';
+window.ICH.BUILT='2026-12-21';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.9+20261221.220005';
-window.ICH.BUILD_N=20261221220005;
+window.ICH.BUILD_ID='1.22.4+20261221.183949';
+window.ICH.BUILD_N=20261221183949;
 
 </script>
 <script data-src="js/core/config.js">
@@ -5439,7 +5484,7 @@ const SLOW_KEYS=new Set(['promote','suggestions','reports']);/* channels with a 
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
 const RESERVED=new Set(ICH_TEXT_KEYS.concat(['vip','mvp']));
-const PERM_MAP={admin:'administrator',view:'viewChannels',manageCh:'manageChannels',manageRoles:'manageRoles',manageSrv:'manageServer',invite:'createInvite',changeNick:'changeNickname',manageNick:'manageNicknames',kick:'kick',ban:'ban',timeout:'timeout',send:'sendMessages',files:'attachFiles',react:'addReactions',history:'readHistory',mentionAll:'mentionEveryone',manageMsg:'manageMessages',voiceJoin:'connect',voiceSpeak:'speak',voiceMute:'muteMembers',manageEmoji:'manageExpressions',manageEvents:'manageEvents',viewAudit:'viewAuditLog'};
+const PERM_MAP={admin:'administrator',view:'viewChannels',manageCh:'manageChannels',manageRoles:'manageRoles',manageSrv:'manageServer',invite:'createInvite',changeNick:'changeNickname',manageNick:'manageNicknames',kick:'kick',ban:'ban',timeout:'timeout',send:'sendMessages',files:'attachFiles',react:'addReactions',history:'readHistory',mentionAll:'mentionEveryone',manageMsg:'manageMessages',voiceJoin:'connect',voiceSpeak:'speak',voiceMute:'muteMembers',voiceDeaf:'deafenMembers',voiceMove:'moveMembers',manageEmoji:'manageExpressions',manageEvents:'manageEvents',viewAudit:'viewAuditLog'};
 const REV_PERM=Object.fromEntries(Object.entries(PERM_MAP).map(([a,b])=>[b,a]));
 /* v1.21 channel overrides: ov/<role id>/{allow,deny}/<perm key> = true, only keys the rules know */
 const OV_KEYS=new Set(['view','send','files','react','history','mentionAll','polls']);
@@ -5490,7 +5535,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',streak:typeof x.streak==='string'&&/^\d{1,5},\d{1,6}$/.test(x.streak)?x.streak:'',
     deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
-    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]),tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]).concat(typeof x.sodium==='number'&&!arr(x.badges).includes('sodium')?['sodium']:[]),sodiumAt:typeof x.sodium==='number'?x.sodium:0,tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
   const roles=ichRolesOf(id);
@@ -5546,11 +5591,11 @@ function buildOfficial(){const sid=OFFICIAL;
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},
     /* v1.11 ICH staff: mods time out + delete messages, admins time out + ban from chat, owners also suspend / delete
        accounts. Only the site owner (3000, the server's owner) hands out Orbs, Nitro, roles and cosmetics. */
-    {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true}},
-    ...(winterOn()?[{id:'ich_santa',serverId:sid,name:'Santa Suki',color:'#e8323c',pos:1001,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true},winter:true}]:[]),
+    {id:'ich_owner',serverId:sid,name:'Owner',color:'#ff5c5c',pos:1000,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true,muteMembers:true,deafenMembers:true,moveMembers:true}},
+    ...(winterOn()?[{id:'ich_santa',serverId:sid,name:'Santa Suki',color:'#e8323c',pos:1001,hoist:true,perms:{timeout:true,ban:true,manageMessages:true,viewAuditLog:true,muteMembers:true,deafenMembers:true,moveMembers:true},winter:true}]:[]),
 
-    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true}},
-    {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true}},
+    {id:'ich_admin',serverId:sid,name:'Admin',color:'#ffa23e',pos:990,hoist:true,perms:{ban:true,timeout:true,manageMessages:true,viewAuditLog:true,muteMembers:true,deafenMembers:true,moveMembers:true}},
+    {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true,muteMembers:true,deafenMembers:true,moveMembers:true}},
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
     {id:'ich_contributor',serverId:sid,name:'Contributor',color:'#3fd0c9',pos:945,hoist:true,perms:{},contributor:true},
   ].concat(crList().map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
@@ -6581,13 +6626,15 @@ const BADGES={
  quest:{name:'Quest Completer',color:'#00b0f4',icon:'quest'},bug:{name:'Bug Hunter',color:'#23a55a',icon:'shield'},
  boost:{name:'Server Booster',color:'#f47fff',icon:'sparkle'},mod:{name:'Moderator',color:'#5865f2',icon:'shield'},
  /* v1.20: given by the site owner (Owner Tools > Roles) to people who helped build ICH */
+ /* v1.22: the account is linked with Sodium (ich2/users/<id>/sodium = when it was first linked) */
+ sodium:{name:'Linked with Sodium',color:'#7dd3fc',svg:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="currentColor"/><text x="12" y="16.4" text-anchor="middle" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace" fill="#0b0d12">Na</text></svg>'},
  contributor:{name:'ICH Contributor',color:'#3fd0c9',svg:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 5.4 7.2 4 0 12l7.2 8 1.4-1.4L2.7 12zm6.8 0L21.3 12l-5.9 6.6 1.4 1.4L24 12l-7.2-8zM13.2 3l-4.4 18h2l4.4-18z"/></svg>'},
 };
 const PERM_GROUPS=[
  {name:'General Server Permissions',perms:[['viewChannels','View Channels','Members can view channels by default.'],['manageChannels','Manage Channels','Create, edit or delete channels.'],['manageRoles','Manage Roles','Create and edit roles below their highest role.'],['manageServer','Manage Server','Change the name, icon and settings.'],['manageEvents','Manage Events','Create, edit and cancel scheduled events.'],['viewAuditLog','View Audit Log','See who changed what.']]},
  {name:'Membership Permissions',perms:[['createInvite','Create Invite','Invite new people.'],['changeNickname','Change Nickname','Change their own nickname.'],['manageNicknames','Manage Nicknames','Change other members\u2019 nicknames.'],['kick','Kick Members','Remove members from the server.'],['ban','Ban Members','Ban members from this server only.']]},
  {name:'Text Permissions',perms:[['sendMessages','Send Messages','Post in text channels.'],['embedLinks','Embed Links','Links show previews.'],['attachFiles','Attach Files','Upload pictures and files.'],['addReactions','Add Reactions','React to messages.'],['mentionEveryone','Mention @everyone, @here, and All Roles','Lets members ping everyone with @everyone and @here. Without it, those stay plain text and notify no one.'],['manageMessages','Manage Messages','Delete and pin others\u2019 messages.']]},
- {name:'Voice Permissions',perms:[['connect','Connect','Join voice channels.'],['speak','Speak','Talk in voice channels.'],['video','Video','Turn on camera or share screen.'],['muteMembers','Mute Members','Mute others in voice.']]},
+ {name:'Voice Permissions',perms:[['connect','Connect','Join voice channels.'],['speak','Speak','Talk in voice channels.'],['video','Video','Turn on camera or share screen.'],['muteMembers','Mute Members','Server mute others in voice (they can\u2019t unmute themselves).'],['deafenMembers','Deafen Members','Server deafen others in voice.'],['moveMembers','Move Members','Disconnect others from voice.']]},
  {name:'Moderation Permissions',perms:[['timeout','Timeout / Mute Members','Mute people in THIS server only.']]},
  {name:'Administrative Permissions',perms:[['administrator','Administrator','Grants every permission. Dangerous. Never implied by a role name.']]},
 ];
@@ -6728,7 +6775,7 @@ const PERKS={
   animatedAvatar: {label:'Animated avatar (GIF upload)',               icon:'image',   live:true},
   perServerProfiles:{label:'Different profile per server',             icon:'user',    live:false},
   superReactions: {label:'Unlimited Super Reactions',                  icon:'react',   live:false},
-  hdStreaming:    {label:'HD video and screen share',                  icon:'screen',  live:false},
+  hdStreaming:    {label:'HD screen share (1080p / Source, 60 FPS)',   icon:'screen',  live:true},
   serverBoosts:   {label:'2 Server Boosts included',                   icon:'boost',   live:false},
 };
 const PLANS={
@@ -9737,7 +9784,9 @@ function serverSidebar(){
       '<span class="ch-acts">'+(S().can(sid,me,'createInvite')?'<button class="ibtn sm hov" data-act="invite" data-id="'+sid+'" data-tip="Create Invite" aria-label="Create invite">'+icon('userplus',16)+'</button>':'')+
       (S().can(sid,me,'manageChannels')?'<button class="ibtn sm hov" data-act="editChannel" data-id="'+c.id+'" data-tip="Edit Channel" aria-label="Edit channel">'+icon('settings',16)+'</button>':'')+'</span>'+
       (c.type==='voice'&&c.limit?'<span class="vpill" data-tip="'+occ.length+' of '+c.limit+' connected"><b>'+String(occ.length).padStart(2,'0')+'</b><i>'+String(c.limit).padStart(2,'0')+'</i></span>':'')+'</div>';
-    if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u),vm=ICH.Voice&&ICH.Voice.memberOf?ICH.Voice.memberOf(u):null,mu=u===me?(voice.mute||voice.deaf):!!(vm&&vm.muted),de=u===me?voice.deaf:!!(vm&&vm.deaf);return '<div class="vmem" data-vu="'+esc(u)+'">'+ui.avatar(U,24,{deco:false})+'<span>'+esc(S().displayName(u))+'</span>'+(de?'<i>'+icon('deaf',12)+'</i>':mu?'<i>'+icon('micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
+    if(c.type==='voice'&&occ.length){row+='<div class="vlist">'+occ.map(u=>{const U=S().user(u),vm=ICH.Voice&&ICH.Voice.memberOf?ICH.Voice.memberOf(u):null,sm=ICH.Voice&&ICH.Voice.smod?ICH.Voice.smod(u,c.id):{},mu=(u===me?(voice.mute||voice.deaf):!!(vm&&vm.muted))||sm.m||sm.d,de=(u===me?voice.deaf:!!(vm&&vm.deaf))||sm.d,tip=sm.d?'Server Deafened':sm.m?'Server Muted':'';
+      /* v1.22.4: right-click for Server Mute / Server Deafen / Disconnect (the member menu) */
+      return '<div class="vmem" data-vu="'+esc(u)+'"'+(ICH.MODE==='online'?' data-ctx="member:'+esc(c.serverId)+':'+esc(u)+'"':'')+'>'+ui.avatar(U,24,{deco:false})+'<span>'+esc(S().displayName(u))+'</span>'+(de||mu?'<i'+(tip?' class="srv" data-tip="'+tip+'"':'')+'>'+icon(de?'deaf':'micoff',12)+'</i>':'')+'</div>'}).join('')+'</div>'}
     return row;
   }catch(e){console.error('[ich] channel row',c&&c.id,e);return ''}};
   chs.filter(c=>!c.parent&&c.type!=='category').forEach(c=>h+=chRow(c));
@@ -11262,7 +11311,6 @@ function msgMenu(id,x,y,anchor){
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
-    ICH.Polls&&ICH.Polls.has(id)&&{label:'View Votes',icon:'chart',onClick:()=>ICH.Polls.showVoters(id)},
     {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy((ICH.emojiPlain||String)(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text)).then(()=>ICH.toast('Copied text','ok'))},
     {label:m.pinned?'Unpin Message':'Pin Message',icon:'pin',disabled:!canPin,onClick:()=>A.pinMsg({dataset:{id}})},
     {label:S().isBookmarked(id)?'Remove Bookmark':'Bookmark Message',icon:'bookmark',onClick:()=>A.bookmarkMsg({dataset:{id}})},
@@ -11272,7 +11320,6 @@ function msgMenu(id,x,y,anchor){
     !mine&&{label:'Report Message',icon:'flag',danger:true,onClick:()=>ICH.Reports?ICH.Reports.open('m',id):ICH.toast('Reports need the online site.')},{sep:1},{label:'Copy Message ID',icon:'id',onClick:()=>A.copyMsgId({dataset:{id}})}];
   anchor?ICH.menu.openFor(anchor,items,{align:'right'}):ICH.menu.open(items,x,y);
 }
-ICH.Chat.msgMenu=msgMenu;
 function failMenu(id,x,y,anchor){const items=[{header:'Message failed to send'},{label:'Retry',icon:'reply',onClick:()=>A.retryMsg({dataset:{id}})},{label:'Delete Message',icon:'trash',danger:true,onClick:()=>confirmDelete(id,true)}];anchor?ICH.menu.openFor(anchor,items,{align:'left'}):ICH.menu.open(items,x,y)}
 A.failMenu=el=>failMenu(el.dataset.id,0,0,el);
 A.retryMsg=el=>{const r=S().retryMessage(el.dataset.id);if(r.ok)ICH.toast('Message sent','ok')};
@@ -11893,6 +11940,7 @@ function memberMenu(sid,uid,e){
   ICH.menu.open([{label:'Profile',icon:'user',onClick:()=>ICH.Profile.openFull(u)},uid!==me&&{label:'Message',icon:'chat',onClick:()=>A.msgUser({dataset:{id:uid}})},{sep:1},
     {label:'Change Nickname',icon:'edit',onClick:async()=>{const v=await ICH.modal.prompt({title:'Change nickname',label:'Nickname',value:(S().member(sid,uid)||{}).nick||'',max:32});if(v!==null){const r=S().setNick(sid,uid,v);if(!r.ok)ICH.toast(r.error,'err')}}},
     {label:'Roles',icon:'shield',disabled:!canRoles,sub:S().roles(sid).filter(r=>r.pos>0).map(r=>({label:r.name,dot:r.color||'#99aab5',checked:S().member(sid,uid)&&S().member(sid,uid).roles.includes(r.id),keepOpen:false,onClick:()=>{const has=S().member(sid,uid).roles.includes(r.id),x=S().assignRole(sid,uid,r.id,!has);if(!x.ok)ICH.toast(x.error,'err')}}))},{sep:1},
+    ICH.Voice&&ICH.Voice.modItems?ICH.Voice.modItems(sid,uid):[],/* v1.22.4: Server Mute / Server Deafen / Disconnect */
     (()=>{const off=!!(S().server(sid)||{}).official,nm=S().displayName(uid),banned=S().isBanned(sid,uid),self=uid===me;
       return [muted?{label:'Remove Timeout',icon:'clock',disabled:!S().can(sid,me,'timeout'),onClick:()=>{const r=S().unmuteMember(sid,uid);r.ok?ICH.toast('Timeout removed','ok'):ICH.toast(r.error,'err')}}
           :{label:'Timeout '+nm,icon:'clock',danger:true,disabled:self||!S().can(sid,me,'timeout')||!canMod,onClick:()=>V.modDialog(sid,uid,'mute')},
@@ -12308,6 +12356,22 @@ setInterval(()=>{const all=S().pref&&S().meId()?S().pref('notifSet',{}):{};if(Ob
  *     with Camera / Screen buttons.
  * Works on Chromebooks (Chrome has WebRTC) as long as the microphone isn't blocked by the school's admin and the network
  * allows direct calls; for strict networks add a TURN relay in js/core/config.js (VOICE.turn).
+ * v1.22.2: screen share with sound. getDisplayMedia asks for audio too (tab audio / system audio, Chrome and Edge). A
+ *   connection gets a SECOND audio line (after the two video lines) that carries the screen's sound, swapped in and out
+ *   with replaceTrack like the video. Every connection note says {sa:1}; the line is only added (one extra offer) once
+ *   the other side's note says so too, because an older build would play it in place of the mic. Audio lines are told
+ *   apart by their order in the notes (atx), not creation order, so a listen-only (no mic) person still lines up. Each
+ *   viewer can mute a stream's sound on its tile. No database / rules changes.
+ * v1.22.3: stream quality. Everyone: 720p at 15 or 30 FPS. Nitro (Entitlements 'hdStreaming', trials too) and 3000: 1080p and
+ *   Source (up to 1440p), and 60 FPS, with a higher bitrate. Picked from the arrow next to the screen button (saved in
+ *   voice.shareRes / voice.shareFps) and applied live while sharing. The cap is enforced by the sender's own page (calls are
+ *   peer-to-peer; nothing on the server can check a stream's quality).
+ * v1.22.4: voice moderation, like Discord. Server Mute / Server Deafen (voice/smod/<server>/<id> = {m, d, by, at}) and
+ *   Disconnect (removes voice/members/<id>). Who may: in ICH mods and up (roles Mod / Admin / Owner have Mute, Deafen and Move
+ *   Members); in other servers the owner and roles with Mute Members / Deafen Members / Move Members, only on people below
+ *   them. The rules check the same (tools/xmas_rules.py v1224). The person's own page can't unmute / undeafen (the rules
+ *   refuse it too), and everyone else's page silences a server-muted person as well. Right-click someone in voice (the
+ *   channel list, a call tile, the member list) for the options.
  * The offline preview (?mode=local) keeps the old simulated voice (your own camera / screen still show for you). */
 (function(){
 'use strict';
@@ -12322,10 +12386,11 @@ Object.assign(ICH.ICONS,{
   screenoff:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m9 8 6 6M15 8l-6 6"/>',
   fullscreen:'<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
   unfullscreen:'<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
-  signal:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>'});
+  signal:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>',
+  speakeroff:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/>'});
 /* ---------------- shared state ---------------- */
 const VS={members:{},stream:null,peers:new Map(),sid:null,key:null,info:null,joining:false,beat:0,meter:0,speaking:new Set(),err:null,inbox:null,done:new Set(),ctx:null,
-  cam:null,scr:null,focus:null,ring:null,dismissed:new Set(),left:new Map(),relay:null,ice:null,iceAt:0,iceServers:null,relayErr:null,dog:0};
+  cam:null,scr:null,focus:null,ring:null,dismissed:new Set(),left:new Map(),relay:null,ice:null,iceAt:0,iceServers:null,relayErr:null,dog:0,saOff:new Set(),saHint:false,smod:{},smSt:'',forced:null,seenMe:false};
 const now=()=>Date.now()+((R()&&+R().skew)||0);
 const fresh=m=>m&&typeof m==='object'&&typeof m.seen==='number'&&Math.abs(now()-m.seen)<170e3;
 const meId=()=>String(S().meId());
@@ -12344,12 +12409,63 @@ ICH.voiceOcc=Voice.occupants;
 ICH.simVoice=chId=>{if(ONLINE)return [];const c=S().channel(chId);if(!c)return[];return S().membersOf(c.serverId).map(m=>m.userId).filter(u=>u!==S().meId()&&S().presence(u)==='online').slice(0,2)};
 let watching=false;
 function watch(){if(watching||!ONLINE||!R()||!R().ready)return;watching=true;
-  R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};sync();soft();checkRing()});
+  R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};kicked();sync();soft();checkRing()});
+  R().listenRaw('.info/connected',c=>{if(c===true){VS.upAt=Date.now();setTimeout(kicked,1500)}else VS.lostAt=Date.now()},null,'conn:voice');
+  R().listenRaw('voice/smod',(val,err)=>{if(err)return;VS.smod=val&&typeof val==='object'?val:{};enforce();VS.peers.forEach(audioMute);soft()});
   R().listenRaw('voice/relay',(val,err)=>{if(err)return;VS.relay=val&&typeof val==='object'?val:null;VS.ice=null;VS.iceAt=0})}
 setInterval(()=>{if(ICH.ready){watch();checkRing()}},1500);
 /* redraw only the voice bits (channel rows, the call stages, the panel) */
 let sT=0;function soft(){if(sT)return;sT=setTimeout(()=>{sT=0;ICH.refresh&&ICH.refresh(['presence']);paint();const r=ICH.route||{},c=r.page==='server'&&S().channel(r.b);
   if(c&&c.type==='voice'&&!document.querySelector('[data-vstage="'+c.id+'"]')&&!document.querySelector('#page textarea:focus'))ICH.render()},120)}
+/* ---------------- voice moderation (v1.22.4) ---------------- */
+const sidOfKey=k=>{if(!k||isCall(k))return null;const c=S().channel(k);return c?String(c.serverId):null};
+/* is this person server muted / deafened in the server of channel k (default: the channel they're in)? */
+function smodOf(u,k){u=String(u);if(k===undefined)k=u===meId()?v.channel:(VS.members[u]||{}).ch;const sid=sidOfKey(k),x=sid&&VS.smod[sid]&&VS.smod[sid][u];
+  return {m:!!(x&&x.m===true),d:!!(x&&x.d===true),sid}}
+Voice.smod=smodOf;
+/* a server-muted (or deafened) person is silenced on every page, not only their own */
+function audioMute(p){if(p&&p.audio){const x=smodOf(p.id);p.audio.muted=!!v.deaf||x.m||x.d}}
+/* your own page follows it: forced muted / deafened, and back to how you were when it's lifted */
+function enforce(noWrite){if(!v.channel||!ONLINE)return;const x=smodOf(meId(),v.channel),st=(x.m?'m':'')+(x.d?'d':'');if(st===VS.smSt)return;const was=VS.smSt;VS.smSt=st;
+  if(st&&!VS.forced)VS.forced={mute:!!v.mute,deaf:!!v.deaf};
+  if(st){v.mute=true;v.deaf=x.d?true:VS.forced.deaf}else if(VS.forced){v.mute=VS.noMic?true:VS.forced.mute;v.deaf=VS.forced.deaf;VS.forced=null}
+  applyMute(noWrite);if(noWrite)return;paint();ICH.refresh(['presence']);
+  ICH.toast(x.d?'You were server deafened by a moderator.':x.m?(was==='md'?'You’re no longer server deafened, but you’re still server muted.':'You were server muted by a moderator.'):'You’re no longer server '+(was.indexOf('d')>=0?'deafened':'muted')+'.',st?'err':'ok')}
+/* your voice row was removed while you were in the channel: a moderator disconnected you
+   (unless your connection just dropped: then Firebase removed it, and it's put back) */
+function kicked(){if(!v.channel||!VS.sid||VS.joining||VS.rejoining)return;const mine=VS.members[meId()];
+  if(mine&&mine.sid===VS.sid){VS.seenMe=true;return}
+  if(!VS.seenMe||mine)return;
+  const blip=!!VS.lostAt&&(!VS.upAt||VS.upAt<VS.lostAt||Date.now()-VS.upAt<20e3);
+  if(blip){if(VS.upAt>VS.lostAt)rejoinRow();return}
+  VS.seenMe=false;Voice.leave();ICH.toast('You were disconnected from voice by a moderator.','err')}
+async function rejoinRow(){const me=meId();VS.rejoining=true;try{const r=R(),ref=r.FB.ref(r.db,'voice/members/'+me);try{r.FB.onDisconnect(ref).remove()}catch(_){}
+    await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(v.channel).slice(0,64),cam:!!v.cam,share:!!v.share}})}
+  catch(_){VS.seenMe=false;Voice.leave();ICH.toast('You were disconnected from voice.','err')}finally{VS.rejoining=false;VS.lostAt=0}}
+/* can I do this (mute / deaf / move) to them in that server? the server's own permissions + role order (the rules check too) */
+const MODP={mute:'muteMembers',deaf:'deafenMembers',move:'moveMembers'};
+function canVMod(sid,u,kind){const me=meId();u=String(u);if(!ONLINE||!sid||u===me)return false;
+  /* ICH: staff ranks, the same ladder the rules use (mods over members, admins over mods, owners over admins; never an owner) */
+  if(sid==='ich'||(S().server(sid)||{}).official){const tr=ICH.ichRole?ICH.ichRole(u):null;return !!(ICH.ichRole&&ICH.ichRole(me)&&ICH.ichOutranks(me,u)&&tr!=='owner'&&tr!=='super')}
+  if(!S().can(sid,me,MODP[kind]))return false;return S().canManageMember(sid,me,u)}
+Voice.canMod=canVMod;
+async function setSmod(sid,u,k,on){const cur=(VS.smod[sid]||{})[u]||{},n={m:k==='m'?!!on:cur.m===true,d:k==='d'?!!on:cur.d===true};
+  const val=(n.m||n.d||sid!=='ich')?{m:n.m,d:n.d,by:+meId(),at:SV}:null;/* outside ICH the entry is never deleted (the rules want the flags set false) */
+  try{await R().update({['voice/smod/'+sid+'/'+u]:val});ICH.toast((on?'':'Un-')+(k==='m'?'server muted ':'server deafened ')+S().displayName(u)+'.','ok')}
+  catch(e){ICH.toast(/denied/i.test(e&&e.message||'')?'You don’t have permission to do that (publish the v1.22.4 rules if this keeps happening).':'Couldn’t change that.','err')}}
+Voice.serverMute=(sid,u,on)=>setSmod(sid,String(u),'m',on);
+Voice.serverDeafen=(sid,u,on)=>setSmod(sid,String(u),'d',on);
+Voice.disconnect=async(sid,u)=>{u=String(u);if(!canVMod(sid,u,'move'))return ICH.toast('You don’t have permission to disconnect them.','err');
+  try{await R().update({['voice/members/'+u]:null});ICH.toast('Disconnected '+S().displayName(u)+' from voice.','ok')}
+  catch(e){ICH.toast(/denied/i.test(e&&e.message||'')?'You don’t have permission to disconnect them (publish the v1.22.4 rules if this keeps happening).':'Couldn’t disconnect them.','err')}};
+/* the menu items for someone, in server sid: Server Mute / Server Deafen (also when already set, so you can lift it), and
+   Disconnect while they're in one of that server's voice channels */
+Voice.modItems=function(sid,u){if(!ONLINE||!sid)return [];u=String(u);const m=VS.members[u],ch=fresh(m)?m.ch:null,inSrv=!!ch&&sidOfKey(ch)===String(sid),x=(VS.smod[sid]||{})[u]||{};
+  const cm=canVMod(sid,u,'mute'),cd=canVMod(sid,u,'deaf'),cv=canVMod(sid,u,'move'),out=[];
+  if(cm&&(inSrv||x.m===true))out.push({label:'Server Mute',icon:'micoff',checked:x.m===true,onClick:()=>Voice.serverMute(sid,u,x.m!==true)});
+  if(cd&&(inSrv||x.d===true))out.push({label:'Server Deafen',icon:'deaf',checked:x.d===true,onClick:()=>Voice.serverDeafen(sid,u,x.d!==true)});
+  if(cv&&inSrv)out.push({label:'Disconnect',icon:'phone',danger:true,onClick:()=>Voice.disconnect(sid,u)});
+  return out.length?[{sep:1}].concat(out):[]};
 /* ---------------- asking for the microphone / camera (v1.21.5) ----------------
    Before the browser's own question, a window like Discord's says what's about to be asked and why. If it was blocked
    earlier, it says how to unblock it; if ICH is inside another page that doesn't allow it (a launcher frame), it says so. */
@@ -12414,7 +12530,7 @@ async function connect(key,info,o){o=o||{};const me=meId();
   if(noMic){VS.noMic=true;VS.muteBefore=!!v.mute;v.mute=true;ICH.toast('No microphone found. You joined muted and can listen, but can’t talk.')}
   else permOk('microphone');
   VS.iceServers=await iceList();
-  VS.sid=rndSid();v.channel=key;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();VS.focus=null;applyMute(true);/* the row below carries muted / deaf */
+  VS.sid=rndSid();v.channel=key;v.joinedAt=Date.now();VS.err=null;VS.done=new Set();VS.focus=null;VS.seenMe=false;VS.smSt='';VS.forced=null;applyMute(true);enforce(true);/* the row below carries muted / deaf */
   try{const r=R(),FB=r.FB,ref=FB.ref(r.db,'voice/members/'+me);try{FB.onDisconnect(ref).remove()}catch(_){}
     await r.update({['voice/members/'+me]:{sid:VS.sid,at:SV,seen:SV,muted:!!v.mute,deaf:!!v.deaf,ch:String(key).slice(0,64),cam:false,share:false}});
     await r.update({['vsig/'+me]:null}).catch(()=>{});
@@ -12433,7 +12549,7 @@ Voice.call=async function(dmId,o){o=o||{};const d=S().dm(dmId);if(!d)return;
   if(d.type==='dm'){const other=S().dmOther(d);if(other&&S().iBlocked(other))return ICH.toast('You can’t call someone you’ve blocked.','err')}
   if(!(ICH.route&&ICH.route.page==='dm'&&ICH.route.a===dmId))ICH.go('dm/'+dmId);
   hideRing(true);return connect(callKey(dmId),{kind:'dm',dmId},o)};
-Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;if(VS.noMic){VS.noMic=false;v.mute=!!VS.muteBefore;applyMute(true)}if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
+Voice.leave=async function(quiet){const me=meId(),was=v.channel;v.channel=null;VS.seenMe=false;VS.smSt='';if(VS.forced){v.mute=VS.forced.mute;v.deaf=VS.forced.deaf;VS.forced=null}if(VS.noMic){VS.noMic=false;v.mute=!!VS.muteBefore;applyMute(true)}if(isCall(was))VS.left.set(was,now());/* no ring from a call you just left (only from people who join it later) */
   stopCam(true);stopShare(true);v.cam=v.share=false;
   VS.peers.forEach(p=>closePeer(p));VS.peers.clear();stopLocal();clearInterval(VS.beat);clearInterval(VS.dog);stopMeter();
   if(ONLINE&&R()&&was){try{R().unlisten('vsig/'+me)}catch(_){}try{await R().update({['voice/members/'+me]:null,['vsig/'+me]:null})}catch(_){}}
@@ -12446,7 +12562,7 @@ Voice.label=function(){const i=VS.info;if(!i)return '';if(i.kind==='dm'){const d
   const c=S().channel(i.chId),s=c&&S().server(c.serverId);return (c?c.name:'')+(s?' / '+s.name:'')};
 Voice.info=()=>VS.info;
 /* ---------------- camera and screen share ---------------- */
-const camTrack=()=>VS.cam&&VS.cam.getVideoTracks()[0]||null,scrTrack=()=>VS.scr&&VS.scr.getVideoTracks()[0]||null;
+const camTrack=()=>VS.cam&&VS.cam.getVideoTracks()[0]||null,scrTrack=()=>VS.scr&&VS.scr.getVideoTracks()[0]||null,scrAudio=()=>VS.scr&&VS.scr.getAudioTracks()[0]||null;
 function canVideo(){const i=VS.info;if(!i)return false;if(i.kind==='dm')return true;const me=S().meId();return S().can(i.sid,me,'video')!==false}
 function pubFlags(){if(ONLINE&&v.channel&&R())R().update({['voice/members/'+meId()+'/cam']:!!v.cam,['voice/members/'+meId()+'/share']:!!v.share}).catch(()=>{})}
 async function startCam(){if(!v.channel||v.cam)return;if(!canVideo())return ICH.toast('You don’t have permission to use video in this channel.','err');
@@ -12460,13 +12576,38 @@ async function startCam(){if(!v.channel||v.cam)return;if(!canVideo())return ICH.
   v.cam=true;media(meId()+':cam').srcObject=VS.cam;VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
 function stopCam(silent){if(VS.cam){VS.cam.getTracks().forEach(t=>t.stop());VS.cam=null}const was=v.cam;v.cam=false;dropMedia(meId()+':cam');
   if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}
+/* ---------------- stream quality (v1.22.3) ---------------- */
+const RES={'720':{w:1280,h:720,bps:2.5e6,label:'720p'},'1080':{w:1920,h:1080,bps:4.5e6,label:'1080p',hd:true},source:{w:2560,h:1440,bps:7e6,label:'Source',hd:true}};
+const FPS={15:{k:.6,label:'15 FPS'},30:{k:1,label:'30 FPS'},60:{k:1.5,label:'60 FPS',hd:true}};
+const hdOk=()=>{const me=meId();if(me===String(ICH.SUPER_ID||'3000'))return true;try{return !!ICH.Entitlements.has(me,'hdStreaming')}catch(_){return false}};
+/* what this person's stream runs at: their pick, brought down to 720p / 30 FPS without Nitro */
+function shareQ(){const hd=hdOk();let r=String(S().pref('voice.shareRes',hd?'1080':'720')),f=+S().pref('voice.shareFps',hd?60:30);
+  if(!RES[r]||(RES[r].hd&&!hd))r='720';if(!FPS[f]||(FPS[f].hd&&!hd))f=30;
+  /* many people at once: each one gets their own copy of the stream, so the bitrate is shared out */
+  const n=Math.max(1,VS.peers.size),bps=Math.round(RES[r].bps*FPS[f].k*(n>3?3/n:1));return {r,f,w:RES[r].w,h:RES[r].h,bps,hd}}
+Voice.shareQ=shareQ;
+function shareVideo(q){return {width:{max:q.w},height:{max:q.h},frameRate:{ideal:q.f,max:q.f}}}
+/* 60 FPS is for games and video (keep it smooth); otherwise keep text sharp */
+function hintFor(t,q){if(t)try{t.contentHint=q.f>=60?'motion':'detail'}catch(_){}}
+async function requality(){const q=shareQ(),t=scrTrack();if(!t)return;hintFor(t,q);try{await t.applyConstraints(shareVideo(q))}catch(_){}VS.peers.forEach(p=>{const tx=vtx(p)[1];if(tx&&tx.sender)tuneSender(tx.sender,q.bps,q)});paint()}
+function setQ(k,val){const o=(k==='res'?RES:FPS)[val];if(!o)return;if(o.hd&&!hdOk())return nitroUp(o.label);S().setPref(k==='res'?'voice.shareRes':'voice.shareFps',k==='res'?String(val):+val);if(v.share)requality();else ICH.toast('Your next stream: '+shareLabel(shareQ())+'.')}
+const shareLabel=q=>RES[q.r].label+' '+q.f+' FPS';
+function nitroUp(what){ICH.modal.open({title:'Stream in HD with Nitro',cls:'sm',html:'<p>'+esc(what)+' streaming is a Nitro perk. With Nitro your screen share can go up to 1080p or Source quality and 60 FPS.</p><p class="muted sm">Everyone can stream at 720p and up to 30 FPS.</p>',
+  footer:'<button class="btn ghost" data-close>Not Now</button><button class="btn primary" data-ok>'+icon('nitro',16)+' Get Nitro</button>',mount:(el,close)=>{const b=el.querySelector('[data-ok]');if(b)b.onclick=()=>{close(true);ICH.go('nitro')}}})}
+A.vShareMenu=el=>{const q=shareQ(),hd=q.hd,lock=o=>o.hd&&!hd;
+  const item=(k,val,o)=>({labelHtml:esc(o.label)+(o.hd?' <span class="vq-nitro" data-tip="Nitro">'+icon('nitro',12)+'</span>':''),checked:String(k==='res'?q.r:q.f)===String(val),desc:lock(o)?'Nitro':undefined,onClick:()=>setQ(k,val)});
+  ICH.menu.openFor(el,[{header:'Stream Quality'}].concat(['720','1080','source'].map(r=>item('res',r,RES[r])),[{sep:1},{header:'Frame Rate'}],[15,30,60].map(f=>item('fps',f,FPS[f])),
+    hd?[]:[{sep:1},{label:'Get Nitro for 1080p / 60 FPS',icon:'nitro',onClick:()=>ICH.go('nitro')}]),{up:true})};
 async function startShare(){if(!v.channel||v.share)return;if(!canVideo())return ICH.toast('You don’t have permission to share your screen in this channel.','err');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return ICH.toast('This browser can’t share the screen (phones and some Chromebooks can’t).','err');
   if(policyBlocks('display-capture'))return framedHelp('screen');
-  try{VS.scr=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false})}
+  const q=shareQ(),opts={video:shareVideo(q),audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'};
+  try{try{VS.scr=await navigator.mediaDevices.getDisplayMedia(opts)}catch(e){if(e&&e.name==='TypeError'){delete opts.systemAudio;delete opts.selfBrowserSurface;VS.scr=await navigator.mediaDevices.getDisplayMedia(opts)}else throw e}}
   catch(e){if(/NotAllowed|Abort/.test(String(e&&e.name||'')))return;return ICH.toast('Couldn’t share your screen.','err')}
   if(!v.channel){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null;return}
-  const t=scrTrack();if(t){try{t.contentHint='detail'}catch(_){}t.onended=()=>stopShare()}
+  const t=scrTrack();if(t){hintFor(t,q);t.onended=()=>stopShare()}
+  const sa=scrAudio();if(sa){try{sa.contentHint='music'}catch(_){}}
+  else if(!VS.saHint&&/Chrome|Edg/.test(navigator.userAgent||'')){VS.saHint=true;ICH.toast('Sharing without sound. For sound, share a tab (turn on “Share tab audio”) or your entire screen (turn on “Share system audio”).')}
   v.share=true;media(meId()+':scr').srcObject=VS.scr;VS.focus=meId()+':scr';VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
 function stopShare(silent){if(VS.scr){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null}const was=v.share;v.share=false;dropMedia(meId()+':scr');if(VS.focus===meId()+':scr')VS.focus=null;
   if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}
@@ -12477,25 +12618,38 @@ function sync(){if(!ONLINE||!v.channel||!VS.sid)return;const me=meId();
   const want=new Map();Object.entries(VS.members).forEach(([id,m])=>{if(String(id)!==me&&fresh(m)&&m.ch===v.channel&&m.sid)want.set(String(id),m)});
   /* gone (or rejoined with a new session) */
   VS.peers.forEach((p,id)=>{const m=want.get(id);if(!m||m.sid!==p.rsid){closePeer(p);VS.peers.delete(id)}});
-  want.forEach((m,id)=>{if(!VS.peers.has(id)){const p=makePeer(id,m.sid);VS.peers.set(id,p);if(VS.sid<m.sid)offer(p)}const p=VS.peers.get(id);if(p&&p.audio)p.audio.muted=!!v.deaf})}
+  want.forEach((m,id)=>{if(!VS.peers.has(id)){const p=makePeer(id,m.sid);VS.peers.set(id,p);if(VS.sid<m.sid)offer(p)}const p=VS.peers.get(id);audioMute(p);if(p)saLevel(p)})}
 /* the two video lines of a connection: [camera, screen] (in the order they were made, the same on both sides) */
 const vtx=p=>p.pc.getTransceivers().filter(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='video'&&!t.stopped);
 function codecs(t){try{if(!t.setCodecPreferences||!RTCRtpReceiver.getCapabilities)return;let seen264=false;
   const l=RTCRtpReceiver.getCapabilities('video').codecs.filter(c=>{const m=String(c.mimeType).toLowerCase();if(m==='video/h264'){if(seen264)return false;seen264=true;return true}return /vp8|rtx|red|ulpfec/.test(m)});
   if(l.some(c=>/vp8/i.test(c.mimeType)))t.setCodecPreferences(l)}catch(_){}}
 /* send what you have on (camera / screen) on a connection, or nothing */
-function feed(p){const tx=vtx(p),pair=[[tx[0],camTrack(),500e3],[tx[1],scrTrack(),1500e3]];
-  pair.forEach(([t,track,bps])=>{if(!t||!t.sender)return;if(t.sender.track===track)return;t.sender.replaceTrack(track).then(()=>{if(!track)return;try{const pr=t.sender.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=bps;t.sender.setParameters(pr).catch(()=>{})}catch(_){}}).catch(()=>{})})}
+/* v1.22.2: the audio lines in the order of the connection notes: [microphone, screen sound]. A line with no place in the
+   notes yet goes last, in the order it was made. */
+function atx(p){const sdp=String((p.pc.remoteDescription||p.pc.localDescription||{}).sdp||''),mids=[];sdp.replace(/^a=mid:(\S+)/gm,(_,m)=>{mids.push(m);return ''});const all=p.pc.getTransceivers();
+  return all.filter(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio'&&!t.stopped).map(t=>{const i=t.mid!=null?mids.indexOf(String(t.mid)):-1;return {t,o:i>=0?i:1000+all.indexOf(t)}}).sort((a,b)=>a.o-b.o).map(x=>x.t)}
+function tuneSender(sd,bps,q){try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=bps;
+    if(q){pr.encodings[0].maxFramerate=q.f;pr.encodings[0].scaleResolutionDownBy=1;pr.degradationPreference=q.f>=60?'maintain-framerate':'maintain-resolution'}
+    sd.setParameters(pr).catch(()=>{if(q){delete pr.degradationPreference;sd.setParameters(pr).catch(()=>{})}})}catch(_){}}
+function feed(p){const tx=vtx(p),ax=atx(p),q=v.share?shareQ():null,pair=[[tx[0],camTrack(),500e3],[tx[1],scrTrack(),q?q.bps:2.5e6,q],[ax[1],scrAudio(),128e3]];
+  pair.forEach(([t,track,bps,q])=>{if(!t||!t.sender)return;if(t.sender.track===track)return;t.sender.replaceTrack(track).then(()=>{if(track)tuneSender(t.sender,bps,q)}).catch(()=>{})})}
 function makePeer(id,rsid){const pc=new RTCPeerConnection({iceServers:iceServers(),bundlePolicy:'max-bundle'});const p={id,rsid,pc,audio:null,state:'connecting',an:null};
   if(VS.stream)VS.stream.getTracks().forEach(t=>pc.addTrack(t,VS.stream));else try{pc.addTransceiver('audio',{direction:'recvonly'})}catch(_){}/* v1.21.6: no mic: still hear everyone */
   pc.ontrack=e=>{
     if(e.track.kind==='video'){const i=vtx(p).indexOf(e.transceiver),k=id+':'+(i===1?'scr':'cam'),el=media(k);el.srcObject=new MediaStream([e.track]);el.play().catch(()=>{});
       e.track.onunmute=()=>{el.play().catch(()=>{});paint()};return}
-    const st=e.streams&&e.streams[0]||new MediaStream([e.track]);if(!p.audio){p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.playsInline=true;box().appendChild(p.audio)}
-    p.audio.srcObject=st;p.audio.muted=!!v.deaf;p.audio.volume=Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));const pl=p.audio.play();if(pl&&pl.catch)pl.catch(()=>needClick());p.an=analyser(st)};
+    const ai=atx(p).indexOf(e.transceiver);
+    if(ai===1){/* v1.22.2: a shared screen's sound */
+      if(!p.sa){p.sa=document.createElement('audio');p.sa.autoplay=true;p.sa.playsInline=true;box().appendChild(p.sa)}
+      p.sa.srcObject=new MediaStream([e.track]);p.saTrack=e.track;p.saRx=e.transceiver.receiver;saLevel(p);const pl=p.sa.play();if(pl&&pl.catch)pl.catch(()=>needClick());
+      e.track.onmute=e.track.onunmute=()=>{if(!e.track.muted)p.sa.play().catch(()=>{});paint()};return}
+    if(ai>1)return;
+    const st=new MediaStream([e.track]);if(!p.audio){p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.playsInline=true;box().appendChild(p.audio)}
+    p.audio.srcObject=st;audioMute(p);p.audio.volume=Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));const pl=p.audio.play();if(pl&&pl.catch)pl.catch(()=>needClick());p.an=analyser(st)};
   pc.onconnectionstatechange=()=>{p.state=pc.connectionState;if(pc.connectionState==='connected'){p.tries=0;p.badAt=0;p.gaveUp=false;if(![...VS.peers.values()].some(x=>x.gaveUp))VS.err=null}soft()};
   return p}
-function closePeer(p){try{p.pc.close()}catch(_){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}dropMedia(p.id+':cam');dropMedia(p.id+':scr')}
+function closePeer(p){try{p.pc.close()}catch(_){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}if(p.sa){p.sa.srcObject=null;p.sa.remove()}dropMedia(p.id+':cam');dropMedia(p.id+':scr')}
 let boxEl=null;const box=()=>{if(!boxEl||!boxEl.isConnected){boxEl=document.createElement('div');boxEl.id='voiceAudio';boxEl.hidden=true;document.body.appendChild(boxEl)}return boxEl};
 /* the connection notes: sent once ICE gathering is done (or after 2.5 s), so one offer + one answer is all it takes */
 function gathered(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
@@ -12509,23 +12663,24 @@ function slim(d){let sdp=String(d&&d.sdp||'');const size=()=>JSON.stringify({typ
   if(size()>29000)drop(f=>/tcp/i.test(f[2]));
   if(size()>29000)drop(f=>f[7]==='host');
   return {type:d.type,sdp}}
-async function send(to,t,d){const me=S().meId(),s=JSON.stringify(slim(d));if(s.length>30000)console.warn('[voice] connection note too long',s.length);
+async function send(to,t,d){const me=S().meId(),s=JSON.stringify(Object.assign(slim(d),{sa:1}));/* sa: this build can carry a screen's sound */if(s.length>30000)console.warn('[voice] connection note too long',s.length);
   try{await R().update({['vsig/'+to+'/'+me+'/'+R().pushId()]:{t,d:s,s:VS.sid}})}catch(e){console.warn('[voice] signal',e&&e.message)}}
 async function offer(p,restart){if(p.making)return;p.making=true;try{
     if(vtx(p).length<2)for(let i=vtx(p).length;i<2;i++)codecs(p.pc.addTransceiver('video',{direction:'sendrecv'}));
+    if(p.saOk&&atx(p).length<2)try{p.pc.addTransceiver('audio',{direction:'sendrecv'})}catch(_){}/* v1.22.2: the screen's sound, only once they're on 1.22.2+ too */
     feed(p);const o=await p.pc.createOffer(restart?{iceRestart:true}:{});await p.pc.setLocalDescription(o);await gathered(p.pc);await send(p.id,'o',p.pc.localDescription)}catch(e){console.warn('[voice] offer',e)}finally{p.making=false}}
 async function inbox(val){if(!val||typeof val!=='object'||!v.channel)return;const me=S().meId(),del={};
   for(const [from,msgs] of Object.entries(val)){if(!msgs||typeof msgs!=='object')continue;
     for(const [k,m] of Object.entries(msgs)){del['vsig/'+me+'/'+from+'/'+k]=null;if(VS.done.has(k)||!m||typeof m!=='object')continue;VS.done.add(k);
       let p=VS.peers.get(String(from));const mm=VS.members[from];if(!p&&fresh(mm)&&mm.ch===v.channel&&mm.sid===m.s){p=makePeer(String(from),m.s);VS.peers.set(String(from),p)}
-      if(!p||p.rsid!==m.s)continue;let d=null;try{d=JSON.parse(m.d)}catch(_){console.warn('[voice] damaged note from',from);p.badAt=1;continue}
+      if(!p||p.rsid!==m.s)continue;let d=null;try{d=JSON.parse(m.d)}catch(_){console.warn('[voice] damaged note from',from);p.badAt=1;continue}if(d&&d.sa)p.saOk=true;d={type:d&&d.type,sdp:d&&d.sdp};
       try{if(m.t==='o'){
           /* both sides offered at once: the "polite" one (bigger session id) gives way, the other ignores the clash */
           const polite=VS.sid>p.rsid,clash=p.making||p.pc.signalingState!=='stable';if(clash&&!polite)continue;
           if(p.pc.signalingState==='have-local-offer'){try{await p.pc.setLocalDescription({type:'rollback'})}catch(_){}}
-          await p.pc.setRemoteDescription(d);vtx(p).forEach(t=>{try{if(t.direction!=='sendrecv')t.direction='sendrecv'}catch(_){}});feed(p);
+          await p.pc.setRemoteDescription(d);vtx(p).concat(atx(p).slice(1,2)).forEach(t=>{try{if(t.direction!=='sendrecv')t.direction='sendrecv'}catch(_){}});feed(p);
           const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);await gathered(p.pc);await send(p.id,'a',p.pc.localDescription)}
-        else if(m.t==='a'){if(p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d);feed(p)}}}catch(e){console.warn('[voice] signal in',e)}}}
+        else if(m.t==='a'){if(p.pc.signalingState==='have-local-offer'){await p.pc.setRemoteDescription(d);feed(p);if(p.saOk&&atx(p).length<2)setTimeout(()=>offer(p),50)/* add the screen-sound line now we know they can take it */}}}catch(e){console.warn('[voice] signal in',e)}}}
   if(Object.keys(del).length)R().update(del).catch(()=>{})}
 /* v1.21.5: anyone not connected after ~10 s is tried again (fresh relay details, new addresses), by EITHER side, up to 5
    times. Before, only one side could retry and only after "failed", so a lost or damaged note meant "Connecting…" forever. */
@@ -12550,7 +12705,7 @@ A.vDetails=async()=>{const rows=[],mine=new Set();
     footer:(own&&!relayOn()?'<button class="btn ghost" data-act="vRelayGo">Set Up Relay</button>':'')+'<button class="btn secondary" data-act="vRetry" data-close>Reconnect</button><button class="btn primary" data-close>Done</button>'})};
 A.vRelayGo=()=>{ICH.modal.closeAll();ICH.go('settings/voice')};
 /* a browser that won't play sound until you click somewhere */
-let clickWait=false;function needClick(){if(clickWait)return;clickWait=true;ICH.toast('Click anywhere to hear voice.','err');const go=()=>{clickWait=false;VS.peers.forEach(p=>{if(p.audio)p.audio.play().catch(()=>{})});pool.forEach(el=>el.play().catch(()=>{}));removeEventListener('pointerdown',go,true)};addEventListener('pointerdown',go,true)}
+let clickWait=false;function needClick(){if(clickWait)return;clickWait=true;ICH.toast('Click anywhere to hear voice.','err');const go=()=>{clickWait=false;VS.peers.forEach(p=>{if(p.audio)p.audio.play().catch(()=>{});if(p.sa)p.sa.play().catch(()=>{})});pool.forEach(el=>el.play().catch(()=>{}));removeEventListener('pointerdown',go,true)};addEventListener('pointerdown',go,true)}
 /* ---------------- video elements: kept here, moved into the tiles after every redraw ---------------- */
 const pool=new Map();
 function media(k){let el=pool.get(k);if(!el){el=document.createElement('video');el.autoplay=true;el.playsInline=true;el.muted=true;el.setAttribute('playsinline','');el.className='vt-vid';pool.set(k,el)}return el}
@@ -12558,11 +12713,19 @@ function dropMedia(k){const el=pool.get(k);if(el){el.srcObject=null;el.remove();
 function attach(){document.querySelectorAll('[data-vm]').forEach(ph=>{const el=pool.get(ph.dataset.vm);if(el&&el.parentNode!==ph){ph.appendChild(el);el.play().catch(()=>{})}})}
 let aT=0;const later=()=>{if(aT)return;aT=requestAnimationFrame(()=>{aT=0;fillSlots();attach();lightSpeakers()})};
 new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true});
+/* v1.22.2: a stream's sound follows Deafen, the output volume, and the speaker button on its tile */
+const outVol=()=>Math.max(0,Math.min(1,(+S().pref('voice.out',80)||80)/100));
+function saLevel(p){if(!p||!p.sa)return;p.sa.muted=!!v.deaf||VS.saOff.has(p.id);p.sa.volume=outVol()}
+/* is sound arriving on this person's screen-sound line? (packets in the last 1.5 s; Chrome doesn't always mark the track muted) */
+const hasSa=u=>{const p=VS.peers.get(String(u));if(!(p&&p.saTrack&&p.saTrack.readyState==='live'&&p.saRx))return false;
+  try{const l=p.saRx.getSynchronizationSources();if(l)return l.some(x=>{const ts=+x.timestamp||0;return (ts>1e12?Date.now():performance.now())-ts<1500})}catch(_){}return !p.saTrack.muted};
+let saSeen='';
+A.vStreamSound=el=>{const u=String(el.dataset.u||'');if(!u)return;if(VS.saOff.has(u))VS.saOff.delete(u);else VS.saOff.add(u);saLevel(VS.peers.get(u));paint()};
 /* ---------------- mute / deafen ---------------- */
-function applyMute(noWrite){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{if(p.audio)p.audio.muted=!!v.deaf});
+function applyMute(noWrite){const on=!v.mute&&!v.deaf;if(VS.stream)VS.stream.getAudioTracks().forEach(t=>t.enabled=on);VS.peers.forEach(p=>{audioMute(p);saLevel(p)});
   if(!noWrite&&ONLINE&&v.channel&&VS.sid&&!VS.joining&&R())R().update({['voice/members/'+S().meId()+'/muted']:!on,['voice/members/'+S().meId()+'/deaf']:!!v.deaf}).catch(()=>{})}
 const prevMute=A.toggleMute,prevDeaf=A.toggleDeaf;
-A.toggleMute=()=>{if(VS.noMic&&v.channel){v.mute=true;return ICH.toast('No microphone found, so you can’t unmute. Plug one in, then leave and join again.','err')}prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{prevDeaf();applyMute();paint();ICH.refresh(['presence'])};
+A.toggleMute=()=>{if(v.channel&&VS.smSt){return ICH.toast(VS.smSt.indexOf('d')>=0?'You’ve been server deafened. A moderator has to undeafen you.':'You’ve been server muted. A moderator has to unmute you.','err')}if(VS.noMic&&v.channel){v.mute=true;return ICH.toast('No microphone found, so you can’t unmute. Plug one in, then leave and join again.','err')}prevMute();applyMute();paint();ICH.refresh(['presence'])};A.toggleDeaf=()=>{if(v.channel&&VS.smSt.indexOf('d')>=0)return ICH.toast('You’ve been server deafened. A moderator has to undeafen you.','err');prevDeaf();if(v.channel&&VS.smSt){if(VS.forced)VS.forced.deaf=!!v.deaf;v.mute=true}applyMute();paint();ICH.refresh(['presence'])};
 /* ---------------- who's speaking (a light level meter, only while you're in a call) ---------------- */
 function analyser(stream){try{VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)();const src=VS.ctx.createMediaStreamSource(stream),an=VS.ctx.createAnalyser();an.fftSize=256;src.connect(an);return {an,buf:new Uint8Array(an.fftSize)}}catch(_){return null}}
 let localAn=null;
@@ -12570,7 +12733,8 @@ function level(a){if(!a)return 0;a.an.getByteTimeDomainData(a.buf);let s=0;for(l
 function lightSpeakers(){document.querySelectorAll('[data-vu]').forEach(el=>el.classList.toggle('speaking',VS.speaking.has(el.dataset.vu)))}
 function startMeter(){stopMeter();localAn=VS.stream?analyser(VS.stream):null;VS.meter=setInterval(()=>{if(document.hidden)return;const me=meId(),on=new Set();
     if(!v.mute&&!v.deaf&&level(localAn)>6)on.add(me);VS.peers.forEach((p,id)=>{if(level(p.an)>6)on.add(id)});
-    if([...on].join()!==[...VS.speaking].join()){VS.speaking=on;lightSpeakers()}},180)}
+    if([...on].join()!==[...VS.speaking].join()){VS.speaking=on;lightSpeakers()}
+    const sa=[...VS.peers.keys()].filter(hasSa).join();if(sa!==saSeen){saSeen=sa;paint()}},180)}
 function stopMeter(){clearInterval(VS.meter);VS.meter=0;VS.speaking=new Set();localAn=null}
 /* a soft blip when you join / leave */
 function playTone(up){try{const c=VS.ctx=VS.ctx||new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=up?660:440;o.frequency.linearRampToValueAtTime(up?880:330,c.currentTime+.12);g.gain.value=.06;g.gain.linearRampToValueAtTime(0,c.currentTime+.18);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.2)}catch(_){}}
@@ -12582,18 +12746,20 @@ function tilesOf(key,people){const me=meId(),out=[];
   people.forEach(u=>{u=String(u);const m=u===me?{cam:v.cam,share:v.share}:(VS.members[u]||{});out.push({k:u+':u',u,scr:false,vid:!!m.cam&&(u!==me||!!VS.cam)});
     if(m.share&&(u!==me||VS.scr))out.push({k:u+':scr',u,scr:true,vid:true})});return out}
 function tileHtml(t,o){o=Object.assign({},o,{ringing:o.ringing||t.ring});const U=S().user(t.u)||{id:t.u},me=meId(),isMe=t.u===me,m=isMe?{}:(VS.members[t.u]||{}),p=VS.peers.get(t.u);
-  const muted=isMe?(v.mute||v.deaf):!!m.muted,deaf=isMe?v.deaf:!!m.deaf;
+  const sm=smodOf(t.u),muted=isMe?(v.mute||v.deaf):!!m.muted||sm.m||sm.d,deaf=isMe?v.deaf:!!m.deaf||sm.d,srvTip=sm.d?'Server Deafened':sm.m?'Server Muted':'';
   const st=!isMe&&ONLINE&&p&&p.state!=='connected'&&!t.scr?(p.gaveUp?'Can’t connect':p.tries?'Reconnecting…':'Connecting…'):'';
-  return '<div class="vtile'+(t.vid?' has-vid':'')+(t.scr?' is-scr':'')+(o.ringing?' ringing':'')+(VS.focus===t.k?' foc':'')+'" data-vu="'+(t.scr?'':esc(t.u))+'" data-act="vFocus" data-k="'+esc(t.k)+'" role="button" tabindex="0" aria-label="'+esc(nameOf(t.u)+(t.scr?'’s screen':''))+'">'+
+  return '<div class="vtile'+(t.vid?' has-vid':'')+(t.scr?' is-scr':'')+(o.ringing?' ringing':'')+(VS.focus===t.k?' foc':'')+'" data-vu="'+(t.scr?'':esc(t.u))+'" data-act="vFocus" data-k="'+esc(t.k)+'"'+(VS.info&&VS.info.kind==='server'&&!t.ring?' data-ctx="member:'+esc(VS.info.sid)+':'+esc(t.u)+'"':'')+' role="button" tabindex="0" aria-label="'+esc(nameOf(t.u)+(t.scr?'’s screen':''))+'">'+
     (t.vid?'<div class="vt-media'+(isMe&&!t.scr?' mirror':'')+'" data-vm="'+esc(t.u+':'+(t.scr?'scr':'cam'))+'"></div>':'<div class="vt-bg" style="background:'+tileBg(U)+'"></div><div class="vt-av">'+ui.avatar(U,o.big?96:80,{deco:false})+'</div>')+
-    '<div class="vt-tag">'+(t.scr?icon('screen',14)+' ':'')+esc(nameOf(t.u))+(t.scr?'’s screen':'')+(!t.scr&&deaf?' '+icon('deaf',14):!t.scr&&muted?' '+icon('micoff',14):'')+'</div>'+
-    (t.scr?'<span class="vt-live">LIVE</span>':'')+(st?'<span class="vt-st">'+st+'</span>':'')+(o.ringing?'<span class="vt-st">Ringing…</span>':'')+'</div>'}
+    '<div class="vt-tag">'+(t.scr?icon('screen',14)+' ':'')+esc(nameOf(t.u))+(t.scr?'’s screen':'')+(!t.scr&&(deaf||muted)?' <span class="vt-mi'+(srvTip?' srv':'')+'"'+(srvTip?' data-tip="'+srvTip+'"':'')+'>'+icon(deaf?'deaf':'micoff',14)+'</span>':'')+'</div>'+
+    (t.scr?'<span class="vt-tl">':'')+(t.scr?'<span class="vt-live">LIVE'+(isMe&&VS.scr?' '+esc(RES[shareQ().r].label.toUpperCase())+(shareQ().f!==30?' '+shareQ().f:''):'')+'</span>':'')+
+    (t.scr&&isMe&&scrAudio()?'<span class="vt-snd" data-tip="Sharing sound">'+icon('speaker',16)+'</span>':'')+
+    (t.scr&&!isMe&&hasSa(t.u)?'<button class="vt-snd btn-snd'+(VS.saOff.has(t.u)?' off':'')+'" data-act="vStreamSound" data-u="'+esc(t.u)+'" data-tip="'+(VS.saOff.has(t.u)?'Unmute Stream':'Mute Stream')+'" aria-label="'+(VS.saOff.has(t.u)?'Unmute stream sound':'Mute stream sound')+'">'+icon(VS.saOff.has(t.u)?'speakeroff':'speaker',16)+'</button>':'')+(t.scr?'</span>':'')+(st?'<span class="vt-st">'+st+'</span>':'')+(o.ringing?'<span class="vt-st">Ringing…</span>':'')+'</div>'}
 /* the control bar */
 function barHtml(o){const i=VS.info||{},canSpeak=i.kind==='server'?(S().can(i.sid,S().meId(),'speak')&&!S().isMuted(i.sid,S().meId())):true,vid=canVideo();
   return '<div class="vbar">'+
     '<div class="vgrp"><button class="vb'+(v.mute?' red':'')+(VS.noMic?' nomic':'')+'" data-act="toggleMute" data-tip="'+(VS.noMic?'No microphone found':v.mute?'Unmute':'Mute')+'" aria-label="'+(VS.noMic?'No microphone found':v.mute?'Unmute':'Mute')+'"'+(canSpeak?'':' disabled')+'>'+icon(v.mute?'micoff':'mic',22)+'</button><button class="vb chev" data-act="devMenu" data-k="input" data-tip="Input Options" aria-label="Input options">'+icon('down',14)+'</button></div>'+
     '<div class="vgrp"><button class="vb'+(v.cam?' on':'')+'" data-act="vCam" data-tip="'+(v.cam?'Turn Off Camera':'Turn On Camera')+'" aria-label="Camera" aria-pressed="'+!!v.cam+'"'+(vid?'':' disabled')+'>'+icon(v.cam?'video':'videooff',22)+'</button><button class="vb chev" data-act="vCamMenu" data-tip="Video Options" aria-label="Video options">'+icon('down',14)+'</button></div>'+
-    '<div class="vgrp"><button class="vb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen" aria-pressed="'+!!v.share+'"'+(vid?'':' disabled')+'>'+icon(v.share?'screenoff':'screen',22)+'</button><button class="vb" data-act="toggleDeaf" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vb" data-act="vFull" data-tip="Full Screen" aria-label="Full screen">'+icon(document.fullscreenElement?'unfullscreen':'fullscreen',22)+'</button></div>'+
+    '<div class="vgrp"><button class="vb'+(v.share?' on':'')+'" data-act="vShare" data-tip="'+(v.share?'Stop Streaming':'Share Your Screen')+'" aria-label="Share your screen" aria-pressed="'+!!v.share+'"'+(vid?'':' disabled')+'>'+icon(v.share?'screenoff':'screen',22)+'</button><button class="vb chev" data-act="vShareMenu" data-tip="Stream Quality ('+esc(shareLabel(shareQ()))+')" aria-label="Stream quality"'+(vid?'':' disabled')+'>'+icon('down',14)+'</button><button class="vb" data-act="toggleDeaf" data-tip="'+(v.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(v.deaf?'deaf':'headphones',22)+'</button><button class="vb" data-act="vFull" data-tip="Full Screen" aria-label="Full screen">'+icon(document.fullscreenElement?'unfullscreen':'fullscreen',22)+'</button></div>'+
     '<button class="vb hang" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',24)+'</button></div>'}
 function gridHtml(tiles,o){if(!tiles.length)return '';const foc=VS.focus&&tiles.find(t=>t.k===VS.focus);
   if(foc){const rest=tiles.filter(t=>t!==foc);return '<div class="v-grid focused"><div class="v-main">'+tileHtml(foc,Object.assign({big:true},o))+'</div>'+(rest.length?'<div class="v-strip">'+rest.map(t=>tileHtml(t,o)).join('')+'</div>':'')+'</div>'}
@@ -12711,7 +12877,7 @@ A.vRelayTest=async()=>{const r=relayIn()||VS.relay;if(!r)return ICH.toast('Paste
     ok=await new Promise(res=>{const t=setTimeout(()=>res(false),8000);pc.onicecandidate=e=>{if(e.candidate&&/ typ relay /.test(e.candidate.candidate)){clearTimeout(t);res(true)}}});pc.close()}catch(e){why=e&&e.message||''}
   VS.relay=keep;VS.ice=null;ICH.toast(ok?'The relay works from this network.':'The relay didn’t answer'+(why?' ('+why+')':'')+'. Check the link / password.',ok?'ok':'err')};
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute)return;if(t.hasAttribute('data-vdev'))S().setPref('voice.inDev',t.value);if(t.hasAttribute('data-vcam'))setCam(t.value)});
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.id==='voice.out'){const x=Math.max(0,Math.min(1,(+t.value||0)/100));VS.peers.forEach(p=>{if(p.audio)p.audio.volume=x})}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.id==='voice.out'){const x=Math.max(0,Math.min(1,(+t.value||0)/100));VS.peers.forEach(p=>{if(p.audio)p.audio.volume=x;saLevel(p)})}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('.vtile[data-act="vFocus"]')){e.preventDefault();A.vFocus(e.target)}});
 Voice._state=VS;
 })();
@@ -13818,6 +13984,285 @@ A.editUsername=async()=>{
   }catch(e){ICH.toast(/denied/i.test(String(e&&e.message))?'That username can\u2019t be used (or you changed it too recently).':'Couldn\u2019t change the username. Try again.','err')}};
 window.addEventListener('hashchange',openHashInvite);
 ICH.IDB.onChange(()=>{if(ICH.ready&&/^#\/invite\//.test(location.hash))openHashInvite()});
+})();
+
+</script>
+<script data-src="js/features/sodium.js">
+/* js/features/sodium.js - v1.22: Itsuki's Chat Hub inside Sodium.
+ *
+ * When Chat Hub is opened from the Chat Hub app in Sodium (the page runs in Sodium's frame, same origin, and Sodium offers
+ * window.WavedICHLink), the account is tied to the Sodium account that opened it:
+ *   - First launch: a Sodium-only sign-up (username, display name, date of birth, then picture / banner colour / pronouns /
+ *     about me). No password is asked: Sodium makes a long random one and keeps it (encrypted) for that Sodium account.
+ *   - Every launch after that signs in by itself with what Sodium kept.
+ *   - Settings > Account > "Add Password" sets a password of your own, so the same account can log in on the regular
+ *     Chat Hub with username + password. Sodium keeps signing in automatically (it's told the new password).
+ *   - Already have an account? "Link it": log in once with your password and Sodium remembers it.
+ *   - If the password was changed somewhere else, Sodium asks for it once and links again.
+ *   - Every account linked in Sodium (made there, linked there, or just signed in there) gets the "Sodium" badge
+ *     (ich2/users/<id>/sodium = the database's time it was first linked; once set only 3000 can change or remove it).
+ * Outside Sodium nothing here changes how the site works, except the badge and the "no password yet" note in Settings.
+ * Nothing here runs in ?mode=local. */
+(function(){
+'use strict';
+const ICH=window.ICH;if(ICH.MODE!=='online')return;
+const {$,esc}=ICH,R=ICH.Remote,C=()=>ICH.CONFIG,Auth=ICH.Auth,A=ICH.actions,S=()=>ICH.Store;
+
+/* ---------- is this page running in Sodium? (same origin + Sodium's link API; a cross-origin parent throws) ---------- */
+function hostWin(){try{const p=window.parent;if(!p||p===window)return null;void p.document.body;
+  return p.WavedICHLink&&typeof p.WavedICHLink.get==='function'?p:null}catch(_){return null}}
+const HOST=hostWin();
+const SD=ICH.Sodium={on:!!HOST,link:null,info:{},pwSet:null,relink:false,err:null,pending:null,step:'welcome',draft:{}};
+const plain=v=>v==null?v:JSON.parse(JSON.stringify(v));
+function call(fn,arg){return new Promise((res,rej)=>{if(!HOST)return rej(new Error('Not in Sodium'));let done=0;
+  const t=setTimeout(()=>{if(!done){done=1;rej(new Error('Sodium didn’t answer'))}},8000);
+  try{Promise.resolve(HOST.WavedICHLink[fn](plain(arg))).then(v=>{if(!done){done=1;clearTimeout(t);res(plain(v))}},e=>{if(!done){done=1;clearTimeout(t);rej(new Error(String(e&&e.message||e)))}})}
+  catch(e){done=1;clearTimeout(t);rej(e)}})}
+SD.call=call;
+const code=e=>String(e&&(e.code||e.message)||'');
+function secret(){const b=crypto.getRandomValues(new Uint8Array(32));return 'na1.'+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const emailOf=name=>String(name||'').trim().toLowerCase()+C().ALIAS_DOMAIN;
+const hex6=c=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c.toLowerCase():(/^#[0-9a-fA-F]{3}$/.test(c||'')?('#'+c.slice(1).split('').map(x=>x+x).join('')).toLowerCase():'');
+function firstAuth(){return new Promise(res=>{let off=null,done=false;const fin=u=>{if(done)return;done=true;setTimeout(()=>{try{off&&off()}catch(_){}},0);res(u)};
+  try{off=R.FB.onAuthStateChanged(R.auth,fin)}catch(_){fin(R.auth&&R.auth.currentUser||null)}setTimeout(()=>fin(R.auth&&R.auth.currentUser||null),8000)})}
+
+/* ---------- the badge (shown everywhere, not only in Sodium) ---------- */
+SD.markBadge=async function(id,tries){try{await R.update({['ich2/users/'+id+'/sodium']:{'.sv':'timestamp'}})}
+  catch(e){if((tries||0)<3)setTimeout(()=>SD.markBadge(id,(tries||0)+1),5000)}};
+
+/* ---------- password status (ich2/private/<id>/sodium = {pw:false} while the account only signs in through Sodium) ---------- */
+SD.loadPw=async function(){const id=S().meId();if(!id)return;try{const v=await R.get('ich2/private/'+id+'/sodium');SD.pwSet=!(v&&v.pw===false)}catch(_){SD.pwSet=null}
+  if(ICH.ready&&ICH.route&&ICH.route.page==='settings')ICH.render()};
+
+if(!SD.on){
+  /* outside Sodium: only the Settings note (an account with no password of its own). startApp is defined later (boot.js),
+     so it's hooked when the boot starts. */
+  const _b0=ICH.onlineBoot;ICH.onlineBoot=function(){hookStart();return _b0.apply(this,arguments)};hookSettings();return;
+}
+
+document.documentElement.classList.add('in-sodium');
+/* tell Sodium when a password changes (Settings > Change Password, or Add Password), so it keeps signing in */
+function wrapFb(){const FB=R.FB;if(!FB||FB.__sdWrap)return;FB.__sdWrap=1;const up=FB.updatePassword;
+  FB.updatePassword=async function(u,n){const r=await up.apply(this,arguments);
+    try{if(SD.link&&u&&String(u.email||'').toLowerCase()===String(SD.link.email||'').toLowerCase()){SD.link=Object.assign({},SD.link,{secret:n,pwSet:true,pending:false});await call('save',SD.link)}}catch(e){console.warn('[sodium] save',e)}
+    return r}}
+
+/* ---------- boot: sign in with the Sodium link before the normal boot looks at who is signed in ---------- */
+const _boot=ICH.onlineBoot;
+ICH.onlineBoot=async function(){
+  hookStart();
+  const loading=$('#boot'),say=t=>{const p=loading&&loading.querySelector('p');if(p)p.textContent=t};
+  try{say('Connecting to Sodium…');
+    const [link,info]=await Promise.all([call('get').catch(()=>null),call('profile').catch(()=>({}))]);
+    SD.info=info||{};SD.link=link&&link.email&&link.secret?link:null;
+    if(link&&link.pending){/* the sign-up didn't finish last time: try it, the account may exist */}
+    await R.within(R.loadSdk(),20000,'sdk-timeout');wrapFb();
+    const cur=await firstAuth();
+    if(SD.link){
+      if(cur&&String(cur.email||'').toLowerCase()===SD.link.email.toLowerCase()){/* already signed in as the linked account */}
+      else{if(cur)await R.FB.signOut(R.auth).catch(()=>{});say('Signing you in…');
+        try{await R.within(R.FB.signInWithEmailAndPassword(R.auth,SD.link.email,SD.link.secret),25000,'auth-timeout');
+          if(SD.link.pending){SD.link.pending=false;call('save',SD.link).catch(()=>{})}}
+        catch(err){const c=code(err);if(SD.link.pending&&/not-found|invalid/.test(c)){call('forget').catch(()=>{});SD.link=null}
+          else if(/invalid|wrong|not-found|user-disabled/.test(c))SD.relink=true;else SD.err=err}}}
+    /* a sign-in that isn't this Sodium account's (another Sodium user on this browser, or a plain ICH login) is closed */
+    else if(cur)await R.FB.signOut(R.auth).catch(()=>{});
+  }catch(e){console.warn('[sodium]',e);SD.err=e}
+  return _boot.apply(this,arguments)};
+
+/* every sign-in screen is Sodium's own while in Sodium */
+const _show=Auth.show.bind(Auth);
+Auth.show=function(mode,pre){if(mode==='claim')return _show(mode,pre);
+  SD.step=SD.link?(SD.relink?'relink':'resume'):'welcome';return render(pre)};
+Auth.morph=function(){return render()};
+
+/* ---------- screens ---------- */
+const NA='<span class="sd-na" aria-hidden="true">Na</span>';
+function LOGO(s){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fff"/><path d="M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" fill="#5865f2"/><circle cx="12" cy="15" r="1.6" fill="#fff"/><circle cx="16" cy="15" r="1.6" fill="#fff"/><circle cx="20" cy="15" r="1.6" fill="#fff"/></svg>'}
+const CHEV='<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.3 9.3a1 1 0 0 1 1.4 0L12 14.6l5.3-5.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.4z"/></svg>';
+const BTN=(t,cls)=>'<button class="btn '+(cls||'primary')+' w100 big au-submit" type="submit"><span class="lbl-t">'+t+'</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></button>';
+const field=(id,label,type,val,ac,req,extra)=>'<div class="af"><label for="'+id+'" id="l_'+id+'">'+label+(req?' <i class="req">*</i>':'')+'</label><input id="'+id+'" name="'+id+'" type="'+type+'" value="'+esc(val||'')+'" autocomplete="'+ac+'" spellcheck="false" autocapitalize="off" maxlength="'+(type==='password'?128:32)+'"'+(extra||'')+'></div>';
+function dobField(d){d=d||{};const y=new Date().getFullYear(),opt=(v,t,sel)=>'<option value="'+v+'"'+(sel?' selected':'')+'>'+t+'</option>';
+  return '<div class="af"><label id="l_auDob" for="auDobM">DATE OF BIRTH <i class="req">*</i></label><div class="dob">'+
+    '<div class="sel"><select id="auDobM" required aria-label="Month"><option value="" disabled'+(d.m?'':' selected')+' hidden>Month</option>'+ICH.MONTHS.map((m,i)=>opt(i+1,m,d.m===i+1)).join('')+'</select>'+CHEV+'</div>'+
+    '<div class="sel"><select id="auDobD" required aria-label="Day"><option value="" disabled'+(d.d?'':' selected')+' hidden>Day</option>'+Array.from({length:31},(_,i)=>opt(i+1,i+1,d.d===i+1)).join('')+'</select>'+CHEV+'</div>'+
+    '<div class="sel"><select id="auDobY" required aria-label="Year"><option value="" disabled'+(d.y?'':' selected')+' hidden>Year</option>'+Array.from({length:120},(_,i)=>opt(y-3-i,y-3-i,d.y===y-3-i)).join('')+'</select>'+CHEV+'</div>'+
+    '</div><p class="hint-under">Only you can see this. You need to be '+Auth.MIN_AGE+' or older.</p></div>'}
+const who=()=>{const i=SD.info||{};return i.signedIn?'<b>'+esc(i.displayName||i.username)+'</b> <span class="muted">(@'+esc(i.username)+')</span>':'<b>Guest</b> <span class="muted">(not signed in to Sodium)</span>'};
+const head=(title,sub)=>'<div class="sd-head"><div class="sd-pair">'+NA+'<span class="sd-plus">+</span>'+LOGO(34)+'</div><h1>'+title+'</h1>'+(sub?'<p class="sub">'+sub+'</p>':'')+'</div>';
+const steps=n=>'<div class="sd-steps" aria-label="Step '+n+' of 2"><i class="'+(n>=1?'on':'')+'"></i><i class="'+(n>=2?'on':'')+'"></i></div>';
+const SWATCH=['#5865f2','#7dd3fc','#23a55a','#f0b232','#f23f43','#eb459e','#9b59b6','#1abc9c','#e67e22','#2b2d31'];
+const initial=s=>{const t=String(s||'?').trim();return esc((ICH.first?ICH.first(t):t.charAt(0))||'?').toUpperCase()};
+
+function cardHtml(){const d=SD.draft,i=SD.info||{};
+  switch(SD.step){
+  case 'welcome':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Chat Hub on Sodium','Sodium members get a Chat Hub account made just for them. No password to remember: it signs you in by itself every time you open Chat Hub here.')+
+    '<div class="sd-who">'+icon('user',16)+'<span>Using Sodium as '+who()+'</span></div>'+
+    (SD.err?'<div class="sd-err" role="alert">'+esc(errText(SD.err))+'</div>':'')+
+    '<button class="btn primary w100 big" type="button" data-sd="create">Create my account</button>'+
+    '<button class="btn secondary w100 big sd-gap" type="button" data-sd="link">I already have an account</button>'+
+    '<ul class="sd-perks"><li>'+icon('check',14)+'Signs in automatically in Sodium, on every device</li><li>'+icon('check',14)+'The <b>Sodium</b> badge on your profile</li><li>'+icon('check',14)+'Add a password any time to use the regular Chat Hub too</li></ul>'+
+    '<label id="l_auUser" class="sd-errlbl"></label></form>';
+  case 'create1':return '<form id="authForm" class="ac-form sd-form" novalidate>'+steps(1)+head('Pick your name','This is the account you’ll use in Chat Hub.')+
+    field('auDisp','DISPLAY NAME','text',d.display!=null?d.display:(i.displayName&&i.signedIn?i.displayName:''),'nickname',0)+'<p class="hint-under">How others see you. Emoji and special characters are fine.</p>'+
+    field('auUser','USERNAME','text',d.username!=null?d.username:suggestName(),'username',1)+'<p class="hint-under">1–20 letters, numbers, periods, underscores or dashes.</p>'+
+    dobField(d.dob)+'<div id="auForm" class="auerr" role="alert"></div>'+BTN('Next')+
+    '<p class="au-switch"><a href="#" data-sd="welcome">Back</a></p></form>';
+  case 'create2':{const bc=hex6(d.banner)||hex6(i.bannerColor)||'#5865f2';
+    return '<form id="authForm" class="ac-form sd-form sd-wide" novalidate>'+steps(2)+head('Make it yours','You can change all of this later in Settings → Profiles.')+
+    '<div class="sd-prev"><div class="sd-pban" id="sdBan" style="background:'+esc(bc)+'"></div><div class="sd-pav" id="sdAv">'+(d.avatar?'<img alt="" src="'+esc(d.avatar)+'">':'<span>'+initial(d.display||d.username)+'</span>')+'</div>'+
+      '<div class="sd-pmeta"><b>'+esc(d.display||d.username)+'</b><span class="bdg" style="color:#7dd3fc" title="Linked with Sodium">'+ICH.Catalog.BADGES.sodium.svg+'</span><small>@'+esc(d.username)+(d.pronouns?' · '+esc(d.pronouns):'')+'</small><p id="sdBioP">'+esc(d.bio||'')+'</p></div></div>'+
+    '<div class="af"><label>PROFILE PICTURE</label><div class="sd-row"><button class="btn secondary sm" type="button" data-sd="pick">'+(d.avatar?'Change picture':'Upload picture')+'</button>'+(d.avatar?'<button class="btn ghost sm" type="button" data-sd="unpick">Remove</button>':'')+'<input type="file" id="sdFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div></div>'+
+    '<div class="af"><label>BANNER COLOUR</label><div class="sd-sw">'+SWATCH.map(c=>'<button type="button" class="sd-swb'+(c===bc?' on':'')+'" data-col="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('')+'<input type="color" id="sdCol" value="'+esc(bc)+'" aria-label="Custom colour"></div></div>'+
+    field('sdPro','PRONOUNS','text',d.pronouns||'','off',0,' maxlength="30"')+
+    '<div class="af"><label for="sdBio">ABOUT ME</label><textarea id="sdBio" maxlength="150" rows="3" class="sd-ta">'+esc(d.bio!=null?d.bio:(i.bio||''))+'</textarea></div>'+
+    '<label id="l_auUser" class="sd-errlbl"></label><div id="auForm" class="auerr" role="alert"></div>'+BTN('Create Account')+
+    '<p class="sd-small">No password is needed: Sodium keeps one for this '+(i.signedIn?'Sodium account':'browser')+'. Want to log in on the regular Chat Hub too? Add a password in Settings → Account.</p>'+
+    '<p class="au-switch"><a href="#" data-sd="create1">Back</a></p></form>'}
+  case 'link':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Link your account','Log in once and Sodium will sign you in by itself from now on.')+
+    field('auUser','USERNAME OR EMAIL','text',d.lname||'','username',1)+field('auPass','PASSWORD','password','','current-password',1)+
+    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Log In & Link')+'<p class="au-switch"><a href="#" data-sd="welcome">Back</a></p></form>';
+  case 'relink':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Enter your password','The password for <b>@'+esc(SD.link&&SD.link.username||'')+'</b> was changed, so Sodium can’t sign you in by itself. Enter it once to link again.')+
+    field('auPass','PASSWORD','password','','current-password',1)+'<label id="l_auUser" class="sd-errlbl"></label>'+
+    '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+'<p class="au-switch"><a href="#" data-sd="other">Use a different account</a></p></form>';
+  case 'resume':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Welcome back!','This Sodium account is linked to <b>@'+esc(SD.link&&SD.link.username||'')+'</b>.')+
+    (SD.err?'<div class="sd-err" role="alert">'+esc(errText(SD.err))+'</div>':'')+'<label id="l_auUser" class="sd-errlbl"></label>'+
+    BTN('Continue as @'+esc(SD.link&&SD.link.username||''))+'<p class="au-switch"><a href="#" data-sd="other">Use a different account</a></p></form>'}
+  return ''}
+const icon=(n,s)=>ICH.icon?ICH.icon(n,s):'';
+function errText(e){const c=code(e);if(c==='sdk-timeout')return 'Couldn’t load the sign-in system (www.gstatic.com). A network filter or ad blocker may be blocking it.';
+  if(/auth-timeout|network/.test(c))return 'Signing in is taking too long. Check your connection and try again.';if(/too-many/.test(c))return 'Too many attempts. Wait a minute and try again.';
+  if(/Sodium/.test(c))return c;return 'Couldn’t sign you in ('+c.replace(/^auth\//,'')+').'}
+function suggestName(){const i=SD.info||{};if(!i.signedIn)return '';const n=String(i.username||'').replace(/[^0-9a-zA-Z._-]/g,'').slice(0,20);return /^(guest|user)$/i.test(n)?'':n}
+
+function render(pre){
+  document.body.classList.remove('ready');document.body.dataset.page='auth';
+  const loading=$('#boot');if(loading)loading.remove();
+  $('#app').innerHTML='<div class="auth sd-auth" id="authRoot">'+'<a class="auth-brand" aria-label="Itsuki’s Chat Hub">'+LOGO(36)+'<b>Itsuki’s Chat Hub</b><span class="sd-tag">'+NA+' Sodium</span></a>'+
+    '<main class="auth-card mode-register sd-card sd-'+SD.step+'" id="authCard"><div class="ac-stage" id="acStage">'+cardHtml()+'</div></main>'+(ICH.Legal?ICH.Legal.small('in-auth'):'')+'</div>';
+  document.body.classList.add('auth-ready');Auth.mode='sodium';wire();
+  const f=$('#authForm'),first=f&&f.querySelector('input:not([type=file]):not([type=color]),select,textarea');if(first&&SD.step!=='create2')first.focus({preventScroll:true})}
+SD.render=render;
+const go=step=>{SD.err=null;SD.step=step;render()};
+
+function setErr(id,msg){const l=$('#l_'+id);if(!l)return;if(msg){l.classList.add('bad');l.dataset.err=msg;const inp=$('#'+id)||(id==='auDob'&&$('#auDobM'));inp&&inp.setAttribute('aria-invalid','true')}else{l.classList.remove('bad');delete l.dataset.err}}
+function busy(on){const b=$('#authForm button[type=submit]');if(!b)return;b.classList.toggle('loading',on);b.disabled=on;if(on)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}
+function shake(){const c=$('#authCard');if(!c)return;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
+const v=id=>{const x=$('#'+id);return x?x.value:''};
+function saveDraft(){const d=SD.draft;if($('#auDisp'))d.display=v('auDisp');if($('#auUser')&&SD.step==='create1')d.username=v('auUser').trim();
+  if($('#auDobM'))d.dob={y:+v('auDobY')||0,m:+v('auDobM')||0,d:+v('auDobD')||0};if($('#sdPro'))d.pronouns=v('sdPro').trim();if($('#sdBio'))d.bio=v('sdBio');if(SD.step==='link'&&$('#auUser'))d.lname=v('auUser').trim()}
+
+function wire(){
+  const f=$('#authForm');if(!f)return;
+  f.addEventListener('click',async e=>{const b=e.target.closest('[data-sd]');if(!b)return;e.preventDefault();const k=b.dataset.sd;saveDraft();
+    if(k==='create'){SD.draft={};go('create1')}else if(k==='link'||k==='welcome'||k==='create1')go(k);
+    else if(k==='pick')$('#sdFile').click();
+    else if(k==='unpick'){SD.draft.avatar=null;render()}
+    else if(k==='other'){const ok=await confirmOther();if(!ok)return;await call('forget').catch(()=>{});SD.link=null;SD.relink=false;try{await R.FB.signOut(R.auth)}catch(_){}go('welcome')}});
+  f.addEventListener('input',e=>{const id=String(e.target.id||'');setErr(id.startsWith('auDob')?'auDob':id,null);
+    if(SD.step==='create2'){saveDraft();const p=$('#sdBioP');if(p&&id==='sdBio')p.textContent=SD.draft.bio;if(id==='sdCol')pickCol(e.target.value);if(id==='sdPro'){const sm=$('.sd-pmeta small');if(sm)sm.textContent='@'+SD.draft.username+(SD.draft.pronouns?' · '+SD.draft.pronouns:'')}}});
+  f.querySelectorAll('.sd-swb').forEach(b=>b.addEventListener('click',()=>{pickCol(b.dataset.col);const c=$('#sdCol');if(c)c.value=b.dataset.col}));
+  const file=$('#sdFile');if(file)file.addEventListener('change',async()=>{const fl=file.files&&file.files[0];if(!fl)return;
+    try{saveDraft();SD.draft.avatar=await squareJpeg(fl,256);render()}catch(_){ICH.toast&&ICH.toast('Couldn’t read that picture. Try a PNG or JPG.','err')}});
+  f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button[type=submit]');if(!b||b.classList.contains('loading'))return;saveDraft();
+    ['auDisp','auUser','auPass','auDob'].forEach(id=>setErr(id,null));const fe=$('#auForm');if(fe)fe.textContent='';
+    busy(true);try{await (SUBMIT[SD.step]||(()=>{}))()}catch(err){console.error(err);showErr({form:'Something went wrong. Please try again.'})}};
+}
+function showErr(er){busy(false);const map={display:'auDisp',username:'auUser',password:'auPass',dob:'auDob'};
+  Object.entries(er||{}).forEach(([k,m])=>{if(k==='form'){if($('#auPass'))setErr('auPass',m);setErr('auUser',m);const fe=$('#auForm');if(fe&&!$('#l_auUser'))fe.textContent=m}else setErr(map[k],m)});
+  if(er&&er.form)shake();const firstBad=document.querySelector('#authForm label.bad');if(firstBad){const t=$('#'+firstBad.getAttribute('for'));t&&t.focus()}}
+function pickCol(c){c=hex6(c);if(!c)return;SD.draft.banner=c;const ban=$('#sdBan');if(ban)ban.style.background=c;document.querySelectorAll('.sd-swb').forEach(x=>x.classList.toggle('on',x.dataset.col===c))}
+function confirmOther(){const l=SD.link;if(!l)return Promise.resolve(true);
+  const text=l.pwSet===false?'@'+l.username+' doesn’t have a password yet. If you unlink it you won’t be able to sign in to it again. Open it and add a password first (Settings → Account) if you want to keep it.':'Sodium will forget @'+l.username+'. You can link it again any time with its password.';
+  return ICH.modal&&ICH.modal.confirm?ICH.modal.confirm({title:'Use a different account?',text,ok:'Unlink',danger:true}):Promise.resolve(confirm(text))}
+function squareJpeg(file,size){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{
+  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),m=Math.min(img.width,img.height);
+  x.fillStyle='#2b2d31';x.fillRect(0,0,size,size);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,size,size);res(c.toDataURL('image/jpeg',0.86))};img.src=r.result};r.readAsDataURL(file)})}
+
+/* ---------- what each screen's button does ---------- */
+const SUBMIT={
+  async welcome(){busy(false);SD.draft={};go('create1')},
+  async create1(){const d=SD.draft,e={};
+    if(d.display&&d.display.length>32)e.display='Must be 32 or fewer in length';
+    const eu=Auth.validateUsername(d.username);if(eu)e.username=eu;const ed=Auth.validateDob(d.dob);if(ed)e.dob=ed;
+    if(!e.username){try{const key=d.username.toLowerCase();if(await R.getT('usernames/'+key,12000)!=null||await R.getT('usernameLogin/'+key+'/alias',12000))e.username='Username is unavailable. Try adding numbers, letters, underscores _, or periods.'}
+      catch(err){e.username=err&&err.code==='db-timeout'?'Can’t reach the chat database right now. Try again.':'Couldn’t check that username. Try again.'}}
+    if(Object.keys(e).length)return showErr(e);
+    if(!d.display)d.display='';busy(false);go('create2')},
+  async create2(){const d=SD.draft,username=d.username.trim(),key=username.toLowerCase(),pw=secret();
+    /* Sodium keeps the password BEFORE the account exists, so a closed tab can't leave an account nobody can sign in to */
+    const rec={email:emailOf(key),secret:pw,username,pwSet:false,pending:true,at:Date.now()};
+    try{await call('save',rec)}catch(err){return showErr({form:'Sodium couldn’t save your sign-in ('+(err&&err.message||err)+'). Try again.'})}
+    SD.link=rec;SD.pending={display:(d.display||'').trim().slice(0,32),pronouns:d.pronouns||'',bio:(d.bio||'').slice(0,150),banner:hex6(d.banner)||hex6((SD.info||{}).bannerColor)||'',avatar:d.avatar||null};
+    const r=await Auth.register({username,display:d.display||'',password:pw,dob:d.dob});
+    if(!r.ok){SD.pending=null;SD.link=null;await call('forget').catch(()=>{});
+      if(r.errors&&(r.errors.username||r.errors.display||r.errors.dob)){busy(false);SD.step='create1';render();return showErr(r.errors)}return showErr(r.errors)}
+    rec.pending=false;rec.id=String(r.id);SD.link=rec;call('save',rec).catch(()=>{});
+    /* onAuthStateChanged (online.js) loads the account; startApp then applies the profile (afterStart) */},
+  /* the password is handed over before signing in: afterStart links the account once it has opened */
+  async link(){const d=SD.draft,pw=v('auPass');SD._lp=pw;const r=await Auth.login(d.lname,pw);if(!r.ok){SD._lp=null;return showErr(r.errors)}},
+  async relink(){const pw=v('auPass');if(!pw)return showErr({password:'This field is required'});SD._lp=pw;
+    try{await R.within(R.FB.signInWithEmailAndPassword(R.auth,SD.link.email,pw),25000,'auth-timeout')}
+    catch(err){SD._lp=null;return showErr({form:/invalid|wrong|not-found/.test(code(err))?'That password is wrong.':errText(err)})}
+    SD.relink=false;Auth.watchdog&&Auth.watchdog()},
+  async resume(){SD.err=null;try{await R.within(R.FB.signInWithEmailAndPassword(R.auth,SD.link.email,SD.link.secret),25000,'auth-timeout');Auth.watchdog&&Auth.watchdog()}
+    catch(err){if(/invalid|wrong|not-found/.test(code(err))){SD.relink=true;busy(false);go('relink');return}SD.err=err;busy(false);render()}}
+};
+
+/* ---------- after the app opens ---------- */
+function hookStart(){if(hookStart.done||!ICH.startApp)return;hookStart.done=1;const _start=ICH.startApp;
+  ICH.startApp=function(){const r=_start.apply(this,arguments);try{afterStart()}catch(e){console.warn('[sodium] afterStart',e)}return r}}
+function afterStart(){const id=S().meId(),me=S().me();if(!id||!me)return;
+  if(SD.on&&SD._lp){const u=R.auth&&R.auth.currentUser;if(u&&u.email){SD.link={email:String(u.email).toLowerCase(),secret:SD._lp,username:me.username,id:String(id),pwSet:true,at:Date.now()};SD.relinked=true;
+    call('save',SD.link).catch(e=>ICH.toast&&ICH.toast('Sodium couldn’t save the link: '+e.message,'err'))}SD._lp=null}
+  /* every account linked in Sodium wears the badge: made there, linked there, or just signing in there */
+  if(SD.on&&SD.link&&!SD.pending&&!(me.badges||[]).includes('sodium'))setTimeout(()=>SD.markBadge(id),1500);
+  if(SD.on&&SD.link){/* fill in what Sodium keeps about the link (username / id) */const l=SD.link;if(l.username!==me.username||l.id!==String(id)){SD.link=Object.assign({},l,{username:me.username,id:String(id)});call('save',SD.link).catch(()=>{})}}
+  if(SD.on&&SD.pending){const p=SD.pending;SD.pending=null;SD.pwSet=false;
+    const patch={};if(p.display)patch.display=p.display;if(p.pronouns)patch.pronouns=p.pronouns;if(p.bio)patch.bio=p.bio;if(p.banner)patch.banner=Object.assign({},me.banner||{},{color:p.banner});if(p.avatar)patch.avatarImg=p.avatar;
+    setTimeout(()=>{try{if(Object.keys(patch).length)S().updateMe(patch)}catch(e){console.warn(e)}},400);
+    R.update({['ich2/private/'+id+'/sodium']:{pw:false,at:{'.sv':'timestamp'}}}).catch(()=>{});
+    setTimeout(()=>SD.markBadge(id),1500);
+    setTimeout(welcome,900);return}
+  if(SD.relinked){SD.relinked=false;ICH.toast&&ICH.toast('Linked to Sodium. Chat Hub will sign you in by itself from now on.','ok')}
+  SD.loadPw()}
+function welcome(){if(!ICH.modal)return;const me=S().me()||{};
+  ICH.modal.open({cls:'sm sd-hello',raw:true,html:'<div class="fp-body"><div class="sd-pair big">'+NA+'<span class="sd-plus">+</span>'+LOGO(44)+'</div><h2>Welcome, '+esc(me.display||me.username||'')+'!</h2>'+
+    '<p>Your Chat Hub account <b>@'+esc(me.username||'')+'</b> is ready, and it’s linked to Sodium: opening Chat Hub here signs you in by itself.</p>'+
+    '<p class="fp-small">Want to use the regular Chat Hub too? Add a password in <b>Settings → Account</b>.</p></div>'+
+    '<div class="modal-foot"><button class="btn ghost" data-sdpw>Add a password</button><button class="btn primary" data-close autofocus>Let’s go</button></div>',
+    mount:(el,close)=>{el.querySelector('[data-sdpw]').onclick=()=>{close();ICH.go('settings/account');setTimeout(()=>A.sodiumAddPw(),350)}}})}
+
+/* ---------- Settings > Account ---------- */
+hookSettings();
+function hookSettings(){const SP=ICH.settingsSections;if(!SP||!SP.account||SP.account.__sd)return;const _acc=SP.account;
+  SP.account=function(){let h=_acc.apply(this,arguments);const me=S().me()||{};const r=(l,val,b)=>'<div class="acc-row"><b>'+l+'</b><span class="v">'+val+'</span>'+(b||'')+'</div>';
+    if(SD.pwSet===false){
+      h=h.replace(/<div class="acc-row"><b>Password<\/b>[\s\S]*?data-act="changePw">[^<]*<\/button><\/div>/,r('Password','<span class="muted">Not set. You sign in through Sodium.</span>',SD.on?'<button class="btn primary sm" data-act="sodiumAddPw">Add Password</button>':''));
+      h=h.replace(/(<div class="acc-row"><b>Recovery Email<\/b>[\s\S]*?)<button class="btn [^"]*" data-act="recoveryEmail">[^<]*<\/button>/,'$1<span class="muted sm sd-req">Add a password first</span>')}
+    const rows=[];
+    if(SD.on)rows.push(SD.link?r('Sodium Link','Signs you in by itself on '+(SD.info&&SD.info.signedIn?'the Sodium account <b>@'+esc(SD.info.username)+'</b>':'this browser’s Sodium (Guest)'),'<button class="btn secondary sm" data-act="sodiumUnlink">Unlink</button>'):r('Sodium Link','<span class="muted">Not linked</span>'));
+    if(SD.pwSet===false&&!SD.on)rows.push(r('Add a Password','<span class="muted">Open Chat Hub in Sodium to add a password for this account.</span>'));
+    if((me.badges||[]).includes('sodium'))rows.push(r('Sodium Badge','<span class="sd-badge-row">'+ICH.Catalog.BADGES.sodium.svg+'</span> Linked with Sodium'+(me.sodiumAt?' since '+esc(new Date(me.sodiumAt).toLocaleDateString()):'')+'.'));
+    if(rows.length){const sec='<h3>Sodium</h3><div class="acc-sec sd-sec">'+rows.join('')+'</div>';const k=h.indexOf('<h3>Account Status</h3>');h=k>0?h.slice(0,k)+sec+h.slice(k):h+sec}
+    return h};SP.account.__sd=1}
+
+A.sodiumAddPw=function(){if(!SD.on||!SD.link)return ICH.toast('Open Chat Hub in Sodium to add a password.','err');
+  ICH.modal.open({title:'Add a password',cls:'sm',html:'<p class="muted">With a password you can log in on the regular Chat Hub as <b>@'+esc((S().me()||{}).username||'')+'</b>. Sodium keeps signing you in by itself.</p>'+
+    '<label class="lbl">New password</label><input class="input" type="password" id="sdPw1" autocomplete="new-password" maxlength="128"><label class="lbl">Confirm password</label><input class="input" type="password" id="sdPw2" autocomplete="new-password" maxlength="128"><p class="err-t" id="sdPwErr"></p>',
+    footer:'<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-sdok>Save Password</button>',
+    mount:(el,close)=>{const b=el.querySelector('[data-sdok]'),er=el.querySelector('#sdPwErr');setTimeout(()=>{const i=el.querySelector('#sdPw1');i&&i.focus()},50);
+      const goSave=async()=>{const p1=el.querySelector('#sdPw1').value,p2=el.querySelector('#sdPw2').value,bad=Auth.validatePassword(p1);er.textContent='';
+        if(bad)return er.textContent=bad;if(p1!==p2)return er.textContent='The passwords don’t match.';b.disabled=true;
+        try{const FB=R.FB,u=R.auth.currentUser;await FB.reauthenticateWithCredential(u,FB.EmailAuthProvider.credential(u.email,SD.link.secret));await FB.updatePassword(u,p1);
+          await R.update({['ich2/private/'+S().meId()+'/sodium']:{pw:true,at:{'.sv':'timestamp'}}}).catch(()=>{});SD.pwSet=true;close();
+          ICH.toast('Password added. You can now log in on the regular Chat Hub as @'+((S().me()||{}).username||'')+'.','ok');if(ICH.route&&ICH.route.page==='settings')ICH.render()}
+        catch(x){b.disabled=false;er.textContent=/requires-recent-login/.test(code(x))?'Close Chat Hub and open it again, then try once more.':/wrong-password|invalid-credential/.test(code(x))?'Sodium’s saved sign-in no longer works. Close Chat Hub and open it again.':'Couldn’t save the password ('+code(x).replace(/^auth\//,'')+').'}};
+      b.onclick=goSave;el.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')goSave()})}})};
+A.sodiumUnlink=async function(){const l=SD.link;if(!l)return;
+  if(SD.pwSet===false)return ICH.modal.confirm({title:'Add a password first',text:'This account has no password, so after unlinking nobody could sign in to it. Add a password, then you can unlink.',ok:'Add Password'}).then(ok=>{if(ok)A.sodiumAddPw()});
+  const ok=await ICH.modal.confirm({title:'Unlink from Sodium?',text:'Sodium will stop signing you in to @'+((S().me()||{}).username||'')+' and you’ll be logged out here. Log in again with your password any time to link it back.',ok:'Unlink',danger:true});if(!ok)return;
+  await call('forget').catch(()=>{});SD.link=null;SD.relink=false;ICH.toast('Unlinked from Sodium.','ok');Auth.logout()};
 })();
 
 </script>
@@ -14942,25 +15387,7 @@ function pollHtml(m,p){const t=tally(p),mine=myVote(p),over=closed(p),reveal=min
   return '<div class="poll'+(over?' over':'')+(reveal?' reveal':'')+'" data-poll="'+esc(m.id)+'"><div class="poll-q">'+ICH.md(p.text,{emoAuthor:m.authorId})+'</div><div class="poll-sub">'+(p.multi?'Select one or more answers':'Select one answer')+'</div><div class="poll-opts">'+
     p.opts.map((o,i)=>{const n=t.c[i],pct=t.total?Math.round(100*n/t.total):0,on=mine.includes(i),win=over&&n===max&&n>0;
       return '<button class="poll-opt'+(on?' on':'')+(win?' win':'')+'" data-act="pollVote" data-id="'+esc(m.id)+'" data-i="'+i+'"'+(over?' disabled':'')+' aria-pressed="'+on+'">'+(reveal?'<span class="po-fill" style="width:'+pct+'%"></span>':'')+'<span class="po-txt">'+ICH.md(o,{emoAuthor:m.authorId})+'</span>'+(reveal?'<span class="po-n">'+n+' vote'+(n===1?'':'s')+'</span><span class="po-pct">'+pct+'%</span>':'')+'<span class="po-mark'+(p.multi?' sq':'')+'">'+(on?icon('check',12):'')+'</span></button>'}).join('')+
-    '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+(t.total?'<button class="lnk" data-act="pollVoters" data-id="'+esc(m.id)+'">View Votes</button>':'')+'</div></div>'}
-/* v1.21.9 "View Votes", like Discord: who picked each answer. Anyone can open it (right-click the poll, or the link under
-   it). Votes are already readable by everyone who can see the poll, this just shows them. */
-function votersOf(p){const by=p.opts.map(()=>[]);Object.keys(p.votes||{}).forEach(u=>{const raw=String(p.votes[u]||'');if(!/^[0-9](,[0-9])*$/.test(raw))return;
-  const picks=[...new Set(raw.split(',').map(Number))].filter(i=>i<p.opts.length);(p.multi?picks:picks.slice(0,1)).forEach(i=>by[i].push(String(u)))});return by}
-function showVoters(mid,start){const m=ICH.IDB.get('messages',mid),p=pollOf(m);if(!p)return ICH.toast('That poll isn’t loaded.','err');
-  const by=votersOf(p),t=tally(p);let sel=start!=null?start:Math.max(0,t.c.indexOf(Math.max(...t.c)));
-  by.flat().forEach(u=>{if(!S().user(u)&&online()&&R().wantUser)R().wantUser(u)});
-  const list=i=>by[i].length?by[i].map(u=>{const x=S().user(u);return '<button class="pv-u" data-act="profile" data-id="'+esc(u)+'">'+(x?ICH.ui.avatar(x,32,{status:false}):'<span class="pv-av0"></span>')+'<span class="pv-n">'+(x?ICH.ui.name(x):'#'+esc(u))+'</span>'+(x&&x.username?'<small>'+esc(x.username)+'</small>':'')+'</button>'}).join(''):'<p class="muted pv-none">Nobody picked this one yet.</p>';
-  const left=()=>p.opts.map((o,i)=>'<button class="pv-o'+(i===sel?' on':'')+'" data-i="'+i+'"><span class="pv-ot">'+ICH.md(o,{emoAuthor:m.authorId})+'</span><span class="pv-c">'+t.c[i]+'</span></button>').join('');
-  ICH.modal.open({title:'Poll Results',cls:'pollvotes',html:'<div class="pv-q">'+ICH.md(p.text,{emoAuthor:m.authorId})+'</div><div class="pv"><div class="pv-left">'+left()+'</div><div class="pv-right" id="pvList">'+list(sel)+'</div></div><p class="muted sm pv-foot">'+t.total+' vote'+(t.total===1?'':'s')+(closed(p)?' · Poll closed':'')+'</p>',
-    mount:(el,close)=>{el.addEventListener('click',e=>{const b=e.target.closest('.pv-o');if(b){sel=+b.dataset.i;el.querySelectorAll('.pv-o').forEach(x=>x.classList.toggle('on',x===b));const l=el.querySelector('#pvList');if(l)l.innerHTML=list(sel);return}
-      if(e.target.closest('.pv-u'))close()})}})}
-A.pollVoters=el=>showVoters(el.dataset.id);
-ICH.Polls=Object.assign(ICH.Polls||{},{has:id=>!!pollOf(ICH.IDB.get('messages',id)),showVoters});
-/* right-click on the poll itself opens it too */
-document.addEventListener('contextmenu',e=>{const c=e.target.closest&&e.target.closest('.poll[data-poll]');if(!c||e.target.closest('a,input,textarea'))return;
-  if(e.shiftKey)return;/* shift + right-click keeps the normal message menu */
-  e.preventDefault();e.stopPropagation();const id=c.dataset.poll;ICH.menu.open([{label:'View Votes',icon:'chart',onClick:()=>showVoters(id)},{sep:1},{label:'More…',icon:'moreh',onClick:()=>{const mm=ICH.Chat&&ICH.Chat.msgMenu;mm&&mm(id,e.clientX,e.clientY)}}],e.clientX,e.clientY)},true);
+    '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+'</div></div>'}
 async function writeVote(m,list){const me=S().meId();
   if(online())return R().update({['polls/'+m.chId+'/'+m.id+'/v/'+me]:list.length?list.join(','):null});
   const p=Object.assign({},m.poll),v=Object.assign({},p.votes);if(list.length)v[me]=list.join(',');else delete v[me];p.votes=v;ICH.IDB.put('messages',Object.assign({},m,{poll:p}))}
@@ -15997,6 +16424,8 @@ function modItems(t,sp){const me=S().meId();t=String(t);if(!ONLINE||!t||t===me)r
   const u=S().user(t)||{},nm=S().displayName(t),off=OFF();
   if(!outranks(me,t))return [{sep:1},{header:'ICH Moderation'},{label:'You can’t moderate '+(ichRole(t)?'this staff member':'this account'),icon:'shield',disabled:true}];
   const muted=S().isMuted(off,t),banned=S().isBanned(off,t),out=[{sep:1},{header:'ICH Moderation'}];
+  /* v1.22.4: Server Mute / Server Deafen / Disconnect (while they're in ICH voice) */
+  if(ICH.Voice&&ICH.Voice.modItems)ICH.Voice.modItems(off,t).filter(x=>!x.sep).forEach(x=>out.push(x));
   if(can('mute'))out.push(muted?{label:'Remove Timeout',icon:'clock',onClick:()=>{const r=S().unmuteMember(off,t);r.ok?ICH.toast('Timeout removed','ok'):ICH.toast(r.error,'err')}}
     :{label:'Timeout '+nm+'…',icon:'clock',danger:true,onClick:()=>ICH.Servers.modDialog(off,t,'mute')});
   if(can('deleteMsgs'))out.push({label:'Delete Their Messages…',icon:'trash',danger:true,onClick:()=>purgeDialog(t)});
@@ -19065,11 +19494,36 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
-  {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, see who voted in polls, and fixes for roles, channels and flashing DMs',items:[
+  {v:'1.22.4',date:'December 21, 2026',title:'Server Mute, Server Deafen and Disconnect in voice',items:[
+    ['new','Moderators can now Server Mute, Server Deafen and Disconnect people in voice, like on Discord. Right-click someone in a voice channel, on a call tile, or in the member list.'],
+    ['new','In Itsuki’s Chat Hub, mods and up can do it to people below them. In your own servers, the owner can, and so can any role you give the new Mute Members, Deafen Members or Move Members permissions (Server Settings → Roles).'],
+    ['new','Someone who’s server muted can’t unmute themselves, and everyone else’s Chat Hub keeps them silent too. Server deafened people can’t hear anyone. A red icon shows who’s been server muted or deafened.'],
+    ['new','When it’s lifted, you go back to how you were (muted or not). A server mute stays on in that server until a moderator lifts it.'],
+    ['fix','If your internet drops for a moment while you’re in voice, you now stay in the channel instead of quietly vanishing from the list.']]},
+  {v:'1.22.3',date:'December 21, 2026',title:'HD screen share for Nitro',items:[
+    ['new','Nitro members can stream in 1080p or Source quality (up to 1440p) at up to 60 FPS, with a much higher bitrate, so text stays sharp and games and videos stay smooth. Nitro trials get it too.'],
+    ['new','Pick your stream quality from the arrow next to the screen share button. You can change it while you’re live, and your choice is saved to your account.'],
+    ['new','Everyone else streams at 720p and up to 30 FPS (sharper than before). Your own stream’s tile shows the quality you’re streaming at.'],
+    ['fix','At 60 FPS the stream stays smooth when the connection gets slow. At 15 or 30 FPS it keeps text sharp instead.']]},
+  {v:'1.22.2',date:'December 21, 2026',title:'Screen share with sound',items:[
+    ['new','Screen shares can carry sound now. Share a tab and turn on “Share tab audio”, or share your entire screen and turn on “Share system audio” (Chrome and Edge, on a computer). Everyone in the call or voice channel hears it.'],
+    ['new','A speaker button on a stream mutes or unmutes just that stream’s sound for you, without muting the person’s voice. Deafen mutes stream sound too, and the output volume covers it.'],
+    ['new','If you share without sound, Chat Hub tells you how to turn it on.'],
+    ['fix','People who haven’t updated yet still see and hear you as before; they just don’t get the stream’s sound until they update.']]},
+  {v:'1.22.1',date:'December 21, 2026',title:'Sodium sign-in on every device, and the Sodium badge for everyone linked',items:[
+    ['new','Once Sodium’s cloud accounts are live, signing in to your Sodium account on any device signs you in to Chat Hub there too. Sodium’s server only keeps a locked copy it can’t read.'],
+    ['new','Every account linked with Sodium gets the Sodium badge: accounts made there, accounts linked there, and accounts that just sign in there.']]},
+  {v:'1.22.0',date:'December 21, 2026',title:'Chat Hub on Sodium: your own account, signed in automatically',items:[
+    ['new','Open Chat Hub from the Chat Hub app in Sodium and you get a Sodium-only sign-up: pick a username and display name, add a picture, banner colour, pronouns and an about me. No password to remember.'],
+    ['new','Every time you open Chat Hub in Sodium after that, it signs you in by itself. Each Sodium account has its own Chat Hub account, and switching Sodium accounts switches Chat Hub too.'],
+    ['new','Want to use the regular Chat Hub as well? Settings → Account → Add Password, then log in anywhere with your username and that password. Sodium keeps signing you in.'],
+    ['new','Already have a Chat Hub account? Choose “I already have an account” in Sodium, log in once, and it’s linked.'],
+    ['new','Accounts linked with Sodium get the Sodium badge on their profile.'],
+    ['fix','If your password was changed somewhere else, Sodium now asks for it once instead of failing to sign in.']]},
+  {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, and fixes for roles, channels and flashing DMs',items:[
     ['new','Report Console for the site owner (Reports in the sidebar): every report in one place, grouped by what was reported, with how many people reported it. A reported message shows exactly as it looks in chat (pictures and all) with the messages around it, where it was sent, who reported it and why. If it was deleted or edited afterwards, you still see what it said.'],
     ['new','From a report you can open the author’s or a reporter’s profile, open their account tools, delete the message or server, or dismiss it.'],
     ['new','Watch a server without joining it: see its channels, members and live messages, read-only. Nobody in the server can see you.'],
-    ['new','Polls: View Votes shows who picked each answer, for everyone, not just whoever made the poll. Right-click a poll, or use View Votes under it.'],
     ['fix','Making a new role made two broken roles. It makes one now, and roles move up and down properly (moving did nothing when two roles had the same position).'],
     ['fix','New categories (and the ones a new server starts with) showed up twice for a while. They show once now, and old doubles are cleaned up. Channels move up and down properly too.'],
     ['fix','DMs flashing and disappearing: the DM list kept reordering and drawing every row again whenever someone came online or a chat loaded. Rows now update in place, the order stays put, and a DM you closed doesn’t keep popping back.']]},
