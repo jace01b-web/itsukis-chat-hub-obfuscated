@@ -55,14 +55,14 @@ function open(kind,id){if(!R())return ICH.toast('Reports need the online site.',
 ICH.Reports={open};
 
 /* ---------------- the owner's side ---------------- */
-const REP={list:null,seen:null,srv:null,srvBusy:false};
+const REP={list:null,seen:null,srv:null,srvBusy:false};ICH.Reports.state=REP;
 let listening=false;
 function listen(){if(listening||!isSuper()||!R()||!R().listenRaw)return;listening=true;
   R().listenRaw('reports',(v,err)=>{if(err){console.warn('[reports]',err);return}const o=v&&typeof v==='object'?v:{};
     const list=Object.entries(o).filter(([,x])=>x&&typeof x==='object').map(([id,x])=>Object.assign({id},x)).sort((a,b)=>(b.at||0)-(a.at||0));
     list.forEach(x=>{[x.by,x.a].forEach(u=>{if(u!=null&&R().wantUser)R().wantUser(String(u))});if(x.k==='s'&&x.t&&!S().server(x.t)&&R().peekServer)R().peekServer(x.t);if(x.g&&x.g!==OFF&&!S().server(x.g)&&R().peekServer)R().peekServer(x.g)});
     if(REP.seen){const fresh=list.filter(x=>!REP.seen.has(x.id));if(fresh.length)ICH.toast(fresh.length===1?'New report: '+(KIND[fresh[0].k]||'')+' · '+String(fresh[0].r||'').slice(0,60):fresh.length+' new reports','warn')}
-    REP.seen=new Set(list.map(x=>x.id));REP.list=list;if(document.querySelector('.ot-tabs'))ICH.render()})}
+    REP.seen=new Set(list.map(x=>x.id));REP.list=list;if(document.querySelector('.ot-tabs')||(ICH.route&&ICH.route.page==='modview'))ICH.render()})}
 setInterval(listen,3000);
 const who=id=>{const St=S(),u=St.user(String(id));return u?'<span class="ot-who">'+ui().avatar(u,22,{deco:false})+'<b>'+esc(St.displayName(String(id)))+'</b><small>@'+esc(u.username||id)+'</small></span>':'<span class="ot-who"><b>#'+esc(id)+'</b></span>'};
 function where(x){const St=S();if(!x.g)return 'a DM';const s=St.server(x.g),c=St.channel&&St.channel(x.c);return (c?'#'+esc(c.name):'a channel')+' in '+esc(s?s.name:x.g===OFF?'ICH':x.g)}
@@ -81,8 +81,8 @@ const filt=(k,n)=>n>6?'<div class="ot-filter">'+icon('search',14)+'<input class=
 const OPs=ICH.ownerParts=ICH.ownerParts||{};
 OPs.reports={get label(){const n=REP.list?REP.list.length:0;return 'Reports'+(n?' ('+n+')':'')},icon:'flag',order:0.5,only:isSuper,html(){listen();
   if(!REP.list)return '<p class="muted pad">Loading reports…</p>';
-  if(!REP.list.length)return '<p class="muted pad">No reports right now. When someone reports a message, a server or a person, it shows up here (and pops up while you’re on the site).</p>';
-  return '<p class="muted">'+REP.list.length+' open report'+(REP.list.length===1?'':'s')+', newest first. Dismiss one once you’ve dealt with it.</p>'+filt('rep',REP.list.length)+'<div class="ot-list rep-list" data-otl="rep">'+REP.list.map(card).join('')+'</div>'}};
+  if(!REP.list.length)return '<p><button class="btn primary sm" data-act="go" data-to="modview">'+icon('flag',14)+' Open the Report Console</button></p><p class="muted pad">No reports right now. When someone reports a message, a server or a person, it shows up here (and pops up while you’re on the site).</p>';
+  return '<p><button class="btn primary sm" data-act="go" data-to="modview">'+icon('flag',14)+' Open the Report Console</button></p><p class="muted">'+REP.list.length+' open report'+(REP.list.length===1?'':'s')+', newest first. Dismiss one once you’ve dealt with it.</p>'+filt('rep',REP.list.length)+'<div class="ot-list rep-list" data-otl="rep">'+REP.list.map(card).join('')+'</div>'}};
 const byId=id=>(REP.list||[]).find(x=>x.id===id);
 const dismiss=id=>R().update({['reports/'+id]:null});
 A.repDismiss=async el=>{try{await dismiss(el.dataset.id);ICH.toast('Dismissed','ok')}catch(e){ICH.toast('Couldn’t dismiss it.','err')}};

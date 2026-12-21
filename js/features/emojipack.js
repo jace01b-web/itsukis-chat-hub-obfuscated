@@ -32,7 +32,7 @@ function names(s,tw){const full=hexOf(s),strip=full.split('-').filter(x=>x!=='fe
 const TEXTY=/^[\u00a9\u00ae\u2122\u2139\u2194-\u2199\u21a9\u21aa\u2328\u23cf\u23ed-\u23ef\u23f1\u23f2\u23f8-\u23fa\u24c2\u25aa\u25ab\u25b6\u25c0\u25fb\u25fc\u2600-\u2604\u260e\u2611\u2618\u261d\u2620\u2622\u2623\u2626\u262a\u262e\u262f\u2638-\u263a\u2640\u2642\u265f\u2660\u2663\u2665\u2666\u2668\u267b\u267e\u2692\u2694-\u2697\u2699\u269b\u269c\u26a0\u26a7\u26b0\u26b1\u26c8\u26cf\u26d1\u26d3\u26e9\u26f0\u26f1\u26f4\u26f7\u26f8\u2702\u2708\u2709\u270c\u270d\u270f\u2712\u2714\u2716\u271d\u2721\u2733\u2734\u2744\u2747\u2763\u2764\u27a1\u2934\u2935\u2b05-\u2b07\u3030\u303d\u3297\u3299]$/u;
 const isEmoji=s=>!(s.length===1&&TEXTY.test(s));
 function imgFor(s,pack){const p=PACKS[pack||cur];if(!p||!p.url)return null;const n=names(s,p.tw),im=document.createElement('img');
-  im.className='emo';im.alt=s;im.draggable=false;im.decoding='async';im.loading='lazy';im.dataset.n=n.join(' ');im.dataset.i='0';im.src=p.url(n[0]);return im}
+  im.className='emo';im.alt=s;im.draggable=false;im.dataset.n=n.join(' ');im.dataset.i='0';im.src=p.url(n[0]);return im}
 /* a picture that fails tries the next file name, then turns back into text */
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.classList||!(im.classList.contains('emo')||im.classList.contains('emo-fixed')))return;
   const n=(im.dataset.n||'').split(' '),i=(+im.dataset.i||0)+1,p=PACKS[im.dataset.p||cur];
@@ -43,11 +43,15 @@ document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IM
 const SKIP=new Set(['INPUT','TEXTAREA','SCRIPT','STYLE','NOSCRIPT','CODE','PRE','OPTION','SELECT','TITLE','svg','SVG','CANVAS','KBD']);
 function skipNode(el){for(let n=el;n&&n!==document.body;n=n.parentNode){if(n.nodeType!==1)continue;if(SKIP.has(n.tagName)||n.isContentEditable||n.namespaceURI==='http://www.w3.org/2000/svg')return true;
   if(n.classList&&(n.classList.contains('no-emo')||n.classList.contains('emo-txt')))return true}return false}
-function doText(t){const v=t.nodeValue;if(!v||!QUICK.test(v))return;const p=t.parentNode;if(!p||skipNode(p))return;
+function doText(t){const v=t.nodeValue;if(!v||!QUICK.test(v))return;const p=t.parentNode;if(!p||skipNode(p))return;const lazy=!!(p.closest&&p.closest('.ep-grid,.ep-body,.ep-list'));
   SEQ.lastIndex=0;let m,last=0,frag=null;
-  while((m=SEQ.exec(v))){const s=m[0];if(!isEmoji(s))continue;const im=imgFor(s);if(!im)return;
+  while((m=SEQ.exec(v))){const s=m[0];if(!isEmoji(s))continue;const im=imgFor(s);if(!im)return;if(lazy)im.loading='lazy';
     if(!frag)frag=document.createDocumentFragment();if(m.index>last)frag.appendChild(document.createTextNode(v.slice(last,m.index)));frag.appendChild(im);last=m.index+s.length}
-  if(!frag)return;if(last<v.length)frag.appendChild(document.createTextNode(v.slice(last)));t.replaceWith(frag)}
+  if(!frag)return;if(last<v.length)frag.appendChild(document.createTextNode(v.slice(last)));
+  /* v1.21.9: the pictures go in a wrapper that remembers the original text (as its __sig). The page's patcher matches
+     pieces by that text, so when the list around it redraws (someone comes online, a new DM) this wrapper is kept as it
+     is, instead of being swapped for the text and drawn again: that was the flashing in DMs. */
+  const w=document.createElement('span');w.className='emo-w';w.__sig=v;w.appendChild(frag);t.replaceWith(w)}
 function doTree(root){if(!root)return;if(root.nodeType===3){doText(root);return}if(root.nodeType!==1||!cur||!PACKS[cur].url)return;
   if(SKIP.has(root.tagName)||root.isContentEditable)return;if(!QUICK.test(root.textContent||''))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>QUICK.test(n.nodeValue||'')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}),list=[];
@@ -58,7 +62,7 @@ function start(){if(mo)return;mo=new MutationObserver(ms=>{if(!PACKS[cur].url)re
 /* switching packs: swap every picture, or put the text back for "Your device" */
 function apply(pack){if(!valid(pack))pack=DEF;const was=cur;cur=pack;try{localStorage.setItem(LS,pack)}catch(_){}
   document.documentElement.dataset.emoji=pack;if(!document.body)return;
-  if(!PACKS[pack].url){document.querySelectorAll('img.emo').forEach(im=>im.replaceWith(document.createTextNode(im.alt)));document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)));return}
+  if(!PACKS[pack].url){document.querySelectorAll('img.emo').forEach(im=>im.replaceWith(document.createTextNode(im.alt)));document.querySelectorAll('span.emo-w').forEach(w=>{const t=document.createTextNode(w.textContent);w.replaceWith(t)});document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)));return}
   if(was!==pack){document.querySelectorAll('img.emo').forEach(im=>{const n=names(im.alt,PACKS[pack].tw);im.dataset.n=n.join(' ');im.dataset.i='0';im.src=PACKS[pack].url(n[0])});
     document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)))}
   doTree(document.body)}

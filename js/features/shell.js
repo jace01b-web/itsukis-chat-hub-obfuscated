@@ -60,7 +60,9 @@ function homeSidebar(){
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
   h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+ui.cnt(pend)+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
-    (()=>{let n=0;try{n=S().msgRequests?(S().msgRequests()||[]).length:0}catch(e){console.error('[ich] sidebar msg requests',e)}return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
+    (()=>{let n=0;try{n=S().msgRequests?(S().msgRequests()||[]).length:0}catch(e){console.error('[ich] sidebar msg requests',e)}return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+
+    /* v1.21.9: the site owner's Report Console, with how many things are reported */
+    (()=>{if(String(S().meId())!==String(ICH.SUPER_ID||'3000')||!ICH.pages.modview)return '';const n=ICH.ModView?ICH.ModView.count():0;return nav('modview','flag','Reports','modview',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':'')})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
     (()=>{let n;try{n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'}}catch(e){console.error('[ich] sidebar xmas',e);n=null}if(!n)return '';

@@ -63,6 +63,8 @@ actions.go=el=>ICH.go(el.dataset.to);
   const tpl=document.createElement('template');
   /* one piece of html -> its node (null if it doesn't make exactly one) */
   function one(s){tpl.innerHTML=s;const c=tpl.content;if(c.childNodes.length!==1)return null;const nd=c.firstChild;c.removeChild(nd);return nd}
+  const IDA=/\sdata-(?:id|mid|uid)="([^"]*)"/,TAGN=/^<([a-zA-Z][a-zA-Z0-9-]*)/;
+  const idKey=st=>{const m=IDA.exec(st),n=TAGN.exec(st);return m&&n?n[1].toLowerCase()+'#'+m[1]:null};
   const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?n.nodeValue:'#o';
   function stamp(el,pieces,d){/* after a plain innerHTML: remember each child's piece (a few levels down) */const kids=el.childNodes;if(kids.length!==pieces.length)return;d=d||0;
     for(let i=0;i<kids.length;i++){const k=kids[i],p=pieces[i];if(k.nodeType===1&&p.el){k.__sig=p.s;k.__st=p.st;k.__in=p.inner;if(d<3&&p.inner&&k.firstChild){const sub=splitTop(p.inner);if(sub)stamp(k,sub,d+1)}}}}
@@ -72,6 +74,13 @@ actions.go=el=>ICH.go(el.dataset.to);
     for(const p of pieces){let use=null;const key=p.el?p.s:p.c?'#o':p.s;
       const l=pool.get(key);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
       if(!use&&p.el&&p.inner){/* same opening tag: update inside */for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.__st===p.st&&o.__in!=null){const sub=splitTop(p.inner);if(!sub)break;syncStr(o,sub);o.__sig=p.s;o.__in=p.inner;use=o;break}}}
+      /* v1.21.9: the same row (same tag and data-id) whose classes changed, e.g. a DM row when someone comes online: update its
+         attributes and its inside instead of throwing it away and drawing it again (that redrew every avatar, nameplate and
+         emoji picture in it, so busy lists flashed) */
+      if(!use&&p.el&&p.inner){const k=idKey(p.st);if(k)for(const o of olds){if(used.has(o)||o.nodeType!==1||o.__in==null||!o.__st||idKey(o.__st)!==k)continue;
+        const sub=splitTop(p.inner),t=sub&&one(p.st+'</'+o.tagName.toLowerCase()+'>');if(!sub||!t||t.nodeType!==1)break;
+        [...o.attributes].forEach(x=>{if(!t.hasAttribute(x.name))o.removeAttribute(x.name)});[...t.attributes].forEach(x=>{if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value)});
+        syncStr(o,sub);o.__sig=p.s;o.__st=p.st;o.__in=p.inner;use=o;break}}
       if(!use){if(p.el){use=one(p.s);if(!use)return false;use.__sig=p.s;use.__st=p.st;use.__in=p.inner;if(use.nodeType===1&&p.inner&&use.childNodes.length){const sub=splitTop(p.inner);if(sub)stamp(use,sub)}}
         else if(p.c)use=document.createComment('');else if(p.s.indexOf('&')<0)use=document.createTextNode(p.s);else{use=one(p.s);if(!use)return false}}
       used.add(use);if(use!==ref)a.insertBefore(use,ref);ref=use.nextSibling}

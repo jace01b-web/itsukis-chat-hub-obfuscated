@@ -1,8 +1,8 @@
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.8';
+window.ICH.VERSION='1.21.9';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-20';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.8+20261220.204641';
-window.ICH.BUILD_N=20261220204641;
+window.ICH.BUILD_ID='1.21.9+20261221.010322';
+window.ICH.BUILD_N=20261221010322;

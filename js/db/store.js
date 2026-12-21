@@ -3,7 +3,7 @@
  * not in the views: privacy-gated DMs, server-scoped bans/mutes, permission math, owner-only deletion. */
 (function(){
 'use strict';
-const ICH=window.ICH, D=()=>ICH.IDB, uid=ICH.uid;
+const ICH=window.ICH, D=()=>ICH.IDB, uid=ICH.uid, N0=x=>Number(x)||0, DMSEEN=new Map();
 const now=()=>Date.now();
 /* v1.19.1: a message's id is also its database key, and channels load the newest keys. Ids used to come from this
    computer's clock: on a computer whose clock was slow, a new message got an "old" key, fell outside the newest 50 and
@@ -129,7 +129,10 @@ const Store={
      back on its own when a newer message arrives, like Discord. Pinned DMs always stay. Favorites never touch this list. */
   dms(){const me=Store.meId(),pins=Store.pref('pinnedDms',[]),closed=Store.pref('closedDms',{})||{};
     const newest={};D().all('messages').forEach(m=>{if(m&&m.chId&&(!m.visibleTo||m.visibleTo===me)&&(!newest[m.chId]||m.at>newest[m.chId]))newest[m.chId]=m.at});
-    return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>Object.assign({},d,{lastAt:Math.max(+d.lastAt||0,newest[d.id]||0),pinned:pins.includes(d.id)}))
+    /* v1.21.9: a DM's last-message time only goes forward (DMSEEN). It came from whichever messages were loaded at that
+       moment, so as chats loaded and unloaded the list kept reordering, and a DM you had closed kept vanishing and coming
+       back: the flashing DM list people reported. */
+    return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>{const t=Math.max(+d.lastAt||0,newest[d.id]||0,DMSEEN.get(d.id)||0);DMSEEN.set(d.id,t);return Object.assign({},d,{lastAt:t,pinned:pins.includes(d.id)})})
       .filter(d=>{if(d.pinned)return true;const c=typeof closed==='object'?+closed[d.id]||0:0;if(c)return d.lastAt>c;return !(d.hidden&&d.hidden[me])})
       .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt)||String(a.id).localeCompare(String(b.id)));},
   dm(id){return D().get('dms',id)||null},
@@ -256,7 +259,7 @@ const Store={
     const list=D().all('servers').filter(s=>Store.isMember(s.id,u));
     return list.sort((a,b)=>{const ia=order.indexOf(a.id),ib=order.indexOf(b.id);return (ia<0?999:ia)-(ib<0?999:ib)||a.createdAt-b.createdAt})},
   moveServer(id,dir){const l=Store.serversOf().map(s=>s.id),i=l.indexOf(id),j=i+dir;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];Store.setPref('serverOrder',l)},
-  channels:sid=>D().where('channels',c=>c.serverId===sid).sort((a,b)=>a.pos-b.pos),
+  channels:sid=>D().where('channels',c=>c.serverId===sid).sort((a,b)=>(a.pos-b.pos)||String(a.id).localeCompare(String(b.id))),
   channel:id=>D().get('channels',id),
   firstChannel(sid){return Store.channels(sid).find(c=>c.type==='text'||c.type==='announce')},
   TEMPLATES:{
@@ -274,7 +277,7 @@ const Store={
     D().put('servers',{id:sid,name,ownerId:me,createdAt:now(),desc:'',template:t.label,icon:icon||{c1:'hsl('+hue+',70%,45%)',c2:'hsl('+((hue+50)%360)+',75%,35%)',text:name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},community:false});
     D().put('roles',{id:everyoneId(sid),serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,desc:'Default permissions for every member.',perms:Store.defaultPerms()});
     D().put('members',{id:sid+':'+me,serverId:sid,userId:me,roles:[],nick:'',joinedAt:now()});
-    let pos=0;t.cats.forEach(([cat,chs])=>{const cid=uid('c');D().put('channels',{id:cid,serverId:sid,name:cat,type:'category',pos:pos++,parent:null});
+    let pos=0;t.cats.forEach(([cat,chs])=>{const cid='cat:'+sid+':'+uid('k')/* v1.21.9: the id the database uses, so it isn't listed twice */;D().put('channels',{id:cid,serverId:sid,name:cat,type:'category',pos:pos++,parent:null});
       chs.forEach(([n,ty])=>D().put('channels',{id:uid('c'),serverId:sid,name:n,type:ty,pos:pos++,parent:cid,topic:''}))});
     Store.track('serverCreate');Store.logMod(sid,'server_create',me,'Created the server');
     return ok({server:Store.server(sid)});
@@ -290,16 +293,18 @@ const Store={
     name=String(name||'').trim();if(!name)return fail('Channel name is required.');
     if(type!=='voice'&&type!=='category')name=name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-_]/g,'');
     if(!name)return fail('Invalid channel name.');
-    const chs=Store.channels(sid),c={id:uid('c'),serverId:sid,name,type:type||'text',parent:parent||null,pos:chs.length?chs[chs.length-1].pos+1:0,topic:topic||'',priv:!!priv};
+    const chs=Store.channels(sid),c={id:type==='category'?'cat:'+sid+':'+uid('k'):uid('c')/* v1.21.9: categories get the database's id (were listed twice) */,serverId:sid,name,type:type||'text',parent:parent||null,pos:chs.length?chs[chs.length-1].pos+1:0,topic:topic||'',priv:!!priv};
     D().put('channels',c);Store.logMod(sid,'channel_create',Store.meId(),'Created #'+name);return ok({channel:c})},
   updateChannel(id,p){const c=Store.channel(id);if(!c)return fail('Gone');if(!Store.can(c.serverId,Store.meId(),'manageChannels'))return fail('You need Manage Channels.');D().put('channels',Object.assign({},c,p));return ok()},
   deleteChannel(id){const c=Store.channel(id);if(!c)return fail('Gone');if(!Store.can(c.serverId,Store.meId(),'manageChannels'))return fail('You need Manage Channels.');
     D().all('messages').filter(m=>m.chId===id).forEach(m=>D().del('messages',m.id));D().del('channels',id);Store.logMod(c.serverId,'channel_delete',Store.meId(),'Deleted #'+c.name);return ok()},
   moveChannel(id,dir){const c=Store.channel(id);if(!c||!Store.can(c.serverId,Store.meId(),'manageChannels'))return;
     const sib=Store.channels(c.serverId).filter(x=>x.parent===c.parent&&x.type===c.type);const i=sib.findIndex(x=>x.id===id),o=sib[i+dir];if(!o)return;
-    D().put('channels',Object.assign({},c,{pos:o.pos}));D().put('channels',Object.assign({},o,{pos:c.pos}))},
+    /* v1.21.9: swap, then renumber the group in order (equal numbers used to make moves do nothing) */
+    const base=Math.min(...sib.map(x=>N0(x.pos))),nl=sib.slice();nl[i]=o;nl[i+dir]=c;nl.forEach((x,j)=>{if(N0(x.pos)!==base+j)D().put('channels',Object.assign({},x,{pos:base+j}))})},
   /* ---------- roles & permissions ---------- */
-  roles:sid=>D().where('roles',r=>r.serverId===sid).sort((a,b)=>b.pos-a.pos),
+  roleCmp:(a,b)=>(b.pos-a.pos)||String(a.id).localeCompare(String(b.id)),
+  roles:sid=>D().where('roles',r=>r.serverId===sid).sort(Store.roleCmp),
   role:id=>D().get('roles',id),
   memberRoles(sid,u){const m=Store.member(sid,u);if(!m)return[];return Store.roles(sid).filter(r=>(m.roles||[]).includes(r.id))},
   topPos(sid,u){const s=Store.server(sid);if(s&&s.ownerId===u)return 9999;return Math.max(0,...Store.memberRoles(sid,u).map(r=>r.pos))},
@@ -319,8 +324,9 @@ const Store={
   canManageMember(sid,actor,target){if(actor===target)return false;const s=Store.server(sid);if(s&&s.ownerId===target)return false;return Store.topPos(sid,actor)>Store.topPos(sid,target)},
   createRole(sid,p){if(!Store.can(sid,Store.meId(),'manageRoles'))return fail('You need Manage Roles.');
     const rs=Store.roles(sid).filter(r=>r.pos>0),me=Store.topPos(sid,Store.meId());
-    const r=Object.assign({id:uid('r'),serverId:sid,name:'new role',color:'#99aab5',pos:1,hoist:false,desc:'',perms:{}},p||{});
-    r.pos=1;rs.forEach(x=>{if(x.pos>=1)D().put('roles',Object.assign({},x,{pos:x.pos+1}))});
+    const r=Object.assign({id:'r:'+sid+':'+uid('r')/* v1.21.9: the id the database gives it back with (was listed twice) */,serverId:sid,name:'new role',color:'#99aab5',pos:1,hoist:false,desc:'',perms:{}},p||{});
+    /* v1.21.9: new roles go just above @everyone; the others are renumbered once, in order (ties used to swap at random) */
+    r.pos=1;rs.slice().sort(Store.roleCmp).reverse().forEach((x,i)=>{if(x.pos!==i+2)D().put('roles',Object.assign({},x,{pos:i+2}))});
     D().put('roles',r);Store.logMod(sid,'role_create',Store.meId(),'Created role '+r.name);return ok({role:r})},
   updateRole(id,p){const r=Store.role(id);if(!r)return fail('Gone');const me=Store.meId();if(!Store.can(r.serverId,me,'manageRoles'))return fail('You need Manage Roles.');
     const s=Store.server(r.serverId);if(s.ownerId!==me&&r.pos>0&&r.pos>=Store.topPos(r.serverId,me))return fail('That role is above your highest role.');
@@ -333,7 +339,8 @@ const Store={
   moveRole(id,dir){const r=Store.role(id);if(!r||r.pos===0)return fail('x');const me=Store.meId(),sid=r.serverId;if(!Store.can(sid,me,'manageRoles'))return fail('You need Manage Roles.');
     const l=Store.roles(sid).filter(x=>x.pos>0),i=l.findIndex(x=>x.id===id),o=l[i-dir];if(!o)return fail('x');
     const s=Store.server(sid);if(s.ownerId!==me&&(r.pos>=Store.topPos(sid,me)||o.pos>=Store.topPos(sid,me)))return fail('Hierarchy: can\u2019t move roles at or above your own.');
-    D().put('roles',Object.assign({},r,{pos:o.pos}));D().put('roles',Object.assign({},o,{pos:r.pos}));return ok()},
+    /* v1.21.9: swap the two in the list, then number everything top to bottom (n … 1). Swapping two equal numbers did nothing before. */
+    const nl=l.slice();nl[i]=o;nl[i-dir]=r;const n=nl.length;nl.forEach((x,j)=>{const want=n-j;if(x.pos!==want)D().put('roles',Object.assign({},x,{pos:want}))});return ok()},
   assignRole(sid,u,rid,on){const me=Store.meId();if(!Store.can(sid,me,'manageRoles'))return fail('You need Manage Roles.');
     const r=Store.role(rid),m=Store.member(sid,u);if(!r||!m)return fail('Gone');
     if(Store.server(sid).ownerId!==me&&r.pos>=Store.topPos(sid,me))return fail('That role is above your highest role.');

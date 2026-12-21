@@ -1,6 +1,13 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, and fixes for roles, channels and flashing DMs',items:[
+    ['new','Report Console for the site owner (Reports in the sidebar): every report in one place, grouped by what was reported, with how many people reported it. A reported message shows exactly as it looks in chat (pictures and all) with the messages around it, where it was sent, who reported it and why. If it was deleted or edited afterwards, you still see what it said.'],
+    ['new','From a report you can open the author’s or a reporter’s profile, open their account tools, delete the message or server, or dismiss it.'],
+    ['new','Watch a server without joining it: see its channels, members and live messages, read-only. Nobody in the server can see you.'],
+    ['fix','Making a new role made two broken roles. It makes one now, and roles move up and down properly (moving did nothing when two roles had the same position).'],
+    ['fix','New categories (and the ones a new server starts with) showed up twice for a while. They show once now, and old doubles are cleaned up. Channels move up and down properly too.'],
+    ['fix','DMs flashing and disappearing: the DM list kept reordering and drawing every row again whenever someone came online or a chat loaded. Rows now update in place, the order stays put, and a DM you closed doesn’t keep popping back.']]},
   {v:'1.21.8',date:'December 20, 2026',title:'Emoji styles, and nicer chat bubbles',items:[
     ['new','Emoji now look like Discord’s everywhere in ICH: messages, reactions, the emoji picker, names and bios.'],
     ['new','Pick how emoji look in Settings → Appearance → Emoji: Discord style (the default), Windows 11, 3D, Google, or your device’s own emoji (Apple emoji on an iPhone, iPad or Mac). Your choice is saved to your account.'],

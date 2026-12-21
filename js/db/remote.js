@@ -668,6 +668,12 @@ const api={
 function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:new Set()});const next=new Set();
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
   seg.ids.forEach(id=>{if(!next.has(id)){if(store==='messages'&&(pendingMsgs.has(id)||keepMine(id)))return;let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
+  /* v1.21.9: a role or category made before this version was kept twice: once under the id this browser made up and once
+     under the database's id. Rows of this server that aren't in the database's list and don't use its ids are dropped. */
+  if(store==='roles'||store==='channels'){const m=/^(?:serverRoles\/|ch:)(.+)$/.exec(path),sid=m&&m[1];
+    if(sid&&sid!==OFFICIAL)[...cache[store].values()].forEach(r=>{if(!r||r.serverId!==sid||next.has(r.id))return;
+      const canon=store==='roles'?(String(r.id).startsWith('r:'+sid+':')||r.id==='r_everyone_'+sid):(r.type!=='category'||String(r.id).startsWith('cat:'+sid+':'));
+      if(!canon)cache[store].delete(r.id)})}
   seg.ids=next;emit(store,'sync',path)}
 function onv(path,cb,opts,tries){let q=FB.ref(db,path);
   /* v1.19.1: byAt = the newest by message time (the database's clock), so a sender's wrong computer clock can't hide a message */
@@ -967,6 +973,15 @@ R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[s
 /* v1.12: Winterfest's live dates (xmas/pub/live) arrive: open or close #winter-chat */
 /* v1.12: small live listeners for the event page (cleared on sign-out like every other listener) */
 R.listenRaw=(path,cb)=>listenRaw(path,cb,null,'x:'+path);
+/* v1.21.9 report console (js/features/modview.js): raw message rows -> message objects, a few messages around one key,
+   and a live view of a chat that you haven't joined (returns its stop function) */
+R.rowOf=(key,mid,x)=>{try{return msgRow(key,mid,x)}catch(_){return null}};
+R.getQ=async(path,o)=>{o=o||{};if(!FB||!db)throw new Error('offline');let q=FB.ref(db,path);
+  if(o.before!=null)q=FB.query(q,FB.orderByKey(),FB.endAt(String(o.before)),FB.limitToLast(o.n||10));
+  else if(o.after!=null)q=FB.query(q,FB.orderByKey(),FB.startAt(String(o.after)),FB.limitToFirst(o.n||10));
+  else if(o.last)q=FB.query(q,FB.limitToLast(o.last));
+  const sn=await FB.get(q);return sn&&sn.val?sn.val():null};
+R.watchPath=(path,cb,opts)=>onv(path,(v,err)=>cb(v,err),opts||null);
 R.unlisten=path=>{const k='x:'+path,u=unsubs.get(k);if(u){try{u()}catch(_){}unsubs.delete(k)}};
 /* v1.20.6: the event also starts / ends by the clock: rebuild the official server's roles and channels when it does */
 {let wasW=null;setInterval(()=>{if(!ME)return;const w=winterOn();if(wasW!==null&&w!==wasW){buildOfficial();if(w)watchPreview('winter')}wasW=w},60000)}

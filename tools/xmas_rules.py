@@ -763,6 +763,7 @@ def v1218(r):
         '$x': {'.validate': 'false'}}
 
 
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message

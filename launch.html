@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.21.8+20261220.204641">
+<meta name="ich-build" content="1.21.9+20261221.010322">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3996,6 +3996,88 @@ button img.emo{max-width:100%;max-height:100%}
 .msg[class*=" bb-wf"]:hover{background:transparent!important}
 
 </style>
+<style data-src="css/modview.css">
+/* css/modview.css - v1.21.9 Report Console (js/features/modview.js) */
+.page-modview{padding:0!important;overflow:hidden!important;display:flex}
+.mv{display:flex;flex:1;min-height:0;height:100%;width:100%}
+.mv-left{width:340px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--border,rgba(255,255,255,.08));background:var(--bg-side,#2b2d31);min-height:0}
+.mv-search{display:flex;align-items:center;gap:6px;margin:12px 12px 8px;padding:0 10px;border-radius:6px;background:var(--bg-float,#1e1f22);color:var(--text-muted)}
+.mv-search .input{background:transparent!important;border:0!important;box-shadow:none!important;padding-left:0;height:34px}
+.mv-chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;border-bottom:1px solid var(--border,rgba(255,255,255,.08))}
+.mv-chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.1));background:transparent;color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.mv-chip span{opacity:.65;margin-left:2px}.mv-chip.on{background:#fff;color:#111;border-color:#fff}
+.mv-list{flex:1;overflow-y:auto;padding:6px;scrollbar-width:thin}
+.mv-row{display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px;border-radius:8px;background:none;border:0;color:var(--text);text-align:left;cursor:pointer;position:relative}
+.mv-row:hover{background:rgba(255,255,255,.04)}.mv-row.sel{background:rgba(255,255,255,.08)}
+.mv-row[hidden]{display:none}
+.mv-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mv-r1{display:flex;align-items:center;gap:6px;min-width:0}.mv-r1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.mv-r2{font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-r3{font-size:12px;color:var(--text-muted);opacity:.8}
+.mv-k{flex:none;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:4px;background:#4e5058;color:#fff}
+.mv-k.k-m{background:#5865f2}.mv-k.k-s{background:#23a55a}.mv-k.k-u{background:#f0b232;color:#1e1f22}
+.mv-k.big{font-size:12px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px}
+.mv-n{flex:none;min-width:22px;height:22px;border-radius:11px;padding:0 6px;display:grid;place-items:center;font-size:12px;font-weight:800;background:#4e5058;color:#fff}
+.mv-n.hot{background:#f23f43}
+.mv-av0{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;background:#4e5058;color:#fff;flex:none}
+.mv-av0.big{width:36px;height:36px}.mv-av0.huge{width:64px;height:64px;border-radius:16px}
+.mv-right{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 40px;scrollbar-width:thin}
+.mv-empty{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;color:var(--text-muted)}
+.mv-empty b{color:var(--text);font-size:18px}
+.mv-dh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mv-where{display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:10px;color:var(--text)}
+.mv-chat{border-radius:10px;background:var(--bg-main,#313338);border:1px solid var(--border,rgba(255,255,255,.08));padding:8px 0;max-height:520px;overflow-y:auto;scrollbar-width:thin}
+.mv-msg{display:flex;gap:14px;padding:6px 16px;position:relative}
+.mv-msg:hover{background:rgba(255,255,255,.025)}
+.mv-msg.hl{background:rgba(242,63,67,.1);box-shadow:inset 3px 0 0 #f23f43}
+.mv-mb{flex:1;min-width:0}
+.mv-mh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mv-mn{font-weight:600;cursor:pointer}.mv-mn:hover{text-decoration:underline}
+.mv-mh time{font-size:12px;color:var(--text-muted)}
+.mv-flag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;text-transform:uppercase;color:#fff;background:#f23f43;border-radius:4px;padding:0 6px}
+.mv-mt{line-height:1.375;word-break:break-word;white-space:pre-wrap}
+.mv-img{display:block;margin-top:6px;max-width:360px}
+.mv-img img{max-width:100%;max-height:300px;border-radius:8px;display:block}
+.mv-file{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg-float,#2b2d31);font-size:14px}
+.mv-note{display:flex;align-items:flex-start;gap:8px;margin:8px 16px;padding:10px 12px;border-radius:8px;background:rgba(240,178,50,.1);color:var(--text);font-size:14px}
+.mv-note.err{background:rgba(242,63,67,.12)}
+.mv-note q{font-style:italic}
+.mv-load{display:flex;align-items:center;gap:8px;padding:16px;color:var(--text-muted)}
+.mv-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.mv-acts .btn{display:inline-flex;align-items:center;gap:4px}
+.mv-sh{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.mv-reps{display:flex;flex-direction:column;gap:6px}
+.mv-rep{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--bg-float,#2b2d31)}
+.mv-why{flex:1;min-width:0;font-size:14px}
+.mv-rep time{font-size:12px;color:var(--text-muted);flex:none}
+.mv-person{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;border-radius:999px;background:rgba(255,255,255,.06);border:0;color:var(--text);cursor:pointer;max-width:240px;flex:none}
+.mv-person:hover{background:rgba(255,255,255,.12)}
+.mv-person b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mv-person small{font-size:11px;color:var(--text-muted)}
+.mv-srv{display:flex;gap:16px;align-items:center;padding:16px;border-radius:10px;background:var(--bg-float,#2b2d31)}
+.mv-srv h3{margin:0 0 2px;font-size:20px}
+.mv-stats{display:flex;gap:12px;margin-top:6px;font-size:13px;color:var(--text-muted)}
+.mv-owner{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--text-muted)}
+.mv-pcard{max-width:340px;border-radius:10px;overflow:hidden;border:1px solid var(--border,rgba(255,255,255,.08))}
+/* watching a server */
+.mv-mon{display:flex;flex:1;min-height:0;height:100%;width:100%}
+.mv-mside{width:232px;flex:none;background:var(--bg-side,#2b2d31);overflow-y:auto;padding:0 8px 12px;scrollbar-width:thin}
+.mv-msrv{display:flex;align-items:center;gap:8px;height:48px;padding:0 8px;border-bottom:1px solid var(--border,rgba(255,255,255,.08));margin:0 -8px 8px;font-size:15px}
+.mv-msrv b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-mcat{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--text-muted);padding:14px 8px 4px}
+.mv-mch{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 8px;border-radius:4px;border:0;background:none;color:var(--text-muted);font-size:15px;cursor:pointer;text-align:left}
+.mv-mch:hover{background:rgba(255,255,255,.04);color:var(--text)}.mv-mch.sel{background:rgba(255,255,255,.08);color:var(--text)}
+.mv-mch.voice{cursor:default;opacity:.6}
+.mv-mmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.mv-mbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:rgba(88,101,242,.14);border-bottom:1px solid rgba(88,101,242,.35)}
+.mv-mbar .btn{margin-left:auto}
+.mv-mlist{flex:1;overflow-y:auto;padding:12px 0 24px;scrollbar-width:thin}
+.mv-mmem{width:240px;flex:none;background:var(--bg-side,#2b2d31);overflow-y:auto;padding:0 8px 12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;scrollbar-width:thin}
+.mv-mmem .mv-person{background:none;max-width:100%;padding:4px 8px 4px 4px;border-radius:6px;width:100%}
+.mv-mmem .mv-person:hover{background:rgba(255,255,255,.06)}
+@media (max-width:900px){.mv-left{width:280px}.mv-mmem{display:none}}
+@media (max-width:700px){.mv{flex-direction:column}.mv-left{width:auto;max-height:45%;border-right:0;border-bottom:1px solid var(--border)}.mv-mside{width:170px}}
+
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -4102,12 +4184,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.21.8';
+window.ICH.VERSION='1.21.9';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-20';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.21.8+20261220.204641';
-window.ICH.BUILD_N=20261220204641;
+window.ICH.BUILD_ID='1.21.9+20261221.010322';
+window.ICH.BUILD_N=20261221010322;
 
 </script>
 <script data-src="js/core/config.js">
@@ -5939,6 +6021,12 @@ const api={
 function setSeg(store,path,rows){const seg=segs[path]||(segs[path]={store,ids:new Set()});const next=new Set();
   rows.forEach(r=>{const id=r[kp(store)];next.add(id);cache[store].set(id,r)});
   seg.ids.forEach(id=>{if(!next.has(id)){if(store==='messages'&&(pendingMsgs.has(id)||keepMine(id)))return;let elsewhere=false;for(const p in segs)if(p!==path&&segs[p].store===store&&segs[p].ids.has(id))elsewhere=true;if(!elsewhere)cache[store].delete(id)}});
+  /* v1.21.9: a role or category made before this version was kept twice: once under the id this browser made up and once
+     under the database's id. Rows of this server that aren't in the database's list and don't use its ids are dropped. */
+  if(store==='roles'||store==='channels'){const m=/^(?:serverRoles\/|ch:)(.+)$/.exec(path),sid=m&&m[1];
+    if(sid&&sid!==OFFICIAL)[...cache[store].values()].forEach(r=>{if(!r||r.serverId!==sid||next.has(r.id))return;
+      const canon=store==='roles'?(String(r.id).startsWith('r:'+sid+':')||r.id==='r_everyone_'+sid):(r.type!=='category'||String(r.id).startsWith('cat:'+sid+':'));
+      if(!canon)cache[store].delete(r.id)})}
   seg.ids=next;emit(store,'sync',path)}
 function onv(path,cb,opts,tries){let q=FB.ref(db,path);
   /* v1.19.1: byAt = the newest by message time (the database's clock), so a sender's wrong computer clock can't hide a message */
@@ -6238,6 +6326,15 @@ R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[s
 /* v1.12: Winterfest's live dates (xmas/pub/live) arrive: open or close #winter-chat */
 /* v1.12: small live listeners for the event page (cleared on sign-out like every other listener) */
 R.listenRaw=(path,cb)=>listenRaw(path,cb,null,'x:'+path);
+/* v1.21.9 report console (js/features/modview.js): raw message rows -> message objects, a few messages around one key,
+   and a live view of a chat that you haven't joined (returns its stop function) */
+R.rowOf=(key,mid,x)=>{try{return msgRow(key,mid,x)}catch(_){return null}};
+R.getQ=async(path,o)=>{o=o||{};if(!FB||!db)throw new Error('offline');let q=FB.ref(db,path);
+  if(o.before!=null)q=FB.query(q,FB.orderByKey(),FB.endAt(String(o.before)),FB.limitToLast(o.n||10));
+  else if(o.after!=null)q=FB.query(q,FB.orderByKey(),FB.startAt(String(o.after)),FB.limitToFirst(o.n||10));
+  else if(o.last)q=FB.query(q,FB.limitToLast(o.last));
+  const sn=await FB.get(q);return sn&&sn.val?sn.val():null};
+R.watchPath=(path,cb,opts)=>onv(path,(v,err)=>cb(v,err),opts||null);
 R.unlisten=path=>{const k='x:'+path,u=unsubs.get(k);if(u){try{u()}catch(_){}unsubs.delete(k)}};
 /* v1.20.6: the event also starts / ends by the clock: rebuild the official server's roles and channels when it does */
 {let wasW=null;setInterval(()=>{if(!ME)return;const w=winterOn();if(wasW!==null&&w!==wasW){buildOfficial();if(w)watchPreview('winter')}wasW=w},60000)}
@@ -6652,7 +6749,7 @@ const E=ICH.Entitlements={
  * not in the views: privacy-gated DMs, server-scoped bans/mutes, permission math, owner-only deletion. */
 (function(){
 'use strict';
-const ICH=window.ICH, D=()=>ICH.IDB, uid=ICH.uid;
+const ICH=window.ICH, D=()=>ICH.IDB, uid=ICH.uid, N0=x=>Number(x)||0, DMSEEN=new Map();
 const now=()=>Date.now();
 /* v1.19.1: a message's id is also its database key, and channels load the newest keys. Ids used to come from this
    computer's clock: on a computer whose clock was slow, a new message got an "old" key, fell outside the newest 50 and
@@ -6778,7 +6875,10 @@ const Store={
      back on its own when a newer message arrives, like Discord. Pinned DMs always stay. Favorites never touch this list. */
   dms(){const me=Store.meId(),pins=Store.pref('pinnedDms',[]),closed=Store.pref('closedDms',{})||{};
     const newest={};D().all('messages').forEach(m=>{if(m&&m.chId&&(!m.visibleTo||m.visibleTo===me)&&(!newest[m.chId]||m.at>newest[m.chId]))newest[m.chId]=m.at});
-    return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>Object.assign({},d,{lastAt:Math.max(+d.lastAt||0,newest[d.id]||0),pinned:pins.includes(d.id)}))
+    /* v1.21.9: a DM's last-message time only goes forward (DMSEEN). It came from whichever messages were loaded at that
+       moment, so as chats loaded and unloaded the list kept reordering, and a DM you had closed kept vanishing and coming
+       back: the flashing DM list people reported. */
+    return D().all('dms').filter(d=>d&&Array.isArray(d.members)&&d.members.includes(me)).map(d=>{const t=Math.max(+d.lastAt||0,newest[d.id]||0,DMSEEN.get(d.id)||0);DMSEEN.set(d.id,t);return Object.assign({},d,{lastAt:t,pinned:pins.includes(d.id)})})
       .filter(d=>{if(d.pinned)return true;const c=typeof closed==='object'?+closed[d.id]||0:0;if(c)return d.lastAt>c;return !(d.hidden&&d.hidden[me])})
       .sort((a,b)=>(b.pinned-a.pinned)||(b.lastAt-a.lastAt)||String(a.id).localeCompare(String(b.id)));},
   dm(id){return D().get('dms',id)||null},
@@ -6905,7 +7005,7 @@ const Store={
     const list=D().all('servers').filter(s=>Store.isMember(s.id,u));
     return list.sort((a,b)=>{const ia=order.indexOf(a.id),ib=order.indexOf(b.id);return (ia<0?999:ia)-(ib<0?999:ib)||a.createdAt-b.createdAt})},
   moveServer(id,dir){const l=Store.serversOf().map(s=>s.id),i=l.indexOf(id),j=i+dir;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];Store.setPref('serverOrder',l)},
-  channels:sid=>D().where('channels',c=>c.serverId===sid).sort((a,b)=>a.pos-b.pos),
+  channels:sid=>D().where('channels',c=>c.serverId===sid).sort((a,b)=>(a.pos-b.pos)||String(a.id).localeCompare(String(b.id))),
   channel:id=>D().get('channels',id),
   firstChannel(sid){return Store.channels(sid).find(c=>c.type==='text'||c.type==='announce')},
   TEMPLATES:{
@@ -6923,7 +7023,7 @@ const Store={
     D().put('servers',{id:sid,name,ownerId:me,createdAt:now(),desc:'',template:t.label,icon:icon||{c1:'hsl('+hue+',70%,45%)',c2:'hsl('+((hue+50)%360)+',75%,35%)',text:name.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},community:false});
     D().put('roles',{id:everyoneId(sid),serverId:sid,name:'@everyone',color:'',pos:0,hoist:false,desc:'Default permissions for every member.',perms:Store.defaultPerms()});
     D().put('members',{id:sid+':'+me,serverId:sid,userId:me,roles:[],nick:'',joinedAt:now()});
-    let pos=0;t.cats.forEach(([cat,chs])=>{const cid=uid('c');D().put('channels',{id:cid,serverId:sid,name:cat,type:'category',pos:pos++,parent:null});
+    let pos=0;t.cats.forEach(([cat,chs])=>{const cid='cat:'+sid+':'+uid('k')/* v1.21.9: the id the database uses, so it isn't listed twice */;D().put('channels',{id:cid,serverId:sid,name:cat,type:'category',pos:pos++,parent:null});
       chs.forEach(([n,ty])=>D().put('channels',{id:uid('c'),serverId:sid,name:n,type:ty,pos:pos++,parent:cid,topic:''}))});
     Store.track('serverCreate');Store.logMod(sid,'server_create',me,'Created the server');
     return ok({server:Store.server(sid)});
@@ -6939,16 +7039,18 @@ const Store={
     name=String(name||'').trim();if(!name)return fail('Channel name is required.');
     if(type!=='voice'&&type!=='category')name=name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-_]/g,'');
     if(!name)return fail('Invalid channel name.');
-    const chs=Store.channels(sid),c={id:uid('c'),serverId:sid,name,type:type||'text',parent:parent||null,pos:chs.length?chs[chs.length-1].pos+1:0,topic:topic||'',priv:!!priv};
+    const chs=Store.channels(sid),c={id:type==='category'?'cat:'+sid+':'+uid('k'):uid('c')/* v1.21.9: categories get the database's id (were listed twice) */,serverId:sid,name,type:type||'text',parent:parent||null,pos:chs.length?chs[chs.length-1].pos+1:0,topic:topic||'',priv:!!priv};
     D().put('channels',c);Store.logMod(sid,'channel_create',Store.meId(),'Created #'+name);return ok({channel:c})},
   updateChannel(id,p){const c=Store.channel(id);if(!c)return fail('Gone');if(!Store.can(c.serverId,Store.meId(),'manageChannels'))return fail('You need Manage Channels.');D().put('channels',Object.assign({},c,p));return ok()},
   deleteChannel(id){const c=Store.channel(id);if(!c)return fail('Gone');if(!Store.can(c.serverId,Store.meId(),'manageChannels'))return fail('You need Manage Channels.');
     D().all('messages').filter(m=>m.chId===id).forEach(m=>D().del('messages',m.id));D().del('channels',id);Store.logMod(c.serverId,'channel_delete',Store.meId(),'Deleted #'+c.name);return ok()},
   moveChannel(id,dir){const c=Store.channel(id);if(!c||!Store.can(c.serverId,Store.meId(),'manageChannels'))return;
     const sib=Store.channels(c.serverId).filter(x=>x.parent===c.parent&&x.type===c.type);const i=sib.findIndex(x=>x.id===id),o=sib[i+dir];if(!o)return;
-    D().put('channels',Object.assign({},c,{pos:o.pos}));D().put('channels',Object.assign({},o,{pos:c.pos}))},
+    /* v1.21.9: swap, then renumber the group in order (equal numbers used to make moves do nothing) */
+    const base=Math.min(...sib.map(x=>N0(x.pos))),nl=sib.slice();nl[i]=o;nl[i+dir]=c;nl.forEach((x,j)=>{if(N0(x.pos)!==base+j)D().put('channels',Object.assign({},x,{pos:base+j}))})},
   /* ---------- roles & permissions ---------- */
-  roles:sid=>D().where('roles',r=>r.serverId===sid).sort((a,b)=>b.pos-a.pos),
+  roleCmp:(a,b)=>(b.pos-a.pos)||String(a.id).localeCompare(String(b.id)),
+  roles:sid=>D().where('roles',r=>r.serverId===sid).sort(Store.roleCmp),
   role:id=>D().get('roles',id),
   memberRoles(sid,u){const m=Store.member(sid,u);if(!m)return[];return Store.roles(sid).filter(r=>(m.roles||[]).includes(r.id))},
   topPos(sid,u){const s=Store.server(sid);if(s&&s.ownerId===u)return 9999;return Math.max(0,...Store.memberRoles(sid,u).map(r=>r.pos))},
@@ -6968,8 +7070,9 @@ const Store={
   canManageMember(sid,actor,target){if(actor===target)return false;const s=Store.server(sid);if(s&&s.ownerId===target)return false;return Store.topPos(sid,actor)>Store.topPos(sid,target)},
   createRole(sid,p){if(!Store.can(sid,Store.meId(),'manageRoles'))return fail('You need Manage Roles.');
     const rs=Store.roles(sid).filter(r=>r.pos>0),me=Store.topPos(sid,Store.meId());
-    const r=Object.assign({id:uid('r'),serverId:sid,name:'new role',color:'#99aab5',pos:1,hoist:false,desc:'',perms:{}},p||{});
-    r.pos=1;rs.forEach(x=>{if(x.pos>=1)D().put('roles',Object.assign({},x,{pos:x.pos+1}))});
+    const r=Object.assign({id:'r:'+sid+':'+uid('r')/* v1.21.9: the id the database gives it back with (was listed twice) */,serverId:sid,name:'new role',color:'#99aab5',pos:1,hoist:false,desc:'',perms:{}},p||{});
+    /* v1.21.9: new roles go just above @everyone; the others are renumbered once, in order (ties used to swap at random) */
+    r.pos=1;rs.slice().sort(Store.roleCmp).reverse().forEach((x,i)=>{if(x.pos!==i+2)D().put('roles',Object.assign({},x,{pos:i+2}))});
     D().put('roles',r);Store.logMod(sid,'role_create',Store.meId(),'Created role '+r.name);return ok({role:r})},
   updateRole(id,p){const r=Store.role(id);if(!r)return fail('Gone');const me=Store.meId();if(!Store.can(r.serverId,me,'manageRoles'))return fail('You need Manage Roles.');
     const s=Store.server(r.serverId);if(s.ownerId!==me&&r.pos>0&&r.pos>=Store.topPos(r.serverId,me))return fail('That role is above your highest role.');
@@ -6982,7 +7085,8 @@ const Store={
   moveRole(id,dir){const r=Store.role(id);if(!r||r.pos===0)return fail('x');const me=Store.meId(),sid=r.serverId;if(!Store.can(sid,me,'manageRoles'))return fail('You need Manage Roles.');
     const l=Store.roles(sid).filter(x=>x.pos>0),i=l.findIndex(x=>x.id===id),o=l[i-dir];if(!o)return fail('x');
     const s=Store.server(sid);if(s.ownerId!==me&&(r.pos>=Store.topPos(sid,me)||o.pos>=Store.topPos(sid,me)))return fail('Hierarchy: can\u2019t move roles at or above your own.');
-    D().put('roles',Object.assign({},r,{pos:o.pos}));D().put('roles',Object.assign({},o,{pos:r.pos}));return ok()},
+    /* v1.21.9: swap the two in the list, then number everything top to bottom (n … 1). Swapping two equal numbers did nothing before. */
+    const nl=l.slice();nl[i]=o;nl[i-dir]=r;const n=nl.length;nl.forEach((x,j)=>{const want=n-j;if(x.pos!==want)D().put('roles',Object.assign({},x,{pos:want}))});return ok()},
   assignRole(sid,u,rid,on){const me=Store.meId();if(!Store.can(sid,me,'manageRoles'))return fail('You need Manage Roles.');
     const r=Store.role(rid),m=Store.member(sid,u);if(!r||!m)return fail('Gone');
     if(Store.server(sid).ownerId!==me&&r.pos>=Store.topPos(sid,me))return fail('That role is above your highest role.');
@@ -7299,6 +7403,8 @@ actions.go=el=>ICH.go(el.dataset.to);
   const tpl=document.createElement('template');
   /* one piece of html -> its node (null if it doesn't make exactly one) */
   function one(s){tpl.innerHTML=s;const c=tpl.content;if(c.childNodes.length!==1)return null;const nd=c.firstChild;c.removeChild(nd);return nd}
+  const IDA=/\sdata-(?:id|mid|uid)="([^"]*)"/,TAGN=/^<([a-zA-Z][a-zA-Z0-9-]*)/;
+  const idKey=st=>{const m=IDA.exec(st),n=TAGN.exec(st);return m&&n?n[1].toLowerCase()+'#'+m[1]:null};
   const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?n.nodeValue:'#o';
   function stamp(el,pieces,d){/* after a plain innerHTML: remember each child's piece (a few levels down) */const kids=el.childNodes;if(kids.length!==pieces.length)return;d=d||0;
     for(let i=0;i<kids.length;i++){const k=kids[i],p=pieces[i];if(k.nodeType===1&&p.el){k.__sig=p.s;k.__st=p.st;k.__in=p.inner;if(d<3&&p.inner&&k.firstChild){const sub=splitTop(p.inner);if(sub)stamp(k,sub,d+1)}}}}
@@ -7308,6 +7414,13 @@ actions.go=el=>ICH.go(el.dataset.to);
     for(const p of pieces){let use=null;const key=p.el?p.s:p.c?'#o':p.s;
       const l=pool.get(key);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
       if(!use&&p.el&&p.inner){/* same opening tag: update inside */for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.__st===p.st&&o.__in!=null){const sub=splitTop(p.inner);if(!sub)break;syncStr(o,sub);o.__sig=p.s;o.__in=p.inner;use=o;break}}}
+      /* v1.21.9: the same row (same tag and data-id) whose classes changed, e.g. a DM row when someone comes online: update its
+         attributes and its inside instead of throwing it away and drawing it again (that redrew every avatar, nameplate and
+         emoji picture in it, so busy lists flashed) */
+      if(!use&&p.el&&p.inner){const k=idKey(p.st);if(k)for(const o of olds){if(used.has(o)||o.nodeType!==1||o.__in==null||!o.__st||idKey(o.__st)!==k)continue;
+        const sub=splitTop(p.inner),t=sub&&one(p.st+'</'+o.tagName.toLowerCase()+'>');if(!sub||!t||t.nodeType!==1)break;
+        [...o.attributes].forEach(x=>{if(!t.hasAttribute(x.name))o.removeAttribute(x.name)});[...t.attributes].forEach(x=>{if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value)});
+        syncStr(o,sub);o.__sig=p.s;o.__st=p.st;o.__in=p.inner;use=o;break}}
       if(!use){if(p.el){use=one(p.s);if(!use)return false;use.__sig=p.s;use.__st=p.st;use.__in=p.inner;if(use.nodeType===1&&p.inner&&use.childNodes.length){const sub=splitTop(p.inner);if(sub)stamp(use,sub)}}
         else if(p.c)use=document.createComment('');else if(p.s.indexOf('&')<0)use=document.createTextNode(p.s);else{use=one(p.s);if(!use)return false}}
       used.add(use);if(use!==ref)a.insertBefore(use,ref);ref=use.nextSibling}
@@ -9550,7 +9663,9 @@ function homeSidebar(){
   const nav=(id,ic,label,to,extra)=>'<button class="navrow'+(pg===id?' active':'')+'" data-act="go" data-to="'+to+'">'+icon(ic,20)+'<span class="nv-l">'+label+'</span>'+(extra||'')+'</button>';
   h+=nav('friends','friends','Friends','friends/'+(S().pref('friendsTab','online')),pend?'<span class="nbadge inline">'+ui.cnt(pend)+'</span>':'')+nav('nitro','nitro','Nitro Home','nitro','<span class="chip offer">'+icon('offer',11)+'OFFER</span>')+nav('shop','shop','Shop','shop/featured')+
     /* v1.14.6: Message Requests, like Discord's: shown while there are any (or while you're on the page) */
-    (()=>{let n=0;try{n=S().msgRequests?(S().msgRequests()||[]).length:0}catch(e){console.error('[ich] sidebar msg requests',e)}return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+nav('quests','quest','Quests','quests/all')+
+    (()=>{let n=0;try{n=S().msgRequests?(S().msgRequests()||[]).length:0}catch(e){console.error('[ich] sidebar msg requests',e)}return n||pg==='requests'?nav('requests','inbox','Message Requests','requests',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':''):''})()+
+    /* v1.21.9: the site owner's Report Console, with how many things are reported */
+    (()=>{if(String(S().meId())!==String(ICH.SUPER_ID||'3000')||!ICH.pages.modview)return '';const n=ICH.ModView?ICH.ModView.count():0;return nav('modview','flag','Reports','modview',n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':'')})()+nav('quests','quest','Quests','quests/all')+
     /* v1.11: the Christmas event sits right under Quests. v1.12: LIVE while Winterfest runs, a red dot when there's
        something to claim, hidden 2 weeks after it ends */
     (()=>{let n;try{n=ICH.Xmas&&ICH.Xmas.nav?ICH.Xmas.nav():{chip:'SOON'}}catch(e){console.error('[ich] sidebar xmas',e);n=null}if(!n)return '';
@@ -13969,14 +14084,14 @@ function open(kind,id){if(!R())return ICH.toast('Reports need the online site.',
 ICH.Reports={open};
 
 /* ---------------- the owner's side ---------------- */
-const REP={list:null,seen:null,srv:null,srvBusy:false};
+const REP={list:null,seen:null,srv:null,srvBusy:false};ICH.Reports.state=REP;
 let listening=false;
 function listen(){if(listening||!isSuper()||!R()||!R().listenRaw)return;listening=true;
   R().listenRaw('reports',(v,err)=>{if(err){console.warn('[reports]',err);return}const o=v&&typeof v==='object'?v:{};
     const list=Object.entries(o).filter(([,x])=>x&&typeof x==='object').map(([id,x])=>Object.assign({id},x)).sort((a,b)=>(b.at||0)-(a.at||0));
     list.forEach(x=>{[x.by,x.a].forEach(u=>{if(u!=null&&R().wantUser)R().wantUser(String(u))});if(x.k==='s'&&x.t&&!S().server(x.t)&&R().peekServer)R().peekServer(x.t);if(x.g&&x.g!==OFF&&!S().server(x.g)&&R().peekServer)R().peekServer(x.g)});
     if(REP.seen){const fresh=list.filter(x=>!REP.seen.has(x.id));if(fresh.length)ICH.toast(fresh.length===1?'New report: '+(KIND[fresh[0].k]||'')+' · '+String(fresh[0].r||'').slice(0,60):fresh.length+' new reports','warn')}
-    REP.seen=new Set(list.map(x=>x.id));REP.list=list;if(document.querySelector('.ot-tabs'))ICH.render()})}
+    REP.seen=new Set(list.map(x=>x.id));REP.list=list;if(document.querySelector('.ot-tabs')||(ICH.route&&ICH.route.page==='modview'))ICH.render()})}
 setInterval(listen,3000);
 const who=id=>{const St=S(),u=St.user(String(id));return u?'<span class="ot-who">'+ui().avatar(u,22,{deco:false})+'<b>'+esc(St.displayName(String(id)))+'</b><small>@'+esc(u.username||id)+'</small></span>':'<span class="ot-who"><b>#'+esc(id)+'</b></span>'};
 function where(x){const St=S();if(!x.g)return 'a DM';const s=St.server(x.g),c=St.channel&&St.channel(x.c);return (c?'#'+esc(c.name):'a channel')+' in '+esc(s?s.name:x.g===OFF?'ICH':x.g)}
@@ -13995,8 +14110,8 @@ const filt=(k,n)=>n>6?'<div class="ot-filter">'+icon('search',14)+'<input class=
 const OPs=ICH.ownerParts=ICH.ownerParts||{};
 OPs.reports={get label(){const n=REP.list?REP.list.length:0;return 'Reports'+(n?' ('+n+')':'')},icon:'flag',order:0.5,only:isSuper,html(){listen();
   if(!REP.list)return '<p class="muted pad">Loading reports…</p>';
-  if(!REP.list.length)return '<p class="muted pad">No reports right now. When someone reports a message, a server or a person, it shows up here (and pops up while you’re on the site).</p>';
-  return '<p class="muted">'+REP.list.length+' open report'+(REP.list.length===1?'':'s')+', newest first. Dismiss one once you’ve dealt with it.</p>'+filt('rep',REP.list.length)+'<div class="ot-list rep-list" data-otl="rep">'+REP.list.map(card).join('')+'</div>'}};
+  if(!REP.list.length)return '<p><button class="btn primary sm" data-act="go" data-to="modview">'+icon('flag',14)+' Open the Report Console</button></p><p class="muted pad">No reports right now. When someone reports a message, a server or a person, it shows up here (and pops up while you’re on the site).</p>';
+  return '<p><button class="btn primary sm" data-act="go" data-to="modview">'+icon('flag',14)+' Open the Report Console</button></p><p class="muted">'+REP.list.length+' open report'+(REP.list.length===1?'':'s')+', newest first. Dismiss one once you’ve dealt with it.</p>'+filt('rep',REP.list.length)+'<div class="ot-list rep-list" data-otl="rep">'+REP.list.map(card).join('')+'</div>'}};
 const byId=id=>(REP.list||[]).find(x=>x.id===id);
 const dismiss=id=>R().update({['reports/'+id]:null});
 A.repDismiss=async el=>{try{await dismiss(el.dataset.id);ICH.toast('Dismissed','ok')}catch(e){ICH.toast('Couldn’t dismiss it.','err')}};
@@ -14030,6 +14145,165 @@ OPs.servers={label:'Servers',icon:'globe',order:0.7,only:isSuper,html(){if(!REP.
 A.srvReload=()=>{REP.srv=null;loadServers()};
 A.srvDel=async el=>{const s=(REP.srv||[]).find(x=>x.id===el.dataset.id);if(await delServer(el.dataset.id,s&&s.name)){REP.srv=(REP.srv||[]).filter(x=>x.id!==el.dataset.id);ICH.render()}};
 ICH.Reports.deleteServer=(sid)=>{const s=S().server(sid);return delServer(sid,s&&s.name)};
+})();
+
+</script>
+<script data-src="js/features/modview.js">
+/* js/features/modview.js - v1.21.9 Report Console (site owner, account 3000), at #/modview.
+ *
+ * Left: every open report, grouped by what was reported (several people reporting one message = one row with a count),
+ * filter by kind, search. Right: the report in full:
+ *   a message  -> the message itself, drawn like in chat (pictures, GIFs, files, edits), with the messages around it, the
+ *                 server and channel (or the DM and who's in it), everyone who reported it and why, and buttons: open it in
+ *                 the chat (or watch the channel without joining), delete it, the author's profile, account tools, dismiss.
+ *                 If it was deleted or edited after the report, what it said when it was reported is shown too.
+ *   a server   -> name, owner, members and channels; Watch Server opens it read-only without joining; Delete Server.
+ *   a person   -> their profile card, View Full Profile, account tools.
+ * Watch a server (#/modview/srv/<server>~<channel>): its channels, members and live messages, read-only, and you never join
+ * it (nobody sees you there). The database rules already let the owner read any chat, so nothing new is opened up. */
+(function(){
+'use strict';
+const ICH=window.ICH;const S=()=>ICH.Store,A=ICH.actions,{esc}=ICH,icon=ICH.icon,ui=()=>ICH.ui,$=s=>document.querySelector(s);
+const SUPER=String(ICH.SUPER_ID||'3000'),OFF='ich';
+const isSuper=()=>!!S()&&!!S().meId&&String(S().meId())===SUPER;
+const R=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.getQ?ICH.Remote:null;
+const KIND={m:'Message',s:'Server',u:'Person'},KI={m:'chat',s:'globe',u:'friends'};
+const keyOk=x=>/^[A-Za-z0-9_\-]{1,80}$/.test(String(x||''));
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago'};
+const when=t=>{if(!t)return '';const d=new Date(t),n=new Date(),same=d.toDateString()===n.toDateString();return (same?'Today at ':d.toLocaleDateString([],{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})+' ')+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const MV={sel:null,kind:'all',q:'',ctx:{},mon:null,wantMember:new Set()};
+const list=()=>(ICH.Reports&&ICH.Reports.state&&ICH.Reports.state.list)||null;
+function groups(){const l=list();if(!l)return null;const g=new Map();
+  l.forEach(x=>{const k=x.k+':'+x.t;let o=g.get(k);if(!o){o={key:k,k:x.k,t:x.t,c:x.c,g:x.g,a:x.a,x:x.x,reports:[],at:0};g.set(k,o)}o.reports.push(x);o.at=Math.max(o.at,x.at||0);['c','g','a','x'].forEach(f=>{if(!o[f]&&x[f])o[f]=x[f]})});
+  return [...g.values()].sort((a,b)=>(b.reports.length>=3)-(a.reports.length>=3)||b.at-a.at)}
+ICH.ModView={count(){const g=groups();return g?g.length:0},groups};
+const U=id=>{const St=S(),u=St.user(String(id));if(!u&&R()&&R().wantUser)R().wantUser(String(id));return u};
+const nm=id=>S().displayName(String(id));
+function personChip(id,lbl){const u=U(id);return '<button class="mv-person" data-act="mvProfile" data-id="'+esc(id)+'">'+(u?ui().avatar(u,24,{deco:false}):'<span class="mv-av0">'+icon('friends',14)+'</span>')+'<b>'+esc(u?nm(id):'#'+id)+'</b>'+(lbl?'<small>'+lbl+'</small>':'')+'</button>'}
+function chatName(g){const St=S();if(!g.c)return '';if(String(g.c).startsWith('dm_')){const ids=String(g.c).slice(3).split('_');return 'DM between '+ids.map(i=>esc(U(i)?nm(i):'#'+i)).join(' and ')}
+  const s=g.g&&St.server(g.g),c=St.channel&&St.channel(g.c),mc=MV.ctx[g.key]&&MV.ctx[g.key].chName;return '#'+esc(c?c.name:mc||g.c)+' in '+esc(s?s.name:g.g===OFF?'Itsuki’s Chat Hub':(MV.ctx[g.key]&&MV.ctx[g.key].srvName)||g.g||'a group chat')}
+/* ---------------- a message, drawn like the chat ---------------- */
+function attachHtml(m){return (m.attach||[]).map(a=>{
+  if((a.type==='image'||a.type==='gif')&&(a.src||a.url)&&/^(https?:|data:image\/|\/)/.test(a.src||a.url))return '<a class="mv-img" href="'+esc(a.src||a.url)+'" target="_blank" rel="noopener"><img src="'+esc(a.src||a.url)+'" alt="'+esc(a.name||a.title||'image')+'" loading="lazy"></a>';
+  return '<span class="mv-file">'+icon(a.type==='video'?'video':a.type==='audio'?'speaker':'file',16)+esc(a.name||a.title||a.type||'file')+(a.fid?' <small>(stored file)</small>':'')+'</span>'}).join('')}
+function msgView(m,hl){const u=U(m.authorId),md=ICH.md?ICH.md(m.text||''):esc(m.text||'');
+  return '<div class="mv-msg'+(hl?' hl':'')+'" data-mid="'+esc(m.id)+'">'+(u?ui().avatar(u,40,{deco:false}):'<span class="mv-av0 big">'+icon('friends',20)+'</span>')+
+    '<div class="mv-mb"><div class="mv-mh"><b class="mv-mn" data-act="mvProfile" data-id="'+esc(m.authorId)+'" role="button" tabindex="0">'+(u?ui().name(u):'#'+esc(m.authorId))+'</b><time>'+esc(when(m.at))+'</time>'+(m.edited?'<small class="muted">(edited)</small>':'')+(hl?'<span class="mv-flag">'+icon('flag',12)+' Reported</span>':'')+'</div>'+
+    (m.text?'<div class="mv-mt">'+md+'</div>':'')+attachHtml(m)+'</div></div>'}
+async function loadCtx(g){if(!R()||!keyOk(g.c)||!keyOk(g.t))return;const C=MV.ctx[g.key]={state:'loading'};
+  try{const [b,a]=await Promise.all([R().getQ('messages/'+g.c,{before:g.t,n:9}),R().getQ('messages/'+g.c,{after:g.t,n:7})]);
+    const rows=new Map();[b,a].forEach(v=>Object.entries(v&&typeof v==='object'?v:{}).forEach(([k,x])=>{if(x&&typeof x==='object'&&x.senderId!=null){const r=R().rowOf(g.c,k,x);if(r){r.edited=!!x.edited;rows.set(k,r)}}}));
+    C.rows=[...rows.values()].sort((x,y)=>String(x.id).localeCompare(String(y.id)));C.found=rows.has(g.t);
+    if(g.g&&g.g!==OFF&&!S().server(g.g)){try{const sv=await R().getT('servers/'+g.g+'/name',8000);if(sv)C.srvName=String(sv)}catch(_){}}
+    if(g.g&&g.g!==OFF&&!(S().channel&&S().channel(g.c))){try{const cs=await R().getT('serverChannels/'+g.g,8000);Object.entries(cs||{}).forEach(([cid,x])=>{if(x&&(x.key===g.c||cid===g.c))C.chName=String(x.name||'')})}catch(_){}}
+    C.state='ok'}
+  catch(e){C.state='err';C.err=String(e&&(e.code||e.message)||e)}
+  if(MV.sel===g.key)ICH.render()}
+/* ---------------- the page ---------------- */
+function row(g){const St=S(),n=g.reports.length,first=g.reports[g.reports.length-1];
+  const title=g.k==='m'?(U(g.a)?nm(g.a):'#'+g.a):g.k==='s'?(St.server(g.t)?St.server(g.t).name:g.x||g.t):(U(g.t)?nm(g.t):'#'+g.t);
+  const sub=g.k==='m'?(g.x||'(no text)'):g.k==='s'?'Server':'@'+((U(g.t)||{}).username||g.t);
+  const av=g.k==='s'?(St.server(g.t)?ui().srvIcon(St.server(g.t),36):'<span class="mv-av0 big">'+icon('globe',18)+'</span>'):(U(g.k==='m'?g.a:g.t)?ui().avatar(U(g.k==='m'?g.a:g.t),36,{deco:false}):'<span class="mv-av0 big">'+icon('friends',18)+'</span>');
+  return '<button class="mv-row'+(MV.sel===g.key?' sel':'')+'" data-act="mvSel" data-id="'+esc(g.key)+'" data-s="'+esc([title,sub,g.reports.map(r=>r.r).join(' ')].join(' ').toLowerCase())+'">'+av+
+    '<span class="mv-rt"><span class="mv-r1"><span class="mv-k k-'+g.k+'">'+KIND[g.k]+'</span><b>'+esc(title)+'</b></span><span class="mv-r2">'+esc(String(sub).slice(0,90))+'</span><span class="mv-r3">'+esc(String(first.r||'').split(':')[0])+' · '+ago(g.at)+'</span></span>'+
+    (n>1?'<span class="mv-n'+(n>=3?' hot':'')+'" data-tip="'+n+' people reported this">'+n+'</span>':'')+'</button>'}
+function reportsBlock(g){return '<h4 class="mv-sh">Reported by '+g.reports.length+(g.reports.length===1?' person':' people')+'</h4><div class="mv-reps">'+g.reports.map(r=>'<div class="mv-rep">'+personChip(r.by)+'<span class="mv-why">'+esc(r.r||'')+'</span><time>'+ago(r.at||0)+'</time></div>').join('')+'</div>'}
+function detail(g){const St=S();if(!g)return '<div class="mv-empty">'+icon('flag',40)+'<b>Pick a report</b><p>Everything people report shows up on the left. Pick one to see it in full.</p></div>';
+  const btn=(act,lbl,cls,ic,extra)=>'<button class="btn '+(cls||'secondary')+' sm" data-act="'+act+'" data-id="'+esc(g.key)+'"'+(extra||'')+'>'+(ic?icon(ic,14)+' ':'')+lbl+'</button>';
+  let h='<div class="mv-dh"><span class="mv-k k-'+g.k+' big">'+icon(KI[g.k],14)+' '+KIND[g.k]+' report</span><span class="muted sm">first reported '+ago(Math.min(...g.reports.map(r=>r.at||Date.now())))+'</span></div>';
+  if(g.k==='m'){const C=MV.ctx[g.key];if(!C)setTimeout(()=>loadCtx(g),0);const dm=String(g.c||'').startsWith('dm_');
+    h+='<div class="mv-where">'+icon(dm?'chat':'globe',16)+' '+chatName(g)+'</div>';
+    h+='<div class="mv-chat">'+(!C||C.state==='loading'?'<div class="mv-load"><span class="spin"></span> Loading the messages around it…</div>':
+      C.state==='err'?'<div class="mv-note err">'+icon('alert',16)+' Couldn’t load this chat ('+esc(C.err||'refused')+'). '+(dm?'A DM can only be read while a report from someone in it is open.':'')+'</div>':
+      (C.rows.length?C.rows.map(m=>msgView(m,m.id===g.t)).join(''):'')+(!C.found?'<div class="mv-note">'+icon('trash',16)+' This message has been deleted since it was reported. Here’s what it said:</div>'+msgView({id:g.t,authorId:g.a,text:g.x||'',at:g.at,attach:[]},true):''))+'</div>';
+    if(C&&C.found&&g.x){const cur=(C.rows.find(m=>m.id===g.t)||{}).text||'';const plain=ICH.Mentions&&ICH.Mentions.plain?ICH.Mentions.plain(cur):cur;if(plain&&g.x&&!String(g.x).startsWith(plain.slice(0,60)))h+='<div class="mv-note">'+icon('edit',16)+' Edited since it was reported. When reported it said: <q>'+esc(g.x)+'</q></div>'}
+    h+='<div class="mv-acts">'+(g.g?btn('mvOpen',S().server(g.g)&&S().member&&S().member(g.g,S().meId())?'Open in chat':'Watch channel','primary','eye'):'')+btn('mvProfileT','Author’s profile','secondary','friends')+btn('mvAcct','Account tools','secondary','shield')+
+      btn('mvDelMsg','Delete message','danger','trash')+(g.g&&g.g!==OFF?btn('mvDelSrv','Delete server','danger','trash'):'')+btn('mvDismiss','Dismiss','ghost','check')+'</div>'}
+  if(g.k==='s'){const s=St.server(g.t);const info=MV.ctx[g.key];if(!info)setTimeout(()=>srvInfo(g),0);
+    h+='<div class="mv-srv">'+(s?ui().srvIcon(s,64):'<span class="mv-av0 huge">'+icon('globe',28)+'</span>')+'<div><h3>'+esc(s?s.name:g.x||g.t)+'</h3><small class="muted">'+esc(g.t)+'</small>'+
+      (info&&info.state==='ok'?'<div class="mv-stats"><span>'+info.members+' members</span><span>'+info.channels+' channels</span>'+(info.created?'<span>made '+esc(new Date(info.created).toLocaleDateString())+'</span>':'')+'</div>':'')+
+      (g.a?'<div class="mv-owner">Owner '+personChip(g.a)+'</div>':'')+'</div></div>';
+    h+='<div class="mv-acts">'+btn('mvWatch','Watch server','primary','eye')+(g.a?btn('mvAcctOwner','Owner’s account tools','secondary','shield'):'')+(g.t!==OFF?btn('mvDelSrv','Delete server','danger','trash'):'')+btn('mvDismiss','Dismiss','ghost','check')+'</div>'}
+  if(g.k==='u'){const u=U(g.t);h+='<div class="mv-pcard">'+(u&&ICH.Profile&&ICH.Profile.card?ICH.Profile.card(u,{noActions:true,noActivity:true,side:true,cls:'pc-side'}):'<p class="muted">Loading their profile…</p>')+'</div>';
+    h+='<div class="mv-acts">'+btn('mvProfileU','View full profile','primary','friends')+btn('mvAcctU','Account tools','secondary','shield')+btn('mvDismiss','Dismiss','ghost','check')+'</div>'}
+  return h+reportsBlock(g)}
+async function srvInfo(g){if(!R())return;const C=MV.ctx[g.key]={state:'loading'};
+  try{const [m,c,s]=await Promise.all([R().getT('serverMembers/'+g.t,10000).catch(()=>null),R().getT('serverChannels/'+g.t,10000).catch(()=>null),R().getT('servers/'+g.t,10000).catch(()=>null)]);
+    C.members=Object.keys(m||{}).length;C.channels=Object.keys(c||{}).length;C.created=s&&+s.createdAt||0;if(s&&!S().server(g.t)&&R().peekServer)R().peekServer(g.t);C.state='ok'}catch(e){C.state='err'}
+  if(MV.sel===g.key)ICH.render()}
+/* ---------------- watching a server without joining ---------------- */
+function stopMon(){if(MV.mon&&MV.mon.stop){try{MV.mon.stop()}catch(_){}}if(MV.mon)MV.mon.stop=null}
+async function startMon(sid,key,focus){if(!R()||!keyOk(sid))return;if(MV.mon&&MV.mon.sid===sid&&MV.mon.key===key&&MV.mon.stop)return;
+  const prev=MV.mon&&MV.mon.sid===sid?MV.mon:null;stopMon();
+  const M=MV.mon={sid,key:key||null,focus:focus||null,srv:prev&&prev.srv,chans:prev&&prev.chans,cats:prev&&prev.cats,members:prev&&prev.members,msgs:null,state:'loading'};ICH.render();
+  try{if(!M.srv){const [s,c,k,m]=await Promise.all([R().getT('servers/'+sid,10000),R().getT('serverChannels/'+sid,10000).catch(()=>null),R().getT('serverCats/'+sid,10000).catch(()=>null),R().getT('serverMembers/'+sid,10000).catch(()=>null)]);
+      M.srv=s||{name:sid};M.cats=k||{};M.members=Object.keys(m||{});M.members.slice(0,80).forEach(u=>R().wantUser&&R().wantUser(String(u)));
+      M.chans=Object.entries(c||{}).filter(([,x])=>x&&typeof x==='object').map(([cid,x])=>({cid,key:String(x.key||cid),name:String(x.name||cid),type:String(x.type||'text'),pos:+x.pos||0,cat:x.cat?String(x.cat):''})).sort((a,b)=>a.pos-b.pos)}
+    if(!M.key){const t=M.chans.find(c=>c.type!=='voice');M.key=t?t.key:null}
+    if(MV.mon!==M)return;
+    if(M.key&&keyOk(M.key)){M.stop=R().watchPath('messages/'+M.key,(v,err)=>{if(MV.mon!==M)return;if(err){M.state='err';M.err=String(err&&(err.code||err.message)||err);ICH.render();return}
+        M.msgs=Object.entries(v&&typeof v==='object'?v:{}).filter(([,x])=>x&&typeof x==='object'&&x.senderId!=null).map(([k,x])=>{const r=R().rowOf(M.key,k,x);if(r)r.edited=!!x.edited;return r}).filter(Boolean).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+        M.state='ok';if(ICH.route.page==='modview')ICH.render()},{last:80})}else M.state='ok'}
+  catch(e){M.state='err';M.err=String(e&&(e.code||e.message)||e)}ICH.render()}
+function monitor(sid,key){const M=MV.mon;if(!M||M.sid!==sid||(key&&M.key!==key)){setTimeout(()=>startMon(sid,key,MV.focus),0);return '<div class="mv-load pad"><span class="spin"></span> Opening the server…</div>'}
+  const St=S(),cats={};(M.chans||[]).forEach(c=>{const k=c.cat||'';(cats[k]=cats[k]||[]).push(c)});
+  const catName=k=>k&&M.cats&&M.cats[k]?String(M.cats[k].name||k):k==='voice'?'Voice Channels':k==='text'?'Text Channels':k?k:'Channels';
+  const cur=(M.chans||[]).find(c=>c.key===M.key);
+  const left='<div class="mv-mside"><div class="mv-msrv">'+(St.server(sid)?ui().srvIcon(St.server(sid),32):icon('globe',20))+'<b>'+esc(M.srv&&M.srv.name||sid)+'</b></div>'+
+    Object.keys(cats).map(k=>'<div class="mv-mcat">'+esc(catName(k))+'</div>'+cats[k].map(c=>c.type==='voice'?'<div class="mv-mch voice">'+icon('speaker',16)+esc(c.name)+'</div>':'<button class="mv-mch'+(c.key===M.key?' sel':'')+'" data-act="mvMonCh" data-id="'+esc(c.key)+'">'+icon(c.type==='announce'?'mega':'hash',16)+esc(c.name)+'</button>').join('')).join('')+'</div>';
+  const msgs=M.state==='err'?'<div class="mv-note err">'+icon('alert',16)+' Couldn’t read this channel ('+esc(M.err||'refused')+').</div>':!M.msgs?'<div class="mv-load"><span class="spin"></span> Loading…</div>':
+    M.msgs.length?M.msgs.map(m=>msgView(m,m.id===M.focus)).join(''):'<p class="muted pad">No messages here yet.</p>';
+  const mem='<div class="mv-mmem"><div class="mv-mcat">Members — '+(M.members||[]).length+'</div>'+(M.members||[]).slice(0,120).map(id=>personChip(id,String(M.srv&&M.srv.ownerId)===String(id)?'Owner':'')).join('')+'</div>';
+  return '<div class="mv-mon">'+left+'<div class="mv-mmain"><div class="mv-mbar">'+icon('eye',16)+' <b>Watching'+(cur?' #'+esc(cur.name):'')+'</b><span class="muted sm">Read-only. You haven’t joined '+esc(M.srv&&M.srv.name||'this server')+' and nobody there can see you.</span>'+
+    (sid!==OFF?'<button class="btn danger sm" data-act="mvDelSrvId" data-id="'+esc(sid)+'">'+icon('trash',14)+' Delete server</button>':'')+'</div><div class="mv-mlist" id="mvMlist" data-keep="mvm">'+msgs+'</div></div>'+mem+'</div>'}
+ICH.pages.modview={watch:['users','servers','settings'],
+  title:()=>'Report Console',docTitle:()=>'Report Console',
+  top(R0){const g=groups(),n=g?g.length:0,mon=R0.a==='srv';
+    return '<div class="tb-left">'+icon('flag',22)+'<h1>Report Console</h1><span class="dotsep"></span><nav class="tabs"><button class="tab'+(mon?'':' active')+'" data-act="go" data-to="modview">Reports'+(n?'<span class="nbadge inline">'+n+'</span>':'')+'</button>'+
+      (mon||MV.mon?'<button class="tab'+(mon?' active':'')+'" data-act="go" data-to="modview/srv/'+esc((MV.mon&&(MV.mon.sid+(MV.mon.key?'~'+MV.mon.key:'')))||R0.b||'')+'">'+icon('eye',14)+' Watching '+esc((MV.mon&&MV.mon.srv&&MV.mon.srv.name)||'server')+'</button>':'')+'<button class="tab" data-act="mvWatchAsk">'+icon('search',14)+' Watch a server…</button></nav></div>'},
+  main(R0){if(!isSuper())return ICH.ui.empty('lock','Owner only','Only the owner of Itsuki’s Chat Hub can open the report console.');
+    if(R0.a==='srv'&&R0.b){const [sid,key]=String(R0.b).split('~');return monitor(sid,key||null)}
+    stopMon();const g=groups();
+    if(!g)return '<div class="mv-load pad"><span class="spin"></span> Loading reports…</div>';
+    const sel=g.find(x=>x.key===MV.sel)||null;
+    const shown=g.filter(x=>MV.kind==='all'||x.k===MV.kind);
+    const chips=[['all','All',g.length],['m','Messages',g.filter(x=>x.k==='m').length],['s','Servers',g.filter(x=>x.k==='s').length],['u','People',g.filter(x=>x.k==='u').length]];
+    return '<div class="mv"><div class="mv-left"><div class="mv-search">'+icon('search',14)+'<input class="input sm" id="mvQ" placeholder="Search reports" value="'+esc(MV.q)+'" autocomplete="off" data-noemo></div>'+
+      '<div class="mv-chips">'+chips.map(([k,l,n])=>'<button class="mv-chip'+(MV.kind===k?' on':'')+'" data-act="mvKind" data-id="'+k+'">'+l+(n?' <span>'+n+'</span>':'')+'</button>').join('')+'</div>'+
+      '<div class="mv-list" id="mvList" data-keep="mvl">'+(shown.length?shown.map(row).join(''):'<p class="muted pad">'+(g.length?'Nothing here.':'No reports right now. 🎉')+'</p>')+'</div></div>'+
+      '<div class="mv-right" data-keep="mvr">'+detail(sel)+'</div></div>'}};
+/* search filters in place (no redraw while typing) */
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='mvQ'){MV.q=e.target.value;const q=MV.q.trim().toLowerCase();document.querySelectorAll('#mvList .mv-row').forEach(r=>{r.hidden=!!q&&!(r.dataset.s||'').includes(q)})}});
+/* after drawing: keep the search filter, scroll the reported message into view once */
+let lastFocus='';
+new MutationObserver(()=>{if(!ICH.route||ICH.route.page!=='modview')return;const q=MV.q.trim().toLowerCase();if(q)document.querySelectorAll('#mvList .mv-row').forEach(r=>{r.hidden=!(r.dataset.s||'').includes(q)});
+  const hl=document.querySelector('.mv-chat .mv-msg.hl,.mv-mlist .mv-msg.hl');const k=(MV.sel||'')+'|'+(MV.mon&&MV.mon.focus||'');if(hl&&k!==lastFocus){lastFocus=k;hl.scrollIntoView({block:'center'})}
+  else if(!hl){const l=document.getElementById('mvMlist'),M=MV.mon;if(l&&M&&M.msgs&&M.scrolled!==M.key){M.scrolled=M.key;l.scrollTop=l.scrollHeight}}}).observe(document.documentElement,{childList:true,subtree:true});
+/* ---------------- actions ---------------- */
+const G=id=>(groups()||[]).find(x=>x.key===id);
+A.mvSel=el=>{MV.sel=el.dataset.id;ICH.render()};
+A.mvKind=el=>{MV.kind=el.dataset.id;ICH.render()};
+A.mvProfile=el=>{const id=String(el.dataset.id);if(!S().user(id)){R()&&R().wantUser&&R().wantUser(id);ICH.toast('Loading their profile…');setTimeout(()=>{if(S().user(id))ICH.Profile.openFull(id)},1200);return}ICH.Profile.openFull(id)};
+A.mvProfileT=el=>{const g=G(el.dataset.id);if(g)A.mvProfile({dataset:{id:g.a}})};
+A.mvProfileU=el=>{const g=G(el.dataset.id);if(g)A.mvProfile({dataset:{id:g.t}})};
+A.mvAcct=el=>{const g=G(el.dataset.id);if(g&&ICH.ownerLookup)ICH.ownerLookup(String(g.a))};
+A.mvAcctU=el=>{const g=G(el.dataset.id);if(g&&ICH.ownerLookup)ICH.ownerLookup(String(g.t))};
+A.mvAcctOwner=el=>{const g=G(el.dataset.id);if(g&&g.a&&ICH.ownerLookup)ICH.ownerLookup(String(g.a))};
+A.mvOpen=el=>{const g=G(el.dataset.id);if(!g||!g.g)return;const St=S();
+  if(St.server(g.g)&&St.member&&St.member(g.g,St.meId())){ICH.go('server/'+g.g+'/'+g.c);setTimeout(()=>{ICH.Chat&&ICH.Chat.jump&&ICH.Chat.jump(g.c,g.t)},900);return}
+  MV.focus=g.t;stopMon();MV.mon=null;ICH.go('modview/srv/'+g.g+'~'+g.c)};
+A.mvWatch=el=>{const g=G(el.dataset.id);if(!g)return;MV.focus=null;stopMon();MV.mon=null;ICH.go('modview/srv/'+g.t)};
+A.mvMonCh=el=>{const M=MV.mon;if(!M)return;MV.focus=null;ICH.go('modview/srv/'+M.sid+'~'+el.dataset.id)};
+A.mvWatchAsk=async()=>{const v=await ICH.modal.prompt({title:'Watch a server',label:'Server id (from Owner Tools → Servers or a report). You watch it read-only, without joining.',ok:'Watch',max:80}).catch(()=>null);
+  const sid=String(v||'').trim();if(!sid)return;if(!keyOk(sid))return ICH.toast('That isn’t a server id.','err');MV.focus=null;stopMon();MV.mon=null;ICH.go('modview/srv/'+sid)};
+async function dismissGroup(g){const up={};g.reports.forEach(r=>{up['reports/'+r.id]=null});await R().update(up)}
+A.mvDismiss=async el=>{const g=G(el.dataset.id);if(!g)return;try{await dismissGroup(g);MV.sel=null;ICH.toast(g.reports.length>1?'Dismissed '+g.reports.length+' reports':'Dismissed','ok')}catch(e){ICH.toast('Couldn’t dismiss: '+(e&&(e.code||e.message)||'refused'),'err')}};
+A.mvDelMsg=async el=>{const g=G(el.dataset.id);if(!g||!keyOk(g.c)||!keyOk(g.t))return;
+  if(!(await ICH.modal.confirm({title:'Delete Message',text:'Delete this message by '+nm(g.a)+' for everyone? Its reports are dismissed too.',ok:'Delete',danger:true})))return;
+  try{await R().update({['messages/'+g.c+'/'+g.t]:null});await dismissGroup(g);MV.sel=null;ICH.toast('Message deleted','ok')}catch(e){ICH.toast('Couldn’t delete it: '+(e&&(e.code||e.message)||'refused'),'err')}};
+A.mvDelSrv=async el=>{const g=G(el.dataset.id);if(!g)return;const sid=g.k==='s'?g.t:g.g;if(ICH.Reports&&ICH.Reports.deleteServer&&await ICH.Reports.deleteServer(sid)){try{await dismissGroup(g)}catch(_){}MV.sel=null;ICH.render()}};
+A.mvDelSrvId=async el=>{const sid=el.dataset.id;if(ICH.Reports&&ICH.Reports.deleteServer&&await ICH.Reports.deleteServer(sid)){stopMon();MV.mon=null;ICH.go('modview')}};
+window.addEventListener('hashchange',()=>{if(!/^#\/modview\/srv\//.test(location.hash)){stopMon();if(MV.mon)MV.mon=null}});
 })();
 
 </script>
@@ -15036,7 +15310,7 @@ function names(s,tw){const full=hexOf(s),strip=full.split('-').filter(x=>x!=='fe
 const TEXTY=/^[\u00a9\u00ae\u2122\u2139\u2194-\u2199\u21a9\u21aa\u2328\u23cf\u23ed-\u23ef\u23f1\u23f2\u23f8-\u23fa\u24c2\u25aa\u25ab\u25b6\u25c0\u25fb\u25fc\u2600-\u2604\u260e\u2611\u2618\u261d\u2620\u2622\u2623\u2626\u262a\u262e\u262f\u2638-\u263a\u2640\u2642\u265f\u2660\u2663\u2665\u2666\u2668\u267b\u267e\u2692\u2694-\u2697\u2699\u269b\u269c\u26a0\u26a7\u26b0\u26b1\u26c8\u26cf\u26d1\u26d3\u26e9\u26f0\u26f1\u26f4\u26f7\u26f8\u2702\u2708\u2709\u270c\u270d\u270f\u2712\u2714\u2716\u271d\u2721\u2733\u2734\u2744\u2747\u2763\u2764\u27a1\u2934\u2935\u2b05-\u2b07\u3030\u303d\u3297\u3299]$/u;
 const isEmoji=s=>!(s.length===1&&TEXTY.test(s));
 function imgFor(s,pack){const p=PACKS[pack||cur];if(!p||!p.url)return null;const n=names(s,p.tw),im=document.createElement('img');
-  im.className='emo';im.alt=s;im.draggable=false;im.decoding='async';im.loading='lazy';im.dataset.n=n.join(' ');im.dataset.i='0';im.src=p.url(n[0]);return im}
+  im.className='emo';im.alt=s;im.draggable=false;im.dataset.n=n.join(' ');im.dataset.i='0';im.src=p.url(n[0]);return im}
 /* a picture that fails tries the next file name, then turns back into text */
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.classList||!(im.classList.contains('emo')||im.classList.contains('emo-fixed')))return;
   const n=(im.dataset.n||'').split(' '),i=(+im.dataset.i||0)+1,p=PACKS[im.dataset.p||cur];
@@ -15047,11 +15321,15 @@ document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IM
 const SKIP=new Set(['INPUT','TEXTAREA','SCRIPT','STYLE','NOSCRIPT','CODE','PRE','OPTION','SELECT','TITLE','svg','SVG','CANVAS','KBD']);
 function skipNode(el){for(let n=el;n&&n!==document.body;n=n.parentNode){if(n.nodeType!==1)continue;if(SKIP.has(n.tagName)||n.isContentEditable||n.namespaceURI==='http://www.w3.org/2000/svg')return true;
   if(n.classList&&(n.classList.contains('no-emo')||n.classList.contains('emo-txt')))return true}return false}
-function doText(t){const v=t.nodeValue;if(!v||!QUICK.test(v))return;const p=t.parentNode;if(!p||skipNode(p))return;
+function doText(t){const v=t.nodeValue;if(!v||!QUICK.test(v))return;const p=t.parentNode;if(!p||skipNode(p))return;const lazy=!!(p.closest&&p.closest('.ep-grid,.ep-body,.ep-list'));
   SEQ.lastIndex=0;let m,last=0,frag=null;
-  while((m=SEQ.exec(v))){const s=m[0];if(!isEmoji(s))continue;const im=imgFor(s);if(!im)return;
+  while((m=SEQ.exec(v))){const s=m[0];if(!isEmoji(s))continue;const im=imgFor(s);if(!im)return;if(lazy)im.loading='lazy';
     if(!frag)frag=document.createDocumentFragment();if(m.index>last)frag.appendChild(document.createTextNode(v.slice(last,m.index)));frag.appendChild(im);last=m.index+s.length}
-  if(!frag)return;if(last<v.length)frag.appendChild(document.createTextNode(v.slice(last)));t.replaceWith(frag)}
+  if(!frag)return;if(last<v.length)frag.appendChild(document.createTextNode(v.slice(last)));
+  /* v1.21.9: the pictures go in a wrapper that remembers the original text (as its __sig). The page's patcher matches
+     pieces by that text, so when the list around it redraws (someone comes online, a new DM) this wrapper is kept as it
+     is, instead of being swapped for the text and drawn again: that was the flashing in DMs. */
+  const w=document.createElement('span');w.className='emo-w';w.__sig=v;w.appendChild(frag);t.replaceWith(w)}
 function doTree(root){if(!root)return;if(root.nodeType===3){doText(root);return}if(root.nodeType!==1||!cur||!PACKS[cur].url)return;
   if(SKIP.has(root.tagName)||root.isContentEditable)return;if(!QUICK.test(root.textContent||''))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>QUICK.test(n.nodeValue||'')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}),list=[];
@@ -15062,7 +15340,7 @@ function start(){if(mo)return;mo=new MutationObserver(ms=>{if(!PACKS[cur].url)re
 /* switching packs: swap every picture, or put the text back for "Your device" */
 function apply(pack){if(!valid(pack))pack=DEF;const was=cur;cur=pack;try{localStorage.setItem(LS,pack)}catch(_){}
   document.documentElement.dataset.emoji=pack;if(!document.body)return;
-  if(!PACKS[pack].url){document.querySelectorAll('img.emo').forEach(im=>im.replaceWith(document.createTextNode(im.alt)));document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)));return}
+  if(!PACKS[pack].url){document.querySelectorAll('img.emo').forEach(im=>im.replaceWith(document.createTextNode(im.alt)));document.querySelectorAll('span.emo-w').forEach(w=>{const t=document.createTextNode(w.textContent);w.replaceWith(t)});document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)));return}
   if(was!==pack){document.querySelectorAll('img.emo').forEach(im=>{const n=names(im.alt,PACKS[pack].tw);im.dataset.n=n.join(' ');im.dataset.i='0';im.src=PACKS[pack].url(n[0])});
     document.querySelectorAll('span.emo-txt').forEach(s=>s.replaceWith(document.createTextNode(s.textContent)))}
   doTree(document.body)}
@@ -18752,6 +19030,13 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, and fixes for roles, channels and flashing DMs',items:[
+    ['new','Report Console for the site owner (Reports in the sidebar): every report in one place, grouped by what was reported, with how many people reported it. A reported message shows exactly as it looks in chat (pictures and all) with the messages around it, where it was sent, who reported it and why. If it was deleted or edited afterwards, you still see what it said.'],
+    ['new','From a report you can open the author’s or a reporter’s profile, open their account tools, delete the message or server, or dismiss it.'],
+    ['new','Watch a server without joining it: see its channels, members and live messages, read-only. Nobody in the server can see you.'],
+    ['fix','Making a new role made two broken roles. It makes one now, and roles move up and down properly (moving did nothing when two roles had the same position).'],
+    ['fix','New categories (and the ones a new server starts with) showed up twice for a while. They show once now, and old doubles are cleaned up. Channels move up and down properly too.'],
+    ['fix','DMs flashing and disappearing: the DM list kept reordering and drawing every row again whenever someone came online or a chat loaded. Rows now update in place, the order stays put, and a DM you closed doesn’t keep popping back.']]},
   {v:'1.21.8',date:'December 20, 2026',title:'Emoji styles, and nicer chat bubbles',items:[
     ['new','Emoji now look like Discord’s everywhere in ICH: messages, reactions, the emoji picker, names and bios.'],
     ['new','Pick how emoji look in Settings → Appearance → Emoji: Discord style (the default), Windows 11, 3D, Google, or your device’s own emoji (Apple emoji on an iPhone, iPad or Mac). Your choice is saved to your account.'],
