@@ -40,6 +40,8 @@ const BADGES={
  quest:{name:'Quest Completer',color:'#00b0f4',icon:'quest'},bug:{name:'Bug Hunter',color:'#23a55a',icon:'shield'},
  boost:{name:'Server Booster',color:'#f47fff',icon:'sparkle'},mod:{name:'Moderator',color:'#5865f2',icon:'shield'},
  /* v1.20: given by the site owner (Owner Tools > Roles) to people who helped build ICH */
+ /* v1.22: the account is linked with Sodium (ich2/users/<id>/sodium = when it was first linked) */
+ sodium:{name:'Linked with Sodium',color:'#7dd3fc',svg:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="currentColor"/><text x="12" y="16.4" text-anchor="middle" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace" fill="#0b0d12">Na</text></svg>'},
  contributor:{name:'ICH Contributor',color:'#3fd0c9',svg:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 5.4 7.2 4 0 12l7.2 8 1.4-1.4L2.7 12zm6.8 0L21.3 12l-5.9 6.6 1.4 1.4L24 12l-7.2-8zM13.2 3l-4.4 18h2l4.4-18z"/></svg>'},
 };
 const PERM_GROUPS=[

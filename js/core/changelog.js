@@ -1,6 +1,16 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.22.1',date:'December 21, 2026',title:'Sodium sign-in on every device, and the Sodium badge for everyone linked',items:[
+    ['new','Once Sodium’s cloud accounts are live, signing in to your Sodium account on any device signs you in to Chat Hub there too. Sodium’s server only keeps a locked copy it can’t read.'],
+    ['new','Every account linked with Sodium gets the Sodium badge: accounts made there, accounts linked there, and accounts that just sign in there.']]},
+  {v:'1.22.0',date:'December 21, 2026',title:'Chat Hub on Sodium: your own account, signed in automatically',items:[
+    ['new','Open Chat Hub from the Chat Hub app in Sodium and you get a Sodium-only sign-up: pick a username and display name, add a picture, banner colour, pronouns and an about me. No password to remember.'],
+    ['new','Every time you open Chat Hub in Sodium after that, it signs you in by itself. Each Sodium account has its own Chat Hub account, and switching Sodium accounts switches Chat Hub too.'],
+    ['new','Want to use the regular Chat Hub as well? Settings → Account → Add Password, then log in anywhere with your username and that password. Sodium keeps signing you in.'],
+    ['new','Already have a Chat Hub account? Choose “I already have an account” in Sodium, log in once, and it’s linked.'],
+    ['new','Accounts linked with Sodium get the Sodium badge on their profile.'],
+    ['fix','If your password was changed somewhere else, Sodium now asks for it once instead of failing to sign in.']]},
   {v:'1.21.9',date:'December 21, 2026',title:'A new Report Console, and fixes for roles, channels and flashing DMs',items:[
     ['new','Report Console for the site owner (Reports in the sidebar): every report in one place, grouped by what was reported, with how many people reported it. A reported message shows exactly as it looks in chat (pictures and all) with the messages around it, where it was sent, who reported it and why. If it was deleted or edited afterwards, you still see what it said.'],
     ['new','From a report you can open the author’s or a reporter’s profile, open their account tools, delete the message or server, or dismiss it.'],

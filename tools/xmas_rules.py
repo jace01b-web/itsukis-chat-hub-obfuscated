@@ -764,6 +764,16 @@ def v1218(r):
 
 
 
+def v122(r):
+    """v1.22.1 Sodium: ich2/users/<id>/sodium = the database's time the account was first linked with Sodium (made there,
+    linked there, or signed in there): shows the "Linked with Sodium" badge. Only the account itself can set it (the $id
+    write rule), only as the database's own time, only once; after that only 3000 can change it. The rules can't see Sodium,
+    so a modified page could set it too: it's a badge, not a permission. The "no password yet" note lives in
+    ich2/private/<id>/sodium, which the existing private rules already cover."""
+    r['ich2']['users']['$id']['sodium'] = {'.validate': "(auth!=null&&(root.child('uidToId/'+auth.uid).val()+'')==='3000')||(!data.exists()&&newData.val()===now)"}
+
+
+
 def v121(r):
     """v1.21 additions (all small, to stay under 256 KB):
     1. ICH channels other than #promote-your-server refuse invite links (ICH's #/invite/ links and discord.gg) in message
@@ -1106,6 +1116,7 @@ def main():
     v1215(r)
     v1216(r)
     v1218(r)
+    v122(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out
