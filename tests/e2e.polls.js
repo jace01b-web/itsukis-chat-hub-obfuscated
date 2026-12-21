@@ -60,6 +60,14 @@ const D={viewport:{width:1280,height:800}};
   await a.waitForSelector('.poll .poll-opt, .poll [data-act="pollVote"]',{timeout:8000}).catch(()=>{});
   const opt=await a.$('[data-act="pollVote"]');ok(!!opt,'the member sees the mod’s poll');
   if(opt){await opt.click();await sleep(1500);ok(!!sim.get('polls/polls/'+mk+'/v/101'),'...and can vote on it')}
+  /* v1.21.9 View Votes: anyone can see who voted for what, from a right-click or the link under the poll */
+  if(opt){await a.click('.poll[data-poll="'+mk+'"] .poll-q',{button:'right'});await sleep(400);
+    ok(await a.evaluate(()=>[...document.querySelectorAll('.menu button,.menu .mi,.ctx-menu button,[role="menuitem"]')].some(b=>/View Votes/.test(b.textContent))),'right-clicking a poll offers View Votes (alice didn’t make it)');
+    await a.keyboard.press('Escape');await sleep(200);
+    await a.evaluate(id=>{const b=document.querySelector('.poll[data-poll="'+id+'"] [data-act="pollVoters"]');b&&b.click()},mk);await sleep(800);
+    const pv=await a.evaluate(()=>({open:!!document.querySelector('.pollvotes'),opts:document.querySelectorAll('.pv-o').length,who:[...document.querySelectorAll('.pv-u')].map(x=>x.dataset.id)}));
+    ok(pv.open&&pv.opts>=2,'View Votes lists the answers');ok(pv.who.includes('101'),'...and shows alice under the answer she picked ('+pv.who.join(',')+')');
+    await a.screenshot({path:require('path').join(__dirname,'screenshots','poll-votes.png')});await a.keyboard.press('Escape');await sleep(300)}
   ok(await a.evaluate(()=>ICH.Store.sendMessage(ICH.route.b,{text:'\u{1F4CA} **Member poll?**\n1. a\n2. b'}).ok),'a member can post a poll in #polls');
   /* cara: a Supporter */
   const c=await open(b,D,false,'cara');
