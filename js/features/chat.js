@@ -564,6 +564,7 @@ function msgMenu(id,x,y,anchor){
   const items=[{label:'Add Reaction',icon:'react',sub:recent().concat(QUICK.filter(e=>!recent().includes(e))).slice(0,8).map(e=>({label:emoName(e),labelHtml:ICH.emojiHtml?ICH.emojiHtml(e):null,onClick:()=>{S().toggleReaction(id,e);pushRecent(e)}}))},
     mine&&{label:'Edit Message',icon:'edit',onClick:()=>A.editMsg({dataset:{id}})},
     {label:'Reply',icon:'reply',onClick:()=>A.replyMsg({dataset:{id}})},{label:'Forward',icon:'forward',onClick:()=>A.fwdMsg({dataset:{id},getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y,width:0,height:0})})},{sep:1},
+    ICH.Polls&&ICH.Polls.of(m)&&{label:'View Votes',icon:'chart',onClick:()=>ICH.Polls.viewVotes(id)},/* v1.22.5: anyone can see who voted */
     {label:'Copy Text',icon:'copy',disabled:!m.text,onClick:()=>ICH.copy((ICH.emojiPlain||String)(ICH.Mentions?ICH.Mentions.plain(m.text,'username'):m.text)).then(()=>ICH.toast('Copied text','ok'))},
     {label:m.pinned?'Unpin Message':'Pin Message',icon:'pin',disabled:!canPin,onClick:()=>A.pinMsg({dataset:{id}})},
     {label:S().isBookmarked(id)?'Remove Bookmark':'Bookmark Message',icon:'bookmark',onClick:()=>A.bookmarkMsg({dataset:{id}})},

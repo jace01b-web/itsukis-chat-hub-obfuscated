@@ -774,6 +774,23 @@ def v122(r):
 
 
 
+def v1225(r):
+    """v1.22.5 voice fixes.
+    1. voice/members/<id>: a join with a NEW session (a new sid) is a fresh join: its start time is checked against now, not
+       against an old row of yours. An old row (another tab, or one left behind when a laptop slept or the internet dropped)
+       made every later join fail, so some accounts could never connect.
+    2. voice/members/<id>/w: the camera / screen you're watching ("<id>:cam" / "<id>:scr", or ""), in channels over 12 people.
+    (View Votes on polls needs nothing new: polls/<channel>/<poll>/v is already readable by signed-in people.)"""
+    m = r['voice']['members']['$id']
+    # 1. joining with a NEW session (a new sid) is a fresh join: the start time is checked against now, not against an old
+    #    row of yours. An old row (another tab, or one left behind) used to make every later join fail.
+    old = "data.exists() ? newData.child('at').val() === data.child('at').val() :"
+    assert m['.validate'].count(old) == 1, 'voice/members validate changed'
+    m['.validate'] = m['.validate'].replace(old, "(data.exists() && data.child('sid').val() === newData.child('sid').val()) ? newData.child('at').val() === data.child('at').val() :")
+    # 2. w: the stream you're watching in a big channel ("<id>:cam" / "<id>:scr", or "")
+    m['w'] = {'.validate': "newData.isString() && newData.val().length <= 40"}
+
+
 def v1224(r):
     """v1.22.4 voice moderation: Server Mute, Server Deafen and Disconnect, in ICH (mods and up) and in every server.
     1. voice/smod/<server>/<id> = {m, d, by, at}: m = server muted, d = server deafened (server 'ich' = ICH). Everyone signed
@@ -1178,6 +1195,7 @@ def main():
     v1218(r)
     v122(r)
     v1224(r)
+    v1225(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

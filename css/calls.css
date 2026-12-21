@@ -2,11 +2,19 @@
 .vcall{background:#000;color:#f2f3f5;display:flex;flex-direction:column;position:relative;min-height:0}
 .vcall.vchan{flex:1;height:100%}
 .vcall:fullscreen{height:100vh;width:100vw}
-.vstage{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 16px 0}
+.vstage{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 16px 0;overflow:hidden}
 .vcall .v-banner{margin:0 16px 12px;color:#dbdee1}
 
 /* tiles */
-.v-grid{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;container-type:size}
+.v-grid{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:safe center;justify-content:center;gap:8px;container-type:size;overflow-y:auto;overscroll-behavior:contain}
+/* v1.22.5: 10-25 people fit (4 or 5 across), more than 25 scroll; small tiles get a smaller picture */
+.v-grid.many .vtile{--tw:min(calc(100cqw / var(--c) - 8px),calc((100cqh / var(--r) - 8px)*16/9))}
+.v-grid.c4{--c:4}.v-grid.c5{--c:5}.v-grid.r3{--r:3}.v-grid.r4{--r:4}.v-grid.r5{--r:5}
+.v-grid.scroll{align-content:flex-start;padding-bottom:8px}.v-grid.scroll .vtile{--tw:clamp(150px,calc(20cqw - 8px),240px)}
+.v-grid.many .vt-av{transform:scale(.62)}.v-grid.many .vt-tag{font-size:12px;padding:2px 6px}.v-grid.many .vt-st{font-size:11px}
+.vt-watch{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:0;background:rgba(0,0,0,.72);color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;z-index:2}
+.vt-watch:hover{background:#5865f2}.v-grid.many .vt-watch{bottom:28px;padding:5px 10px;font-size:12px}
+.vt-unwatch{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;z-index:2}.vt-unwatch:hover{background:#000}
 .vtile{--tw:min(100cqw,calc((100cqh - 8px)*16/9));position:relative;width:var(--tw);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#2b2d31;display:grid;place-items:center;cursor:pointer;outline:none;flex:none}
 .v-grid.n2 .vtile{--tw:min(calc(50cqw - 4px),calc((100cqh - 8px)*16/9))}
 .v-grid.n3 .vtile,.v-grid.n4 .vtile{--tw:min(calc(50cqw - 4px),calc((50cqh - 8px)*16/9))}
@@ -132,3 +140,7 @@
 /* v1.22.4: server muted / deafened (set by a moderator): a red circle behind the icon, like Discord */
 .vt-mi{display:inline-grid;place-items:center}.vt-mi.srv{color:#fff;background:#f23f43;border-radius:50%;width:18px;height:18px}.vt-mi.srv .ic{color:#fff}
 .vmem i.srv{color:#fff;background:#f23f43;border-radius:50%;width:16px;height:16px;place-items:center}
+/* v1.22.5: in big grids "Connecting…" is a small yellow dot (the text covered the picture) */
+.v-grid.many .vt-st{font-size:0;padding:0;width:10px;height:10px;border-radius:50%;background:#f0b232;top:8px;right:8px;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+/* v1.22.5: on small tiles the Watch button sits in the middle and the picture behind it fades */
+.vtile.gated .vt-av{opacity:.35}.v-grid.many .vt-watch{top:50%;bottom:auto;transform:translate(-50%,-50%)}

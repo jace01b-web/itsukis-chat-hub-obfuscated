@@ -1,6 +1,14 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.22.5',date:'December 21, 2026',title:'Voice fixes, 99-person voice, and View Votes',items:[
+    ['fix','Fixed voice refusing to connect for some accounts (“You can’t join voice right now”). If you’d ever closed your laptop or lost internet while in voice, a leftover entry blocked every join after that. Joining now clears it, and leftovers get cleaned up properly.'],
+    ['fix','If voice still can’t connect, it now tells you why (timed out, banned, voice turned off, or rejoining too soon after a disconnect).'],
+    ['new','Voice channels and calls can hold up to 99 people. With more than 12, cameras and screen shares show a “Watch” button so only the people watching get the video, which keeps big calls smooth.'],
+    ['new','Joining voice in a second tab or on another device moves you there, like on Discord.'],
+    ['fix','Big calls: the controls (mute, camera, hang up) no longer get pushed off the screen, the top row isn’t cut off, tiles shrink to fit up to 25 people and scroll past that, and “Connecting…” is a small dot instead of covering pictures.'],
+    ['fix','The Voice Connected panel no longer stays on “Connecting…” just because one person in a big call is slow to connect.'],
+    ['new','Polls: right-click a poll (or press View Votes under it) to see who voted for each answer. Anyone can check, not just the person who made it, and it updates live.']]},
   {v:'1.22.4',date:'December 21, 2026',title:'Server Mute, Server Deafen and Disconnect in voice',items:[
     ['new','Moderators can now Server Mute, Server Deafen and Disconnect people in voice, like on Discord. Right-click someone in a voice channel, on a call tile, or in the member list.'],
     ['new','In Itsuki’s Chat Hub, mods and up can do it to people below them. In your own servers, the owner can, and so can any role you give the new Mute Members, Deafen Members or Move Members permissions (Server Settings → Roles).'],

@@ -253,13 +253,33 @@ function pollHtml(m,p){const t=tally(p),mine=myVote(p),over=closed(p),reveal=min
   return '<div class="poll'+(over?' over':'')+(reveal?' reveal':'')+'" data-poll="'+esc(m.id)+'"><div class="poll-q">'+ICH.md(p.text,{emoAuthor:m.authorId})+'</div><div class="poll-sub">'+(p.multi?'Select one or more answers':'Select one answer')+'</div><div class="poll-opts">'+
     p.opts.map((o,i)=>{const n=t.c[i],pct=t.total?Math.round(100*n/t.total):0,on=mine.includes(i),win=over&&n===max&&n>0;
       return '<button class="poll-opt'+(on?' on':'')+(win?' win':'')+'" data-act="pollVote" data-id="'+esc(m.id)+'" data-i="'+i+'"'+(over?' disabled':'')+' aria-pressed="'+on+'">'+(reveal?'<span class="po-fill" style="width:'+pct+'%"></span>':'')+'<span class="po-txt">'+ICH.md(o,{emoAuthor:m.authorId})+'</span>'+(reveal?'<span class="po-n">'+n+' vote'+(n===1?'':'s')+'</span><span class="po-pct">'+pct+'%</span>':'')+'<span class="po-mark'+(p.multi?' sq':'')+'">'+(on?icon('check',12):'')+'</span></button>'}).join('')+
-    '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+'</div></div>'}
+    '</div><div class="poll-foot"><span>'+t.total+' vote'+(t.total===1?'':'s')+' · '+esc(when)+'</span>'+(mine.length&&!over?'<button class="lnk" data-act="pollClear" data-id="'+esc(m.id)+'">Remove Vote</button>':'')+(!over&&m.authorId===S().meId()?'<button class="lnk" data-act="pollEnd" data-id="'+esc(m.id)+'">End Poll Now</button>':'')+(!reveal?'<span class="poll-hint">Vote to see results</span>':'')+(t.total?'<button class="lnk" data-act="pollVotes" data-id="'+esc(m.id)+'">View Votes</button>':'')+'</div></div>'}
 async function writeVote(m,list){const me=S().meId();
   if(online())return R().update({['polls/'+m.chId+'/'+m.id+'/v/'+me]:list.length?list.join(','):null});
   const p=Object.assign({},m.poll),v=Object.assign({},p.votes);if(list.length)v[me]=list.join(',');else delete v[me];p.votes=v;ICH.IDB.put('messages',Object.assign({},m,{poll:p}))}
 A.pollVote=async el=>{const m=ICH.IDB.get('messages',el.dataset.id),p=pollOf(m);if(!p||closed(p))return;const i=+el.dataset.i,cur=myVote(p);
   const next=p.multi?(cur.includes(i)?cur.filter(x=>x!==i):cur.concat(i).sort()):(cur.length===1&&cur[0]===i?[]:[i]);
   try{await writeVote(m,next)}catch(e){ICH.toast('Couldn’t vote: '+(e.message||e),'err')}};
+/* v1.22.5: View Votes (anyone, Discord-style): the answers on the left, who picked the selected one on the right */
+function votersOf(p){const by=p.opts.map(()=>[]);Object.keys(p.votes||{}).forEach(u=>{const raw=String(p.votes[u]||'');if(!/^[0-9](,[0-9])*$/.test(raw))return;
+  const picks=[...new Set(raw.split(',').map(Number))].filter(i=>i<p.opts.length);(p.multi?picks:picks.slice(0,1)).forEach(i=>by[i].push(u))});
+  by.forEach(l=>l.sort((a,b)=>S().displayName(a).localeCompare(S().displayName(b))));return by}
+function viewVotes(id,start){const m=ICH.IDB.get('messages',id),p0=pollOf(m);if(!p0)return ICH.toast('That poll isn’t loaded.','err');
+  let sel=typeof start==='number'?start:0,shut=false;
+  const opts=p=>{const by=votersOf(p);return p.opts.map((o,i)=>'<button class="pv-opt'+(i===sel?' on':'')+'" data-i="'+i+'" role="tab" aria-selected="'+(i===sel)+'"><span class="pv-t">'+ICH.md(String(o),{emoAuthor:m.authorId})+'</span><span class="pv-n">'+by[i].length+'</span></button>').join('')};
+  const list=p=>{const l=votersOf(p)[sel]||[];if(!l.length)return '<div class="pv-empty">'+icon('usercheck',28)+'<p>No votes for this answer'+(closed(p)?'.':' yet.')+'</p></div>';
+    if(online()&&R().wantLegacyUser)l.forEach(u=>{if(!S().user(u))try{R().wantLegacyUser(u)}catch(_){}});
+    return l.map(u=>{const U=S().user(u)||{id:u,username:''};return '<div class="pv-row" data-ctx="user:'+esc(u)+'"><span data-act="profile" data-id="'+esc(u)+'" role="button" tabindex="0">'+ICH.ui.avatar(U,32,{deco:false})+'</span><div class="pv-who"><b>'+esc(S().displayName(u))+'</b><small>'+esc(U.username||'')+'</small></div>'+(u===S().meId()?'<span class="pv-you">You</span>':'')+'</div>'}).join('')};
+  const head=p=>{const t=tally(p);return t.total+' vote'+(t.total===1?'':'s')+(closed(p)?' · Final results':'')};
+  ICH.modal.open({title:'Poll Results',cls:'pv-modal',html:'<div class="pv-q"></div><div class="pv-sub muted sm"></div><div class="pv"><div class="pv-opts" role="tablist"></div><div class="pv-list" role="tabpanel"></div></div>',
+    footer:'<button class="btn primary" data-close>Done</button>',onClose:()=>{shut=true},
+    mount:el=>{const q=el.querySelector('.pv-q'),sub=el.querySelector('.pv-sub'),o=el.querySelector('.pv-opts'),l=el.querySelector('.pv-list');
+      const draw=()=>{const p=pollOf(ICH.IDB.get('messages',id))||p0;q.innerHTML=ICH.md(p.text||'',{emoAuthor:m.authorId});sub.textContent=head(p);o.innerHTML=opts(p);l.innerHTML=list(p);el.__pvh=opts(p)+list(p)+head(p)};
+      o.addEventListener('click',e=>{const b=e.target.closest('.pv-opt');if(!b)return;sel=+b.dataset.i;draw()});draw();
+      /* votes keep coming in while it's open, and voters' names load in: redraw when anything shown changed */
+      const tick=()=>{if(shut||!el.isConnected)return;const p=pollOf(ICH.IDB.get('messages',id))||p0,h=opts(p)+list(p)+head(p);if(h!==el.__pvh){el.__pvh=h;draw()}setTimeout(tick,1000)};el.__pvh=null;tick()}})}
+ICH.Polls={of:m=>pollOf(m),viewVotes};
+A.pollVotes=el=>viewVotes(el.dataset.id);
 A.pollClear=async el=>{const m=ICH.IDB.get('messages',el.dataset.id);try{await writeVote(m,[])}catch(e){ICH.toast('Couldn’t remove your vote','err')}};
 A.pollEnd=async el=>{const m=ICH.IDB.get('messages',el.dataset.id);if(!await ICH.modal.confirm({title:'End Poll Now?',text:'This will end the poll for everyone. Results become final.',ok:'End Poll',danger:true}))return;
   if(online())return R().update({['polls/'+m.chId+'/'+m.id+'/q/ends']:Math.round(Date.now()+(+R().skew||0)-1000)}).catch(e=>ICH.toast('Couldn’t end it','err'));

@@ -436,3 +436,17 @@ body.rail-dragging,body.rail-dragging *{cursor:grabbing!important}
 /* v1.20.3 Owner Tools: IP record (3000 only) */
 .ot-ip{display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--bg-secondary,#2b2d31);font-size:13px;color:var(--text-muted)}
 .ot-ip>span{display:flex;flex-direction:column;gap:3px}.ot-ipr b{color:var(--text-normal,#dbdee1);font-weight:600}.ot-ipr code{user-select:all}
+
+/* v1.22.5: View Votes */
+.pv-modal .modal-body{padding-top:4px}.pv-q{font-size:16px;font-weight:600;color:var(--header-primary,#f2f3f5);margin-bottom:2px;overflow-wrap:anywhere}.pv-sub{margin-bottom:12px}
+.pv{display:flex;gap:12px;min-height:280px;max-height:min(60vh,480px)}
+.pv-opts{flex:0 0 42%;display:flex;flex-direction:column;gap:4px;overflow:auto;padding-right:4px}
+.pv-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border-radius:8px;border:0;background:transparent;color:var(--text-normal,#dbdee1);cursor:pointer;font:inherit}
+.pv-opt:hover{background:var(--bg-mod-hover,rgba(78,80,88,.3))}.pv-opt.on{background:var(--bg-mod-selected,rgba(78,80,88,.6));color:#fff}
+.pv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv-n{font-weight:700;font-size:13px;color:var(--text-muted)}.pv-emo{display:inline-flex}
+.pv-list{flex:1;min-width:0;overflow:auto;border-left:1px solid var(--bg-mod-faint,rgba(78,80,88,.48));padding-left:12px}
+.pv-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px}.pv-row:hover{background:var(--bg-mod-hover,rgba(78,80,88,.3))}
+.pv-row [data-act=profile]{cursor:pointer;display:inline-flex}.pv-who{display:flex;flex-direction:column;min-width:0}.pv-who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv-who small{color:var(--text-muted);font-size:12px}
+.pv-you{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted)}
+.pv-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-muted);text-align:center;gap:6px}
+@media (max-width:600px){.pv{flex-direction:column;max-height:none}.pv-opts{flex:none;max-height:180px}.pv-list{border-left:0;border-top:1px solid var(--bg-mod-faint,rgba(78,80,88,.48));padding:10px 0 0}}
