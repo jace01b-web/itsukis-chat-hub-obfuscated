@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.22.5+20261221.223413">
+<meta name="ich-build" content="1.22.6+20261222.012158">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -4270,12 +4270,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.22.5';
+window.ICH.VERSION='1.22.6';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
 window.ICH.BUILT='2026-12-21';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.22.5+20261221.223413';
-window.ICH.BUILD_N=20261221223413;
+window.ICH.BUILD_ID='1.22.6+20261222.012158';
+window.ICH.BUILD_N=20261222012158;
 
 </script>
 <script data-src="js/core/config.js">
@@ -19593,6 +19593,9 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.22.6',date:'December 22, 2026',title:'Voice is back',items:[
+    ['fix','Fixed nobody being able to join voice (“The database refused the join”). A check added for Server Mute broke every join to General Voice and to calls.'],
+    ['fix','Fixed some Christmas Calendar and Wheel prizes not saving for people who hadn’t opened a calendar door yet, and clearing a deleted server’s old tag.']]},
   {v:'1.22.5',date:'December 21, 2026',title:'Voice fixes, 99-person voice, and View Votes',items:[
     ['fix','Fixed voice refusing to connect for some accounts (“You can’t join voice right now”). If you’d ever closed your laptop or lost internet while in voice, a leftover entry blocked every join after that. Joining now clears it, and leftovers get cleaned up properly.'],
     ['fix','If voice still can’t connect, it now tells you why (timed out, banned, voice turned off, or rejoining too soon after a disconnect).'],

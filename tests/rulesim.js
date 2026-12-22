@@ -28,10 +28,26 @@ Snap.prototype.isNumber = function () { return typeof getAt(this._t, this._k) ==
 Snap.prototype.isString = function () { return typeof getAt(this._t, this._k) === 'string' };
 Snap.prototype.isBoolean = function () { return typeof getAt(this._t, this._k) === 'boolean' };
 Snap.prototype.getPriority = function () { return null };
+/* v1.22.5: like real Firebase, `+` on a missing value is a type error (the rule fails), not the text "null".
+   Every .val() next to a + is rewritten to .__vp(), which throws when there's no value. */
+Snap.prototype.__vp = function () { const v = getAt(this._t, this._k); if (v == null || typeof v === 'object') throw new TypeError('+ on null / object at ' + this._k.join('/')); return v };
+function strictPlus(expr) {
+  let out = expr, i = out.indexOf('.val()');
+  while (i >= 0) {
+    /* walk back over the chain this .val() belongs to (identifiers, dots, balanced (...)) */
+    let j = i, depth = 0;
+    while (j > 0) { const c = out[j - 1]; if (c === ')') { depth++; j--; continue } if (c === '(') { if (!depth) break; depth--; j--; continue } if (depth) { j--; continue } if (/[\w$.]/.test(c)) { j--; continue } break }
+    let b = j - 1; while (b >= 0 && out[b] === ' ') b--;
+    let a = i + 6; while (a < out.length && out[a] === ' ') a++;
+    const plus = (b >= 0 && out[b] === '+' && out[b - 1] !== '+') || (out[a] === '+' && out[a + 1] !== '+');
+    if (plus) out = out.slice(0, i) + '.__vp()' + out.slice(i + 6);
+    i = out.indexOf('.val()', i + 1);
+  }
+  return out }
 /* rule strings use a few methods JS strings don't have */
 const SP = String.prototype; const ADD = { contains(s) { return this.indexOf(s) >= 0 }, beginsWith(s) { return this.startsWith(s) }, matches(re) { return re.test(String(this)) } };
 const fnCache = new Map();
-function compile(expr, vars) { const key = vars.join(',') + '|' + expr; let f = fnCache.get(key); if (!f) { f = new Function('auth', 'root', 'data', 'newData', 'now', ...vars, '"use strict";return (' + expr + ');'); fnCache.set(key, f) } return f }
+function compile(expr, vars) { const key = vars.join(',') + '|' + expr; let f = fnCache.get(key); if (!f) { f = new Function('auth', 'root', 'data', 'newData', 'now', ...vars, '"use strict";return (' + strictPlus(expr) + ');'); fnCache.set(key, f) } return f }
 function evalRule(expr, ctx) {
   if (expr === true || expr === false) return expr; if (typeof expr !== 'string') return false;
   const names = Object.keys(ctx.vars); const saved = {};

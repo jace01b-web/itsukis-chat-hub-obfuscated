@@ -198,7 +198,8 @@ RWD = X + ".child('rw').child('d' + " + DL + ")"
 PRIZE = ("((" + DK + " === 'o' && " + DV + " >= 10 && " + DV + " <= 40) || (" + DK + " === 's' && " + DV + " >= 20 && " + DV + " <= 60) || ("
          + DK + " === 'f' && " + DV + " === 1) || (" + DK + " === 'i' && " + DV + ".matches(/^em_wf(" + "|".join(e.replace('wf', '') for e in CFG['emoji']) + ")$/)) || ("
          + DK + " === 'i' && " + DV + " === 'fr_wfornament' && " + RWD + ".child('orn').val() === true))")
-DOORS = " && ".join([appended('drs', DL), P + ".child('dl').isString()", DL + ".matches(/^([1-9]|1[0-9]|2[0-5])$/)", RWD + ".child('at').isNumber()",
+# v1.22.5: the isString check goes FIRST: real Firebase treats `null + ...` as an error, which refuses the whole write
+DOORS = " && ".join([P + ".child('dl').isString()", appended('drs', DL), DL + ".matches(/^([1-9]|1[0-9]|2[0-5])$/)", RWD + ".child('at').isNumber()",
                      "now >= " + RWD + ".child('at').val()", "now < " + RWD + ".child('at').val() + 345600000", PRIZE, n('dt') + " === now", LIVE])
 DOOR_NOW = changed('drs')
 SO_NEW = "(" + n('so') + " === now && !" + Q + ".child('so').exists())" if False else "(" + P + ".child('so').val() === now && !" + Q + ".child('so').exists())"
@@ -295,7 +296,7 @@ U_FIELDS = {
 # ol = the Orbs this write may add to ich2/orbs (the Orbs rule checks the same write): a claim, a door or Secret Santa
 OLN = "newData.child('n').val()"
 OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + mo(RWK + ".child('o').val()") + ")"
-OL_DOOR = "(newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + mo(DV) + ")"
+OL_DOOR = "(" + P + ".child('dl').isString() && newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + mo(DV) + ")"
 OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN + " === " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').val())"
 # v1.18: the wheel's Orbs (or, for a role / badge / emoji you already have, dupOrbs instead)
 DUP = ("((" + KSLOT + ".child('r').isString() && root.child('xmas').child('role').child($id).child(" + KSLOT + ".child('r').val()).exists()) || ("
@@ -808,12 +809,13 @@ def v1224(r):
     4. Role permissions / channel overrides / the member permission copy take voiceDeaf and voiceMove."""
     MEID = ME
     def can(k, S):   # the person writing has permission k in server S (an expression)
-        return ("(root.child('idToUid').child(root.child('servers').child(" + S + ").child('ownerId').val() + '').val() === auth.uid || " + OWNER + " || "
+        # v1.22.5: never `+` on a value that may be missing (real Firebase treats null + '' as an error, which refuses the write)
+        return ("((root.child('servers').child(" + S + ").child('ownerId').exists() && root.child('idToUid').child(root.child('servers').child(" + S + ").child('ownerId').val() + '').val() === auth.uid) || " + OWNER + " || "
                 "root.child('serverMembers').child(" + S + ").child(" + MEID + ").child('p').child('" + k + "').val() === true || "
                 "(root.child('serverRoles').child(" + S + ").child('everyone').child('perms').child('" + k + "').val() === true && "
                 "root.child('serverMembers').child(" + S + ").child(" + MEID + ").exists()))")
     LADDER = r['voice']['forceMuted']['$id']['.write']
-    NOT_SOWNER = "$id !== root.child('servers').child($sid).child('ownerId').val() + ''"
+    NOT_SOWNER = "(!root.child('servers').child($sid).child('ownerId').exists() || $id !== root.child('servers').child($sid).child('ownerId').val() + '')"
     SRV = "($sid !== 'ich' && root.child('servers').child($sid).exists() && " + NOT_SOWNER + ")"
     r['voice']['smod'] = {
         '.read': "auth != null && root.child('uidToId/'+auth.uid).exists()",
@@ -828,15 +830,17 @@ def v1224(r):
             '$other': {'.validate': False}}}}
     m = r['voice']['members']['$id']
     # the server of the channel in this row: ICH's General Voice, else channelServer/<channel>
+    # v1.22.5 fix: ICH General Voice / calls have no channelServer entry; `null + ''` made this an error, which refused
+    # EVERY join. Each lookup is now checked to exist first.
     def flag(k, ch):
-        return ("((" + ch + " === 'ich_voice' && root.child('voice').child('smod').child('ich').child($id).child('" + k + "').val() === true) || "
-                "root.child('voice').child('smod').child(root.child('channelServer').child(" + ch + ").val() + '').child($id).child('" + k + "').val() === true)")
-    NCH = "newData.parent().child('ch').val() + ''"
+        return ("(newData.parent().child('ch').isString() && ((" + ch + " === 'ich_voice' && root.child('voice').child('smod').child('ich').child($id).child('" + k + "').val() === true) || "
+                "(root.child('channelServer').child(" + ch + ").isString() && root.child('voice').child('smod').child(root.child('channelServer').child(" + ch + ").val()).child($id).child('" + k + "').val() === true)))")
+    NCH = "newData.parent().child('ch').val()"
     m['muted']['.validate'] = "(" + m['muted']['.validate'] + ") && (newData.val() === true || !(" + flag('m', NCH) + " || " + flag('d', NCH) + "))"
     m['deaf']['.validate'] = "newData.isBoolean() && (newData.val() === true || !" + flag('d', NCH) + ")"
-    OS = "root.child('channelServer').child(data.child('ch').val() + '').val() + ''"
-    m['.write'] = "(" + m['.write'] + ") || (auth != null && !newData.exists() && data.exists() && root.child('servers').child(" + OS + ").exists() && "
-    m['.write'] += "$id !== root.child('servers').child(" + OS + ").child('ownerId').val() + '' && " + can('voiceMove', OS) + ")"
+    OS = "root.child('channelServer').child(data.child('ch').val()).val()"
+    m['.write'] = "(" + m['.write'] + ") || (auth != null && !newData.exists() && data.exists() && data.child('ch').isString() && root.child('channelServer').child(data.child('ch').val()).isString() && root.child('servers').child(" + OS + ").exists() && "
+    m['.write'] += "(!root.child('servers').child(" + OS + ").child('ownerId').exists() || $id !== root.child('servers').child(" + OS + ").child('ownerId').val() + '') && " + can('voiceMove', OS) + ")"
     # 4. the new permission keys
     for k in ('voiceDeaf', 'voiceMove'):
         r['serverMembers']['$sid']['$id']['p'][k] = {'.validate': "newData.isBoolean()"}
@@ -1089,7 +1093,7 @@ def main():
              " || (data.val() !== 'ich' && !(root.child('servers/' + data.val() + '/tag').isString() && root.child('servers/' + data.val() + '/tag').val().toUpperCase() === $t)))")
     r['stagOwn'] = {'.read': "auth != null", '$t': {
         '.write': "auth != null && (" + SITE_OWN + " || (newData.exists() && newData.val() !== 'ich' && " + OWNS("newData.val()") + " && (!data.exists() || data.val() === newData.val() || " + STALE + "))"
-                  " || (!newData.exists() && data.exists() && data.val() !== 'ich' && (" + OWNS("data.val()") + " || !root.child('servers/' + data.val() + '/ownerId').exists())))",
+                  " || (!newData.exists() && data.exists() && data.val() !== 'ich' && (!root.child('servers/' + data.val() + '/ownerId').exists() || " + OWNS("data.val()") + ")))",  # v1.22.5: gone-server check first (null + '' errors)
         '.validate': "$t.matches(/^[A-Z0-9]{2,4}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,60}$/)"}}
     sv['tagE'] = {'.validate': "newData.isString() && newData.val().length <= 16"}
     sv['tagC'] = {'.validate': "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"}

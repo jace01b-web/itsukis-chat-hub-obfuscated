@@ -1,6 +1,9 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.22.6',date:'December 22, 2026',title:'Voice is back',items:[
+    ['fix','Fixed nobody being able to join voice (“The database refused the join”). A check added for Server Mute broke every join to General Voice and to calls.'],
+    ['fix','Fixed some Christmas Calendar and Wheel prizes not saving for people who hadn’t opened a calendar door yet, and clearing a deleted server’s old tag.']]},
   {v:'1.22.5',date:'December 21, 2026',title:'Voice fixes, 99-person voice, and View Votes',items:[
     ['fix','Fixed voice refusing to connect for some accounts (“You can’t join voice right now”). If you’d ever closed your laptop or lost internet while in voice, a leftover entry blocked every join after that. Joining now clears it, and leftovers get cleaned up properly.'],
     ['fix','If voice still can’t connect, it now tells you why (timed out, banned, voice turned off, or rejoining too soon after a disconnect).'],
