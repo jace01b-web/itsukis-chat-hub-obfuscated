@@ -46,7 +46,7 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   console.log('Firebase-only e2e (every read and write checked by firebase/rules.json)');
   /* 3000 first: writes the reward table the rules read */
   const ps=await openPage(b,'suki');await sleep(3000);
-  ok(sim.get('xmas/rw/f1')&&sim.get('xmas/rw/f1').o===50&&sim.get('xmas/rw/d1'),'3000’s page writes the reward table');
+  ok(sim.get('xmas/rw/f1')&&sim.get('xmas/rw/f1').o===X.rewardOf('f',1).o&&sim.get('xmas/rw/d1'),'3000’s page writes the reward table');
   ok(await ps.evaluate(()=>ICH.Guard.off()),'no backend configured');
   await sleep(1500);ok(sim.get('ich2/inventory/3000/deco_wfsleigh')&&sim.get('ich2/inventory/3000/em_wfpopper')&&sim.get('ich2/users/3000/badges/wf26')==='wf26','3000 gets every Winterfest item');
   ok(!(sim.get('xmas/u/3000')||{}).sf||(sim.get('xmas/u/3000').sf<X.needFor(50)),'…without being maxed out');
@@ -90,7 +90,7 @@ const toasts=p=>p.evaluate(()=>[...document.querySelectorAll('#toasts .toast')].
   ok(await p.evaluate(()=>document.getElementById('xmTrack').scrollLeft)===1200,'the Pass stays where you scrolled');
   await p.evaluate(()=>{document.getElementById('xmTrack').scrollLeft=0});await sleep(1700);
   await p.click('.xm-cell.can .xm-claim');await sleep(2000);
-  ok(sim.get('ich2/orbs/101/n')===orbs0+50,'Claim: +50 Orbs (same write as the claim)');
+  ok(sim.get('ich2/orbs/101/n')===orbs0+X.rewardOf('f',1).o,'Claim: its Orbs (same write as the claim)');
   await p.click('[data-act="xmClaimAll"]');await sleep(6000);
   ok(sim.get('ich2/inventory/101/np_wfpines')&&sim.get('ich2/users/101/badges/wf26')==='wf26','Claim all: nameplate + Winterfest badge');
   ok(sim.get('ich2/inventory/101/bb_wfxmas')!=null,'…and the chat bubble');

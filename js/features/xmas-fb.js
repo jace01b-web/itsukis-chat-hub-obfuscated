@@ -27,9 +27,9 @@ const phase=()=>X.phase(now(),live());
 const isLive=()=>phase()==='live'&&!live().paused;
 const OFFS=()=>ICH.CONFIG.OFFICIAL_SERVER||'ich';
 const h32=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296};
-/* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), Orbs x3, x15 on Christmas Day (the rules check the same) */
+/* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), x15 on Christmas Day (the rules check the same) */
 const BX=()=>X.boostAt?X.boostAt(now()):1;FB.boost=BX;
-const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
+const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* v1.22.8: 1 (Orbs aren't boosted any more) */
 const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
 
 /* ---------------- the reward table (written once by 3000's page; the rules read it) ---------------- */
@@ -87,7 +87,7 @@ const sum=u=>SRC.reduce((a,k)=>a+num(u[k]),0);
 function rich(){const u=base(),t=now(),d=dayN(t),x=u.x,cl={f:{},g:{}};
   u.cls.split(',').filter(Boolean).forEach(k=>{cl[k[0]]=cl[k[0]]||{};cl[k[0]][+k.slice(1)]=1});
   const hits=Object.entries(FB.hits||{}).map(([id,at])=>[id,num(at)]).sort((a,b)=>a[1]-b[1]);
-  return {sf:num(u.sf),st:{n:u.st,fz:u.fz,last:u.ld||null},cl,adv:x.adv||{},hide:FB.lbh,noSnow:x.noSnow===true,
+  return {sf:num(u.sf),sp:num(u.sp),st:{n:u.st,fz:u.fz,last:u.ld||null},cl,adv:x.adv||{},hide:FB.lbh,noSnow:x.noSnow===true,
     c:Object.assign({sf:u.cd===d?u.cn:0},x.c&&x.c.d===d?x.c:{d}),q:x.q&&x.q.d===d?Object.assign({p:{}},x.q):null,
     wq:x.wq&&x.wq.w===weekN(t)?Object.assign({p:{rx20:num(x.wq.rx)}},x.wq):null,
     sb:{t:u.sb,h:hits.length,d:u.sbd,n:u.sbd===d?u.sbn:0,last:u.sbt||{}},sbr:hits.slice(-8),ev:x.ev||[],
@@ -188,12 +188,16 @@ FB.meterTotal=meterTotal;
 const RW=()=>FB.rw||(FB.rw=table());
 function goldHere(){const me=meId();if(me===String(ICH.SUPER_ID||'3000'))return true;if(FB.gold)return true;try{const r=ICH.Entitlements&&ICH.Entitlements.row(me);return !!(r&&r.tier==='nitro'&&!r.until)}catch(_){return false}}
 FB.goldHere=goldHere;
+/* v1.22.7: tiers that pay Orbs only open with Snowflakes you EARNED (sf - sp), never with bought ones: a 350-Orb level used to
+   pay back far more than it cost. Items and Streak Freezes still come with bought levels. The rules check the same. */
+const orbLocked=(u,k)=>{const r=RW()[k];return !!(r&&r.o)&&num(u.sf)-num(u.sp)<r.need};
 function claimable(){const u=base(),tier=X.tierOf(u.sf),out=[],gold=goldHere();
-  for(let n=1;n<=tier;n++){if(RW()['f'+n]&&!u.cls.includes(',f'+n+','))out.push('f'+n);if(gold&&RW()['g'+n]&&!u.cls.includes(',g'+n+','))out.push('g'+n)}
+  for(let n=1;n<=tier;n++){if(RW()['f'+n]&&!u.cls.includes(',f'+n+',')&&!orbLocked(u,'f'+n))out.push('f'+n);if(gold&&RW()['g'+n]&&!u.cls.includes(',g'+n+',')&&!orbLocked(u,'g'+n))out.push('g'+n)}
   if(X.EXTRA)['f','g'].forEach(tr=>{if(tr==='g'&&!gold)return;Object.keys(X.EXTRA[tr]||{}).forEach(n=>{const k=tr+(X.EXTRA_OFF+ +n);if(+n<=tier&&RW()[k]&&!u.cls.includes(','+k+','))out.push(k)})});return out}
 FB.claimable=claimable;
 async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();if(!rw)return {ok:false,reason:'locked'};
   if(u.cls.includes(','+k+','))return {ok:false,reason:'claimed'};if(u.sf<rw.need)return {ok:false,reason:'locked'};if(k[0]==='g'&&!goldHere())return {ok:false,reason:'gold'};
+  if(orbLocked(u,k))return {ok:false,reason:'earnorbs',msg:'Bought levels don’t give Orbs. Earn '+(rw.need-(num(u.sf)-num(u.sp))).toLocaleString()+' more Snowflakes to claim these.'};
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
   if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);

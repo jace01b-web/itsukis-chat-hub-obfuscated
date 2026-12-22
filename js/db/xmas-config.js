@@ -68,15 +68,16 @@ const EVENT = {
     wf26day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)],
     wf27ny: [ct(2026, 12, 31, 0, 0), ct(2027, 1, 2, 0, 0)],
   },
+  /* v1.22.8: Orbs are NOT boosted any more (ox / dayOx = 1); only Snowflakes are. Older notes below say x3 / x15 for Orbs. */
   /* ---- v1.18.6 the Christmas boost: from Dec 20 until the event ends, every Snowflake you earn is x (5; was 10 before v1.21.5) and every Orb ox (3)
      (Orbs: on top of the Daily Spin's x5); on Christmas Day (Central) both are dayX (15) instead. Snowball hits stay 1 each
      (they're also the snowball leaderboard) and Secret Santa gifts between players aren't multiplied. The rules check the same numbers. ---- */
-  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 3, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15 },
-  /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs (x the boost, so 1,500) and item i ---- */
+  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 1, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15, dayOx: 1 },
+  /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs and item i ---- */
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
   /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 50, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.21: 50 bonus tiers (51-100); v1.20: 30 (51-80) */
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 50, bonusOrbs: 10, goldOrbs: 1500, levelOrbs: 350 },   /* v1.21: 50 bonus tiers (51-100); v1.20: 30 (51-80) */
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
@@ -249,48 +250,49 @@ const EMOJI = { wftree: 'Tree', wfsnowman: 'Snowman', wfcocoa: 'Cocoa', wfstar: 
 Object.keys(EMOJI).forEach(k => { ITEMS['em_' + k] = { type: 'em', key: k, name: EMOJI[k] + ' emoji', desc: 'Winterfest emoji :' + k + ':' } });
 const ADVENT_EMOJI = ['wfbell', 'wfmitten', 'wfcane', 'wfsock', 'wfsled', 'wfmoon'];
 
+/* v1.22.8: every Orb reward on the Pass is about 90% smaller than before (they were 50-1,500), and Gold gives back less than it costs. */
 /* tier -> reward. {o: Orbs} {i: item id} {fz: Streak Freeze tokens}. v1.14: every tier on both tracks has something. */
 const FREE = {
-  1: { o: 50 }, 2: { i: 'em_wftree' }, 3: { i: 'em_wfflake' }, 4: { o: 50 }, 5: { i: 'bd_wf26' }, 6: { i: 'em_wfsnowman' }, 7: { i: 'em_wfpenguin' },
-  8: { i: 'np_wfpines' }, 9: { i: 'em_wfcandle' }, 10: { o: 75 }, 11: { i: 'em_wfscarf' }, 12: { i: 'bb_wfxmas' }, 13: { i: 'em_wfcocoa' },
-  14: { i: 'deco_wfscarf' }, 15: { fz: 1 }, 16: { i: 'em_wfornament' }, 17: { o: 75 }, 18: { i: 'ns_wfcandy' }, 19: { i: 'em_wfstar' },
-  20: { i: 'ns_wffrost' }, 21: { i: 'em_wfpinecone' }, 22: { o: 100 }, 23: { i: 'fr_wfholly' }, 24: { i: 'em_wfsnowball' }, 25: { i: 'fx_wfsnowdx' },
-  26: { i: 'th_wfpine' }, 27: { i: 'em_wfgift' }, 28: { i: 'deco_wfearmuffs' }, 29: { o: 100 }, 30: { fz: 1 }, 31: { i: 'em_wfskate' },
-  32: { i: 'em_wfcookie' }, 33: { o: 100 }, 34: { i: 'np_wfsnowdrift' }, 35: { i: 'np_wfcandy' }, 36: { i: 'em_wfmilk' }, 37: { i: 'bb_wfsnow' },
-  38: { o: 125 }, 39: { i: 'em_wfwreath' }, 40: { fz: 1 }, 41: { i: 'deco_wfsnowman' }, 42: { i: 'em_wfhouse' }, 43: { o: 125 },
-  44: { i: 'fx_wfblizzard' }, 45: { i: 'em_wflights' }, 46: { i: 'fr_wfice' }, 47: { o: 250 }, 48: { i: 'em_wfpolar' }, 49: { i: 'deco_wfsantahat' },
+  1: { o: 10 }, 2: { i: 'em_wftree' }, 3: { i: 'em_wfflake' }, 4: { o: 10 }, 5: { i: 'bd_wf26' }, 6: { i: 'em_wfsnowman' }, 7: { i: 'em_wfpenguin' },
+  8: { i: 'np_wfpines' }, 9: { i: 'em_wfcandle' }, 10: { o: 10 }, 11: { i: 'em_wfscarf' }, 12: { i: 'bb_wfxmas' }, 13: { i: 'em_wfcocoa' },
+  14: { i: 'deco_wfscarf' }, 15: { fz: 1 }, 16: { i: 'em_wfornament' }, 17: { o: 10 }, 18: { i: 'ns_wfcandy' }, 19: { i: 'em_wfstar' },
+  20: { i: 'ns_wffrost' }, 21: { i: 'em_wfpinecone' }, 22: { o: 10 }, 23: { i: 'fr_wfholly' }, 24: { i: 'em_wfsnowball' }, 25: { i: 'fx_wfsnowdx' },
+  26: { i: 'th_wfpine' }, 27: { i: 'em_wfgift' }, 28: { i: 'deco_wfearmuffs' }, 29: { o: 10 }, 30: { fz: 1 }, 31: { i: 'em_wfskate' },
+  32: { i: 'em_wfcookie' }, 33: { o: 10 }, 34: { i: 'np_wfsnowdrift' }, 35: { i: 'np_wfcandy' }, 36: { i: 'em_wfmilk' }, 37: { i: 'bb_wfsnow' },
+  38: { o: 15 }, 39: { i: 'em_wfwreath' }, 40: { fz: 1 }, 41: { i: 'deco_wfsnowman' }, 42: { i: 'em_wfhouse' }, 43: { o: 15 },
+  44: { i: 'fx_wfblizzard' }, 45: { i: 'em_wflights' }, 46: { i: 'fr_wfice' }, 47: { o: 25 }, 48: { i: 'em_wfpolar' }, 49: { i: 'deco_wfsantahat' },
   50: { i: 'deco_wfholly' },
   /* bonus tiers 51-60 */
-  51: { o: 100 }, 52: { i: 'em_wfglobe' }, 53: { o: 100 }, 54: { i: 'em_wfmistletoe' }, 55: { o: 100 }, 56: { i: 'em_wfreindeer' },
-  57: { o: 100 }, 58: { i: 'em_wfsantahat' }, 59: { o: 100 }, 60: { i: 'deco_wfsnowfall' },
+  51: { o: 10 }, 52: { i: 'em_wfglobe' }, 53: { o: 10 }, 54: { i: 'em_wfmistletoe' }, 55: { o: 10 }, 56: { i: 'em_wfreindeer' },
+  57: { o: 10 }, 58: { i: 'em_wfsantahat' }, 59: { o: 10 }, 60: { i: 'deco_wfsnowfall' },
   /* v1.20 bonus tiers 61-80 (everyone): bigger Orb drops and a few things you could only get on the Gold track or the wheel */
-  61: { o: 150 }, 62: { i: 'em_wfpopper' }, 63: { o: 150 }, 64: { i: 'fr_wfornament' }, 65: { o: 150 }, 66: { i: 'np_wfgarland' },
-  67: { o: 200 }, 68: { i: 'em_wffirework' }, 69: { o: 200 }, 70: { i: 'deco_wfxstar' }, 71: { o: 200 }, 72: { i: 'fx_wfcandle' },
-  73: { o: 250 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 300 }, 78: { i: 'np_wfstarry' },
-  79: { o: 300 }, 80: { i: 'deco_wfstarhalo' },
+  61: { o: 15 }, 62: { i: 'em_wfpopper' }, 63: { o: 15 }, 64: { i: 'fr_wfornament' }, 65: { o: 15 }, 66: { i: 'np_wfgarland' },
+  67: { o: 20 }, 68: { i: 'em_wffirework' }, 69: { o: 20 }, 70: { i: 'deco_wfxstar' }, 71: { o: 20 }, 72: { i: 'fx_wfcandle' },
+  73: { o: 25 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 30 }, 78: { i: 'np_wfstarry' },
+  79: { o: 30 }, 80: { i: 'deco_wfstarhalo' },
   /* v1.21 tiers 81-100 (everyone): the purple Amethyst Bubble, Streak Freezes and the biggest Orb drops */
-  81: { o: 300 }, 82: { i: 'em_wfelf' }, 83: { o: 300 }, 84: { fz: 1 }, 85: { i: 'bb_wfpurple' }, 86: { o: 350 },
-  87: { i: 'fr_wfgold' }, 88: { o: 350 }, 89: { fz: 1 }, 90: { i: 'th_wfamethyst' }, 91: { o: 400 }, 92: { i: 'ns_wfaurora' },
-  93: { o: 400 }, 94: { fz: 1 }, 95: { i: 'fx_wfsparkle' }, 96: { o: 450 }, 97: { o: 450 }, 98: { fz: 1 }, 99: { o: 500 }, 100: { o: 1000 },
+  81: { o: 30 }, 82: { i: 'em_wfelf' }, 83: { o: 30 }, 84: { fz: 1 }, 85: { i: 'bb_wfpurple' }, 86: { o: 35 },
+  87: { i: 'fr_wfgold' }, 88: { o: 35 }, 89: { fz: 1 }, 90: { i: 'th_wfamethyst' }, 91: { o: 40 }, 92: { i: 'ns_wfaurora' },
+  93: { o: 40 }, 94: { fz: 1 }, 95: { i: 'fx_wfsparkle' }, 96: { o: 45 }, 97: { o: 45 }, 98: { fz: 1 }, 99: { o: 50 }, 100: { o: 100 },
 };
 const GOLD = {
-  1: { o: 100 }, 2: { i: 'em_wfpopper' }, 3: { o: 50 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 75 },
-  8: { i: 'deco_wfpenguin' }, 9: { i: 'em_wffirework' }, 10: { i: 'deco_wfginger' }, 11: { i: 'ns_wfgold' }, 12: { i: 'th_wfcandy' }, 13: { o: 50 },
-  14: { o: 75 }, 15: { i: 'fx_wfnorth' }, 16: { i: 'np_wfaurora' }, 17: { i: 'fr_wfgold' }, 18: { o: 75 }, 19: { i: 'deco_wfmistletoe' },
-  20: { i: 'deco_wfglobe' }, 21: { i: 'th_wfnight' }, 22: { i: 'ns_wftwinkle' }, 23: { i: 'fx_wfsparkle' }, 24: { o: 75 }, 25: { i: 'deco_wflightsring' },
-  26: { i: 'np_wfginger' }, 27: { o: 75 }, 28: { i: 'deco_wfpresents' }, 29: { i: 'th_wfgold' }, 30: { i: 'deco_wfantlers' }, 31: { i: 'fx_wfgifts' },
-  32: { o: 75 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 75 },
-  38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 50 }, 42: { o: 75 }, 43: { fz: 1 }, 44: { o: 50 },
-  45: { i: 'fx_wfcandle' }, 46: { o: 50 }, 47: { o: 50 }, 48: { fz: 1 }, 49: { o: 100 }, 50: { i: 'deco_wfsleigh' },
+  1: { o: 10 }, 2: { i: 'em_wfpopper' }, 3: { o: 10 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 10 },
+  8: { i: 'deco_wfpenguin' }, 9: { i: 'em_wffirework' }, 10: { i: 'deco_wfginger' }, 11: { i: 'ns_wfgold' }, 12: { i: 'th_wfcandy' }, 13: { o: 10 },
+  14: { o: 10 }, 15: { i: 'fx_wfnorth' }, 16: { i: 'np_wfaurora' }, 17: { i: 'fr_wfgold' }, 18: { o: 10 }, 19: { i: 'deco_wfmistletoe' },
+  20: { i: 'deco_wfglobe' }, 21: { i: 'th_wfnight' }, 22: { i: 'ns_wftwinkle' }, 23: { i: 'fx_wfsparkle' }, 24: { o: 10 }, 25: { i: 'deco_wflightsring' },
+  26: { i: 'np_wfginger' }, 27: { o: 10 }, 28: { i: 'deco_wfpresents' }, 29: { i: 'th_wfgold' }, 30: { i: 'deco_wfantlers' }, 31: { i: 'fx_wfgifts' },
+  32: { o: 10 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 10 },
+  38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 10 }, 42: { o: 10 }, 43: { fz: 1 }, 44: { o: 10 },
+  45: { i: 'fx_wfcandle' }, 46: { o: 10 }, 47: { o: 10 }, 48: { fz: 1 }, 49: { o: 10 }, 50: { i: 'deco_wfsleigh' },
   /* v1.20.1 Gold bonus tiers 51-80: four themes, two chat bubbles and two name styles only Gold has, Streak Freezes and Orbs */
-  51: { o: 150 }, 52: { i: 'th_wfboreal' }, 53: { o: 150 }, 54: { i: 'bb_wfrose' }, 55: { fz: 1 }, 56: { o: 200 }, 57: { i: 'ns_wfice' },
-  58: { o: 200 }, 59: { i: 'th_wfrose' }, 60: { o: 250 }, 61: { o: 200 }, 62: { i: 'bb_wfaurora' }, 63: { o: 200 }, 64: { i: 'th_wfember' },
-  65: { fz: 1 }, 66: { o: 250 }, 67: { i: 'ns_wfrose' }, 68: { o: 250 }, 69: { i: 'th_wfsilver' }, 70: { o: 300 }, 71: { o: 250 },
-  72: { fz: 1 }, 73: { o: 300 }, 74: { o: 300 }, 75: { o: 350 }, 76: { fz: 1 }, 77: { o: 350 }, 78: { o: 400 }, 79: { o: 400 }, 80: { o: 750 },
+  51: { o: 15 }, 52: { i: 'th_wfboreal' }, 53: { o: 15 }, 54: { i: 'bb_wfrose' }, 55: { fz: 1 }, 56: { o: 20 }, 57: { i: 'ns_wfice' },
+  58: { o: 20 }, 59: { i: 'th_wfrose' }, 60: { o: 25 }, 61: { o: 20 }, 62: { i: 'bb_wfaurora' }, 63: { o: 20 }, 64: { i: 'th_wfember' },
+  65: { fz: 1 }, 66: { o: 25 }, 67: { i: 'ns_wfrose' }, 68: { o: 25 }, 69: { i: 'th_wfsilver' }, 70: { o: 30 }, 71: { o: 25 },
+  72: { fz: 1 }, 73: { o: 30 }, 74: { o: 30 }, 75: { o: 35 }, 76: { fz: 1 }, 77: { o: 35 }, 78: { o: 40 }, 79: { o: 40 }, 80: { o: 75 },
   /* v1.21 Gold tiers 81-100: the Amethyst Bubble early, the Amethyst theme, more looks and big Orbs */
-  81: { i: 'bb_wfpurple' }, 82: { o: 400 }, 83: { i: 'th_wfamethyst' }, 84: { o: 400 }, 85: { fz: 1 }, 86: { i: 'deco_wfsnowfall' },
-  87: { o: 450 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 450 }, 90: { fz: 1 }, 91: { o: 500 }, 92: { i: 'fr_wfornament' },
-  93: { o: 500 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 600 }, 97: { o: 600 }, 98: { fz: 1 }, 99: { o: 750 }, 100: { o: 1500 },
+  81: { i: 'bb_wfpurple' }, 82: { o: 40 }, 83: { i: 'th_wfamethyst' }, 84: { o: 40 }, 85: { fz: 1 }, 86: { i: 'deco_wfsnowfall' },
+  87: { o: 45 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 45 }, 90: { fz: 1 }, 91: { o: 50 }, 92: { i: 'fr_wfornament' },
+  93: { o: 50 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 60 }, 97: { o: 60 }, 98: { fz: 1 }, 99: { o: 75 }, 100: { o: 150 },
 };
 /* v1.21.6: new cosmetics on tiers 51-100, ON TOP of what those tiers already give (the Orbs stay). Each is claimed on its own
    (claim key = track + (EXTRA_OFF + tier), e.g. f161 = tier 61's free extra), so people who already claimed a tier still get it. */
@@ -412,8 +414,8 @@ const wheelPrize = t => WHEEL_PRIZES[WHEEL_SLOTS[wheelSlot(t)]];
 const wheelOdds = id => WHEEL_SLOTS.filter(x => x === id).length / EVENT.wheel.slots;
 /* v1.18.6: how many times Snowflakes and Orbs count at time t (1, the boost's x, or dayX on Christmas Day) */
 const boostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? b.dayX : (t >= b.from && t <= EVENT.end ? b.x : 1) };
-/* ...and for Orbs (x3 from Dec 20, the same x15 on Christmas Day) */
-const orbBoostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? b.dayX : (t >= b.from && t <= EVENT.end ? (b.ox || b.x) : 1) };
+/* ...and for Orbs (v1.22.8: ox / dayOx, both 1 = no Orb boost) */
+const orbBoostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? (b.dayOx || b.dayX) : (t >= b.from && t <= EVENT.end ? (b.ox || b.x) : 1) };
 const giftNow = t => !!EVENT.gift && t >= EVENT.boost.day[0] && t < EVENT.boost.day[1];
 const dateBadgeNow = (k, t) => { const w = EVENT.dateBadges[k]; return !!w && t >= w[0] && t < w[1] };
 /* what the database rules read (3000's page writes it into xmas/rw with the Pass table): k<slot> = the slot's prize,

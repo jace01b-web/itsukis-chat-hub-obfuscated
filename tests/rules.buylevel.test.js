@@ -44,4 +44,25 @@ ok(!buy(102, 50, P).ok, 'Bob, with only 300 Orbs, can’t (the wallet can’t go
 ok(buy(101, MAXS, P).ok, 'a second level works (' + MAXS + ' Snowflakes)');
 { const u = U(101); u.sp = u.sp + 10; ok(!put(101, u, null, at).ok, 'bought Snowflakes can’t be added without Orbs in the same write') }
 ok(!buy(101, 50, P, 'xmas_lvl', E.end + 3 * HOUR).ok, 'after the event: refused');
+
+/* v1.22.7: bought levels never pay Orbs */
+{ const row = (tr, k) => { const r = X.rewardOf(tr, k), c = { need: X.needFor(k > X.EXTRA_OFF ? k - X.EXTRA_OFF : k) }; ['o', 'i', 'fz'].forEach(f => { if (r[f]) c[f] = r[f] }); return c };
+  const fresh = (sf, sp, gold) => { const s = seed(), rw = X.wheelTable(); ['f', 'g'].forEach(tr => { for (let k = 1; k <= 200; k++) if (X.rewardOf(tr, k)) rw[tr + k] = row(tr, k) });
+    s.xmas.rw = rw; const u = ZERO(); u.sq = sf; if (sp != null) u.sp = sp; s.xmas.u = { 101: withSum(u) }; if (gold) s.xmas.gold = { 101: 1 }; sim = makeSim(RULES, s) };
+  let tick = 0;   /* each claim is its own moment, like real writes */
+  const claim = (k, t0, orbsAmt) => { const t = t0 + (++tick) * 10, u = U(101), r = X.rewardOf(k[0], +k.slice(1)), ex = {}; u.cls += k + ','; u.ck = k; u.ct = t; delete u.ol; if (r.fz) u.fz += 1;
+    const o = orbsAmt == null ? (r.o || 0) * X.orbBoostAt(t) : orbsAmt; if (o) { u.ol = { at: t, n: o, k }; ex['ich2/orbs/101'] = { n: orbs(101) + o, last: 'xmas' } }
+    if (r.i) ex['ich2/inventory/101/' + r.i] = { at: t, type: X.ITEMS[r.i].type, ev: E.id, src: 'pass' }; return sim.update('u101', Object.assign({ ['xmas/u/101']: withSum(u) }, ex), t) };
+  const top = X.needFor(X.MAX_TIER), now2 = Date.UTC(2026, 11, 22, 18), xday = Date.UTC(2026, 11, 25, 18);
+  for (const t of [at, now2, xday]) { fresh(0, top, true); let paid = 0, items = 0, bad = [];
+    for (const tr of ['f', 'g']) for (let k = 1; k <= 200; k++) { const r = X.rewardOf(tr, k); if (!r) continue; const c = claim(tr + k, t);
+      if (r.o) { if (c.ok) paid++ } else if (c.ok || sim.get('ich2/inventory/101/' + r.i)) items++; else bad.push(tr + k + ' ' + c.why) }
+    ok(paid === 0 && orbs(101) === 1000, 'every level bought, Gold: no Orb tier pays (' + new Date(t).toISOString().slice(0, 10) + ')', paid + ' paid');
+    ok(items > 0 && !bad.length, '\u2026but every item and Streak Freeze can be claimed', bad.slice(0, 3).join(', ')) }
+  fresh(0, top, true); ok(!claim('f100', now2, 0).ok, 'a bought Orb tier can\u2019t be marked claimed without Orbs either');
+  fresh(X.needFor(10), top - X.needFor(10), true); ok(claim('f10', now2).ok && claim('g7', now2).ok, 'tiers she earned pay Orbs, even with bought levels on top');
+  ok(!claim('f17', now2).ok, '\u2026the next Orb tier doesn\u2019t');
+  fresh(X.needFor(17) - 1, 500, true); ok(!claim('f17', now2).ok, 'one Snowflake short: refused');
+  fresh(X.needFor(17), 500, true); ok(claim('f17', now2).ok, 'earned enough: it opens');
+  fresh(top, null, true); ok(claim('f100', now2).ok && claim('g100', now2).ok, 'someone who never bought a level isn\u2019t affected') }
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); if (fail) { console.log(fails.join('\n')); process.exit(1) }

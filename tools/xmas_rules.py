@@ -79,7 +79,7 @@ console.log(JSON.stringify({start:E.start,end:E.end,recap:E.recapDays*864e5,sign
   wsf:E.quests.weeklySf,wn:E.quests.weeklyPerWeek,snowN:E.snow.perDay,snowGap:E.snow.sameTargetMs,santaSf:E.santa.sf,
   smin:E.santa.min,smax:E.santa.max,chans:E.chat.channels,emoji:X.ADVENT_EMOJI,spinX:E.spinX||1,hsf:E.hourly.sf,hn:E.hourly.perDay,hgap:E.hourly.gapMs,
   wchans:E.wheel.channels||E.chat.channels,wneed:E.wheel.need,wgap:E.wheel.gapMs,wslots:E.wheel.slots,wdup:E.wheel.dupOrbs,
-  b0:E.boost.from,bx:E.boost.x,box:E.boost.ox,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
+  b0:E.boost.from,bx:E.boost.x,box:E.boost.ox,bd0:E.boost.day[0],bd1:E.boost.day[1],bdx:E.boost.dayX,bdox:E.boost.dayOx||E.boost.dayX,bend:E.end,gk:E.gift.key}))""" % os.path.join(ROOT, 'api', '_xmas_config.js')]).decode())
 
 ME = "(root.child('uidToId').child(auth.uid).val() + '')"
 # v1.18.6 the Christmas boost: every Snowflake amount is multiplied by M (x5 from Dec 20 since v1.21.5, was x10; x15 on Christmas Day), Orbs by MO (x3, x15)
@@ -87,9 +87,10 @@ M = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], C
 XDAY = "(now>=%d&&now<%d)" % (CFG['bd0'], CFG['bd1'])
 def mx(a):
     return "(" + str(a) + ")*" + M
-# ...Orbs: x3 from Dec 20 (the same x15 on Christmas Day)
-MO = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], CFG['bdx'], CFG['b0'], CFG['bend'], CFG['box']))
+# ...Orbs: boost.ox / boost.dayOx (v1.22.8: both 1, so Orbs aren't boosted)
+MO = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], CFG['bdox'], CFG['b0'], CFG['bend'], CFG['box']))
 def mo(a):
+    if CFG['box'] == 1 and CFG['bdox'] == 1: return "(" + str(a) + ")*1"   # *1: a reward without Orbs (null) still fails, as before
     return "(" + str(a) + ")*" + MO
 SIGNED_IN = "(auth != null && root.child('uidToId').child(auth.uid).exists())"
 OWNER = ("(auth != null && (root.child('owners').child(" + ME[1:-1] + ").val() === 1 || root.child('owners').child("
@@ -212,8 +213,10 @@ SANTA = " && ".join(["newData.val() === " + OD + " + " + mx(CFG['santaSf']), "no
 CK = P + ".child('ck').val()"
 GOLD_OK = "(" + X + ".child('gold').child($id).exists() || root.child('mvp').child($id).exists() || $id === '3000')"
 RWK = X + ".child('rw').child(" + CK + ")"
+# v1.22.7: a tier that pays Orbs needs EARNED Snowflakes (sf - sp): levels bought with Orbs never pay Orbs back
+EARNED_NEED = ("(" + RWK + ".child('o').exists() && " + P + ".child('sp').isNumber() ? " + n('sp') + " : 0)")
 CLAIMS = " && ".join([appended('cls', CK), P + ".child('ck').isString()", CK + ".matches(/^([fg][0-9]{1,3}|x25)$/)", "(" + CK + " === 'x25' ? " + XDAY + " : true)", RWK + ".child('need').isNumber()",
-                      RWK + ".child('need').val() <= " + n('sf'), "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
+                      RWK + ".child('need').val() <= " + n('sf') + " - " + EARNED_NEED, "(" + CK + ".beginsWith('g') ? " + GOLD_OK + " : true)", n('ct') + " === now"])
 CLAIM_NOW = changed('cls')
 # v1.18: sk (the wheel's Snowflakes) is new, so a state written before it existed may not have it yet
 SUM = " + ".join(n(k) for k in SOURCES if k not in ('sk', 'sp')) + " + (" + P + ".child('sk').isNumber() ? " + n('sk') + " : 0)"

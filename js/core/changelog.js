@@ -1,6 +1,12 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.22.8',date:'December 22, 2026',title:'Orbs rebalanced',items:[
+    ['fix','Orb rewards on the Christmas Pass (Free and Gold) are much smaller now. All the items, themes and Streak Freezes are the same.'],
+    ['fix','The Christmas boost no longer multiplies Orbs, on Christmas Day either. Snowflakes still count 5 times, and 15 times on Christmas Day.']]},
+  {v:'1.22.7',date:'December 22, 2026',title:'Christmas Pass: bought levels no longer pay Orbs',items:[
+    ['fix','Fixed buying Christmas Pass levels to make Orbs. Levels you buy still unlock every item and Streak Freeze, but Orb rewards (Free and Gold) now need Snowflakes you earned.'],
+    ['fix','Nothing is lost: a locked Orb reward shows how many more Snowflakes to earn, and opens once you get there.']]},
   {v:'1.22.6',date:'December 22, 2026',title:'Voice is back',items:[
     ['fix','Fixed nobody being able to join voice (“The database refused the join”). A check added for Server Mute broke every join to General Voice and to calls.'],
     ['fix','Fixed some Christmas Calendar and Wheel prizes not saving for people who hadn’t opened a calendar door yet, and clearing a deleted server’s old tag.']]},

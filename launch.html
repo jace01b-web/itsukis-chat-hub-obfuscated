@@ -9,7 +9,7 @@
 -->
 <html lang="en" data-theme="dark">
 <head>
-<meta name="ich-build" content="1.22.6+20261222.012158">
+<meta name="ich-build" content="1.22.8+20261222.195148">
 <script>window.ICH_BUNDLED=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2303,6 +2303,7 @@ html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-p
 .xm-cell.g{background:linear-gradient(180deg,rgba(230,180,34,.09),var(--bg-card) 70%);border-color:rgba(230,180,34,.2)}
 .xm-cell.empty{background:rgba(255,255,255,.015);border-style:dashed;border-color:rgba(255,255,255,.05)}
 .xm-cell small{font-size:11px;line-height:1.25;color:var(--text-2);max-height:28px;overflow:hidden}
+.xm-cell small.xm-earn{color:#8fd8ff;font-weight:600;white-space:nowrap}
 .xm-cell.locked .xm-cell-art{opacity:.92;filter:brightness(.9)}
 .xm-cell.can{border-color:rgba(230,180,34,.7);box-shadow:0 0 0 1px rgba(230,180,34,.4),0 0 18px rgba(230,180,34,.25)}
 .xm-cell.claimed{opacity:.75}
@@ -4270,12 +4271,12 @@ try{Object.defineProperty(ICH,'Shield',{value:S,writable:false,configurable:fals
 <script data-src="js/core/version.js">
 /* js/core/version.js - bump on every release so you can tell which build the browser is actually running */
 window.ICH=window.ICH||{};
-window.ICH.VERSION='1.22.6';
+window.ICH.VERSION='1.22.8';
 window.ICH.BUILD='discord-rebuild online (Firebase)';
-window.ICH.BUILT='2026-12-21';
+window.ICH.BUILT='2026-12-22';
 console.info('%cITSUKI\u2019S CHAT HUB '+ICH.VERSION+' ('+ICH.BUILD+')','font-weight:bold;color:#5865f2');
-window.ICH.BUILD_ID='1.22.6+20261222.012158';
-window.ICH.BUILD_N=20261222012158;
+window.ICH.BUILD_ID='1.22.8+20261222.195148';
+window.ICH.BUILD_N=20261222195148;
 
 </script>
 <script data-src="js/core/config.js">
@@ -5057,15 +5058,16 @@ const EVENT = {
     wf26day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)],
     wf27ny: [ct(2026, 12, 31, 0, 0), ct(2027, 1, 2, 0, 0)],
   },
+  /* v1.22.8: Orbs are NOT boosted any more (ox / dayOx = 1); only Snowflakes are. Older notes below say x3 / x15 for Orbs. */
   /* ---- v1.18.6 the Christmas boost: from Dec 20 until the event ends, every Snowflake you earn is x (5; was 10 before v1.21.5) and every Orb ox (3)
      (Orbs: on top of the Daily Spin's x5); on Christmas Day (Central) both are dayX (15) instead. Snowball hits stay 1 each
      (they're also the snowball leaderboard) and Secret Santa gifts between players aren't multiplied. The rules check the same numbers. ---- */
-  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 3, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15 },
-  /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs (x the boost, so 1,500) and item i ---- */
+  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 1, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15, dayOx: 1 },
+  /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs and item i ---- */
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
   /* v1.19: levelOrbs = buy one tier's worth of Snowflakes (the next tier's cost, at most `last`) for this many Orbs */
-  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 50, bonusOrbs: 100, goldOrbs: 1500, levelOrbs: 350 },   /* v1.21: 50 bonus tiers (51-100); v1.20: 30 (51-80) */
+  pass: { tiers: 50, first: 75, last: 135, bonusTiers: 50, bonusOrbs: 10, goldOrbs: 1500, levelOrbs: 350 },   /* v1.21: 50 bonus tiers (51-100); v1.20: 30 (51-80) */
   /* ---- Advent calendar: door n opens on Dec n; a missed door can still be opened for this many days ---- */
   advent: { doors: 25, missedDays: 3, orbs: [10, 40], sf: [20, 60], specialFrom: 24 },
   /* ---- leaderboards ---- */
@@ -5238,48 +5240,49 @@ const EMOJI = { wftree: 'Tree', wfsnowman: 'Snowman', wfcocoa: 'Cocoa', wfstar: 
 Object.keys(EMOJI).forEach(k => { ITEMS['em_' + k] = { type: 'em', key: k, name: EMOJI[k] + ' emoji', desc: 'Winterfest emoji :' + k + ':' } });
 const ADVENT_EMOJI = ['wfbell', 'wfmitten', 'wfcane', 'wfsock', 'wfsled', 'wfmoon'];
 
+/* v1.22.8: every Orb reward on the Pass is about 90% smaller than before (they were 50-1,500), and Gold gives back less than it costs. */
 /* tier -> reward. {o: Orbs} {i: item id} {fz: Streak Freeze tokens}. v1.14: every tier on both tracks has something. */
 const FREE = {
-  1: { o: 50 }, 2: { i: 'em_wftree' }, 3: { i: 'em_wfflake' }, 4: { o: 50 }, 5: { i: 'bd_wf26' }, 6: { i: 'em_wfsnowman' }, 7: { i: 'em_wfpenguin' },
-  8: { i: 'np_wfpines' }, 9: { i: 'em_wfcandle' }, 10: { o: 75 }, 11: { i: 'em_wfscarf' }, 12: { i: 'bb_wfxmas' }, 13: { i: 'em_wfcocoa' },
-  14: { i: 'deco_wfscarf' }, 15: { fz: 1 }, 16: { i: 'em_wfornament' }, 17: { o: 75 }, 18: { i: 'ns_wfcandy' }, 19: { i: 'em_wfstar' },
-  20: { i: 'ns_wffrost' }, 21: { i: 'em_wfpinecone' }, 22: { o: 100 }, 23: { i: 'fr_wfholly' }, 24: { i: 'em_wfsnowball' }, 25: { i: 'fx_wfsnowdx' },
-  26: { i: 'th_wfpine' }, 27: { i: 'em_wfgift' }, 28: { i: 'deco_wfearmuffs' }, 29: { o: 100 }, 30: { fz: 1 }, 31: { i: 'em_wfskate' },
-  32: { i: 'em_wfcookie' }, 33: { o: 100 }, 34: { i: 'np_wfsnowdrift' }, 35: { i: 'np_wfcandy' }, 36: { i: 'em_wfmilk' }, 37: { i: 'bb_wfsnow' },
-  38: { o: 125 }, 39: { i: 'em_wfwreath' }, 40: { fz: 1 }, 41: { i: 'deco_wfsnowman' }, 42: { i: 'em_wfhouse' }, 43: { o: 125 },
-  44: { i: 'fx_wfblizzard' }, 45: { i: 'em_wflights' }, 46: { i: 'fr_wfice' }, 47: { o: 250 }, 48: { i: 'em_wfpolar' }, 49: { i: 'deco_wfsantahat' },
+  1: { o: 10 }, 2: { i: 'em_wftree' }, 3: { i: 'em_wfflake' }, 4: { o: 10 }, 5: { i: 'bd_wf26' }, 6: { i: 'em_wfsnowman' }, 7: { i: 'em_wfpenguin' },
+  8: { i: 'np_wfpines' }, 9: { i: 'em_wfcandle' }, 10: { o: 10 }, 11: { i: 'em_wfscarf' }, 12: { i: 'bb_wfxmas' }, 13: { i: 'em_wfcocoa' },
+  14: { i: 'deco_wfscarf' }, 15: { fz: 1 }, 16: { i: 'em_wfornament' }, 17: { o: 10 }, 18: { i: 'ns_wfcandy' }, 19: { i: 'em_wfstar' },
+  20: { i: 'ns_wffrost' }, 21: { i: 'em_wfpinecone' }, 22: { o: 10 }, 23: { i: 'fr_wfholly' }, 24: { i: 'em_wfsnowball' }, 25: { i: 'fx_wfsnowdx' },
+  26: { i: 'th_wfpine' }, 27: { i: 'em_wfgift' }, 28: { i: 'deco_wfearmuffs' }, 29: { o: 10 }, 30: { fz: 1 }, 31: { i: 'em_wfskate' },
+  32: { i: 'em_wfcookie' }, 33: { o: 10 }, 34: { i: 'np_wfsnowdrift' }, 35: { i: 'np_wfcandy' }, 36: { i: 'em_wfmilk' }, 37: { i: 'bb_wfsnow' },
+  38: { o: 15 }, 39: { i: 'em_wfwreath' }, 40: { fz: 1 }, 41: { i: 'deco_wfsnowman' }, 42: { i: 'em_wfhouse' }, 43: { o: 15 },
+  44: { i: 'fx_wfblizzard' }, 45: { i: 'em_wflights' }, 46: { i: 'fr_wfice' }, 47: { o: 25 }, 48: { i: 'em_wfpolar' }, 49: { i: 'deco_wfsantahat' },
   50: { i: 'deco_wfholly' },
   /* bonus tiers 51-60 */
-  51: { o: 100 }, 52: { i: 'em_wfglobe' }, 53: { o: 100 }, 54: { i: 'em_wfmistletoe' }, 55: { o: 100 }, 56: { i: 'em_wfreindeer' },
-  57: { o: 100 }, 58: { i: 'em_wfsantahat' }, 59: { o: 100 }, 60: { i: 'deco_wfsnowfall' },
+  51: { o: 10 }, 52: { i: 'em_wfglobe' }, 53: { o: 10 }, 54: { i: 'em_wfmistletoe' }, 55: { o: 10 }, 56: { i: 'em_wfreindeer' },
+  57: { o: 10 }, 58: { i: 'em_wfsantahat' }, 59: { o: 10 }, 60: { i: 'deco_wfsnowfall' },
   /* v1.20 bonus tiers 61-80 (everyone): bigger Orb drops and a few things you could only get on the Gold track or the wheel */
-  61: { o: 150 }, 62: { i: 'em_wfpopper' }, 63: { o: 150 }, 64: { i: 'fr_wfornament' }, 65: { o: 150 }, 66: { i: 'np_wfgarland' },
-  67: { o: 200 }, 68: { i: 'em_wffirework' }, 69: { o: 200 }, 70: { i: 'deco_wfxstar' }, 71: { o: 200 }, 72: { i: 'fx_wfcandle' },
-  73: { o: 250 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 300 }, 78: { i: 'np_wfstarry' },
-  79: { o: 300 }, 80: { i: 'deco_wfstarhalo' },
+  61: { o: 15 }, 62: { i: 'em_wfpopper' }, 63: { o: 15 }, 64: { i: 'fr_wfornament' }, 65: { o: 15 }, 66: { i: 'np_wfgarland' },
+  67: { o: 20 }, 68: { i: 'em_wffirework' }, 69: { o: 20 }, 70: { i: 'deco_wfxstar' }, 71: { o: 20 }, 72: { i: 'fx_wfcandle' },
+  73: { o: 25 }, 74: { i: 'ns_wftwinkle' }, 75: { fz: 1 }, 76: { i: 'th_wfnight' }, 77: { o: 30 }, 78: { i: 'np_wfstarry' },
+  79: { o: 30 }, 80: { i: 'deco_wfstarhalo' },
   /* v1.21 tiers 81-100 (everyone): the purple Amethyst Bubble, Streak Freezes and the biggest Orb drops */
-  81: { o: 300 }, 82: { i: 'em_wfelf' }, 83: { o: 300 }, 84: { fz: 1 }, 85: { i: 'bb_wfpurple' }, 86: { o: 350 },
-  87: { i: 'fr_wfgold' }, 88: { o: 350 }, 89: { fz: 1 }, 90: { i: 'th_wfamethyst' }, 91: { o: 400 }, 92: { i: 'ns_wfaurora' },
-  93: { o: 400 }, 94: { fz: 1 }, 95: { i: 'fx_wfsparkle' }, 96: { o: 450 }, 97: { o: 450 }, 98: { fz: 1 }, 99: { o: 500 }, 100: { o: 1000 },
+  81: { o: 30 }, 82: { i: 'em_wfelf' }, 83: { o: 30 }, 84: { fz: 1 }, 85: { i: 'bb_wfpurple' }, 86: { o: 35 },
+  87: { i: 'fr_wfgold' }, 88: { o: 35 }, 89: { fz: 1 }, 90: { i: 'th_wfamethyst' }, 91: { o: 40 }, 92: { i: 'ns_wfaurora' },
+  93: { o: 40 }, 94: { fz: 1 }, 95: { i: 'fx_wfsparkle' }, 96: { o: 45 }, 97: { o: 45 }, 98: { fz: 1 }, 99: { o: 50 }, 100: { o: 100 },
 };
 const GOLD = {
-  1: { o: 100 }, 2: { i: 'em_wfpopper' }, 3: { o: 50 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 75 },
-  8: { i: 'deco_wfpenguin' }, 9: { i: 'em_wffirework' }, 10: { i: 'deco_wfginger' }, 11: { i: 'ns_wfgold' }, 12: { i: 'th_wfcandy' }, 13: { o: 50 },
-  14: { o: 75 }, 15: { i: 'fx_wfnorth' }, 16: { i: 'np_wfaurora' }, 17: { i: 'fr_wfgold' }, 18: { o: 75 }, 19: { i: 'deco_wfmistletoe' },
-  20: { i: 'deco_wfglobe' }, 21: { i: 'th_wfnight' }, 22: { i: 'ns_wftwinkle' }, 23: { i: 'fx_wfsparkle' }, 24: { o: 75 }, 25: { i: 'deco_wflightsring' },
-  26: { i: 'np_wfginger' }, 27: { o: 75 }, 28: { i: 'deco_wfpresents' }, 29: { i: 'th_wfgold' }, 30: { i: 'deco_wfantlers' }, 31: { i: 'fx_wfgifts' },
-  32: { o: 75 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 75 },
-  38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 50 }, 42: { o: 75 }, 43: { fz: 1 }, 44: { o: 50 },
-  45: { i: 'fx_wfcandle' }, 46: { o: 50 }, 47: { o: 50 }, 48: { fz: 1 }, 49: { o: 100 }, 50: { i: 'deco_wfsleigh' },
+  1: { o: 10 }, 2: { i: 'em_wfpopper' }, 3: { o: 10 }, 4: { i: 'em_wfpresents' }, 5: { i: 'np_wflights' }, 6: { i: 'bb_wfgold' }, 7: { o: 10 },
+  8: { i: 'deco_wfpenguin' }, 9: { i: 'em_wffirework' }, 10: { i: 'deco_wfginger' }, 11: { i: 'ns_wfgold' }, 12: { i: 'th_wfcandy' }, 13: { o: 10 },
+  14: { o: 10 }, 15: { i: 'fx_wfnorth' }, 16: { i: 'np_wfaurora' }, 17: { i: 'fr_wfgold' }, 18: { o: 10 }, 19: { i: 'deco_wfmistletoe' },
+  20: { i: 'deco_wfglobe' }, 21: { i: 'th_wfnight' }, 22: { i: 'ns_wftwinkle' }, 23: { i: 'fx_wfsparkle' }, 24: { o: 10 }, 25: { i: 'deco_wflightsring' },
+  26: { i: 'np_wfginger' }, 27: { o: 10 }, 28: { i: 'deco_wfpresents' }, 29: { i: 'th_wfgold' }, 30: { i: 'deco_wfantlers' }, 31: { i: 'fx_wfgifts' },
+  32: { o: 10 }, 33: { i: 'np_wffire' }, 34: { i: 'ns_wfaurora' }, 35: { i: 'np_wfstarry' }, 36: { i: 'deco_wfstarhalo' }, 37: { o: 10 },
+  38: { i: 'np_wfgarland' }, 39: { i: 'fx_wffireworks' }, 40: { i: 'deco_wfwreath' }, 41: { o: 10 }, 42: { o: 10 }, 43: { fz: 1 }, 44: { o: 10 },
+  45: { i: 'fx_wfcandle' }, 46: { o: 10 }, 47: { o: 10 }, 48: { fz: 1 }, 49: { o: 10 }, 50: { i: 'deco_wfsleigh' },
   /* v1.20.1 Gold bonus tiers 51-80: four themes, two chat bubbles and two name styles only Gold has, Streak Freezes and Orbs */
-  51: { o: 150 }, 52: { i: 'th_wfboreal' }, 53: { o: 150 }, 54: { i: 'bb_wfrose' }, 55: { fz: 1 }, 56: { o: 200 }, 57: { i: 'ns_wfice' },
-  58: { o: 200 }, 59: { i: 'th_wfrose' }, 60: { o: 250 }, 61: { o: 200 }, 62: { i: 'bb_wfaurora' }, 63: { o: 200 }, 64: { i: 'th_wfember' },
-  65: { fz: 1 }, 66: { o: 250 }, 67: { i: 'ns_wfrose' }, 68: { o: 250 }, 69: { i: 'th_wfsilver' }, 70: { o: 300 }, 71: { o: 250 },
-  72: { fz: 1 }, 73: { o: 300 }, 74: { o: 300 }, 75: { o: 350 }, 76: { fz: 1 }, 77: { o: 350 }, 78: { o: 400 }, 79: { o: 400 }, 80: { o: 750 },
+  51: { o: 15 }, 52: { i: 'th_wfboreal' }, 53: { o: 15 }, 54: { i: 'bb_wfrose' }, 55: { fz: 1 }, 56: { o: 20 }, 57: { i: 'ns_wfice' },
+  58: { o: 20 }, 59: { i: 'th_wfrose' }, 60: { o: 25 }, 61: { o: 20 }, 62: { i: 'bb_wfaurora' }, 63: { o: 20 }, 64: { i: 'th_wfember' },
+  65: { fz: 1 }, 66: { o: 25 }, 67: { i: 'ns_wfrose' }, 68: { o: 25 }, 69: { i: 'th_wfsilver' }, 70: { o: 30 }, 71: { o: 25 },
+  72: { fz: 1 }, 73: { o: 30 }, 74: { o: 30 }, 75: { o: 35 }, 76: { fz: 1 }, 77: { o: 35 }, 78: { o: 40 }, 79: { o: 40 }, 80: { o: 75 },
   /* v1.21 Gold tiers 81-100: the Amethyst Bubble early, the Amethyst theme, more looks and big Orbs */
-  81: { i: 'bb_wfpurple' }, 82: { o: 400 }, 83: { i: 'th_wfamethyst' }, 84: { o: 400 }, 85: { fz: 1 }, 86: { i: 'deco_wfsnowfall' },
-  87: { o: 450 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 450 }, 90: { fz: 1 }, 91: { o: 500 }, 92: { i: 'fr_wfornament' },
-  93: { o: 500 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 600 }, 97: { o: 600 }, 98: { fz: 1 }, 99: { o: 750 }, 100: { o: 1500 },
+  81: { i: 'bb_wfpurple' }, 82: { o: 40 }, 83: { i: 'th_wfamethyst' }, 84: { o: 40 }, 85: { fz: 1 }, 86: { i: 'deco_wfsnowfall' },
+  87: { o: 45 }, 88: { i: 'fx_wfblizzard' }, 89: { o: 45 }, 90: { fz: 1 }, 91: { o: 50 }, 92: { i: 'fr_wfornament' },
+  93: { o: 50 }, 94: { i: 'deco_wfsnowman' }, 95: { fz: 1 }, 96: { o: 60 }, 97: { o: 60 }, 98: { fz: 1 }, 99: { o: 75 }, 100: { o: 150 },
 };
 /* v1.21.6: new cosmetics on tiers 51-100, ON TOP of what those tiers already give (the Orbs stay). Each is claimed on its own
    (claim key = track + (EXTRA_OFF + tier), e.g. f161 = tier 61's free extra), so people who already claimed a tier still get it. */
@@ -5401,8 +5404,8 @@ const wheelPrize = t => WHEEL_PRIZES[WHEEL_SLOTS[wheelSlot(t)]];
 const wheelOdds = id => WHEEL_SLOTS.filter(x => x === id).length / EVENT.wheel.slots;
 /* v1.18.6: how many times Snowflakes and Orbs count at time t (1, the boost's x, or dayX on Christmas Day) */
 const boostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? b.dayX : (t >= b.from && t <= EVENT.end ? b.x : 1) };
-/* ...and for Orbs (x3 from Dec 20, the same x15 on Christmas Day) */
-const orbBoostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? b.dayX : (t >= b.from && t <= EVENT.end ? (b.ox || b.x) : 1) };
+/* ...and for Orbs (v1.22.8: ox / dayOx, both 1 = no Orb boost) */
+const orbBoostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? (b.dayOx || b.dayX) : (t >= b.from && t <= EVENT.end ? (b.ox || b.x) : 1) };
 const giftNow = t => !!EVENT.gift && t >= EVENT.boost.day[0] && t < EVENT.boost.day[1];
 const dateBadgeNow = (k, t) => { const w = EVENT.dateBadges[k]; return !!w && t >= w[0] && t < w[1] };
 /* what the database rules read (3000's page writes it into xmas/rw with the Pass table): k<slot> = the slot's prize,
@@ -15067,7 +15070,7 @@ const PRICES={deco:1200,fx:900,np:700,fr:600,ns:450};
 const BUNDLES={bundle_midnight:3200,bundle_reverie:2500,bundle_sakura:3400};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
 /* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
-const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1)*(X.orbBoostAt?X.orbBoostAt(t):1):1}catch(_){return 1}};   /* v1.18.6: x the Christmas boost for Orbs (x3 from Dec 20, x15 on Christmas Day) */
+const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?(X.EVENT.spinX||1)*(X.orbBoostAt?X.orbBoostAt(t):1):1}catch(_){return 1}};   /* v1.22.8: only Winterfest's x5; the Christmas boost no longer counts for Orbs */
 /* v1.16: spending reads the balance from the database right before writing. Working from the number on screen meant a stale
    (or not yet loaded) wallet could write a LOWER balance than the real one, and the rules allow any decrease when spending. */
 async function liveWallet(me){let v;try{v=R().getT?await R().getT('ich2/orbs/'+me,10000):await R().get('ich2/orbs/'+me)}catch(_){throw new Error('Couldn’t check your Orbs balance. Try again.')}
@@ -16890,9 +16893,9 @@ const phase=()=>X.phase(now(),live());
 const isLive=()=>phase()==='live'&&!live().paused;
 const OFFS=()=>ICH.CONFIG.OFFICIAL_SERVER||'ich';
 const h32=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296};
-/* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), Orbs x3, x15 on Christmas Day (the rules check the same) */
+/* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), x15 on Christmas Day (the rules check the same) */
 const BX=()=>X.boostAt?X.boostAt(now()):1;FB.boost=BX;
-const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
+const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* v1.22.8: 1 (Orbs aren't boosted any more) */
 const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
 
 /* ---------------- the reward table (written once by 3000's page; the rules read it) ---------------- */
@@ -16950,7 +16953,7 @@ const sum=u=>SRC.reduce((a,k)=>a+num(u[k]),0);
 function rich(){const u=base(),t=now(),d=dayN(t),x=u.x,cl={f:{},g:{}};
   u.cls.split(',').filter(Boolean).forEach(k=>{cl[k[0]]=cl[k[0]]||{};cl[k[0]][+k.slice(1)]=1});
   const hits=Object.entries(FB.hits||{}).map(([id,at])=>[id,num(at)]).sort((a,b)=>a[1]-b[1]);
-  return {sf:num(u.sf),st:{n:u.st,fz:u.fz,last:u.ld||null},cl,adv:x.adv||{},hide:FB.lbh,noSnow:x.noSnow===true,
+  return {sf:num(u.sf),sp:num(u.sp),st:{n:u.st,fz:u.fz,last:u.ld||null},cl,adv:x.adv||{},hide:FB.lbh,noSnow:x.noSnow===true,
     c:Object.assign({sf:u.cd===d?u.cn:0},x.c&&x.c.d===d?x.c:{d}),q:x.q&&x.q.d===d?Object.assign({p:{}},x.q):null,
     wq:x.wq&&x.wq.w===weekN(t)?Object.assign({p:{rx20:num(x.wq.rx)}},x.wq):null,
     sb:{t:u.sb,h:hits.length,d:u.sbd,n:u.sbd===d?u.sbn:0,last:u.sbt||{}},sbr:hits.slice(-8),ev:x.ev||[],
@@ -17051,12 +17054,16 @@ FB.meterTotal=meterTotal;
 const RW=()=>FB.rw||(FB.rw=table());
 function goldHere(){const me=meId();if(me===String(ICH.SUPER_ID||'3000'))return true;if(FB.gold)return true;try{const r=ICH.Entitlements&&ICH.Entitlements.row(me);return !!(r&&r.tier==='nitro'&&!r.until)}catch(_){return false}}
 FB.goldHere=goldHere;
+/* v1.22.7: tiers that pay Orbs only open with Snowflakes you EARNED (sf - sp), never with bought ones: a 350-Orb level used to
+   pay back far more than it cost. Items and Streak Freezes still come with bought levels. The rules check the same. */
+const orbLocked=(u,k)=>{const r=RW()[k];return !!(r&&r.o)&&num(u.sf)-num(u.sp)<r.need};
 function claimable(){const u=base(),tier=X.tierOf(u.sf),out=[],gold=goldHere();
-  for(let n=1;n<=tier;n++){if(RW()['f'+n]&&!u.cls.includes(',f'+n+','))out.push('f'+n);if(gold&&RW()['g'+n]&&!u.cls.includes(',g'+n+','))out.push('g'+n)}
+  for(let n=1;n<=tier;n++){if(RW()['f'+n]&&!u.cls.includes(',f'+n+',')&&!orbLocked(u,'f'+n))out.push('f'+n);if(gold&&RW()['g'+n]&&!u.cls.includes(',g'+n+',')&&!orbLocked(u,'g'+n))out.push('g'+n)}
   if(X.EXTRA)['f','g'].forEach(tr=>{if(tr==='g'&&!gold)return;Object.keys(X.EXTRA[tr]||{}).forEach(n=>{const k=tr+(X.EXTRA_OFF+ +n);if(+n<=tier&&RW()[k]&&!u.cls.includes(','+k+','))out.push(k)})});return out}
 FB.claimable=claimable;
 async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();if(!rw)return {ok:false,reason:'locked'};
   if(u.cls.includes(','+k+','))return {ok:false,reason:'claimed'};if(u.sf<rw.need)return {ok:false,reason:'locked'};if(k[0]==='g'&&!goldHere())return {ok:false,reason:'gold'};
+  if(orbLocked(u,k))return {ok:false,reason:'earnorbs',msg:'Bought levels don’t give Orbs. Earn '+(rw.need-(num(u.sf)-num(u.sp))).toLocaleString()+' more Snowflakes to claim these.'};
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
   if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);
@@ -17388,9 +17395,9 @@ const OFF=()=>ONLINE?'ich':'s_ich';
 const num=v=>typeof v==='number'&&isFinite(v)?v:0;
 const now=()=>Date.now()+(ONLINE&&R()?(+R().skew||0):0);
 const DAYMS=86400e3;
-/* v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20, Orbs x3, x15 on Christmas Day) */
+/* v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20, x15 on Christmas Day; Orbs aren't boosted since v1.22.8) */
 const BOOST=t=>X.boostAt?X.boostAt(t==null?now():t):1;
-const OBOOST=t=>X.orbBoostAt?X.orbBoostAt(t==null?now():t):1;   /* Orbs: x3 from Dec 20, x15 on Christmas Day */
+const OBOOST=t=>X.orbBoostAt?X.orbBoostAt(t==null?now():t):1;   /* v1.22.8: 1 */
 const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:'today',lb:'wk',err:false,loading:false,busy:'',lastTier:null,hitSeen:null,
   started:false,santa:null,opening:null,ownerStats:null,ownerBusy:false,statusAt:0,pending:null,wheelRot:0,wheelSpinning:false};
 ICH.Xmas=XS;
@@ -17415,8 +17422,10 @@ function wProgress(u,qid,t){const wq=u.wq||{};
   switch(qid){case 'days5':return Object.keys(wq.days||{}).length;case 'streak7':return u.st&&u.st.last>=X.dayKey(t)-1?num(u.st.n):0;
     case 'quests8':return num(wq.qn);case 'snow15':return num(wq.hits);case 'msgs100':return num(wq.msgs);case 'doors5':return num(wq.doors);
     default:return num((wq.p||{})[qid])}}
+/* v1.22.7: Orb tiers need earned Snowflakes, not bought ones (sp): how many more to earn, 0 = open */
+const orbNeed=(u,rw,n)=>rw&&rw.o?Math.max(0,X.needFor(n)-(num(u&&u.sf)-num(u&&u.sp))):0;
 function claimList(u,gold){const tier=X.tierOf(num(u.sf)),out=[],cl=u.cl||{};
-  for(let n=1;n<=tier;n++){if(X.rewardOf('f',n)&&!(cl.f||{})[n])out.push(['f',n]);if(gold&&X.rewardOf('g',n)&&!(cl.g||{})[n])out.push(['g',n])}
+  for(let n=1;n<=tier;n++){if(X.rewardOf('f',n)&&!(cl.f||{})[n]&&!orbNeed(u,X.rewardOf('f',n),n))out.push(['f',n]);if(gold&&X.rewardOf('g',n)&&!(cl.g||{})[n]&&!orbNeed(u,X.rewardOf('g',n),n))out.push(['g',n])}
   /* v1.21.6: the new cosmetics on tiers 51-100 */
   if(X.EXTRA)['f','g'].forEach(tr=>{if(tr==='g'&&!gold)return;Object.keys(X.EXTRA[tr]||{}).forEach(n=>{const k=X.EXTRA_OFF+ +n;if(+n<=tier&&!(cl[tr]||{})[k])out.push([tr,k])})});return out}
 const tierInfo=sf=>{const tier=X.tierOf(sf);return {tier,need:tier<X.MAX_TIER?X.needFor(tier+1):null,from:X.needFor(tier)}};
@@ -17537,11 +17546,11 @@ function hero(v,ph){const t=now(),xm=E.christmas,end=(XS.live&&XS.live.end)||E.e
     '<div class="xm-hero-r">'+ring(v)+'</div></div>'+boostStrip(ph)+meterHtml(false)}
 /* v1.18.6 the Christmas boost: a strip under the hero (coming soon / x5 / x15 on Christmas Day) */
 function boostStrip(ph){const b=E.boost;if(!b||ph!=='live')return '';const t=now(),m=BOOST(t);
-  if(m>1){const xd=m===b.dayX;return '<div class="xm-boost on'+(xd?' xday':'')+'"><span class="xm-boost-x">×'+m+'</span><span><b>'+(xd?'Merry Christmas! Every Snowflake and Orb counts 15 times today.':'Christmas boost: Snowflakes ×'+m+' and Orbs ×'+OBOOST(t)+'.')+'</b><small>'+(xd?'Chat, quests, hourly gifts, doors, the Pass, the wheel and the Daily Spin. Don’t forget to open your present!':'Chat, quests, hourly gifts, doors, the Pass, the wheel and the Daily Spin, until the event ends. On Christmas Day both are ×'+b.dayX+'.')+'</small></span>'+(xd?'':'<span class="xm-boost-cd">'+(t<b.day[0]?cd(b.day[0]-t)+'<small>until ×'+b.dayX+'</small>':'')+'</span>')+'</div>'}
-  if(t<b.from)return '<div class="xm-boost"><span class="xm-boost-x">×'+b.x+'</span><span><b>The Christmas boost starts December 20.</b><small>From then Snowflakes count '+b.x+' times and Orbs '+(b.ox||b.x)+' times, and both '+b.dayX+' times on Christmas Day.</small></span><span class="xm-boost-cd">'+cd(b.from-t)+'<small>to go</small></span></div>';
+  if(m>1){const xd=m===b.dayX;return '<div class="xm-boost on'+(xd?' xday':'')+'"><span class="xm-boost-x">×'+m+'</span><span><b>'+(xd?'Merry Christmas! Every Snowflake counts '+m+' times today.':'Christmas boost: Snowflakes ×'+m+'.')+'</b><small>'+(xd?'Chat, quests, hourly gifts, doors and the wheel. Don’t forget to open your present!':'Chat, quests, hourly gifts, doors and the wheel, until the event ends. On Christmas Day it’s ×'+b.dayX+'.')+'</small></span>'+(xd?'':'<span class="xm-boost-cd">'+(t<b.day[0]?cd(b.day[0]-t)+'<small>until ×'+b.dayX+'</small>':'')+'</span>')+'</div>'}
+  if(t<b.from)return '<div class="xm-boost"><span class="xm-boost-x">×'+b.x+'</span><span><b>The Christmas boost starts December 20.</b><small>From then Snowflakes count '+b.x+' times, and '+b.dayX+' times on Christmas Day.</small></span><span class="xm-boost-cd">'+cd(b.from-t)+'<small>to go</small></span></div>';
   return ''}
 /* v1.18.6 the Christmas present (Christmas Day only) */
-function giftCard(v){const g=v&&v.gift;if(!g||!E.gift||(!g.now&&!g.open))return '';const it=X.ITEMS[E.gift.i]||{},orbs=E.gift.o*(E.boost?E.boost.dayX:1);
+function giftCard(v){const g=v&&v.gift;if(!g||!E.gift||(!g.now&&!g.open))return '';const it=X.ITEMS[E.gift.i]||{},orbs=E.gift.o*(E.boost?OBOOST(E.boost.day[0]):1);
   return '<div class="xm-gift'+(g.open?' open':'')+'"><div class="xm-gift-box" aria-hidden="true">'+(ART().emoji?ART().emoji(g.open?'wfpresents':'wfgift',72):'🎁')+'</div><div class="xm-gift-b"><small>CHRISTMAS DAY</small><b>'+(g.open?'You opened your Christmas present':'Your Christmas present is here!')+'</b>'+
     '<span>'+fmtN(orbs)+' Orbs and the <b>'+esc(it.name||'')+'</b> decoration, only from today.</span></div>'+
     (g.open?'<button class="btn secondary" data-act="xmPreview" data-item="'+E.gift.i+'">Look</button>':'<button class="btn primary big xm-glow" data-act="xmGift"'+(XS.busy?' disabled':'')+'>Open it</button>')+'</div>'}
@@ -17557,10 +17566,10 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
     '<div class="xm-gold">'+icon('star',20)+'<div><b>Christmas Pass Gold</b><small>'+goldBlurb()+' Rewards you already reached come all at once. Nitro members get Gold free.</small></div><button class="btn xm-btn-gold" data-act="xmBuyGold"'+(XS.busy?' disabled':'')+'>Get Gold – '+fmtN(E.pass.goldOrbs)+' Orbs</button></div>');
   let cols='';
   for(let n=1;n<=X.MAX_TIER;n++){const f=X.rewardOf('f',n),g=X.rewardOf('g',n),got=n<=tier,bonus=n>E.pass.tiers;
-    const cell=(tr,rw)=>{if(!rw)return '<div class="xm-cell empty"></div>';const claimed=!!(cl[tr]||{})[n],can=got&&!claimed&&(tr==='f'||gold);
+    const cell=(tr,rw)=>{if(!rw)return '<div class="xm-cell empty"></div>';const claimed=!!(cl[tr]||{})[n],toEarn=got&&!claimed&&(tr==='f'||gold)?orbNeed(XS.u,rw,n):0,can=got&&!claimed&&!toEarn&&(tr==='f'||gold);
       const it=rw.i&&X.ITEMS[rw.i];
       return '<div class="xm-cell'+(claimed?' claimed':can?' can':' locked')+(tr==='g'?' g':'')+'"'+(it?' data-act="xmPreview" data-item="'+rw.i+'" role="button" tabindex="0"':'')+' aria-label="Tier '+n+(tr==='g'?' Gold':'')+': '+esc(rewardName(rw))+'">'+
-        '<div class="xm-cell-art">'+rewardIcon(rw,52)+'</div><small>'+esc(rewardName(rw))+'</small>'+
+        '<div class="xm-cell-art">'+rewardIcon(rw,52)+'</div><small>'+esc(rewardName(rw))+'</small>'+(toEarn?'<small class="xm-earn" data-tip="Bought levels don’t give Orbs. Earn '+fmtN(toEarn)+' more Snowflakes to claim these.">Earn '+fmtN(toEarn)+' '+SF+'</small>':'')+
         (claimed?'<span class="xm-st ok">'+icon('check',12)+'</span>':can?'<button class="btn xm-claim" data-act="xmClaim" data-track="'+tr+'" data-tier="'+n+'"'+(XS.busy?' disabled':'')+'>Claim</button>':(tr==='g'&&!gold?'<span class="xm-st">'+icon('lock',12)+'</span>':'<span class="xm-st">'+icon('lock',12)+'</span>'))+'</div>'};
     /* v1.21.6: a NEW cosmetic on top of this tier's reward, claimed on its own */
     const exCell=()=>{const tr=X.extraOf&&X.extraOf('f',n)?'f':X.extraOf&&X.extraOf('g',n)?'g':null;if(!tr)return '<div class="xm-cell xm-ex-empty" aria-hidden="true"></div>';
@@ -17572,11 +17581,11 @@ function passTab(v){const tier=v.tier.tier,gold=v.gold,via=goldVia(),cl=v.cl||{}
   const emo=Object.keys(X.EMOJI).filter(k=>S().owns&&S().owns('em_'+k));
   /* v1.19: buy one level's worth of Snowflakes with Orbs */
   const lvlPrice=E.pass.levelOrbs||350,maxed=tier>=X.MAX_TIER,lvlSf=maxed?0:Math.min(E.pass.last,X.tierCost(tier+1));
-  const buy=ONLINE&&E.pass.levelOrbs?'<div class="xm-gold xm-buylvl">'+icon('sparkle',20)+'<div><b>Buy a level</b><small>'+(maxed?'You’ve reached the last tier.':'Get '+fmtN(lvlSf)+' Snowflakes (tier '+(tier+1)+'’s worth) for '+fmtN(lvlPrice)+' Orbs. They count on the leaderboards too.')+'</small></div>'+(maxed?'':'<button class="btn primary" data-act="xmBuyLevel"'+(XS.busy?' disabled':'')+'>Buy – '+fmtN(lvlPrice)+' Orbs</button>')+'</div>':'';
+  const buy=ONLINE&&E.pass.levelOrbs?'<div class="xm-gold xm-buylvl">'+icon('sparkle',20)+'<div><b>Buy a level</b><small>'+(maxed?'You’ve reached the last tier.':'Get '+fmtN(lvlSf)+' Snowflakes (tier '+(tier+1)+'’s worth) for '+fmtN(lvlPrice)+' Orbs. Bought levels unlock items and Streak Freezes, not Orbs: Orb rewards need Snowflakes you earned.')+'</small></div>'+(maxed?'':'<button class="btn primary" data-act="xmBuyLevel"'+(XS.busy?' disabled':'')+'>Buy – '+fmtN(lvlPrice)+' Orbs</button>')+'</div>':'';
   return card+buy+
     '<div class="xm-track-h"><span><b>Free</b> on top, <b class="gold">Gold</b> underneath. Tap a reward to try it on.</span>'+(v.claimable?'<button class="btn primary sm" data-act="xmClaimAll"'+(XS.busy?' disabled':'')+'>Claim all ('+v.claimable+')</button>':'')+'</div>'+
     '<div class="xm-track" id="xmTrack" data-keep="xmTrack"><div class="xm-rowlabels"><i></i><span>FREE</span><span class="gold">GOLD</span><span class="xm-lbl-new">NEW</span></div>'+cols+'</div>'+
-    '<p class="muted sm">The Pass stops at tier '+X.MAX_TIER+'. Tiers 51–'+X.MAX_TIER+' now also have 16 NEW Christmas cosmetics in the NEW row, claimed on their own, so you get them even if you already claimed those tiers. Bonus tiers also give more Orbs, Streak Freezes, emoji, decorations and the purple Amethyst Bubble for everyone, and on Gold themes, chat bubbles and name styles only Gold has. Everything you unlock is yours forever.</p>'+
+    '<p class="muted sm">The Pass stops at tier '+X.MAX_TIER+'. Tiers 51–'+X.MAX_TIER+' now also have 16 NEW Christmas cosmetics in the NEW row, claimed on their own, so you get them even if you already claimed those tiers. Bonus tiers also give Orbs, Streak Freezes, emoji, decorations and the purple Amethyst Bubble for everyone, and on Gold themes, chat bubbles and name styles only Gold has. Everything you unlock is yours forever.</p>'+
     (emo.length?'<div class="xm-emo"><b>Your Winterfest emoji</b><small>Tap one to add it to your message, or type its code.</small><div>'+emo.map(k=>'<button class="xm-emo-b" data-act="xmEmoji" data-k="'+k+'" data-tip=":'+k+':">'+ART().emoji(k,26)+'</button>').join('')+'</div></div>':'')+
     bubbleCard()}
 /* v1.14: pick any chat bubble you own (yours to keep after the event too) */
@@ -17620,11 +17629,11 @@ function todayTab(v){const t=now(),u=XS.u||{},hr=u.hourly||{},st=v.streak||{n:0,
     '<details class="xm-how"'+(num(v.sf)<200?' open':'')+'><summary>'+icon('info',16)+' How Winterfest works</summary><ol>'+
       '<li><b>Earn Snowflakes '+SF+'</b> by chatting in ICH, collecting the hourly gift, logging in every day, finishing quests, opening Advent doors and throwing snowballs.</li>'+
       '<li><b>Snowflakes fill the Christmas Pass.</b> Every tier unlocks something: emoji, decorations, nameplates, effects, Orbs and more. Press <b>Claim</b> to get them.</li>'+
-      '<li><b>Gold</b> (1,500 Orbs, free with Nitro) adds a second row of rewards on every tier, and gives you more than 1,000 Orbs back.</li>'+
+      '<li><b>Gold</b> (1,500 Orbs, free with Nitro) adds a second row of rewards on every tier, plus some Orbs back.</li>'+
       '<li><b>Everything you unlock is yours forever</b>, even after the event. Winterfest emoji appear in your emoji picker.</li>'+
       '<li><b>The Christmas Wheel</b>: send '+E.wheel.need+' messages in ICH in an hour to unlock a spin that hour. Win Orbs, Snowflakes, winter roles, badges and emoji.</li>'+
       '<li>The Daily Spin gives <b>5 times the Orbs</b> while Winterfest runs. The event ends on <b>January 1</b>.</li>'+
-      '<li><b>Christmas boost:</b> from <b>December 20</b> every Snowflake you earn counts <b>10 times</b> and every Orb <b>3 times</b> (the Daily Spin too, on top of its 5x), and on <b>Christmas Day</b> both count <b>15 times</b>. On Christmas Day there’s also a <b>present</b> for everyone taking part.</li></ol></details>'}
+      '<li><b>Christmas boost:</b> from <b>December 20</b> every Snowflake you earn counts <b>'+E.boost.x+' times</b>, and on <b>Christmas Day</b> <b>'+E.boost.dayX+' times</b>. On Christmas Day there’s also a <b>present</b> for everyone taking part.</li></ol></details>'}
 /* ======================= v1.18 the Christmas Wheel ======================= */
 const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const wheelDot=v=>phase()==='live'&&!!(v.wheel&&(v.wheel.ready||v.wheel.unclaimed));
@@ -17852,7 +17861,7 @@ A.xmTab=el=>{XS.tab=el.dataset.k;XS.centred=0;if(XS.tab==='lb')loadTop();if(XS.t
 A.xmLb=el=>{XS.lb=el.dataset.k;ICH.render()};
 A.xmBuyLevel=async()=>{const price=E.pass.levelOrbs||350,w=ICH.Orbs&&ICH.Orbs.wallet?ICH.Orbs.wallet()||{}:{};
   if(typeof w.orbs==='number'&&w.orbs<price)return ICH.toast('A level costs '+fmtN(price)+' Orbs and you have '+fmtN(w.orbs)+'.','err');
-  if(!(await ICH.modal.confirm({title:'Buy a level?',text:'This uses '+fmtN(price)+' of your Orbs'+(typeof w.orbs==='number'?' (you have '+fmtN(w.orbs)+')':'')+' for one tier’s worth of Snowflakes. They count on the leaderboards like any other Snowflakes.',ok:'Buy – '+fmtN(price)+' Orbs'})))return;
+  if(!(await ICH.modal.confirm({title:'Buy a level?',text:'This uses '+fmtN(price)+' of your Orbs'+(typeof w.orbs==='number'?' (you have '+fmtN(w.orbs)+')':'')+' for one tier’s worth of Snowflakes. It unlocks items and Streak Freezes, but not Orb rewards: those need Snowflakes you earned.',ok:'Buy – '+fmtN(price)+' Orbs'})))return;
   const j=await act('buyLevel',{},j=>SF+' +'+fmtN((j.bought&&j.bought.sf)||0)+' Snowflakes! You’re on tier '+((j.bought&&j.bought.tier)||'')+'.');
   if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#7fc7ff']})};
 A.xmHourly=async()=>{const j=await act('hourly',{},j=>SF+' +'+fmtN((j.hourly&&j.hourly.sf)||E.hourly.sf*BOOST())+' Snowflakes! Next gift in an hour.');if(j&&j.ok&&ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#ffffff','#bfe6ff','#7fc7ff']})};
@@ -17894,7 +17903,7 @@ A.xmBubble=el=>{const me=S().me();if(!me)return;const k=el&&el.dataset&&el.datas
 A.xmBuyGold=async()=>{if(XS.busy)return;const me=meId(),w=ICH.Orbs?ICH.Orbs.wallet():{orbs:0},price=E.pass.goldOrbs;
   if(nitroHere())return ICH.toast('Gold is already included with your Nitro.');
   if((w.orbs||0)<price)return ICH.toast('Gold costs '+fmtN(price)+' Orbs and you have '+fmtN(w.orbs||0)+'. You can earn Orbs from the Daily Spin and the free track.','err');
-  if(!(await ICH.modal.confirm({title:'Get Christmas Pass Gold?',text:'This uses '+fmtN(price)+' of your Orbs (you have '+fmtN(w.orbs)+'). It’s a one-time purchase for this event. Every Gold reward you already reached is added straight away.',ok:'Get Gold'})))return;
+  if(!(await ICH.modal.confirm({title:'Get Christmas Pass Gold?',text:'This uses '+fmtN(price)+' of your Orbs (you have '+fmtN(w.orbs)+'). It’s a one-time purchase for this event. Every Gold reward you already reached is added straight away (Orb rewards only for tiers you earned, not bought).',ok:'Get Gold'})))return;
   XS.busy='buyGold';ICH.render();
   try{if(ONLINE){const o={n:(w.orbs||0)-price,last:'xmas_gold'};if(typeof w.spinAt==='number')o.spinAt=w.spinAt;
       await R().update({['ich2/orbs/'+me]:o,['xmas/gold/'+me]:{'.sv':'timestamp'}});XS.gold=true}
@@ -17934,7 +17943,7 @@ function updateNav(){const b=document.querySelector('.xmas-nav');if(!b)return;co
   const c=b.querySelector('.xmas-soon');if(c){if(c.textContent!==String(n.chip))c.textContent=n.chip;if(c.classList.contains('live')!==!!n.live)c.classList.toggle('live',!!n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
 /* #general: a pinned event card at the top + a thin Snowball Meter under the channel name */
 function pinHtml(){const v=V(),q=(v.quests||[]).filter(x=>!x.done).slice(0,3),t=v.tier;
-  return '<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>'+(BOOST()>1?(BOOST()>=15?'Merry Christmas! Everything counts ×'+BOOST()+' today':'Christmas boost: Snowflakes ×'+BOOST()+', Orbs ×'+OBOOST()):'Winterfest is live!')+'</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>'}
+  return '<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>'+(BOOST()>1?(BOOST()>=15?'Merry Christmas! Snowflakes count ×'+BOOST()+' today':'Christmas boost: Snowflakes ×'+BOOST()):'Winterfest is live!')+'</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>'}
 const isGeneral=R0=>R0&&R0.page==='server'&&R0.a===OFF()&&R0.b&&(R0.b==='global'||R0.b===generalId());
 if(ICH.pages.server){const P=ICH.pages.server,_top=P.top,_main=P.main;
   P.top=function(R0){const h=_top.apply(this,arguments);if(!isGeneral(R0)||phase()!=='live'||!h)return h;const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter&&XS.v.meter.n),p=Math.min(100,m/E.meter.goal*100);
@@ -18005,7 +18014,7 @@ function touches(){const H=document.documentElement,on=fxOn()&&phase()==='live',
   /* v1.18.6 Christmas Day: golden snow, and a hello once that day */
   const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;tg('xm-xday',xday);
   if(xday&&!greeted&&meId()&&ICH.ready){greeted=true;const k='ich_xday_'+meId()+'_'+X.dayKey(now());let seen=false;try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}
-    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Everything counts ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
+    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Snowflakes count ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
   if(!on||lite){const ls=document.querySelectorAll('.xm-snowlayer');if(ls.length)ls.forEach(x=>x.remove());return}
   document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
     d.innerHTML=Array.from({length:few?8:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
@@ -19593,6 +19602,12 @@ ICH.STag={diagnose:async function(patch){const k=Object.keys(patch).find(x=>/\/s
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.22.8',date:'December 22, 2026',title:'Orbs rebalanced',items:[
+    ['fix','Orb rewards on the Christmas Pass (Free and Gold) are much smaller now. All the items, themes and Streak Freezes are the same.'],
+    ['fix','The Christmas boost no longer multiplies Orbs, on Christmas Day either. Snowflakes still count 5 times, and 15 times on Christmas Day.']]},
+  {v:'1.22.7',date:'December 22, 2026',title:'Christmas Pass: bought levels no longer pay Orbs',items:[
+    ['fix','Fixed buying Christmas Pass levels to make Orbs. Levels you buy still unlock every item and Streak Freeze, but Orb rewards (Free and Gold) now need Snowflakes you earned.'],
+    ['fix','Nothing is lost: a locked Orb reward shows how many more Snowflakes to earn, and opens once you get there.']]},
   {v:'1.22.6',date:'December 22, 2026',title:'Voice is back',items:[
     ['fix','Fixed nobody being able to join voice (“The database refused the join”). A check added for Server Mute broke every join to General Voice and to calls.'],
     ['fix','Fixed some Christmas Calendar and Wheel prizes not saving for people who hadn’t opened a calendar door yet, and clearing a deleted server’s old tag.']]},

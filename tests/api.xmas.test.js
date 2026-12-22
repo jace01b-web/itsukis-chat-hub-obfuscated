@@ -163,7 +163,7 @@ const score = async () => { T += 20e3; const r = await XM.score({ force: true, b
   await call(3000, { a: 'oGrant', target: '101', sf: 400 });
   const tier = X.tierOf(sf(101)); ok(tier >= 4, 'grant moves tiers (' + tier + ')');
   let c = await call(101, { a: 'claim', track: 'f', tier: 1 });
-  eq([c.ok, orbs(101)], [true, 2050], 'claim tier 1 -> +50 Orbs');
+  eq([c.ok, orbs(101)], [true, 2000 + X.rewardOf('f', 1).o], 'claim tier 1 -> its Orbs');
   c = await call(101, { a: 'claim', track: 'f', tier: 1 }); eq(c.reason, 'claimed', 'can’t claim twice');
   c = await call(101, { a: 'claim', track: 'f', tier: 40 }); eq(c.reason, 'locked', 'can’t claim a tier you haven’t reached');
   c = await call(101, { a: 'claim', track: 'g', tier: 1 }); eq([c.status, c.reason], [403, 'gold'], 'no Gold, no Gold rewards');

@@ -102,7 +102,7 @@ function claim(id, k, opts) { opts = opts || {}; const u = U(id), rw = sim.get('
   if (rw.b) extra['ich2/users/' + id + '/badges/wf26'] = 'wf26';
   return put(id, u, extra) }
 const orbs0 = sim.get('ich2/orbs/101/n');
-ok(claim(101, 'f1').ok && sim.get('ich2/orbs/101/n') === orbs0 + 50, 'claim tier 1: +50 Orbs in the same write');
+ok(claim(101, 'f1').ok && sim.get('ich2/orbs/101/n') === orbs0 + X.rewardOf('f', 1).o, 'claim tier 1: its Orbs in the same write');
 ok(!claim(101, 'f1').ok, 'can’t claim a tier twice');
 now += 1; ok(!claim(101, 'f4', { orbs: 500 }).ok, 'can’t take more Orbs than the tier gives');
 { const w = sim.get('ich2/orbs/101'); ok(!sim.update('u101', { 'ich2/orbs/101': Object.assign({}, w, { n: w.n + 100, last: 'xmas' }) }, now + 1).ok, 'Orbs can’t go up without a claim'); }

@@ -70,5 +70,19 @@ async function open(b,user,id){const ctx=await b.newContext({viewport:{width:128
   ok(o.n===1000-350&&o.last==='xmas_lvl','350 Orbs were taken ('+o.n+')');
   ok((u.sp||0)>0&&u.sf===(before.sf||0)+u.sp,'one tier’s worth of Snowflakes was added ('+u.sp+')');
   ok(sim.get('xmas/lb/101')===u.sf,'…and the leaderboard shows it');
+  /* v1.22.7: bought levels never pay Orbs, on the page too */
+  sim.tree.xmas.rw=await p.evaluate(()=>ICH.XmasFB.table());sim.tree.xmas.gold={101:Date.now()};
+  {const t=sim.tree.xmas.u['101'],add=X.needFor(20)-t.sf;t.sp+=add;t.sf+=add}changed(['xmas/rw','xmas/gold/101','xmas/u/101']);await sleep(2000);
+  const earned=()=>{const t=sim.get('xmas/u/101');return t.sf-t.sp};
+  const wrong=await p.evaluate(e=>ICH.XmasFB.claimable().filter(k=>{const r=ICH.XmasFB.table()[k];return r.o&&r.need>e}),earned());
+  ok(!wrong.length,'bought Orb tiers aren\u2019t claimable ('+wrong+')');
+  ok(await p.evaluate(()=>document.querySelectorAll('.xm-earn').length>0),'\u2026they say how much to earn');
+  ok(await p.evaluate(()=>ICH.XmasFB.claimable().length===ICH.Xmas.view().claimable),'the Claim all number matches');
+  if(process.env.SHOT)await p.locator('#xmTrack').screenshot({path:process.env.SHOT});
+  const o1=sim.get('ich2/orbs/101/n');await p.click('[data-act="xmClaimAll"]');
+  for(let i=0;i<60;i++){await sleep(1000);if(!await p.evaluate(()=>ICH.XmasFB.claimable().length))break}
+  ok(!await p.evaluate(()=>ICH.XmasFB.claimable().length),'Claim all finishes');
+  {const c=sim.get('xmas/u/101/cls').split(',').filter(Boolean),R=sim.tree.xmas.rw,e=earned();ok(c.includes('f20')&&c.includes('g20'),'items from bought levels were given');
+   ok(c.every(k=>!R[k].o||R[k].need<=e),'no Orbs from bought levels ('+(sim.get('ich2/orbs/101/n')-o1)+' Orbs, all earned tiers)')}
   ok(!p.__errs.length,'no page errors '+p.__errs.slice(0,2).join(' | '));
   await b.close();console.log('\n'+pass+' passed, '+fail+' failed');if(fail){console.log(fails.join('\n'));process.exit(1)}process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
