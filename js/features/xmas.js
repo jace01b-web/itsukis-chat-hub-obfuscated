@@ -19,7 +19,7 @@ const now=()=>Date.now()+(ONLINE&&R()?(+R().skew||0):0);
 const DAYMS=86400e3;
 /* v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20, x15 on Christmas Day; Orbs aren't boosted since v1.22.8) */
 const BOOST=t=>X.boostAt?X.boostAt(t==null?now():t):1;
-const OBOOST=t=>X.orbBoostAt?X.orbBoostAt(t==null?now():t):1;   /* v1.22.8: 1 */
+const OBOOST=t=>X.orbBoostAt?X.orbBoostAt(t==null?now():t):1;   /* v1.22.9: x5 on Christmas Day, else 1; not for the Pass */
 const XS={live:null,u:null,v:null,meter:null,top:null,final:null,gold:false,tab:'today',lb:'wk',err:false,loading:false,busy:'',lastTier:null,hitSeen:null,
   started:false,santa:null,opening:null,ownerStats:null,ownerBusy:false,statusAt:0,pending:null,wheelRot:0,wheelSpinning:false};
 ICH.Xmas=XS;
@@ -168,7 +168,7 @@ function hero(v,ph){const t=now(),xm=E.christmas,end=(XS.live&&XS.live.end)||E.e
     '<div class="xm-hero-r">'+ring(v)+'</div></div>'+boostStrip(ph)+meterHtml(false)}
 /* v1.18.6 the Christmas boost: a strip under the hero (coming soon / x5 / x15 on Christmas Day) */
 function boostStrip(ph){const b=E.boost;if(!b||ph!=='live')return '';const t=now(),m=BOOST(t);
-  if(m>1){const xd=m===b.dayX;return '<div class="xm-boost on'+(xd?' xday':'')+'"><span class="xm-boost-x">×'+m+'</span><span><b>'+(xd?'Merry Christmas! Every Snowflake counts '+m+' times today.':'Christmas boost: Snowflakes ×'+m+'.')+'</b><small>'+(xd?'Chat, quests, hourly gifts, doors and the wheel. Don’t forget to open your present!':'Chat, quests, hourly gifts, doors and the wheel, until the event ends. On Christmas Day it’s ×'+b.dayX+'.')+'</small></span>'+(xd?'':'<span class="xm-boost-cd">'+(t<b.day[0]?cd(b.day[0]-t)+'<small>until ×'+b.dayX+'</small>':'')+'</span>')+'</div>'}
+  if(m>1){const xd=m===b.dayX;return '<div class="xm-boost on'+(xd?' xday':'')+'"><span class="xm-boost-x">×'+m+'</span><span><b>'+(xd?'Merry Christmas! Snowflakes ×'+m+' and Orbs ×'+OBOOST(t)+' today.':'Christmas boost: Snowflakes ×'+m+'.')+'</b><small>'+(xd?'Orbs from the wheel, Advent doors, the Daily Spin and your present are ×'+OBOOST(t)+' (Pass rewards stay the same). Don’t forget to open your present!':'Chat, quests, hourly gifts, doors and the wheel, until the event ends. On Christmas Day it’s ×'+b.dayX+', and Orbs count ×'+OBOOST(b.day[0])+' (not Pass rewards).')+'</small></span>'+(xd?'':'<span class="xm-boost-cd">'+(t<b.day[0]?cd(b.day[0]-t)+'<small>until ×'+b.dayX+'</small>':'')+'</span>')+'</div>'}
   if(t<b.from)return '<div class="xm-boost"><span class="xm-boost-x">×'+b.x+'</span><span><b>The Christmas boost starts December 20.</b><small>From then Snowflakes count '+b.x+' times, and '+b.dayX+' times on Christmas Day.</small></span><span class="xm-boost-cd">'+cd(b.from-t)+'<small>to go</small></span></div>';
   return ''}
 /* v1.18.6 the Christmas present (Christmas Day only) */
@@ -255,7 +255,7 @@ function todayTab(v){const t=now(),u=XS.u||{},hr=u.hourly||{},st=v.streak||{n:0,
       '<li><b>Everything you unlock is yours forever</b>, even after the event. Winterfest emoji appear in your emoji picker.</li>'+
       '<li><b>The Christmas Wheel</b>: send '+E.wheel.need+' messages in ICH in an hour to unlock a spin that hour. Win Orbs, Snowflakes, winter roles, badges and emoji.</li>'+
       '<li>The Daily Spin gives <b>5 times the Orbs</b> while Winterfest runs. The event ends on <b>January 1</b>.</li>'+
-      '<li><b>Christmas boost:</b> from <b>December 20</b> every Snowflake you earn counts <b>'+E.boost.x+' times</b>, and on <b>Christmas Day</b> <b>'+E.boost.dayX+' times</b>. On Christmas Day there’s also a <b>present</b> for everyone taking part.</li></ol></details>'}
+      '<li><b>Christmas boost:</b> from <b>December 20</b> every Snowflake you earn counts <b>'+E.boost.x+' times</b>, and on <b>Christmas Day</b> <b>'+E.boost.dayX+' times</b>. Orbs count <b>'+OBOOST(E.boost.day[0])+' times</b> on Christmas Day too (not Pass rewards). On Christmas Day there’s also a <b>present</b> for everyone taking part.</li></ol></details>'}
 /* ======================= v1.18 the Christmas Wheel ======================= */
 const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const wheelDot=v=>phase()==='live'&&!!(v.wheel&&(v.wheel.ready||v.wheel.unclaimed));
@@ -565,7 +565,7 @@ function updateNav(){const b=document.querySelector('.xmas-nav');if(!b)return;co
   const c=b.querySelector('.xmas-soon');if(c){if(c.textContent!==String(n.chip))c.textContent=n.chip;if(c.classList.contains('live')!==!!n.live)c.classList.toggle('live',!!n.live)}let d=b.querySelector('.xm-navdot');if(n.dot&&!d){d=document.createElement('i');d.className='xm-navdot';b.appendChild(d)}else if(!n.dot&&d)d.remove()}
 /* #general: a pinned event card at the top + a thin Snowball Meter under the channel name */
 function pinHtml(){const v=V(),q=(v.quests||[]).filter(x=>!x.done).slice(0,3),t=v.tier;
-  return '<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>'+(BOOST()>1?(BOOST()>=15?'Merry Christmas! Snowflakes count ×'+BOOST()+' today':'Christmas boost: Snowflakes ×'+BOOST()):'Winterfest is live!')+'</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>'}
+  return '<div class="xm-pin" role="note">'+(ICH.TREE_SVG||'')+'<div class="xm-pin-b"><b>'+(BOOST()>1?(BOOST()>=15?'Merry Christmas! Snowflakes ×'+BOOST()+' and Orbs ×'+OBOOST()+' today':'Christmas boost: Snowflakes ×'+BOOST()):'Winterfest is live!')+'</b><span>Tier '+t.tier+' · '+fmtN(v.sf)+' '+SF+(q.length?' · Today: '+q.map(x=>esc(x.t)+' ('+x.have+'/'+x.n+')').join(', '):' · All of today’s quests done!')+'</span></div><button class="btn xm-btn-sm" data-act="go" data-to="christmas">Open the Pass</button></div>'}
 const isGeneral=R0=>R0&&R0.page==='server'&&R0.a===OFF()&&R0.b&&(R0.b==='global'||R0.b===generalId());
 if(ICH.pages.server){const P=ICH.pages.server,_top=P.top,_main=P.main;
   P.top=function(R0){const h=_top.apply(this,arguments);if(!isGeneral(R0)||phase()!=='live'||!h)return h;const m=XS.meter!=null?XS.meter:num(XS.v&&XS.v.meter&&XS.v.meter.n),p=Math.min(100,m/E.meter.goal*100);
@@ -636,7 +636,7 @@ function touches(){const H=document.documentElement,on=fxOn()&&phase()==='live',
   /* v1.18.6 Christmas Day: golden snow, and a hello once that day */
   const xday=phase()==='live'&&!!E.boost&&BOOST()===E.boost.dayX;tg('xm-xday',xday);
   if(xday&&!greeted&&meId()&&ICH.ready){greeted=true;const k='ich_xday_'+meId()+'_'+X.dayKey(now());let seen=false;try{seen=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}
-    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Snowflakes count ×'+E.boost.dayX+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
+    if(!seen)setTimeout(()=>{ICH.toast&&ICH.toast('🎄 Merry Christmas! Snowflakes ×'+E.boost.dayX+' and Orbs ×'+OBOOST(E.boost.day[0])+' today, and your present is waiting in Winterfest.','ok');if(ICH.fx&&ICH.fx.confetti&&!reduced())ICH.fx.confetti({colors:['#e3263d','#1f8a48','#f5c842','#ffffff']})},1200)}tg('xm-still',on&&lite);
   if(!on||lite){const ls=document.querySelectorAll('.xm-snowlayer');if(ls.length)ls.forEach(x=>x.remove());return}
   document.querySelectorAll('.chat').forEach(c=>{if(c.querySelector(':scope>.xm-snowlayer'))return;const d=document.createElement('div');d.className='xm-snowlayer';d.setAttribute('aria-hidden','true');
     d.innerHTML=Array.from({length:few?8:14},(_,i)=>'<i style="--x:'+((i*41+7)%100)+'%;--d:'+(9+(i*7)%8)+'s;--l:-'+((i*5)%9)+'s;--s:'+(2+(i*3)%4)+'px"></i>').join('');c.prepend(d)})}
@@ -708,7 +708,7 @@ const Local={
     rows.sort((a,b)=>b.n-a.n);return {wk:rows,all:rows,hits:rows.map(r=>({id:r.id,n:Math.round(r.n/30)})),srv:[{id:'s_garage',name:'Pixel Garage',n:412},{id:'s_harbor',name:'Glass Harbor',n:166}]}},
   buyGold(){const me=meId(),w=ICH.Orbs.wallet();if((w.orbs||0)<E.pass.goldOrbs)throw new Error('Not enough Orbs');Local.orbs(-E.pass.goldOrbs,'Christmas Pass Gold');const s=Local.state();s.gold=true;Local.save(s)},
   orbs(n,why){const me=meId(),w=ICH.Orbs.wallet();ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:Math.max(0,(w.orbs||0)+n),history:[{at:Date.now(),n,why}].concat(w.history||[]).slice(0,50)}))},
-  give(rw){const me=meId();if(rw.o)Local.orbs(rw.o*OBOOST(Date.now()),'Winterfest');
+  give(rw){const me=meId();if(rw.o)Local.orbs(rw.o,'Winterfest');
     if(rw.i){const it=X.ITEMS[rw.i];ICH.IDB.put('inventory',{id:me+':'+rw.i,userId:me,itemId:rw.i,at:Date.now(),type:it.type,ev:E.id,src:'pass'});if(it.type==='bd'){const u=S().me();S().updateMe(Object.assign({},u,{badges:(u.badges||[]).concat([it.key])}))}}},
   async call(a,b){const s=Local.state(),u=s.u,t=Date.now(),gold=s.gold||nitroHere();
     if(a==='status'){Local.login(u,t);Local.settle(u,t);Local.badges(u,t);Local.save(s);return Local.view(s)}

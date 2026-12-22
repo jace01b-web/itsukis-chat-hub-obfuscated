@@ -29,7 +29,7 @@ const OFFS=()=>ICH.CONFIG.OFFICIAL_SERVER||'ich';
 const h32=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296};
 /* v1.18.6 the Christmas boost: Snowflakes x5 from Dec 20 (x10 before v1.21.5), x15 on Christmas Day (the rules check the same) */
 const BX=()=>X.boostAt?X.boostAt(now()):1;FB.boost=BX;
-const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* v1.22.8: 1 (Orbs aren't boosted any more) */
+const OBX=()=>X.orbBoostAt?X.orbBoostAt(now()):1;   /* v1.22.9: x5 on Christmas Day, else 1; not for the Pass */
 const denied=e=>/denied|permission/i.test(String(e&&(e.code||e.message)||''));
 
 /* ---------------- the reward table (written once by 3000's page; the rules read it) ---------------- */
@@ -200,13 +200,13 @@ async function claimOne(k){const t=now(),u=roll(base(),t),rw=RW()[k],me=meId();i
   if(orbLocked(u,k))return {ok:false,reason:'earnorbs',msg:'Bought levels don’t give Orbs. Earn '+(rw.need-(num(u.sf)-num(u.sp))).toLocaleString()+' more Snowflakes to claim these.'};
   if(phase()==='over')return {ok:false,reason:'over'};
   u.cls+=k+',';u.ck=k;u.ct=SV;u.x.c.claims=num(u.x.c.claims)+1;u.x.wq.claims=num(u.x.wq.claims)+1;const extra={};if(rw.fz)u.fz++;
-  if(rw.o)await payOrbs(u,extra,rw.o*OBX(),k);
+  if(rw.o)await payOrbs(u,extra,rw.o,k)/* v1.22.9: the Pass is never boosted */;
   /* v1.20.1: an item you already own (3000 owns every item; Gold players own some of the newer free tiers' items) is NOT written
      again: the rules refuse overwriting an inventory item, which refused the whole claim and stopped Claim All right there */
   let have=false;if(rw.i){try{have=await owned({i:rw.i})}catch(_){have=false}}
   if(rw.i&&!have){const it=X.ITEMS[rw.i]||{};extra['ich2/inventory/'+me+'/'+rw.i]={at:Date.now(),type:it.type||'event',ev:E.id,src:'pass'};if(rw.b)extra['ich2/users/'+me+'/badges/'+rw.b]=rw.b}
   try{await commit(u,extra,false)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
-  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(brw.o)brw.o*=OBX();if(have)brw.owned=true;return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
+  syncWallet(extra['ich2/orbs/'+me]);later(settle);const brw=Object.assign({},X.rewardOf(k[0],+k.slice(1)));if(have)brw.owned=true;return {ok:true,got:[{track:k[0],tier:+k.slice(1),rw:brw}]}}
 /* v1.19: buy one tier's worth of Snowflakes (the next tier's cost) for pass.levelOrbs Orbs. They count everywhere Snowflakes
    do: the pass, the leaderboards, the weekly board. The rules check the Orbs go down by at least that much in the same write. */
 async function buyLevel(){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),me=meId(),price=num(E.pass.levelOrbs)||350;

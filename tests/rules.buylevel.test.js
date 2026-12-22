@@ -51,7 +51,7 @@ ok(!buy(101, 50, P, 'xmas_lvl', E.end + 3 * HOUR).ok, 'after the event: refused'
     s.xmas.rw = rw; const u = ZERO(); u.sq = sf; if (sp != null) u.sp = sp; s.xmas.u = { 101: withSum(u) }; if (gold) s.xmas.gold = { 101: 1 }; sim = makeSim(RULES, s) };
   let tick = 0;   /* each claim is its own moment, like real writes */
   const claim = (k, t0, orbsAmt) => { const t = t0 + (++tick) * 10, u = U(101), r = X.rewardOf(k[0], +k.slice(1)), ex = {}; u.cls += k + ','; u.ck = k; u.ct = t; delete u.ol; if (r.fz) u.fz += 1;
-    const o = orbsAmt == null ? (r.o || 0) * X.orbBoostAt(t) : orbsAmt; if (o) { u.ol = { at: t, n: o, k }; ex['ich2/orbs/101'] = { n: orbs(101) + o, last: 'xmas' } }
+    const o = orbsAmt == null ? (r.o || 0) : orbsAmt; if (o) { u.ol = { at: t, n: o, k }; ex['ich2/orbs/101'] = { n: orbs(101) + o, last: 'xmas' } }
     if (r.i) ex['ich2/inventory/101/' + r.i] = { at: t, type: X.ITEMS[r.i].type, ev: E.id, src: 'pass' }; return sim.update('u101', Object.assign({ ['xmas/u/101']: withSum(u) }, ex), t) };
   const top = X.needFor(X.MAX_TIER), now2 = Date.UTC(2026, 11, 22, 18), xday = Date.UTC(2026, 11, 25, 18);
   for (const t of [at, now2, xday]) { fresh(0, top, true); let paid = 0, items = 0, bad = [];

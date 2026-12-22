@@ -32,7 +32,7 @@ ICH.CONFIG={
      me" notes, which are deleted straight away (nothing is recorded or stored). STUN = free public servers that tell each
      device its own address. On networks that block direct calls (some schools), a TURN relay is needed: add one here, e.g.
      {urls:'turn:your.relay:443?transport=tcp',username:'...',credential:'...'} (Metered / Cloudflare have free tiers). */
-  VOICE:{max:99,big:12,ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],turn:[]},
+  VOICE:{max:99,big:12,backup:true,backupMB:150,/* v1.23.0: voices go through the database when a direct call can't connect (MB a day per person) */ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],turn:[]},
   /* v1.20 Surge AI (sidebar > Surge AI): the Surge Cloud servers, tried in order (Pages first: school filters that block
      *.workers.dev let it through). Their ALLOWED_ORIGINS must allow this site (* is simplest; "null" covers the launcher). */
   AI:{servers:['https://surge-a1.pages.dev','https://surge.jace01b.workers.dev'],models:[['llama-3.3-70b-versatile','Smart'],['openai/gpt-oss-120b','Smartest'],['llama-3.1-8b-instant','Fast']],

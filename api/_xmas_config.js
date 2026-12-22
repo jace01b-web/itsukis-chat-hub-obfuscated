@@ -67,11 +67,12 @@ const EVENT = {
     wf26day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)],
     wf27ny: [ct(2026, 12, 31, 0, 0), ct(2027, 1, 2, 0, 0)],
   },
-  /* v1.22.8: Orbs are NOT boosted any more (ox / dayOx = 1); only Snowflakes are. Older notes below say x3 / x15 for Orbs. */
+  /* v1.22.9: Orbs count dayOx (5) times on Christmas Day only, and never on the Pass (its rewards always pay the listed amount).
+     Before and after that day: ox (1). The Daily Spin already pays x5 all event and stays x5 (not x25). Older notes say x3 / x15. */
   /* ---- v1.18.6 the Christmas boost: from Dec 20 until the event ends, every Snowflake you earn is x (5; was 10 before v1.21.5) and every Orb ox (3)
      (Orbs: on top of the Daily Spin's x5); on Christmas Day (Central) both are dayX (15) instead. Snowball hits stay 1 each
      (they're also the snowball leaderboard) and Secret Santa gifts between players aren't multiplied. The rules check the same numbers. ---- */
-  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 1, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15, dayOx: 1 },
+  boost: { from: ct(2026, 12, 20, 0, 0), x: 5, ox: 1, day: [ct(2026, 12, 25, 0, 0), ct(2026, 12, 26, 0, 0)], dayX: 15, dayOx: 5 },
   /* ---- v1.18.6 the Christmas present: open it once on Christmas Day: o Orbs and item i ---- */
   gift: { key: 'x25', o: 100, i: 'deco_wfxstar' },
   /* ---- the Christmas Pass ---- */
@@ -413,7 +414,7 @@ const wheelPrize = t => WHEEL_PRIZES[WHEEL_SLOTS[wheelSlot(t)]];
 const wheelOdds = id => WHEEL_SLOTS.filter(x => x === id).length / EVENT.wheel.slots;
 /* v1.18.6: how many times Snowflakes and Orbs count at time t (1, the boost's x, or dayX on Christmas Day) */
 const boostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? b.dayX : (t >= b.from && t <= EVENT.end ? b.x : 1) };
-/* ...and for Orbs (v1.22.8: ox / dayOx, both 1 = no Orb boost) */
+/* ...and for Orbs (ox before / after, dayOx on Christmas Day; not for the Pass) */
 const orbBoostAt = t => { const b = EVENT.boost; if (!b) return 1; return t >= b.day[0] && t < b.day[1] ? (b.dayOx || b.dayX) : (t >= b.from && t <= EVENT.end ? (b.ox || b.x) : 1) };
 const giftNow = t => !!EVENT.gift && t >= EVENT.boost.day[0] && t < EVENT.boost.day[1];
 const dateBadgeNow = (k, t) => { const w = EVENT.dateBadges[k]; return !!w && t >= w[0] && t < w[1] };

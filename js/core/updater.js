@@ -62,7 +62,7 @@ async function restart(manual){if(restarting)return;if(!manual&&latest&&triedRec
 const ICH_BUNDLED=()=>!!window.ICH_BUNDLED||location.protocol==='about:'||location.protocol==='blob:';
 async function check(){if(restarting||!cur()||ICH.MODE==='local')return;let v;try{v=await remoteVersion()}catch(_){return}
   if(!v||v.n<=cur())return;latest=v;console.info('[update] new build',v.build,'(running',ICH.BUILD_ID+')');
-  if(document.hidden&&!busy())return restart();showBar(v)}
+  if(document.hidden&&!busy())return restart();showBar(v);try{ICH.Guard&&ICH.Guard.checkLatest&&ICH.Guard.checkLatest(v)}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&latest&&!busy())restart();else if(!document.hidden)check()});
 setTimeout(check,20e3);setInterval(check,EVERY);
 ICH.Updater={check,restart,repoText,latestSha,REPO,latest:()=>latest,triedRecently};

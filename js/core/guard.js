@@ -113,15 +113,27 @@ G.stop=function(){G.started=false;G.sess=null;G.h=null;G.blocked=null;clearInter
 G.setCfg=function(v){
   G.cfg=v&&typeof v==='object'?v:{};
   if(ICH.Shield){const m=G.cfg.devtools;if(m)ICH.Shield.setMode(m)}
-  if(+G.cfg.minBuild>(+ICH.BUILD_N||0))G.needUpdate(+G.cfg.minBuild)};
+  if(+G.cfg.minBuild>(+ICH.BUILD_N||0))G.needUpdate(+G.cfg.minBuild);
+  if(G.cfg.forceLatest===true)G.checkLatest()};
+/* v1.23.1: "Always require the newest version" works without a backend: 10 minutes after this page finds out about a newer
+   release (the update bar shows meanwhile), it's stopped and updated like a build under minBuild */
+let newer=null,forceT=0;
+G.checkLatest=function(v){if(v&&+v.n>(+ICH.BUILD_N||0)){if(!newer)newer={at:Date.now()};newer.n=+v.n}
+  if(!newer||forceT||updating||G.cfg.forceLatest!==true)return;const left=Math.max(0,newer.at+(G.forceGrace||600e3)-Date.now());
+  if(left>5e3&&ICH.toast&&ICH.voice&&ICH.voice.channel)ICH.toast('A new version is required. You’ll be disconnected and updated in '+Math.max(1,Math.ceil(left/6e4))+' min. Restart now to rejoin sooner.');
+  forceT=setTimeout(()=>{forceT=0;if(G.cfg.forceLatest===true)G.needUpdate(newer.n)},left)};
+/* leave the call and go offline: an old version must not stay in voice (or online) behind the update screen */
+async function cutOff(){try{if(ICH.modal&&ICH.modal.closeAll)ICH.modal.closeAll()}catch(_){}
+  try{if(ICH.Voice&&ICH.Voice.leave&&((ICH.voice&&ICH.voice.channel)||(ICH.Voice._state&&ICH.Voice._state.joining)))await Promise.race([ICH.Voice.leave(true),new Promise(r=>setTimeout(r,2500))])}catch(_){}
+  try{const r=R();if(r&&r.lockOut)r.lockOut()}catch(_){}}
 
 /* ---------- too old: update, never let it carry on ---------- */
 let updating=false;
 G.needUpdate=function(need){
-  if(updating||ICH.MODE==='local')return;updating=true;
+  if(updating||ICH.MODE==='local')return;updating=true;G.outdated=true;cutOff();
   const el=document.createElement('div');el.id='ichUpdateGate';
   el.setAttribute('style','position:fixed;inset:0;z-index:2147483646;background:#1e1f22;color:#f2f3f5;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 "Noto Sans",system-ui,sans-serif;padding:24px');
-  el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">⬆️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">Update required</div><div id="ichUpdMsg" style="opacity:.8;max-width:420px;margin-bottom:14px">This version of Itsuki’s Chat Hub is out of date. Updating now…</div><button id="ichUpdBtn" style="background:#5865f2;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px system-ui;cursor:pointer">Reload</button></div>';
+  el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">⬆️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">Update required</div><div id="ichUpdMsg" style="opacity:.8;max-width:420px;margin-bottom:14px">This version of Itsuki’s Chat Hub is out of date, so you were disconnected. Updating now…</div><button id="ichUpdBtn" style="background:#5865f2;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px system-ui;cursor:pointer">Reload</button></div>';
   (document.body||document.documentElement).appendChild(el);
   /* v1.11: only restart when a newer build really is published, and at most twice in 3 minutes. (A minimum build set
      higher than anything published used to reload the page over and over.) */

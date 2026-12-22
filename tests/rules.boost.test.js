@@ -1,4 +1,4 @@
-/* tests/rules.boost.test.js - v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20 since v1.21.5 (was x10), x15 on Christmas Day; Orbs not boosted since v1.22.8) and the Christmas present,
+/* tests/rules.boost.test.js - v1.18.6 the Christmas boost (Snowflakes x5 from Dec 20 since v1.21.5 (was x10), x15 on Christmas Day; Orbs x5 on Christmas Day, not on the Pass) and the Christmas present,
  * run in tests/rulesim.js.   node tests/rules.boost.test.js */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -24,8 +24,8 @@ function run(at, fn) { const sim = makeSim(RULES, seed()); const U = () => sim.g
 const send = (sim, at, text) => { const key = '-M' + crypto.randomBytes(6).toString('hex'); const r = sim.update('u101', { ['rate/101/' + (at - 300)]: at - 300, ['lastSend/101']: { '.sv': 'timestamp' }, ['messages/global/' + key]: { senderId: 101, at: at - 300, text } }, at); return r.ok ? 'global/' + key : null };
 
 console.log('Christmas boost rules (simulated)');
-ok(X.orbBoostAt(D21) === 1 && X.orbBoostAt(D25) === 1 && X.boostAt(D19) === 1 && X.boostAt(D21) === 5 && X.boostAt(D25) === 15 && X.boostAt(E.end + 1) === 1, 'boostAt: 1 / 5 / 15 / 1 (Snowflakes x5 since v1.21.5, was x10)');
-for (const [at, m, om] of [[D19, 1, 1], [D21, 5, 1], [D25, 15, 1]]) {
+ok(X.orbBoostAt(D21) === 1 && X.orbBoostAt(D25) === 5 && X.boostAt(D19) === 1 && X.boostAt(D21) === 5 && X.boostAt(D25) === 15 && X.boostAt(E.end + 1) === 1, 'boostAt: 1 / 5 / 15 / 1 (Snowflakes x5 since v1.21.5, was x10)');
+for (const [at, m, om] of [[D19, 1, 1], [D21, 5, 1], [D25, 15, 5]]) {
   const tag = ' (x' + m + ', Orbs x' + om + ')';
   run(at, ({ sim, U, put }) => {
     /* chat */
@@ -40,12 +40,12 @@ for (const [at, m, om] of [[D19, 1, 1], [D21, 5, 1], [D25, 15, 1]]) {
     /* hourly */
     { const u = U(); u.sh += E.hourly.sf * m; u.hn = 1; u.hd = dayNum(at); u.ha = at; ok(put(u).ok, 'hourly: +' + E.hourly.sf * m + tag) }
     /* claim tier 1: Orbs x m */
-    { const u = U(), rw = sim.get('xmas/rw/f1'); u.cls += 'f1,'; u.ck = 'f1'; u.ct = at; u.ol = { at, n: rw.o * om, k: 'f1' }; const w = sim.get('ich2/orbs/101');
-      const r = put(u, { 'ich2/orbs/101': Object.assign({}, w, { n: w.n + rw.o * om, last: 'xmas' }) }); ok(r.ok, 'claim tier 1: +' + rw.o * om + ' Orbs' + tag, r.why)
-      if (om !== m) { const v = U(); v.cls += 'f1,'; v.ck = 'f1'; v.ct = at; v.ol = { at, n: rw.o * m, k: 'f1' }; const w2 = sim.get('ich2/orbs/101'); ok(!makeSim(RULES, seed()).update('u101', { 'xmas/u/101': v, 'ich2/orbs/101': Object.assign({}, w2, { n: w2.n + rw.o * m, last: 'xmas' }) }, at).ok, 'boosted Orbs are refused' + tag) } }
+    { const u = U(), rw = sim.get('xmas/rw/f1'); u.cls += 'f1,'; u.ck = 'f1'; u.ct = at; u.ol = { at, n: rw.o, k: 'f1' }; const w = sim.get('ich2/orbs/101');
+      const r = put(u, { 'ich2/orbs/101': Object.assign({}, w, { n: w.n + rw.o, last: 'xmas' }) }); ok(r.ok, 'claim tier 1: +' + rw.o + ' Orbs' + tag, r.why)
+      if (m > 1) { const om0 = om > 1 ? om : m, v = U(); v.cls += 'f1,'; v.ck = 'f1'; v.ct = at; v.ol = { at, n: rw.o * om0, k: 'f1' }; const w2 = sim.get('ich2/orbs/101'); ok(!makeSim(RULES, seed()).update('u101', { 'xmas/u/101': v, 'ich2/orbs/101': Object.assign({}, w2, { n: w2.n + rw.o * om0, last: 'xmas' }) }, at).ok, 'a boosted Pass reward is refused' + tag) } }
     /* daily spin: up to 125 x m */
-    { const w = sim.get('ich2/orbs/101'); ok(sim.update('u101', { 'ich2/orbs/101': { n: w.n + 125 * om, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, at).ok, 'spin: up to +' + 125 * om + tag);
-      if (om < m) ok(!makeSim(RULES, seed()).update('u101', { 'ich2/orbs/101': { n: 1000 + 125 * om + 1, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, at).ok, 'spin: not more' + tag) }
+    { const w = sim.get('ich2/orbs/101'); ok(sim.update('u101', { 'ich2/orbs/101': { n: w.n + 125, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, at).ok, 'spin: up to +' + 125 + tag);
+      if (om < m) ok(!makeSim(RULES, seed()).update('u101', { 'ich2/orbs/101': { n: 1000 + 125 + 1, spinAt: { '.sv': 'timestamp' }, last: 'spin' } }, at).ok, 'spin: not more' + tag) }
     /* the Christmas present */
     { const u = U(), k = E.gift.key, o = E.gift.o * om; u.cls += k + ','; u.ck = k; u.ct = at + 5; u.ol = { at: at + 5, n: o, k }; const w = sim.get('ich2/orbs/101');
       const r = put(u, { 'ich2/orbs/101': Object.assign({}, w, { n: w.n + o, last: 'xmas' }), ['ich2/inventory/101/' + E.gift.i]: { at: at + 5, type: 'deco', ev: 'wf26', src: 'gift' } }, at + 5);
@@ -57,6 +57,9 @@ for (const [at, m, om] of [[D19, 1, 1], [D21, 5, 1], [D25, 15, 1]]) {
 run(D24, ({ sim, U, put }) => { const u = U(); u.drs += '24,'; u.dl = '24'; u.dk = 's'; u.dv = 40; u.dt = D24; u.sd = 200;
   ok(put(u).ok, 'Advent door on Dec 24: 40 Snowflakes x5 = 200') });
 /* v1.18.6 Winterfest emoji reactions and the public "who owns which" list */
+/* v1.22.9: a door's Orbs: x5 on Christmas Day, x1 before */
+for (const [at, n, x] of [[D24, 24, 1], [D25, 25, 5]]) for (const mult of [1, 5, 15]) run(at, ({ sim, U, put }) => { const u = U(); u.drs += n + ','; u.dl = String(n); u.dk = 'o'; u.dv = 20; u.dt = at; u.ol = { at, n: 20 * mult, k: 'd' + n };
+  ok(put(u, { 'ich2/orbs/101': { n: 1000 + 20 * mult, last: 'xmas' } }).ok === (mult === x), 'door ' + n + ': Orbs x' + mult + (mult === x ? ' pays' : ' is refused')) });
 run(D21, ({ sim }) => {
   const ref = send(sim, D21, 'hello there all'), RX = 'reactions/' + ref + '/';
   ok(!sim.update('u101', { 'ich2/wfe/101/wfcane': true }, D21).ok, 'can’t claim to own an emoji you don’t have');

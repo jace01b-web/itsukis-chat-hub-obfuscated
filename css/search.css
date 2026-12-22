@@ -65,3 +65,7 @@
   #srchPanel{position:absolute;inset:0;width:auto;z-index:20;border-left:0}
   .tsearch.foc input,.tsearch.has-q input,.tsearch input:focus{width:170px}
 }
+
+/* v1.23.1 */
+.srp-foot{margin:12px 4px 4px;font-size:12px;color:var(--text-muted);line-height:1.5}
+.srp-foot .lnk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--text-link,#00a8fc);cursor:pointer}.srp-foot .lnk:hover{text-decoration:underline}

@@ -72,7 +72,7 @@ let noteMax=0;
 const shot=(p,n)=>p.screenshot({path:path.join(OUT,n+'.png')}).catch(()=>{});
 const waitFor=async(p,fn,arg,ms)=>{try{await p.waitForFunction(fn,arg,{timeout:ms||10000});return true}catch(_){return false}};
 const panel=p=>p.evaluate(()=>{const e=document.getElementById('srchPanel');return e?e.innerText:''});
-async function search(p,q){await p.click('#chatSearch',{clickCount:3});await p.keyboard.press('Control+A');await p.keyboard.type(q);await p.keyboard.press('Escape');await p.keyboard.press('Enter');await sleep(1500)}
+async function search(p,q){await p.click('#chatSearch',{clickCount:3});await p.keyboard.press('Control+A');await p.keyboard.type(q);await p.keyboard.press('Enter');await sleep(1500)}
 (async()=>{const b=await chromium.launch();console.log('Search e2e');
   const pa=await open(b,'alice',101),pb=await open(b,'bob',102);await watchToasts(pa);
   await pa.evaluate(()=>ICH.go('server/ich'));await pb.evaluate(()=>ICH.go('server/ich'));await sleep(1500);

@@ -102,7 +102,7 @@ function bootFail(title,msg){
 ICH.bootFail=bootFail;
 Auth.enter=async function(){/* onAuthStateChanged does the rest */};
 const loginPre=()=>R._pre?{username:R._pre}:undefined;/* v1.16: Switch Accounts fills the username in */
-Auth.logout=async function(){ICH.ready=false;R._dob=null;R._dobAsk=0;try{R.stop();await R.FB.signOut(R.auth)}catch(_){}ICH.setHash('');Auth.show('login',loginPre())};
+Auth.logout=async function(){ICH.ready=false;try{ICH.MsgSearch&&ICH.MsgSearch.forget&&ICH.MsgSearch.forget()}catch(_){}R._dob=null;R._dobAsk=0;try{R.stop();await R.FB.signOut(R.auth)}catch(_){}ICH.setHash('');Auth.show('login',loginPre())};
 /* ---------------- boot ---------------- */
 ICH.onlineBoot=async function(){
   const loading=$('#boot');const say=t=>{const p=loading&&loading.querySelector('p');if(p)p.textContent=t};

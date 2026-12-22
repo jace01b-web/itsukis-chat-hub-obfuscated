@@ -34,7 +34,7 @@ const colors=s=>{const h=hue(s);return {c1:'hsl('+h+',65%,42%)',c2:'hsl('+((h+55
 /* ---------- v1.8 local cache: last messages per channel + people, so channels open instantly ---------- */
 const KV=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('ich-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
   const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),st=t.objectStore('kv');const q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
-  return {get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>null)}})();
+  return {get:k=>tx('readonly',st=>st.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',st=>st.put(v,k)).catch(()=>null),wipe:p=>tx('readwrite',st=>st.delete(IDBKeyRange.bound(p,p+'\uffff'))).catch(()=>null)}})();
 const kvTimers={};const kvSave=(k,fn,ms)=>{clearTimeout(kvTimers[k]);kvTimers[k]=setTimeout(()=>{if(ME)KV.set(ME+':'+k,fn())},ms||1500)};
 /* ---------- constants shared with v54 ---------- */
 const OFFICIAL='ich';
@@ -597,7 +597,8 @@ async function writeAny(patch,ms,msg){if(restOk()&&poorLink()){try{await restCal
     await lv}}
 async function landed(msg){try{const x=await restCall('messages/'+msg.key+'/'+msg.id,{ms:8000});return isObj(x)&&String(x.senderId)===String(ME)}catch(_){return false}}
 /* restart the live connection (at most every 20 s): goOffline + goOnline opens a fresh socket and re-sends what's queued */
-let kickAt=0;function kick(why){if(!FB||!db||!FB.goOffline||!FB.goOnline||Date.now()-kickAt<20000)return;kickAt=Date.now();ownNote('reconnecting: '+why);try{FB.goOffline(db);setTimeout(()=>{try{FB.goOnline(db)}catch(_){}},250)}catch(_){}}
+let locked=false;/* v1.23.1: this build is too old: stay offline */
+let kickAt=0;function kick(why){if(locked||!FB||!db||!FB.goOffline||!FB.goOnline||Date.now()-kickAt<20000)return;kickAt=Date.now();ownNote('reconnecting: '+why);try{FB.goOffline(db);setTimeout(()=>{if(!locked)try{FB.goOnline(db)}catch(_){}},250)}catch(_){}}
 
 /* back from sleep / a frozen background tab / the network coming back: make sure the connection is fresh */
 (function(){let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}if(hidAt&&Date.now()-hidAt>120e3&&ME&&!CONNECTED)kick('back after '+Math.round((Date.now()-hidAt)/1000)+' s away');hidAt=0});
@@ -786,6 +787,12 @@ async function pinsOf(key){if(!FB||!ME)return null;try{const v=await qget(key,'b
     const o={};ok.forEach(k=>o[k]=v[k]);raw.msgs['pn:'+key]=o;pushMsgs(key,'pn:'+key);return ok.sort((a,b)=>N(v[b].pin)-N(v[a].pin))}catch(e){console.warn('[remote] pins',key,e&&(e.code||e.message));return null}}
 /* search: pages of older messages, read but not kept (each 200, newest first) */
 async function scan(key,before,n){const v=await qget(key,'before',before,n||200);return realOf(v).map(k=>{wantUser(String(v[k].senderId));return msgRow(key,k,v[k])}).sort((a,b)=>b.at-a.at)}
+/* v1.23.1: one page for the search copy: also how many rows the database really had (deleted leftovers count too: a page with
+   one in it used to look like the last page) and how far back it goes */
+async function scanPage(key,before,n){const v=await qget(key,'before',before,n);let lo=null,c=0;for(const k in v){c++;const a=isObj(v[k])?N(v[k].at):NaN;if(okAt(a)&&(lo===null||a<lo))lo=a}
+  return {rows:realOf(v).map(k=>msgRow(key,k,v[k])),more:c>=n&&lo!==null,lo}}
+/* one message as it is now: a row, null (deleted) or undefined (couldn't tell) */
+async function msgNow(key,id){try{const x=await R.getT('messages/'+key+'/'+id,8000);if(!isObj(x)||x.senderId==null){gone.add(id);return null}wantUser(String(x.senderId));return msgRow(key,id,x)}catch(_){return undefined}}
 /* polls (v54 shape): polls/$key/$msg = {q:{text,opts,multi,ends,at}, v:{$id:"0,2"}} */
 function pollOf(key,mid){const r=(raw.polls[key]||{})[mid],q=r&&r.q;if(!isObj(q)||typeof q.text!=='string'||!q.opts)return null;const opts=[];
   for(let i=0;i<10;i++){const v=q.opts[i]!==undefined?q.opts[i]:q.opts[String(i)];if(typeof v==='string'&&v)opts.push(v)}if(opts.length<2)return null;
@@ -813,7 +820,7 @@ function rxOut(v){const w=/^:(wf[a-z]{2,14}):$/.exec(v);if(w)return w[1];const m
 /* v54 read markers: lastRead/$me/$key = newest message time read */
 function readsMap(){return raw.lastRead||{}}
 const R=ICH.Remote={
-  loadOlder,hasOlder:k=>msgLoaded.has(k)&&!blockOf(k).start,isLoaded:k=>msgLoaded.has(k),older,newer,around,present,pinsOf,scan,block:k=>{const b=blockOf(k);return {lo:b.lo,hi:b.hi,start:b.start,joined:b.hi===Infinity,busy:histBusy.has('o'+k)||histBusy.has('n'+k)||histBusy.has('a'+k),busyOld:histBusy.has('o'+k),busyNew:histBusy.has('n'+k)}},isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,stickersOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
+  loadOlder,hasOlder:k=>msgLoaded.has(k)&&!blockOf(k).start,isLoaded:k=>msgLoaded.has(k),older,newer,around,present,pinsOf,scan,scanPage,msgNow,block:k=>{const b=blockOf(k);return {lo:b.lo,hi:b.hi,start:b.start,joined:b.hi===Infinity,busy:histBusy.has('o'+k)||histBusy.has('n'+k)||histBusy.has('a'+k),busyOld:histBusy.has('o'+k),busyNew:histBusy.has('n'+k)}},isGone:id=>gone.has(String(id)),checkGone,pollOf,watchEmoji,emojiOf,stickersOf,emojiById,rxIn,rxOut,emojiServers:()=>Object.keys(raw.emoji),readsMap,wantBanner,KV,
   api,ready:false,onDenied:null,enc,dec,MAP,OFFICIAL,dmKey,pushId,raw,reqFrom,
   get me(){return ME},get uid(){return UID},get skew(){return SKEW},
   watch:watchMsgs,watchPreview,wantUser,watchServer,unwatchServer,
@@ -972,6 +979,8 @@ R.peekServer=async sid=>{try{const s=await R.get('servers/'+sid);if(s){raw.srv[s
   setSeg('bans','peek:'+sid,Object.entries(b||{}).map(([u,x])=>({id:sid+':'+u,serverId:sid,userId:u,by:String((x||{}).by||''),reason:'',at:N((x||{}).at)||0})));return s}catch(_){return null}};
 /* v1.12: Winterfest's live dates (xmas/pub/live) arrive: open or close #winter-chat */
 /* v1.12: small live listeners for the event page (cleared on sign-out like every other listener) */
+/* v1.23.1: a forced update cuts this page off (the database then takes you off the online list and out of voice) */
+R.lockOut=()=>{locked=true;try{FB.goOffline(db)}catch(_){}};
 R.listenRaw=(path,cb)=>listenRaw(path,cb,null,'x:'+path);
 /* v1.21.9 report console (js/features/modview.js): raw message rows -> message objects, a few messages around one key,
    and a live view of a chat that you haven't joined (returns its stop function) */

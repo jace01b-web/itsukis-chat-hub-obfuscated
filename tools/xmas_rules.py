@@ -87,7 +87,7 @@ M = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], C
 XDAY = "(now>=%d&&now<%d)" % (CFG['bd0'], CFG['bd1'])
 def mx(a):
     return "(" + str(a) + ")*" + M
-# ...Orbs: boost.ox / boost.dayOx (v1.22.8: both 1, so Orbs aren't boosted)
+# ...Orbs: boost.ox / boost.dayOx (x5 on Christmas Day; the Pass and the Daily Spin don't use it)
 MO = ("(now>=%d&&now<%d?%d:(now>=%d&&now<=%d?%d:1))" % (CFG['bd0'], CFG['bd1'], CFG['bdox'], CFG['b0'], CFG['bend'], CFG['box']))
 def mo(a):
     if CFG['box'] == 1 and CFG['bdox'] == 1: return "(" + str(a) + ")*1"   # *1: a reward without Orbs (null) still fails, as before
@@ -298,7 +298,7 @@ U_FIELDS = {
 }
 # ol = the Orbs this write may add to ich2/orbs (the Orbs rule checks the same write): a claim, a door or Secret Santa
 OLN = "newData.child('n').val()"
-OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + mo(RWK + ".child('o').val()") + ")"
+OL_CLAIM = "(newData.child('k').val() === " + CK + " && " + CLAIM_NOW + " && " + OLN + " === " + RWK + ".child('o').val()*(" + CK + " === 'x25' ? " + MO + " : 1))"   # v1.22.9: x25 = the Christmas present; Pass tiers never boosted
 OL_DOOR = "(" + P + ".child('dl').isString() && newData.child('k').val() === 'd' + " + DL + " && " + DOOR_NOW + " && " + DK + " === 'o' && " + OLN + " === " + mo(DV) + ")"
 OL_SANTA = "(newData.child('k').val() === 'santa' && " + SO_NEW + " && " + OLN + " === " + X + ".child('santa').child('g').child(" + FROM + ").child('amt').val())"
 # v1.18: the wheel's Orbs (or, for a role / badge / emoji you already have, dupOrbs instead)
@@ -955,7 +955,7 @@ def main():
     SPIN_MAX = "(newData.child('n').isNumber() ? newData.child('n').val() : 0) - (data.child('n').isNumber() ? data.child('n').val() : 0) <= 25"
     assert orb['.write'].count(SPIN_MAX) == 1
     # v1.14: the Daily Spin pays 5x while Winterfest runs (50-125)
-    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + mo(25 * CFG['spinX']) + " : 25)")
+    orb['.write'] = orb['.write'].replace(SPIN_MAX, SPIN_MAX[:-2] + "(now >= " + START + " && now <= " + END + " ? " + str(25 * CFG['spinX']) + " : 25)")
     orb['.write'] = "(" + orb['.write'] + ") || (" + ORBS_XMAS + ")"
     u = r['ich2']['users']['$id']
     u['themeColors']['.validate'] = u['themeColors']['.validate'] + " || " + CANDY

@@ -1,6 +1,21 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.23.1',date:'December 22, 2026',title:'Instant search, and forced updates disconnect old versions',items:[
+    ['new','When a new version is required and you’re on an old one, you leave voice and go offline while it updates. Join again once it’s done.'],
+    ['new','Search shows results as you type. The first search in a channel takes a moment on each device; after that it’s instant.'],
+    ['fix','Search now finds every message in the channel, back to the very first one. It used to stop at 2,000, or earlier if it hit a deleted message.'],
+    ['fix','“Always require the newest version” now works. You get about 10 minutes’ notice before it updates you.']]},
+  {v:'1.23.0',date:'December 22, 2026',title:'Voice works even when a direct call can’t',items:[
+    ['new','Backup voice: if a direct call to someone doesn’t connect in about 10 seconds, your voices go through ICH itself instead. No relay or setup needed. It’s a little delayed and voice only (no cameras or screens).'],
+    ['new','It keeps trying for a direct call and switches over by itself when one works. Click Voice Connected to see how you’re connected to each person.'],
+    ['fix','Backup voice goes through ICH’s database, only to the people you can’t reach directly, and each piece is deleted as soon as it’s received.']]},
+  {v:'1.22.9',date:'December 22, 2026',title:'Voice connects on more networks',items:[
+    ['fix','Fixed voice getting stuck on “Connecting…” or “Reconnecting…”, even with a relay. On slower or stricter networks the relay’s answer came too late and was thrown away, and every retry started over.'],
+    ['fix','Networks that block the relay’s link, but not the relay itself, can now use it.'],
+    ['fix','Joining a busy channel connects to everyone at once instead of one by one, and voice keeps trying instead of giving up.'],
+    ['new','If someone still can’t connect, click Voice Connected to see the reason (relay blocked, wrong password, or free limit used up).'],
+    ['new','On Christmas Day, Orbs count 5 times: the Christmas Wheel, Advent doors, your present and the Daily Spin. Christmas Pass rewards stay the same.']]},
   {v:'1.22.8',date:'December 22, 2026',title:'Orbs rebalanced',items:[
     ['fix','Orb rewards on the Christmas Pass (Free and Gold) are much smaller now. All the items, themes and Streak Freezes are the same.'],
     ['fix','The Christmas boost no longer multiplies Orbs, on Christmas Day either. Snowflakes still count 5 times, and 15 times on Christmas Day.']]},
