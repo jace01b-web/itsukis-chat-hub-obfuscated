@@ -1,0 +1,98 @@
+/* css/halcyon.css - v1.25: Chat Hub on Halcyon (html.in-halcyon, set by js/features/halcyon.js) and the Halcyon badge */
+
+/* ---------- badge (shown everywhere) ---------- */
+.bdg-hal{position:relative;border-radius:30%;overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.bdg-hal:hover{transform:scale(1.18) rotate(-6deg)}
+.bdg-hal::after{content:"";position:absolute;inset:-20%;background:linear-gradient(112deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%);transform:translateX(-90%);animation:hal-shine 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes hal-shine{0%,72%{transform:translateX(-90%)}92%,100%{transform:translateX(90%)}}
+html.reduce-motion .bdg-hal::after{animation:none}
+@media (prefers-reduced-motion:reduce){.bdg-hal::after{animation:none}}
+
+/* ---------- Halcyon mark ---------- */
+.hal-logo{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:28%;color:#fff;background:linear-gradient(150deg,#43c6ff,#0b63c9 62%,#0a4fa8);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}
+.hal-logo svg{width:62%;height:62%}
+
+/* ---------- glass ---------- */
+html.hal-glass:root[data-theme]{--hal-d:0;
+  --bg-app:transparent;--bg-glow:none;--bg-rail:rgba(6,7,11,.34);--bg-sidebar:rgba(10,11,16,.26);--bg-main:rgba(12,13,19,.2);--bg-user:rgba(8,9,13,.55);--bg-composer:rgba(255,255,255,.075);
+  --bg-card:rgba(255,255,255,.055);--bg-card-hover:rgba(255,255,255,.1);--bg-secondary:rgba(255,255,255,.055);--bg-float:rgba(19,20,27,.97);--bg-float-2:rgba(255,255,255,.07);--bg-floating:rgba(19,20,27,.97);--bg-input:rgba(0,0,0,.3);
+  --bg-modal:rgba(20,21,28,.97);--bg-modal-foot:rgba(0,0,0,.2);--bg-hover:rgba(255,255,255,.08);--bg-active:rgba(255,255,255,.14);--bg-msg-hover:rgba(255,255,255,.035);
+  --border:rgba(255,255,255,.075);--border-strong:rgba(255,255,255,.16);--bar-shadow:0 1px 0 rgba(255,255,255,.075);--text:#f4f5f8;--text-2:#d7dae1;--text-muted:#aeb3bf}
+html.hal-glass[data-hal-mode="frosted"]:root[data-theme]{--bg-rail:rgba(8,9,13,.52);--bg-sidebar:rgba(12,13,18,.46);--bg-main:rgba(14,15,21,.4)}
+html.hal-glass[data-hal-mode="solid"]:root[data-theme]{--bg-app:#0c0d11;--bg-rail:#0c0d11;--bg-sidebar:#121318;--bg-main:#16171d}
+html.hal-glass:root[data-theme="light"]{--bg-rail:rgba(255,255,255,.5);--bg-sidebar:rgba(255,255,255,.58);--bg-main:rgba(255,255,255,.7);--bg-user:rgba(255,255,255,.72);--bg-composer:rgba(0,0,0,.06);--bg-card:rgba(255,255,255,.55);--bg-card-hover:rgba(255,255,255,.75);
+  --bg-secondary:rgba(255,255,255,.5);--bg-float:rgba(255,255,255,.98);--bg-float-2:rgba(0,0,0,.05);--bg-floating:rgba(255,255,255,.95);--bg-input:rgba(255,255,255,.7);--bg-modal:rgba(255,255,255,.98);--bg-modal-foot:rgba(0,0,0,.04);
+  --bg-hover:rgba(0,0,0,.06);--bg-active:rgba(0,0,0,.11);--bg-msg-hover:rgba(0,0,0,.03);--border:rgba(0,0,0,.09);--border-strong:rgba(0,0,0,.2);--bar-shadow:0 1px 0 rgba(0,0,0,.08);--text:#0b0c0f;--text-2:#2a2c33;--text-muted:#4a4d57}
+html.hal-glass,html.hal-glass body,html.hal-glass #app,html.hal-glass #layout,html.hal-glass #boot{background:transparent!important}
+/* the title above is already the window's own title bar */
+html.hal-glass #sidebar{border-top-left-radius:12px}
+/* what scrolls under a sticky bar is blurred instead of showing through */
+html.hal-glass .sb-search,html.hal-glass .srv-head,html.hal-glass .ep-sec h4{background:rgba(12,13,18,.35);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html.hal-glass[data-theme="light"] .sb-search,html.hal-glass[data-theme="light"] .srv-head{background:rgba(255,255,255,.5)}
+html.hal-glass #userArea{border-radius:14px;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.3)}
+html.hal-glass .menu,html.hal-glass .popout,html.hal-glass .modal,html.hal-glass .toast,html.hal-glass .mtool{backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%)}
+html.hal-glass .menu{border-radius:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 44px rgba(0,0,0,.45)}
+html.hal-glass .modal{border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.5)}
+html.hal-glass .find{background:rgba(255,255,255,.08);border-radius:9px}
+html.hal-glass .navrow,html.hal-glass .dmrow,html.hal-glass .chrow{border-radius:9px}
+html.hal-glass .rbtn:not(.home):not(.add){box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+html.hal-glass .rbtn.add{background:rgba(255,255,255,.08)}
+html.hal-glass .composer{border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+html.hal-glass ::-webkit-scrollbar-track{background:transparent!important}
+
+/* ---------- sign-up and linking on Halcyon ---------- */
+.in-halcyon .sd-auth{--au-bg:transparent;--au-card:rgba(16,17,24,.6);--au-input:rgba(0,0,0,.32);--au-text:#f6f7fa;--au-sub:#cfd3dc;--au-muted:#aab0bd;--au-link:#5cc8ff;padding-top:64px}
+.in-halcyon:not(.hal-glass) .sd-auth{--au-bg:#14161c;--au-card:#1f2129}
+.in-halcyon .sd-auth .auth-brand{top:20px;left:22px;font-size:15px}.in-halcyon .sd-auth .auth-brand svg{width:26px;height:26px}
+.in-halcyon .sd-tag{display:none}
+.in-halcyon .sd-card{border-radius:24px;padding:34px 36px 30px;backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.42);animation:hal-in .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes hal-in{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}
+.in-halcyon .auth-card h1{font-size:27px;line-height:32px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.in-halcyon .auth-card .sub{font-size:15px;line-height:22px;margin:0 auto 24px;max-width:38ch}
+.in-halcyon .sd-pair{gap:14px;margin-bottom:22px}
+.in-halcyon .sd-pair .hal-logo{width:56px;height:56px}
+.in-halcyon .sd-pair>svg{border-radius:28%;box-shadow:0 0 0 1.5px rgba(255,255,255,.2)}
+.sd-plus{display:inline-flex;gap:6px;align-items:center}
+.sd-plus i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3;animation:hal-dot 1.5s ease-in-out infinite}.sd-plus i:nth-child(2){animation-delay:.18s}.sd-plus i:nth-child(3){animation-delay:.36s}
+@keyframes hal-dot{0%,70%,100%{opacity:.28;transform:none}35%{opacity:1;transform:scale(1.45)}}
+.in-halcyon .sd-plus{color:#7fd6ff}
+.in-halcyon .auth-card .btn.big{border-radius:13px;height:48px;min-height:48px;font-weight:600;margin-top:12px;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .15s,filter .15s}
+.in-halcyon .auth-card .btn.big:hover{transform:translateY(-1px)}.in-halcyon .auth-card .btn.big:active{transform:scale(.975)}
+.in-halcyon .auth-card .btn.secondary.big{background:rgba(255,255,255,.11);color:#fff}.in-halcyon .auth-card .btn.secondary.big:hover{background:rgba(255,255,255,.18)}
+.in-halcyon .auth-card input:not([type=color]):not([type=file]),.in-halcyon .auth-card select,.in-halcyon .sd-ta{border-radius:11px;height:46px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.in-halcyon .sd-ta{height:auto}
+.in-halcyon .auth-card select option{background:#1c1e26;color:#fff}
+.in-halcyon .auth-card .sel .chev{top:14px}
+.in-halcyon .auth-card input:not([type=color]):focus,.in-halcyon .auth-card select:focus,.in-halcyon .sd-ta:focus{outline:0;box-shadow:0 0 0 2px var(--au-link)}
+.in-halcyon .auth-card label{text-transform:none;font-size:13px;font-weight:600;letter-spacing:0}
+.in-halcyon .sd-steps i{width:36px}.in-halcyon .sd-steps i.on{background:#5cc8ff}
+.in-halcyon .sd-prev{border-radius:16px}
+.sd-perks.hal{margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.12);gap:15px}
+.sd-perks.hal li{gap:13px;color:var(--au-text);align-items:center}
+.sd-perks.hal i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:rgba(92,200,255,.16);flex:none}
+.sd-perks.hal svg{color:#7fd6ff}.sd-perks.hal b{display:block;font-size:14px;font-weight:600}.sd-perks.hal small{font-size:13px;color:var(--au-sub)}
+.sd-hello .sd-pair .hal-logo{width:56px;height:56px}
+.sd-hello #halPw{margin-top:8px}
+
+/* ---------- Settings > Account ---------- */
+.hal-card{border-radius:14px;background:var(--bg-card);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden;margin-bottom:24px}
+.hal-card b{display:block;font-size:15px;color:var(--text)}.hal-card small{display:block;font-size:13px;color:var(--text-muted);line-height:18px;margin-top:2px}
+.hal-top,.hal-row,.hal-warn{display:flex;align-items:center;gap:14px;padding:14px 16px}.hal-top>div,.hal-row>div,.hal-warn>span{flex:1;min-width:0}
+.hal-top{background:linear-gradient(100deg,rgba(17,131,220,.3),rgba(17,131,220,.06))}
+.hal-row{border-top:1px solid var(--border)}.hal-warn{background:rgba(240,178,50,.13);font-size:13px;color:var(--text)}
+.hal-card .sd-badge-row svg{width:28px;height:28px}
+html.reduce-motion .sd-plus i,html.reduce-motion .sd-card{animation:none!important}
+@media (max-width:560px){.in-halcyon .sd-card{padding:26px 20px;border-radius:20px}.in-halcyon .sd-auth{padding-top:56px}}
+/* in a small window the card scrolls instead of being cut off */
+.in-halcyon .sd-auth{justify-content:flex-start}
+.in-halcyon .sd-card{flex:none;margin:auto}
+.in-halcyon .sd-auth>.in-auth{position:static!important;flex:none;margin:16px auto 0;transform:none}
+/* the settings window sits on top of the app: it needs its own frosted back */
+html.hal-glass .us-shell{background:rgba(15,16,22,.965);backdrop-filter:blur(34px) saturate(150%);-webkit-backdrop-filter:blur(34px) saturate(150%);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.5)}
+html.hal-glass[data-theme="light"] .us-shell{background:rgba(255,255,255,.97)}
+/* lite mode turns blur off: only with blur can floating things be see-through */
+html.hal-glass:not(.lite):root[data-theme]:not([data-theme="light"]){--bg-float:rgba(19,20,27,.9);--bg-modal:rgba(20,21,28,.88)}
+html.hal-glass:not(.lite) .us-shell{background:rgba(15,16,22,.84)}
+html.hal-glass:not(.lite)[data-theme="light"] .us-shell{background:rgba(255,255,255,.9)}
+html.hal-glass.lite .sb-search,html.hal-glass.lite .srv-head,html.hal-glass.lite .ep-sec h4{background:rgba(16,17,23,.94)}
+html.hal-glass.lite[data-theme="light"] .sb-search,html.hal-glass.lite[data-theme="light"] .srv-head{background:rgba(255,255,255,.95)}

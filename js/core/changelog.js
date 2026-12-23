@@ -1,6 +1,10 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.25.0',date:'December 23, 2026',title:'Chat Hub on Halcyon, the official OS',items:[
+    ['new','Use Chat Hub on Halcyon and you get the new Halcyon badge on your profile.'],
+    ['new','On Halcyon, Chat Hub is made of glass: your wallpaper shows through the whole app. Turn it off in Settings → Account.'],
+    ['new','Link your account to Halcyon and it signs you in every time you open Chat Hub there. New linking and sign-up screens too.']]},
   {v:'1.24.2',date:'December 23, 2026',title:'Modded clients',items:[
     ['fix','Modified copies of the site are now spotted, replaced and stopped, and old versions can be locked out of chat.'],
     ['fix','The upload limits (20 MB, 50 MB with Nitro Basic, 100 MB with Nitro) are now checked by the database too.']]},

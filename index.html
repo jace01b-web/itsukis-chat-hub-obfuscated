@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Itsuki's Chat Hub</title>
 <meta name="color-scheme" content="dark light">
-<meta name="ich-build" content="1.24.2+20261223.044434">
+<meta name="ich-build" content="1.25.0+20261223.074207">
 <!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: the loader below adds the site’s files that way.) -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
@@ -27,7 +27,7 @@
 <div id="boot"><div class="boot-spin"></div><p>Loading…</p></div>
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
-<script data-ich="loader">window.ICH_FILES={"build":"1.24.2+20261223.044434","n":20261223044434,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
+<script data-ich="loader">window.ICH_FILES={"build":"1.25.0+20261223.074207","n":20261223074207,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
 ["css/base.css",7994,"b368b6a403cd9f9c02a312abfd7aa8d2dc6fad34e21ae01d62723be901b0272a"],
 ["css/shell.css",16671,"6b10337d6407504adcd00c54e64c609ccc48e1bde2404269328ade57796c810a"],
 ["css/components.css",50431,"ca36a05de65926a004e57730429f94076567a1989001dd566835230b639e8f95"],
@@ -63,8 +63,9 @@
 ["css/modview.css",8030,"00e190b77e7e35ca217f8d6073ad88483aaea717d5bc89b04852c25533fadf9f"],
 ["css/sodium.css",3871,"0c2893083347a2e8a39de81938990f6e04155ffeb86f80065a883d4901eeeaa4"],
 ["css/v124.css",6948,"793b2954291b6ae7d1907aeeacf0598d3e7142c73190271d638f81a8bc07c703"],
+["css/halcyon.css",10376,"d58f86d72bc0094d229a82f7d800bf1db4aea7e36f9a9d970ba6a30ac043a1cb"],
 ["js/core/shield.js",6727,"92f1a9e383df6fddb6cc252e46779d5d5ccb51046023cc841aa06a24ba36aead"],
-["js/core/version.js",438,"7e06a53c47c7cae0376768094de8ba4910b42bc536b4d77b3f8247ecb9e2895d"],
+["js/core/version.js",438,"624e2ae384e91414cf4bc1bfaf001e799a40f99299138675fbb5d18e8e2aa2b3"],
 ["js/core/config.js",4567,"c79d4f20e44d6a33043f46a9d8a8813b6a3e673a733692e47c9dfb0978452990"],
 ["js/core/filter-data.js",781,"e90a759d9e56f76afb794f10a027f160d8db30483f71304c8d42ad4a17d5d19b"],
 ["js/core/guard.js",19319,"4d948242460f1aeececec9b7a0ab79fad38b4d1abb5c44cd3b33e337ef7c59e9"],
@@ -73,22 +74,23 @@
 ["js/core/icons.js",22731,"ccc849e35dfb82ed110ba8ce9f957b61626ffcea2266f5e87371c7b3f9bb2f63"],
 ["js/db/idb.js",6746,"8626d7a5fc26079ce68958068d082020d762373a890dc9d5c69d1ba0476762da"],
 ["js/db/xmas-config.js",44734,"0d303562c863362e83f12eca283a50a788201a590b7ba4571b4f33b5ebba002d"],
-["js/db/remote.js",131510,"c21f50bcdf50c93001a9ee276af6304d2af794424ab135d9fef1469278ff49ff"],
+["js/db/remote.js",131516,"fb6cc6ba6babe6d9cc2520da16d2383e891f5c4965606fcf0f522b8ba6848681"],
 ["js/db/files.js",11891,"32d5efce5e8793f1e84cc291ae1018c811089cef27a7bba33c22865d688928ff"],
 ["js/db/mode.js",177,"0f7d08e9047bfe43ecc7be498dedbfc9a35ff887fcb927795112ae819fb5102b"],
-["js/db/catalog.js",7886,"ae183fd87d963f330949e2506a35c4b4633a69259ab313afca7052fb660c8fa1"],
+["js/db/catalog.js",8083,"f4070147418f70ab4a79255b957a6fe796dff5ac7009e09b26ec32c5b0420215"],
 ["js/db/quests-data.js",1971,"aa9380a53af90c8a59383eb3cd5116d0303b6b59d9327612adad1199ce04e7d4"],
 ["js/core/art.js",9127,"77d040851a9a255244b4432507b904ecf5956692463ab94a40c021f4ed7ce0a4"],
 ["js/db/entitlements.js",4125,"e0892ecc623b795610713101f39273a4c9d2829c0199330475679dbe900f53dd"],
 ["js/db/store.js",50027,"257ac38e94ba6cf4ef7ffc23c7435a1760840b2861dcfa2299120bed056bb01a"],
 ["js/db/seed.js",18262,"97a4bb1b14353c1e6db0d195757abf9b9cdb28f65f4455b5471e4fdb3d084dcf"],
+["js/features/halcyon.js",1860,"a3ebd47f0e765b57e6139ed48ce5c77634143572413e02b645bdb378a14dabc4"],
 ["js/core/app.js",19094,"b70025b555a157dfbb10dfce49f161fb871df4b78d0dbd945ab327f37fe00157"],
 ["js/ui/menu.js",4287,"9aa9a92e1a4fe1841d323c81a20246fccb5dfd6bedccdd7822c29d442a89e1f9"],
 ["js/ui/modal.js",5717,"13eb42e79a1e5bac65631c25c5a2c12b2235070c1cabc8f68634d1b2e3daeee3"],
 ["js/core/legal.js",4732,"e1c58ef684c650c742fea49920ee410172bbcd607d98f345b083a9c15b0456a4"],
 ["js/ui/controls.js",13887,"e85b11d2c0886b3204e583b33b27b6ba0769b35fdd0c4335123c38101f587a2a"],
 ["js/ui/decos.js",13983,"50a3ebcd7c6c99c5d618184d4c14e60d921f8e30e5e6a915bdac74bfddcd90fb"],
-["js/ui/components.js",10960,"e1e5410ef52256e5f0c5a87d610286f31cbfd3e506f9a4e5008a8a8595a84ac6"],
+["js/ui/components.js",10993,"eea1d0fbfc58b0fe7c259b76f12bd5634109f83ffd560ac9f22f361cc936c870"],
 ["js/ui/fx.js",12775,"a39f7e90646197ed35e084cd225c64c898d048cddf18f5346b60cc306b9f5895"],
 ["js/ui/xmas-art.js",18328,"597cf7c61acb88b5b5980856052dfab0f2e6f14bce58cdfe938b6b7e28e3d36a"],
 ["js/ui/xmas-art2.js",62217,"b08cc8a6f0ec858f3a254b797d6d2bd137206e011d6bde11395879612e024624"],
@@ -117,7 +119,7 @@
 ["js/db/legacy-import.js",14920,"a9b3ee972cc9a5e515083b0b47665857cc03c65e6ad173a8f38d2107fa4372fd"],
 ["js/features/legacy-import-ui.js",4960,"9ad4e43edc3d6caffad650d16bc09d8bcbfd6c31fbd42683a0f9cbeb8ed0867b"],
 ["js/features/online.js",80555,"442f87d8e3bc10d2f13abacbdf758e50fc5a6097c4d303aaa00760dd9660bf86"],
-["js/features/sodium.js",31964,"c9e14d2c58c55b0d4785b885195f49d46f7a2684947d4739bb31d5e8f95d75a9"],
+["js/features/sodium.js",36349,"e5ec19501dcc17af4e0e113153d13fb4a0980d393d11eec32fc9ecc5bdd76da7"],
 ["js/features/requests.js",6868,"66d1dbe4492c555f1637a70a89e66e01555aa5b0263122bd606a8ba1fef3a73f"],
 ["js/features/security-center.js",21524,"c36679dc21235a05accc3f4f7313457ebbcb8582f045e8dcca912db033e67451"],
 ["js/features/reports.js",13924,"d8a275778576d51e2b47fd271cceb24079f7a8758ccf854b4e3125d3c3d469fc"],
@@ -147,7 +149,7 @@
 ["js/features/pet.js",11692,"a4e31ecca0668734ff79babbde0bec526dca34322b7e666ec1b16af9f3da2587"],
 ["js/features/ai.js",43765,"02d1dad14bb888174ce88695b266c48a88be92af390c7dc20a5f1a716aede56f"],
 ["js/features/stags.js",22897,"0e3fb9f6c1e24c3b51f0590a1e99637725e93f65b42414e25d326839f7258d1a"],
-["js/core/changelog.js",34620,"0eda34c6c6157db5e01f59f848e83f10861b2018321f6c938e4a42f97fec10fc"],
+["js/core/changelog.js",35076,"d694cc9f6a41555ca0eb4916898bba95b533a3eb38a53d2fb78ddf4e5f5ad77d"],
 ["js/features/v121.js",49733,"90a6dbc6ab77d735a9c466df2977f314bfccbc9ae3de061470978529207685a6"],
 ["js/features/v124.js",24074,"a35971a88a6daf5d99759cfa2ba64affdc14342f9138ce5f32ba574c07d168da"],
 ["js/features/mymusic.js",13100,"4c98c32f4eb0828b1225465ebfe0e14836415d9ddc10e51fbb8651905488b052"],
