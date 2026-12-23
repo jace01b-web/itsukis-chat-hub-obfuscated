@@ -1,6 +1,11 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.24.2',date:'December 23, 2026',title:'Modded clients',items:[
+    ['fix','Modified copies of the site are now spotted, replaced and stopped, and old versions can be locked out of chat.'],
+    ['fix','The upload limits (20 MB, 50 MB with Nitro Basic, 100 MB with Nitro) are now checked by the database too.']]},
+  {v:'1.24.1',date:'December 23, 2026',title:'Badges fit on profiles',items:[
+    ['fix','Lots of badges no longer run off the edge of a profile. The first few show, and +X opens the rest.']]},
   {v:'1.24.0',date:'December 23, 2026',title:'Role pings, style presets, backgrounds, stats, your own music',items:[
     ['new','Ping roles in servers: type @ and pick a role. Server owners choose which roles anyone can ping in Server Settings → Roles. You can turn role pings off for a server in its notification settings.'],
     ['new','Profile backgrounds: pick a ready-made one or upload your own picture in Edit Profile. Free for everyone.'],

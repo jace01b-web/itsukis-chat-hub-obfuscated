@@ -17,7 +17,7 @@ const uid=(p)=>(p||'id')+'_'+Date.now().toString(36)+Math.random().toString(36).
 const pad=n=>String(n).padStart(2,'0');
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function sameDay(a,b){a=new Date(a);b=new Date(b);return a.toDateString()===b.toDateString()}
-function time(t){const d=new Date(t);let h=d.getHours();try{if(window.ICH&&ICH.Store&&ICH.Store.meId&&ICH.Store.meId()&&ICH.Store.pref('time24',false)===true)return pad(h)+':'+pad(d.getMinutes())}catch(_){}const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad(d.getMinutes())+' '+ap}
+function time(t){const d=new Date(t);let h=d.getHours();try{if(ICH.Store&&ICH.Store.meId&&ICH.Store.meId()&&ICH.Store.pref('time24',false)===true)return pad(h)+':'+pad(d.getMinutes())}catch(_){}const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad(d.getMinutes())+' '+ap}
 function dateLong(t){const d=new Date(t);return MONTHS[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()}
 function dateShort(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear()}
 function stamp(t){const now=Date.now();if(sameDay(t,now))return 'Today at '+time(t);if(sameDay(t,now-864e5))return 'Yesterday at '+time(t);return dateShort(t)+' '+time(t)}

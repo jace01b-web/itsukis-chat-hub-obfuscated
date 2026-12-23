@@ -43,7 +43,7 @@ function panel(){
   if(FBONLY){
     h+='<div class="ot-card"><h4>'+icon('shield',16)+' Running on Firebase only</h4><div class="ot-note">'+icon('info',16)+' There’s no backend server, and nothing here needs one. The database rules check chat (bans, timeouts, mutes, slow mode, the word filter, new-account limits), the extra password and every Winterfest reward. Not available without a server: per-network sign-up limits, network blocks and automatic flood-muting.</div>'+
       (sup?sw('forceLatest','Always require the newest version','Anyone on an older build than the newest release (after a 10 minute grace) is stopped and updated.',{superOnly:true})+
-        '<div class="sc-row"><span><b>Lock out older versions now</b><small>Sets the minimum build to the one you are running ('+esc(String(ICH.BUILD_N||''))+'). Currently: '+(SEC.cfg.minBuild?esc(String(SEC.cfg.minBuild)):'none')+'.</small></span><button class="btn secondary" data-act="secMinBuild">Set to this build</button></div>'+
+        '<div class="sc-row"><span><b>Lock out older versions now</b><small>Older copies, modded ones too, are updated or stopped, and the database refuses their messages. You are running '+esc(String(ICH.BUILD_N||''))+'. Now: '+(SEC.cfg.gate?'locked below '+esc(String(SEC.cfg.gate)):SEC.cfg.minBuild?'only asks copies older than '+esc(String(SEC.cfg.minBuild))+' to update; press the button to enforce it':'off')+'.</small></span><span class="sc-two">'+(SEC.cfg.gate||SEC.cfg.minBuild?'<button class="btn ghost" data-act="secMinOff">Turn off</button>':'')+'<button class="btn secondary" data-act="secMinBuild">Lock out now</button></span></div>'+
         sel('devtools','Developer tools','What happens when someone opens developer tools. You are always exempt.',[['hard','Cover + report + sign out'],['soft','Cover the page'],['off','Allowed']],{superOnly:true}):'')+'</div>';
     h+='<div class="ot-card"><h4>'+icon('lock',16)+' Raid controls</h4>'+
       sw('lockdown','Lockdown','No new accounts, and accounts under 6 hours old can’t post in ICH chat.')+
@@ -64,7 +64,7 @@ function panel(){
        sw('needTicket','Sign-up needs a ticket','New accounts only work if the backend approved them (network limit, lockdown, name check). Direct scripts against Firebase can’t make accounts.',{superOnly:true})+
        sw('forceLatest','Always require the newest version','Anyone on an older build than the newest release (after a 10 minute grace) is stopped and updated.',{superOnly:true})+
        '<div class="sc-row"><span><b>Backup backend addresses</b><small>For networks that block '+esc(String(ICH.CONFIG.IP_API||'').replace(/^https:\/\//,''))+'. Now: '+(SEC.cfg.apiAlt?esc(SEC.cfg.apiAlt):'none')+'.</small></span><button class="btn secondary" data-act="secApiAlt">Edit</button></div>'+
-       '<div class="sc-row"><span><b>Lock out older versions now</b><small>Sets the minimum build to the one you are running ('+esc(String(ICH.BUILD_N||''))+'). Currently: '+(SEC.cfg.minBuild?esc(String(SEC.cfg.minBuild)):'none')+'.</small></span><button class="btn secondary" data-act="secMinBuild">Set to this build</button></div>'+
+       '<div class="sc-row"><span><b>Lock out older versions now</b><small>Older copies, modded ones too, are updated or stopped, and the database refuses their messages. You are running '+esc(String(ICH.BUILD_N||''))+'. Now: '+(SEC.cfg.gate?'locked below '+esc(String(SEC.cfg.gate)):SEC.cfg.minBuild?'only asks copies older than '+esc(String(SEC.cfg.minBuild))+' to update; press the button to enforce it':'off')+'.</small></span><span class="sc-two">'+(SEC.cfg.gate||SEC.cfg.minBuild?'<button class="btn ghost" data-act="secMinOff">Turn off</button>':'')+'<button class="btn secondary" data-act="secMinBuild">Lock out now</button></span></div>'+
        sel('devtools','Developer tools','What happens when someone opens developer tools. You are always exempt.',[['hard','Cover + report + sign out'],['soft','Cover the page'],['off','Allowed']],{superOnly:true})+
        sel('ipBlockMs','Network block length','How long a network can’t chat in ICH after a timeout / ban / suspension / deletion. Default 15 minutes.',[['900000','15 minutes'],['3600000','1 hour'],['10800000','3 hours'],['86400000','24 hours']],{superOnly:true})+
        sel('regPerIpHour','New accounts per network','Per hour. Default 6. (A school or house shares one network, so don’t go too low.)',[['6','6'],['12','12'],['25','25'],['60','60']],{superOnly:true})+
@@ -99,7 +99,8 @@ const upd=(o,msg)=>R.update(o).then(()=>{if(msg)ICH.toast(msg,'ok');SEC.at=0;loa
 A.secReload=()=>{SEC.at=0;load()};
 A.secToggle=el=>{const k=el.dataset.k;upd({['sec/cfg/'+k]:!cfgOn(k)},null)};
 A.secSet=el=>{const k=el.dataset.k;let v=el.value;if(k!=='devtools')v=+v;upd({['sec/cfg/'+k]:v},null)};
-A.secMinBuild=()=>upd({'sec/cfg/minBuild':+ICH.BUILD_N||0},'Older versions are locked out');
+A.secMinBuild=()=>upd({'sec/cfg/minBuild':+ICH.BUILD_N||0,'sec/cfg/gate':+ICH.BUILD_N||0},'Older versions are locked out');
+A.secMinOff=()=>upd({'sec/cfg/minBuild':null,'sec/cfg/gate':null},'Older versions are allowed again');
 A.secHealth=async()=>{SEC.busy='health';ICH.render();const j=await ICH.Guard.owner('health');
   if(j&&j.checks){SEC.health=j;if(j.base)SEC.health.checks.unshift({k:'address',ok:true,msg:'answered on '+j.base})}
   else{/* v1.12: say WHICH problem it is. From the launcher every server error looks like a network error. */

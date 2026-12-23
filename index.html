@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Itsuki's Chat Hub</title>
 <meta name="color-scheme" content="dark light">
-<meta name="ich-build" content="1.24.0+20261223.034702">
+<meta name="ich-build" content="1.24.2+20261223.044434">
 <!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: the loader below adds the site’s files that way.) -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
@@ -27,7 +27,7 @@
 <div id="boot"><div class="boot-spin"></div><p>Loading…</p></div>
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
-<script data-ich="loader">window.ICH_FILES={"build":"1.24.0+20261223.034702","n":20261223034702,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
+<script data-ich="loader">window.ICH_FILES={"build":"1.24.2+20261223.044434","n":20261223044434,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
 ["css/base.css",7994,"b368b6a403cd9f9c02a312abfd7aa8d2dc6fad34e21ae01d62723be901b0272a"],
 ["css/shell.css",16671,"6b10337d6407504adcd00c54e64c609ccc48e1bde2404269328ade57796c810a"],
 ["css/components.css",50431,"ca36a05de65926a004e57730429f94076567a1989001dd566835230b639e8f95"],
@@ -62,18 +62,18 @@
 ["css/emoji.css",3265,"2db3af3595cefe870ddf09bc080ca8dec92590e9fe6e5ac54e25ddffbdbd357d"],
 ["css/modview.css",8030,"00e190b77e7e35ca217f8d6073ad88483aaea717d5bc89b04852c25533fadf9f"],
 ["css/sodium.css",3871,"0c2893083347a2e8a39de81938990f6e04155ffeb86f80065a883d4901eeeaa4"],
-["css/v124.css",6157,"378cd01a103593e4df570976534c7dab886f7ae55693550cb24e49c07ca89cc6"],
-["js/core/shield.js",6497,"0d3f2c4ab7692d189f98ac7df823f24ee9d2613525f73f901ce85ccb597fb41d"],
-["js/core/version.js",438,"93fadbdc6dd8e8eb82f74e4a1b43089260af8dcd7ff82c38e1390e8ec7ba9928"],
+["css/v124.css",6948,"793b2954291b6ae7d1907aeeacf0598d3e7142c73190271d638f81a8bc07c703"],
+["js/core/shield.js",6727,"92f1a9e383df6fddb6cc252e46779d5d5ccb51046023cc841aa06a24ba36aead"],
+["js/core/version.js",438,"7e06a53c47c7cae0376768094de8ba4910b42bc536b4d77b3f8247ecb9e2895d"],
 ["js/core/config.js",4567,"c79d4f20e44d6a33043f46a9d8a8813b6a3e673a733692e47c9dfb0978452990"],
 ["js/core/filter-data.js",781,"e90a759d9e56f76afb794f10a027f160d8db30483f71304c8d42ad4a17d5d19b"],
-["js/core/guard.js",17101,"0c7a353fa98c0dc0a368c1afc17f00d4f7ee09062aaab2f59879f9870ff2cc93"],
+["js/core/guard.js",19319,"4d948242460f1aeececec9b7a0ab79fad38b4d1abb5c44cd3b33e337ef7c59e9"],
 ["js/core/updater.js",7352,"4a1972980d7e3872e7f9e3e796543f4c5c30ea1934b4e02fe76ec82ca9a260a9"],
-["js/core/util.js",12386,"796b0484003f6884cd9212212edf463a088935619b928c39cb3eaabf248adf17"],
+["js/core/util.js",12374,"e3b404037a172aa712b11d6050456aa92a15ebafa56279169caa0367f96c2ff5"],
 ["js/core/icons.js",22731,"ccc849e35dfb82ed110ba8ce9f957b61626ffcea2266f5e87371c7b3f9bb2f63"],
 ["js/db/idb.js",6746,"8626d7a5fc26079ce68958068d082020d762373a890dc9d5c69d1ba0476762da"],
 ["js/db/xmas-config.js",44734,"0d303562c863362e83f12eca283a50a788201a590b7ba4571b4f33b5ebba002d"],
-["js/db/remote.js",131361,"cf1c4c65ad93badb16e11e527aa71f0d78a4528d57d86729dcac340adbb3c53f"],
+["js/db/remote.js",131510,"c21f50bcdf50c93001a9ee276af6304d2af794424ab135d9fef1469278ff49ff"],
 ["js/db/files.js",11891,"32d5efce5e8793f1e84cc291ae1018c811089cef27a7bba33c22865d688928ff"],
 ["js/db/mode.js",177,"0f7d08e9047bfe43ecc7be498dedbfc9a35ff887fcb927795112ae819fb5102b"],
 ["js/db/catalog.js",7886,"ae183fd87d963f330949e2506a35c4b4633a69259ab313afca7052fb660c8fa1"],
@@ -100,9 +100,9 @@
 ["js/features/social.js",16888,"bd1fdb3331429ba46e0fc5187d1c3e0abceef91153330b01944920298cc81ff0"],
 ["js/vendor/gifenc.js",10433,"7409b6cc77bdae6fbcc7d3d043fefb1dd437083957be29a2a6d4637d1b28d512"],
 ["js/features/avatar-media.js",14803,"52fab405a836f6bd89c79d2b715f03227785000e72274b72b03621915ce3bb15"],
-["js/features/profile.js",74968,"6b81795dcbf12fcd121d16a4a04d887f05bf5e5f446096147bd85665d78dab29"],
+["js/features/profile.js",75896,"9a504f26e4d07ea0bdf1d42a1e49e9acaa977432d30ec9d3a0358a2b037dd72b"],
 ["js/features/account.js",4264,"788a966353b01ac34ff91bef303aeeb90f21c2712e57ca39f2ff94cc71671ba7"],
-["js/features/chat.js",88864,"6997af38b50760fac377ca632a34cb26e03bd3937ecc8d03e9d292026ec3383a"],
+["js/features/chat.js",88879,"134b715ec0d19e3038700ff8263ceb2ef7ef36799d8beb0b870ef925a3ba3180"],
 ["js/features/msgsearch.js",29884,"f797f909e6126d93c41c3def6d6a9a9570860462221daca595a877f4f2bc3457"],
 ["js/features/media.js",36115,"71911ae35c35b753717595220f1dbae1f385eccee6436c6127a9ebeaba8344b6"],
 ["js/features/servers.js",52058,"beae7632069458c6c313ed2ff831b5538e385016dfaa168f953b46d0e668e3ea"],
@@ -119,7 +119,7 @@
 ["js/features/online.js",80555,"442f87d8e3bc10d2f13abacbdf758e50fc5a6097c4d303aaa00760dd9660bf86"],
 ["js/features/sodium.js",31964,"c9e14d2c58c55b0d4785b885195f49d46f7a2684947d4739bb31d5e8f95d75a9"],
 ["js/features/requests.js",6868,"66d1dbe4492c555f1637a70a89e66e01555aa5b0263122bd606a8ba1fef3a73f"],
-["js/features/security-center.js",20764,"4f165dcb89708e9e5caf872e93d988bbbbfd42a3db223ee2b64997ce5493d6ef"],
+["js/features/security-center.js",21524,"c36679dc21235a05accc3f4f7313457ebbcb8582f045e8dcca912db033e67451"],
 ["js/features/reports.js",13924,"d8a275778576d51e2b47fd271cceb24079f7a8758ccf854b4e3125d3c3d469fc"],
 ["js/features/modview.js",24620,"53526536a7cf7999af2387f0ad53b51454b46926f99cf8604a06b49f4538d056"],
 ["js/features/giphy.js",5644,"742aba3f766524c16ff3dadcdf67c01b711c41efe762e7624f14e02d807f1831"],
@@ -147,12 +147,13 @@
 ["js/features/pet.js",11692,"a4e31ecca0668734ff79babbde0bec526dca34322b7e666ec1b16af9f3da2587"],
 ["js/features/ai.js",43765,"02d1dad14bb888174ce88695b266c48a88be92af390c7dc20a5f1a716aede56f"],
 ["js/features/stags.js",22897,"0e3fb9f6c1e24c3b51f0590a1e99637725e93f65b42414e25d326839f7258d1a"],
-["js/core/changelog.js",34107,"687bc8dc31a82048264e9dd4db6ca2777a738ed82fbcad9645f823bdce5cba6f"],
+["js/core/changelog.js",34620,"0eda34c6c6157db5e01f59f848e83f10861b2018321f6c938e4a42f97fec10fc"],
 ["js/features/v121.js",49733,"90a6dbc6ab77d735a9c466df2977f314bfccbc9ae3de061470978529207685a6"],
 ["js/features/v124.js",24074,"a35971a88a6daf5d99759cfa2ba64affdc14342f9138ce5f32ba574c07d168da"],
 ["js/features/mymusic.js",13100,"4c98c32f4eb0828b1225465ebfe0e14836415d9ddc10e51fbb8651905488b052"],
 ["js/features/motion.js",12182,"88258042961a94c79d8d42c932d90d38fc17bdabcf2582abcd806b6555c9b086"],
-["js/core/boot.js",4057,"35442cc7a092f93bf699771bc95cda1b17b3d61137ba161f3017646d46010263"]]};
+["js/core/boot.js",4057,"35442cc7a092f93bf699771bc95cda1b17b3d61137ba161f3017646d46010263"],
+["js/core/seal.js",1038,"7f34a6b2b9c2750f16b2f2f1d3c63b105c6e2fb6f0579d3c67205d01b18ef1ba"]]};
 /* Itsuki's Chat Hub loader (v1.24.0). tools/build_site.py puts this and the file list into index.html.
  *
  * index.html works on its own, wherever it is opened: on the site next to its files, in the launcher's about:blank frame, on
@@ -186,7 +187,12 @@ function newest(){return get(RAW+'version.json?v='+Date.now(),8000).catch(functi
   return get(RAW+'index.html?v='+v.n).catch(function(){return get(JSD+'index.html')}).then(function(h){var m=/window\.ICH_FILES=\{[^\n]*?"n":(\d+)/.exec(h);if(!m||+m[1]<=M.n)return false;document.open();document.write(h);document.close();return true})}).catch(function(){return false})}
 function add(tag,f,txt){var e=document.createElement(tag);e.setAttribute('data-src',f[0]);e.textContent=txt+(tag==='script'?'\n//# sourceURL='+f[0]:'');document.head.appendChild(e)}
 var parsed=new Promise(function(r){document.readyState==='loading'?document.addEventListener('DOMContentLoaded',function(){setTimeout(r,0)},{once:true}):r()});
-function run(txt){M.files.forEach(function(f,i){if(/\.css$/.test(f[0]))add('style',f,txt[i])});M.files.forEach(function(f,i){if(/\.js$/.test(f[0]))add('script',f,txt[i])});
+/* v1.24.2: something waiting on this page to catch the site's code as it loads (a trap on window.ICH, or on every object)? Clear it, or don't start. */
+var PROTO='constructor __defineGetter__ __defineSetter__ hasOwnProperty __lookupGetter__ __lookupSetter__ isPrototypeOf propertyIsEnumerable toString valueOf __proto__ toLocaleString'.split(' ');
+function clean(){if(LOCAL)return true;var ok=true;try{if(Object.getOwnPropertyDescriptor(window,'ICH')&&!(delete window.ICH))ok=false}catch(e){ok=false}
+  Object.getOwnPropertyNames(Object.prototype).forEach(function(k){if(PROTO.indexOf(k)>=0)return;var d=Object.getOwnPropertyDescriptor(Object.prototype,k);if(!d||!(d.get||d.set))return;try{if(!(delete Object.prototype[k]))ok=false}catch(e){ok=false}});return ok}
+function run(txt){if(!clean()){say('This page was changed by something else, so Chat Hub didn\u2019t start. Open it from the official site or launcher.');return}
+  M.files.forEach(function(f,i){if(/\.css$/.test(f[0]))add('style',f,txt[i])});M.files.forEach(function(f,i){if(/\.js$/.test(f[0]))add('script',f,txt[i])});
   document.dispatchEvent(new Event('DOMContentLoaded'));/* the site's files wait for this, and the real one is over */
   setTimeout(function(){var keep={};M.files.forEach(function(f){keep[f[0]]=1});idb('readonly',function(s){return s.getAllKeys()}).then(function(k){k=k.filter(function(x){return !keep[x]});if(k.length)return idb('readwrite',function(s){k.forEach(function(x){s.delete(x)})})}).catch(function(){})},8000)}
 var tries=0;

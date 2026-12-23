@@ -1,4 +1,0 @@
-{
-  "functions": { "api/*.js": { "maxDuration": 15 } },
-  "crons": [ { "path": "/api/z", "schedule": "17 4 * * *" } ]
-}

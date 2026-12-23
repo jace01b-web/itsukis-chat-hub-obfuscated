@@ -12,7 +12,8 @@
  * if the database rules refuse them. */
 (function(){
 'use strict';
-const ICH=window.ICH;
+const ICH=window.ICH;const FAKE=()=>ICH.DEV?window.__ICH_FAKE_FB:null;/* tests only */
+const stampB=p=>{try{return ICH.Guard?ICH.Guard.stamp(p):p}catch(_){return p}};
 const STORES=['meta','accounts','users','friends','friendRequests','blocks','notes','dms','messages','servers','channels','members','roles','bans','mutes','modLog','invites','wallet','inventory','favorites','quests','notifications','settings','owners','backups','drafts','credentials','events','ignores','entitlements'];
 const LOCAL=new Set(['meta','accounts','drafts','quests','backups','credentials','events']);
 const cache={};STORES.forEach(s=>cache[s]=new Map());
@@ -576,7 +577,7 @@ function markFailed(id,row){const m=cache.messages.get(id)||row;if(!m)return;con
 function setSending(id,on){const m=cache.messages.get(id);if(!m)return;if(on){if(m.sending&&m.at>=Date.now()+SKEW-1000)return;cache.messages.set(id,Object.assign({},m,{sending:true,at:Math.max(okAt(m.at)?m.at:0,Math.round(Date.now()+SKEW))}))}
   else{if(!m.sending)return;const n=Object.assign({},m);delete n.sending;cache.messages.set(id,n)}emit('messages','put',id)}
 /* the database's REST API: plain HTTPS requests that work on networks where the live connection is slow or stuck */
-const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!window.__ICH_FAKE_FB||!!window.__ICH_TEST_REST);
+const restOk=()=>!!(auth&&auth.currentUser&&typeof fetch==='function'&&ICH.CONFIG&&ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)&&(!FAKE()||!!window.__ICH_TEST_REST);
 const poorLink=()=>R.longPoll()||!CONNECTED;
 async function restCall(path,opt,qs){const tk=await auth.currentUser.getIdToken();const ctl=('AbortController' in window)?new AbortController():null,t=ctl&&setTimeout(()=>ctl.abort(),(opt&&opt.ms)||12000);
   const url=ICH.CONFIG.FIREBASE.databaseURL.replace(/\/+$/,'')+'/'+(path?path.split('/').map(encodeURIComponent).join('/'):'')+'.json?'+(qs?qs+'&':'')+'auth='+encodeURIComponent(tk);
@@ -605,7 +606,7 @@ let kickAt=0;function kick(why){if(locked||!FB||!db||!FB.goOffline||!FB.goOnline
   window.addEventListener('online',()=>{if(ME)setTimeout(()=>{if(!CONNECTED)kick('network came back')},1500)})})();
 function buildSend(r,key,m,slowK,mode){const mm=Object.assign({},m),me=String(r.authorId),out={};
   if(mode==='sv')mm.at={'.sv':'timestamp'};else{const at=Math.round(Date.now()+SKEW-1000);mm.at=at;out['rate/'+me+'/'+at]=at}
-  out['lastSend/'+me]={'.sv':'timestamp'};out['messages/'+key+'/'+r.id]=mm;if(slowK)out[slowK]={'.sv':'timestamp'};if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;return out}
+  out['lastSend/'+me]={'.sv':'timestamp'};out['messages/'+key+'/'+r.id]=mm;if(slowK)out[slowK]={'.sv':'timestamp'};if(key.startsWith('dm_'))out['dmMembers/'+key+'/'+ME]=true;return stampB(out)}
 /* v1.20.1: the rules refuse a message sent within 1.5 s of your last one. Sending it anyway made it appear, vanish when it was
    refused, then come back on the retry. Now the next message simply waits until it's allowed (owners have no limit). */
 let lastSendAt=0;async function pace(){if(isOwnerId(ME))return;const w=1650-(Date.now()-lastSendAt);if(w>0)await sleep(w)}
@@ -631,7 +632,7 @@ const prep=p=>{const n=normalize(p),o={};Object.keys(n).forEach(k=>o[k]=sv(n[k])
 let inflight=Promise.resolve(),pending=0;
 function flushBatch(){const b=batch;batch=null;if(!b)return;pending++;
   const hasMsg=Object.keys(b.patch).some(k=>k.startsWith('messages/'));
-  inflight=inflight.then(async()=>{if(hasMsg)return writeRetry(()=>b.patch);return FB.update(FB.ref(db),prep(b.patch))}).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
+  inflight=inflight.then(async()=>{if(hasMsg)return writeRetry(()=>stampB(Object.assign({},b.patch)));return FB.update(FB.ref(db),prep(b.patch))}).then(()=>{pending--},async err=>{pending--;console.warn('[remote] write refused',Object.keys(b.patch),err&&err.message);
     if(hasMsg&&b.msgs.length){b.msgs.forEach(markFailed);R.onDenied&&R.onDenied(b.patch,err);return}
     /* a profile save is many fields: save what the rules allow one by one, and only report the ones refused */
     const keys=Object.keys(b.patch);if(keys.length>1&&keys.every(k=>/^(users\/|ich2\/users\/|avatars\/)/.test(k))){const bad={};
@@ -828,7 +829,7 @@ const R=ICH.Remote={
   isOwnerId,isAdminId,isModId,mvpOn,vipOn,firstOwner,
   get:async p=>{const s=await FB.get(FB.ref(db,p));return s.val()},
   getLast:async(p,n)=>{const s=await FB.get(FB.query(FB.ref(db,p),FB.limitToLast(n)));return s.val()},
-  update:patch=>FB.update(FB.ref(db),prep(patch)),
+  update:patch=>FB.update(FB.ref(db),prep(stampB(Object.assign({},patch)))),
   /* v1.15: uploads (js/db/files.js) - plain HTTPS on a poor live connection, like new messages */
   writeAny:(patch,ms)=>writeAny(patch,ms),
   rest:(p,opt,qs)=>restCall(p,opt,qs),restOk,/* v1.24.0 */
@@ -1010,7 +1011,7 @@ R.setTyping=function(key,on){if(!FB||!ME||!key)return Promise.resolve();const r=
   try{FB.onDisconnect&&FB.onDisconnect(r).remove().catch(()=>{})}catch(_){}return FB.set(r,Math.round(Date.now()+SKEW)).catch(()=>{})};
 R.loadSdk=async function(){
   if(FB)return FB;
-  if(window.__ICH_FAKE_FB){FB=window.__ICH_FAKE_FB}
+  if(FAKE()){FB=FAKE()}
   else{const v=(ICH.CONFIG&&ICH.CONFIG.FIREBASE_SDK)||'10.12.2',base='https://www.gstatic.com/firebasejs/'+v+'/';
     const mods=await Promise.all(['firebase-app','firebase-auth','firebase-database'].map(n=>import(base+n+'.js').catch(e=>{throw new Error('Could not load Firebase from www.gstatic.com. A network filter, an ad blocker or being offline can cause this.')})));
     FB=Object.assign({},...mods)}
@@ -1031,7 +1032,7 @@ R.setLongPoll=()=>{try{localStorage.setItem(LP_KEY,String(Date.now()))}catch(_){
 R.dbReachable=async function(){const u=(ICH.CONFIG.FIREBASE&&ICH.CONFIG.FIREBASE.databaseURL)||'';if(!u)return null;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
   try{await fetch(u+'/.json?shallow=true&ichping='+Date.now(),{cache:'no-store',signal:ctl.signal});return true}catch(_){return false}finally{clearTimeout(t)}};
 /* watch the live connection; if it doesn't come up, find out why and switch to long-polling once (with a reload) */
-R.connCheck=function(){if(!FB||!db||window.__ICH_FAKE_FB||R._cc)return;R._cc=1;let up=false;
+R.connCheck=function(){if(!FB||!db||FAKE()||R._cc)return;R._cc=1;let up=false;
   try{FB.onValue(FB.ref(db,'.info/connected'),s=>{if(s.val()===true){up=true;R.connState='up'}})}catch(_){return}
   setTimeout(async()=>{if(up)return;const reach=await R.dbReachable();if(up)return;R.connState=reach?'stuck':'blocked';
     if(reach&&!R.longPoll()){R.setLongPoll();ICH.toast&&ICH.toast('Your network is slowing down the chat connection. Switching to a compatible mode…');setTimeout(()=>location.reload(),1800)}

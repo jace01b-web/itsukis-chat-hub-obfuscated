@@ -18,6 +18,8 @@ if(window.__ICH_SHIELD)return;
 const ICH=window.ICH=window.ICH||{};
 const S={mode:'hard',released:false,open:false,covered:false,loggedIn:()=>!!(ICH.Remote&&ICH.Remote.ready)};
 window.__ICH_SHIELD=1;
+/* v1.24.2: test helpers (a fake database, window.ICH left open) only work on this computer's own address, never on a real site */
+ICH.DEV=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol==='file:';
 /* v1.14.4: the database's long-polling fallback loads its replies as scripts from *.firebaseio.com (it does that inside a
    hidden frame, but allow it here too so it can never be mistaken for tampering) */
 const ALLOWED=/^https:\/\/(www\.gstatic\.com|cdn\.jsdelivr\.net|fastly\.jsdelivr\.net|[a-z0-9-]+\.firebaseio\.com|[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app)\//;

@@ -4,7 +4,8 @@
  *   tickets    new accounts get a signup ticket from the backend before they can claim an account number
  *   updates    a build older than sec/cfg/minBuild (or than the newest release, with forceLatest) is stopped and updated
  *   ban hooks  after staff ban / suspend / delete someone, the backend blocks their network from official-server chat
- *   integrity  the running page is compared with the published index.html every 12 h; a modified copy is replaced
+ *   integrity  the running page is compared with the published files on every start; a modified copy is replaced, then stopped
+ *   build gate (sec/cfg/gate) every new message carries the build that sent it; the rules refuse older ones (v1.24.2, no backend needed)
  * Everything fails OPEN while the switches in sec/cfg are off, so a backend that isn't set up yet never locks anyone out. */
 (function(){
 'use strict';
@@ -101,8 +102,11 @@ G.minLeft=()=>G.blocked?Math.max(1,Math.ceil((G.blocked.until-now())/6e4)):0;
 /* ---------- start / stop (called from remote.js once signed in) ---------- */
 G.start=function(){
   if(G.started)return;G.started=true;G.fails=0;
+  /* v1.24.2: this used to sit behind the backend check, so without a backend it never ran */
+  setTimeout(()=>{if(G.started)G.integrity().catch(()=>{})},G.intWait||12e3);
+  if(ICH.sealHit)setTimeout(()=>G.tamper(ICH.sealHit),4e3);
   if(G.off())return;
-  G.session().then(()=>G.integrity().catch(()=>{}));
+  G.session();
   G._timer=setInterval(()=>{
     if(!R()||!R().ready)return;
     const idle=Date.now()-G.lastActive>25*60e3;
@@ -169,6 +173,13 @@ G.ipBlock=async function(target,why){
 G.ipUnblock=function(target){return base()?call('mod',{body:{action:'ipunblock',target:String(target)}}):null};
 G.owner=(action,extra)=>call('owner',{body:Object.assign({action},extra||{}),timeout:25000});
 
+/* ---------- the build gate (v1.24.2) ---------- */
+/* While sec/cfg/gate is set, a write that creates a message also writes sec/bld/<uid> = {n: build, at: now}, and the rules only take
+   the message with it. A copy from before this version doesn't, so the database refuses its messages. */
+G.stamp=function(p){const u=R()&&R().auth&&R().auth.currentUser;
+  if(typeof G.cfg.gate!=='number'||!u||!Object.keys(p).some(k=>p[k]&&/^messages\/[^/]+\/[^/]+$/.test(k)))return p;
+  p['sec/bld/'+u.uid]={n:+ICH.BUILD_N||0,at:{'.sv':'timestamp'}};return p};
+
 /* ---------- tamper evidence ---------- */
 let lastTamper=0;
 G.tamper=function(why){
@@ -180,25 +191,33 @@ G.tamper=function(why){
 /* v1.24.0: launch.html is gone. The running scripts are compared with the list in index.html (size + SHA-256 of every file), and
    that list and the loader with the published index.html. */
 const shaOf=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),b=>b.toString(16).padStart(2,'0')).join('');
-G.integrity=async function(){const M=window.ICH_FILES;
-  if(!window.ICH_BUNDLED||ICH.MODE==='local'||!M||!ICH.Updater||!crypto.subtle)return;
-  let last=0;try{last=+localStorage.getItem('ich_int_at')||0}catch(_){}
-  if(Date.now()-last<12*3600e3)return;
-  const html=await ICH.Updater.repoText('index.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
-  try{localStorage.setItem('ich_int_at',String(Date.now()))}catch(_){}
+const MINE=window.ICH_FILES;
+const flat=t=>String(t||'').replace(/\r\n?/g,'\n').trim();
+G.integrity=async function(){const M=MINE,U=ICH.Updater;
+  if((ICH.DEV&&!G.intTest)||ICH.MODE==='local'||!M||!U||!crypto.subtle)return;
+  const html=await U.repoText('index.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
   const off=new DOMParser().parseFromString(html,'text/html');
   const offBuild=(off.querySelector('meta[name="ich-build"]')||{}).content;
-  if(offBuild!==ICH.BUILD_ID)return;                       // the published build is newer: that's an update, the updater handles it
-  const ld=d=>((d.querySelector('script[data-ich="loader"]')||{}).textContent||'').trim();let same=ld(document)===ld(off);
+  if(offBuild!==ICH.BUILD_ID)return;                       // another build is published: the updater and the build gate handle that
+  const ld=d=>flat((d.querySelector('script[data-ich="loader"]')||{}).textContent);let same=ld(document)===ld(off);
   if(same){const want=new Map(M.files.map(f=>[f[0],f[2]])),run=Array.from(document.querySelectorAll('script[data-src]'));
     if(run.length!==M.files.filter(f=>/\.js$/.test(f[0])).length)same=false;
-    for(const s of run){if(!same)break;const t=s.textContent.replace(/\n\/\/# sourceURL=[^\n]*$/,'');if(await shaOf(t)!==want.get(s.dataset.src))same=false}}
-  if(same)return;                                          // identical: fine
-  G.tamper('modified page');
+    for(const s of run){if(!same)break;const p=s.dataset.src,t=s.textContent.replace(/\n\/\/# sourceURL=[^\n]*$/,'');if(await shaOf(t)===want.get(p))continue;
+      /* not the listed copy. If the site itself was uploaded like this (build_site.py wasn't run), it isn't the visitor's doing */
+      let pub=null;try{pub=await U.repoText(p)}catch(_){}
+      if(want.has(p)&&(pub==null||flat(pub)===flat(t)))continue;same=false}}
+  if(same){try{sessionStorage.removeItem('ich_int_swap')}catch(_){}return}
+  G.tamper('modified copy of the site');
   let again=false;try{again=sessionStorage.getItem('ich_int_swap')==='1';sessionStorage.setItem('ich_int_swap','1')}catch(_){}
-  if(again)return;                                         // one swap per tab, never a loop
-  ICH.toast&&ICH.toast('This copy of the site was modified. Loading the official version…','err');
-  setTimeout(()=>ICH.Updater.restart(),1200)};
+  if(!again){ICH.toast&&ICH.toast('This copy of the site was modified. Loading the official version…','err');setTimeout(()=>U.restart(),1200);return}
+  /* the official version was loaded once and it came back modified: stop here (never for 3000, or with Developer tools = Allowed) */
+  if(G.cfg.devtools==='off'||String(R()&&R().me)===String(ICH.SUPER_ID))return;
+  cutOff();if(document.getElementById('ichModGate'))return;
+  const el=document.createElement('div');el.id='ichModGate';
+  el.setAttribute('style','position:fixed;inset:0;z-index:2147483646;background:#1e1f22;color:#f2f3f5;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 "Noto Sans",system-ui,sans-serif;padding:24px');
+  el.innerHTML='<div><div style="font-size:42px;margin-bottom:8px">🛡️</div><div style="font-size:20px;font-weight:800;margin-bottom:6px">This is a modified copy</div><div style="opacity:.8;max-width:420px;margin-bottom:14px">Its code isn’t the code of Itsuki’s Chat Hub, so you were disconnected. Your account is fine: open Chat Hub from the official site or launcher.</div><button style="background:#5865f2;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px system-ui;cursor:pointer">Try the official version</button></div>';
+  el.querySelector('button').onclick=()=>U.restart(true);
+  (document.body||document.documentElement).appendChild(el)};
 
 /* ---------- name / text filters (same rules the database enforces) ---------- */
 (function(){const F=ICH.FILTER_SRC;if(!F){ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false,isVus:()=>false};return}

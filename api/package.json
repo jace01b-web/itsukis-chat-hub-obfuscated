@@ -1,8 +1,0 @@
-{
-  "name": "ich-security-backend",
-  "version": "1.14.3",
-  "private": true,
-  "description": "Vercel serverless backend for Itsuki's Chat Hub: signup tickets, sessions, IP blocks, auto-mod. See SETUP_SECURITY.md.",
-  "engines": { "node": ">=18" },
-  "dependencies": { "firebase-admin": "^12.7.0" }
-}

@@ -47,3 +47,11 @@
 .mm-t{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}.mm-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-t .ic{flex:none;color:var(--text-muted)}
 /* no banner picture: the background fills the top as well */
 .pcard.has-pbg:not(.has-img) .pc-banner{background:transparent!important}
+/* v1.24.1: many badges: 7, then +X; opened, they wrap inside the card */
+.pcard .bdgs{max-width:100%;box-sizing:border-box;flex-wrap:wrap;align-items:center}
+.pcard .bdgs:not(.open) .bdg-x{display:none}
+.bdg-more{border:0;border-radius:6px;padding:0 6px;height:20px;background:rgba(255,255,255,.14);color:var(--text);font:700 12px/20px "Noto Sans",system-ui,sans-serif;cursor:pointer}
+.themed .bdg-more{color:#fff}.bdg-more:hover,.bdg-more:focus-visible{background:rgba(255,255,255,.26)}
+/* rows in the friends list: small badges, at most 7 (all of them are on the profile) */
+.frow .bdg svg{width:16px;height:16px;display:block}.frow .bdgs .bdg:nth-child(n+8){display:none}
+.sc-row>.sc-two{display:flex;flex:none;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
