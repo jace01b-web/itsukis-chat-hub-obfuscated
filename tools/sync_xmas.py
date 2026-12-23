@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/sync_xmas.py - copies the event config the backend uses (api/_xmas_config.js) to the page's display copy
-(js/db/xmas-config.js). build_launch.py runs this, so the two can never drift apart."""
+(js/db/xmas-config.js). build_site.py runs this, so the two can never drift apart."""
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, 'api/_xmas_config.js'), encoding='utf-8').read()

@@ -56,8 +56,8 @@ ICH.Reports={open};
 
 /* ---------------- the owner's side ---------------- */
 const REP={list:null,seen:null,srv:null,srvBusy:false};ICH.Reports.state=REP;
-let listening=false;
-function listen(){if(listening||!isSuper()||!R()||!R().listenRaw)return;listening=true;
+let listening=0;
+function listen(){if(!isSuper()||!R()||!R().listenRaw||listening===R().gen)return;listening=R().gen;
   R().listenRaw('reports',(v,err)=>{if(err){console.warn('[reports]',err);return}const o=v&&typeof v==='object'?v:{};
     const list=Object.entries(o).filter(([,x])=>x&&typeof x==='object').map(([id,x])=>Object.assign({id},x)).sort((a,b)=>(b.at||0)-(a.at||0));
     list.forEach(x=>{[x.by,x.a].forEach(u=>{if(u!=null&&R().wantUser)R().wantUser(String(u))});if(x.k==='s'&&x.t&&!S().server(x.t)&&R().peekServer)R().peekServer(x.t);if(x.g&&x.g!==OFF&&!S().server(x.g)&&R().peekServer)R().peekServer(x.g)});
@@ -110,7 +110,7 @@ async function loadServers(){if(REP.srvBusy||!R())return;REP.srvBusy=true;ICH.re
   catch(e){ICH.toast('Couldn’t load the servers: '+(e&&(e.code||e.message)||'error'),'err')}finally{REP.srvBusy=false;ICH.render()}}
 OPs.servers={label:'Servers',icon:'globe',order:0.7,only:isSuper,html(){if(!REP.srv&&!REP.srvBusy)setTimeout(loadServers,0);
   if(!REP.srv)return '<p class="muted pad">Loading every server…</p>';
-  return '<h3>All servers ('+REP.srv.length+') <button class="lnk" data-act="srvReload">Refresh</button></h3>'+filt('srvs',REP.srv.length)+
+  return '<h3>All servers ('+REP.srv.length+') <button class="lnk" data-act="srvReload">Refresh</button> <button class="lnk" data-act="msRun">Count milestones now</button></h3>'+filt('srvs',REP.srv.length)+
     '<div class="ot-list" data-otl="srvs">'+REP.srv.map(s=>'<div class="ot-li" data-s="'+esc((s.name+' '+s.id+' '+(s.owner?S().displayName(s.owner):'')).toLowerCase())+'">'+icon('globe',16)+'<span class="ot-who"><b>'+esc(s.name)+'</b><small>'+esc(s.id)+'</small></span>'+
       (s.owner?'<span class="ot-meta">owner</span>'+who(s.owner):'')+'<button class="btn danger sm" data-act="srvDel" data-id="'+esc(s.id)+'">Delete</button></div>').join('')+'</div>'}};
 A.srvReload=()=>{REP.srv=null;loadServers()};

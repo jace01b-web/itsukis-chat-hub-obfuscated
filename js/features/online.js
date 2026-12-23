@@ -166,7 +166,10 @@ function suspended(me,sp){document.body.classList.remove('ready');document.body.
     '<p class="sub">'+(del?'Your account <b>'+esc(me.username)+'</b> was removed by the Itsuki’s Chat Hub owners and can’t be used anymore.':'Your account <b>'+esc(me.username||'')+'</b> has been suspended by the Itsuki’s Chat Hub owners.')+'</p>'+
     (del?'':'<div class="susp-box"><div><small>Reason</small><b>'+esc(sp.reason||'No reason given')+'</b></div><div><small>'+(until?'Ends':'Length')+'</small><b>'+(until?esc(until.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'Permanent')+'</b></div></div><p class="muted sm">While suspended you can’t chat, send friend requests or change your profile on either version of the site.'+(until?' Sign in again after it ends.':'')+'</p>')+
     '<button class="btn primary w100 big" id="suspOut">Log Out</button></main></div>';
-  document.body.classList.add('auth-ready');$('#suspOut').onclick=()=>Auth.logout()}
+  document.body.classList.add('auth-ready');$('#suspOut').onclick=()=>{clearInterval(R._suspPoll);Auth.logout()};
+  /* v1.23.2: unsuspended while this screen is up: it lets you straight back in (it used to stay until you logged out) */
+  clearInterval(R._suspPoll);if(!del){const mine=R.me;R._suspPoll=setInterval(async()=>{if(R.me!==mine||!R.me){clearInterval(R._suspPoll);return}
+    try{if((await R.get('banned/'+mine))===true)return}catch(_){return}clearInterval(R._suspPoll);location.reload()},15000)}}
 ICH.IDB.onChange(st=>{if(st!=='users'||!ICH.ready)return;const me=S().me();if(me&&me.deleted){ICH.ready=false;suspended(me)}});
 /* get kicked to the screen the moment an owner suspends you */
 setInterval(async()=>{if(!ICH.ready||!S().meId())return;const sp=await checkSusp(S().meId());if(sp&&ICH.ready){ICH.ready=false;suspended(S().me()||{},sp)}},20000);
@@ -191,10 +194,10 @@ St.switchAccount=function(id){id=String(id||'');if(!id||id===String(R.me))return
 /* ...and if the page and the sign-in ever disagree about who you are, the sign-in wins */
 setInterval(()=>{if(!ICH.ready||!R.ready||!R.me)return;const me=String(S().meId()||'');if(me&&me!==String(R.me)){console.warn('[account] page showed',me,'but signed in as',R.me);
   ICH.IDB.meta.set('me',String(R.me));ICH.IDB.meta.set('session',String(R.me));ICH.applyAppearance&&ICH.applyAppearance();ICH.refresh&&ICH.refresh(['*'])}},2000);
-St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
+St.suspendAccount=async function(target,{reason,ms}={}){if(!St.isOwner(St.meId()))throw new Error('Only the site owner can suspend accounts.');if(St.isOwner(target))throw new Error('Owners can’t be suspended.');
   const t=Math.round(Date.now()+(+R.skew||0)),rec={at:t,by:Number(St.meId())||St.meId(),reason:String(reason||'').slice(0,300),until:ms?t+ms:0};
   await R.update({['banned/'+target]:true,['ich2/suspensions/'+target]:rec});try{ICH.Guard&&ICH.Guard.ipBlock(target,'suspend')}catch(_){}return rec};
-St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only ICH owners can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(target)}catch(_){}};
+St.unsuspendAccount=async function(target){if(!St.isOwner(St.meId()))throw new Error('Only the site owner can do that.');await R.update({['banned/'+target]:null,['ich2/suspensions/'+target]:null});try{ICH.Guard&&ICH.Guard.ipUnblock(target)}catch(_){}};
 St.suspensionOf=async function(target){const b=await R.get('banned/'+target).catch(()=>null);if(b!==true)return null;const d=await R.get('ich2/suspensions/'+target).catch(()=>null);return Object.assign({reason:'',until:0,at:0},d||{})};
 /* ---------- the site owner (account 3000): Nitro, every item and unlimited Orbs, hardcoded (the rules agree) ---------- */
 const SUPER=String(ICH.SUPER_ID||'3000'),isSuper=id=>String(id)===SUPER;
@@ -209,7 +212,7 @@ const _ban=St.banMember;St.banMember=function(sid,target,o){if(sid!==OFF)return 
 const _kick=St.kickMember;St.kickMember=function(sid,t){if(sid===OFF)return fail('Nobody can be kicked from the official server. Ban them from chatting instead.');return _kick.call(St,sid,t)};
 const _leave=St.leaveServer;St.leaveServer=function(sid){if(sid===OFF)return fail('You can’t leave the official server.');return _leave.call(St,sid)};
 St.bannedScreen=(sid,u)=>sid!==OFF&&St.isBanned(sid,u);
-St.ownerDeleteAccount=function(actor,target){if(!St.isOwner(actor))return fail('Only ICH owners can delete accounts.');const t=St.user(target);if(!t)return fail('No such account.');
+St.ownerDeleteAccount=function(actor,target){if(!St.isOwner(actor))return fail('Only the site owner can delete accounts.');const t=St.user(target);if(!t)return fail('No such account.');
   if(St.isOwner(target))return fail('Owners can’t be deleted here.');ICH.IDB.put('users',Object.assign({},t,{deleted:true}));try{ICH.Guard&&ICH.Guard.ipBlock(target,'delete')}catch(_){}return okr()};
 /* servers: created and joined in the same stages v54 uses (its rules need them in this order) */
 const LEGACY_EVERYONE={view:true,send:true,files:true,react:true,history:true,changeNick:true,invite:true,voiceJoin:true,voiceSpeak:true};
@@ -311,7 +314,7 @@ if(SP){SP.account=function(){const me=St.me(),dob=R._dob,age=dob?Math.floor((Dat
    '<h3>Password &amp; Security</h3><div class="acc-sec">'+r('Password','\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'+(realEmail()?' <small class="muted">changes are confirmed by email</small>':''),'<button class="btn secondary sm" data-act="changePw">Edit</button>')+r('Recovery Email',realEmail()?esc(maskEmail(realEmail())):'<span class="muted">None. Add one so you can reset a forgotten password.</span>','<button class="btn '+(realEmail()?'secondary':'primary')+' sm" data-act="recoveryEmail">'+(realEmail()?'Change':'Add')+'</button>')+r('Log Out','Sign out on this device','<button class="btn danger sm" data-act="logout">Log Out</button>')+'</div>'+
    '<h3>Account Status</h3><div class="acc-sec"><div class="acc-stat"><span class="si">'+icon('user',22)+'</span><div><b>Age Group</b><small>'+(age==null?'Loading\u2026':age>=18?'You\u2019re in the adult age group (18+).':'You\u2019re in the teen age group (13\u201317).')+'</small></div><span class="v">'+(age==null?'':age>=18?'Adult':'Teen')+'</span></div>'+
    '<div class="acc-stat"><span class="si">'+icon('shield',22)+'</span><div><b>Account Standing</b><small>'+(offBan?'You can\u2019t chat in the Itsuki\u2019s Chat Hub server right now'+(offBan.reason?' ('+esc(offBan.reason)+')':'')+'.':'You\u2019re in good standing. Thanks for following the rules.')+'</small></div><span class="v">'+(offBan?'Limited':'All good')+'</span></div></div>'+
-   '<h3>Account Removal</h3><div class="acc-sec"><p class="muted">Only ICH owners can delete accounts. Server staff can mute, kick and ban only inside their own server.</p></div>'};}
+   '<h3>Account Removal</h3><div class="acc-sec"><p class="muted">Only the site owner can delete accounts. Server staff can mute, kick and ban only inside their own server.</p></div>'};}
 ICH.IDB.onChange(()=>{if(!R._dob&&!R._dobAsk&&ICH.ready&&St.meId()){R._dobAsk=1;R.get('ich2/private/'+St.meId()+'/dob').then(v=>{if(v&&!R._dob){R._dob=v;if(ICH.route&&ICH.route.page==='settings')ICH.render()}}).catch(()=>{})}});
 A.logout=()=>Auth.logout();
 /* ---------------- v1.20 recovery email, forgot password, email-confirmed password changes ----------------
@@ -393,7 +396,7 @@ function userCard(id){if(St.meId()===String(ICH.SUPER_ID)&&(!OT.ip||OT.ip.id!==i
     (sp&&sp.reason?'<div class="ot-note">'+icon('info',16)+' Suspended for: <b>'+esc(sp.reason)+'</b></div>':'')+
     (ICH.Guardian&&ICH.Guardian.cardHtml?ICH.Guardian.cardHtml(id):'')+
     (St.meId()===String(ICH.SUPER_ID)?'<div class="ot-ip" id="otIp" data-id="'+esc(id)+'">'+icon('globe',16)+' <span>'+(OT.ip&&OT.ip.id===id?ipHtml(OT.ip.v):'Loading IP record…')+'</span></div>':'')+
-    (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-seg">'+[['no','Not an owner'],['yes','Owner']].map(([k,l])=>'<button class="'+((k==='yes')===!!own?'on':'')+'" data-act="otOwner" data-k="'+k+'">'+l+'</button>').join('')+'</div><div class="ot-btns" style="margin-top:8px"><button class="btn secondary sm" data-act="otPinReset">Reset their extra password</button></div></div>':'')+
+    (St.meId()===String(ICH.SUPER_ID)&&id!==String(ICH.SUPER_ID)?'<div class="ot-super"><h4>'+icon('crown',16)+' Site owner only</h4><div class="ot-btns"><button class="btn secondary sm" data-act="otPinReset">Reset their extra password</button></div></div>':'')+
     (own?'<p class="muted">Owners can’t be moderated, suspended or deleted from here.</p>':
     '<div class="ot-grid">'+
       '<section><h4>'+icon('shield',16)+' ICH moderation</h4><p>Only affects chatting in Itsuki’s Chat Hub.</p><div class="ot-btns">'+
@@ -489,7 +492,6 @@ A.otSuspend=(el)=>{const id=(el&&el.dataset&&el.dataset.id)||OT.uid,nm=St.displa
 A.otDelete=async(el)=>{const id=(el&&el.dataset&&el.dataset.id)||OT.uid,u=St.user(id);if(!u)return;const v=await ICH.modal.prompt({title:'Delete '+St.displayName(id)+' forever?',label:'Type their username ('+u.username+') to confirm. Their name becomes “Deleted User” and they can’t sign in. Use Suspend if you might want them back.',placeholder:u.username});
   if(v===null)return;if(v.trim().toLowerCase()!==String(u.username).toLowerCase())return ICH.toast('Username didn’t match','err');const r=St.ownerDeleteAccount(St.meId(),id);r.ok?otDone('Account deleted'):ICH.toast(r.error,'err')};
 A.otStaff=async el=>{if(!superOnly())return;const id=OT.uid,k=el.dataset.k;try{await R.update({['admin/'+id]:k==='admin'?1:null,['mods/'+id]:k==='mod'?1:null});otDone(k==='none'?'Staff role removed':St.displayName(id)+' is now '+(k==='admin'?'an Admin':'a Mod'))}catch(e){otFail(e)}};
-A.otOwner=async el=>{if(!superOnly())return;const id=OT.uid,yes=el.dataset.k==='yes';if(!yes&&!await ICH.modal.confirm({title:'Remove owner?',text:St.displayName(id)+' loses Owner Tools and every owner power.',ok:'Remove Owner',danger:true}))return;try{await R.update({['owners/'+id]:yes?1:null});otDone(yes?St.displayName(id)+' is now an owner':'Owner removed')}catch(e){otFail(e)}};
 A.otPinReset=async()=>{if(!superOnly())return;const id=OT.uid;if(!await ICH.modal.confirm({title:'Reset '+St.displayName(id)+'’s extra password?',text:'Their 6-digit extra password is turned off, so they can sign in with just their password. Only do this when you’re sure it’s really them asking.',ok:'Reset',danger:true}))return;
   /* v1.13: straight to the database (3000 can write anywhere); the old backend copy is cleared too */
   try{await R.update({['sec/pin2/'+id]:null,['sec/pin2On/'+id]:null,['sec/pinOn/'+id]:null});ICH.toast('Extra password reset','ok')}catch(e){ICH.toast('The database refused that. Publish the latest rules.','err')}};

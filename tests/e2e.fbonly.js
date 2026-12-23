@@ -13,7 +13,7 @@ let pass=0,fail=0;const fails=[];const ok=(c,n)=>{if(c)pass++;else{fail++;fails.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const T0=Date.now(),DAY=864e5;
 function seed(){const users={3000:'suki',101:'alice',102:'bob',103:'carol'};
-  const s={users:{},idToUid:{},uidToId:{},usernames:{},usernameLogin:{},owners:{103:1},ich2:{orbs:{101:{n:2000},102:{n:100}},private:{}},messages:{global:{'-Mold00000000001':{senderId:102,at:T0-3600e3,text:'hello from bob earlier today'}}},
+  const s={users:{},idToUid:{},uidToId:{},usernames:{},usernameLogin:{},admin:{103:1},ich2:{orbs:{101:{n:2000},102:{n:100}},private:{}},messages:{global:{'-Mold00000000001':{senderId:102,at:T0-3600e3,text:'hello from bob earlier today'}}},
     sec:{cfg:{}},counters:{userId:200}};
   for(const [id,n] of Object.entries(users)){s.users[id]={username:n,createdAt:T0-90*DAY};s.idToUid[id]='u'+id;s.uidToId['u'+id]=Number(id);s.usernames[n]=Number(id);s.usernameLogin[n]={alias:n};s.ich2.private[id]={dob:'2008-05-05'}}
   return s}

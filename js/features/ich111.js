@@ -104,6 +104,7 @@ let softT=0;function softRefresh(){if(softT)return;softT=setTimeout(()=>{softT=0
 function watchMine(){if(!ONLINE||!ICH.ready)return;const me=S().meId(),off=OFF();if(!me)return;
   const mu=S().isMuted(off,me)&&S().mute(off,me);if(mu)noteLock(me,'mute',mu.until||0);else clearLock(me,'mute');
   if(S().isBanned(off,me))noteLock(me,'ban',0);else clearLock(me,'ban');
+  clearLock(me,'susp');/* v1.23.2: you're in, so you aren't suspended. This note about YOUR account was never cleared, so ICH chat stayed locked forever after an unsuspend */
   const G=ICH.Guard;if(G&&G.blocked&&G.blocked.until)noteLock('net','net',G.blocked.until-(+G.skew||0))}
 ICH.IDB.onChange(st=>{if(st==='mutes'||st==='bans')watchMine()});
 /* other accounts that left a lock on this browser: lift it once the database says they're free again */
@@ -119,16 +120,17 @@ ICH.onSuspended=function(me,sp){try{if(me&&me.id)noteLock(String(me.id),'susp',s
 /* =============================== ICH channel rules in the composer =============================== */
 const isPollBody=o=>!!(o&&typeof o.text==='string'&&/^\u{1F4CA} \*\*/u.test(o.text));
 /* v1.14.7: one slowmode timer per channel (#promote-your-server, #suggestions), read from ich2/slow/<channel>/<me> */
-const slow={};
-function watchSlow(k){if(!ONLINE||!R()||!R().ready)return;const w=slow[k]||(slow[k]={at:null,asked:false,off:null});if(w.asked)return;w.asked=true;
+const slow={};let slowGen=0;
+function watchSlow(k){if(!ONLINE||!R()||!R().ready)return;if(slowGen!==R().gen){slowGen=R().gen;Object.keys(slow).forEach(x=>{try{slow[x].off&&slow[x].off()}catch(_){}delete slow[x]})}const w=slow[k]||(slow[k]={at:null,asked:false,off:null});if(w.asked)return;w.asked=true;
   try{const FB=R().FB;w.off=FB.onValue(FB.ref(R().db,'ich2/slow/'+k+'/'+S().meId()),s=>{const v=s.val();w.at=typeof v==='number'?v-skew():0;softRefresh()},()=>{w.at=0})}catch(_){w.at=0}}
 const slowAt=k=>(slow[k]&&slow[k].at)||0;
 function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me=S().meId(),role=ichRole(me);
   if(ONLINE&&!role){const l=activeLock();if(l)return lockText(l)}/* staff are never locked by someone else's punishment */
-  if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>'+(c.staffPolls?'Polls from the staff: ask everyone something. Only mods, admins and owners make polls here; everyone votes.':'Ask the community something. Everyone can vote; results show after you vote.')+'</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
-  if(c.slow&&ONLINE&&!(role==='super'||role==='owner')){watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
+  if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>'+(c.staffPolls?'Polls from the staff: ask everyone something. Only staff make polls here; everyone votes.':'Ask the community something. Everyone can vote; results show after you vote.')+'</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
+  if(c.slow&&ONLINE&&!role){/* v1.24.0: no wait for mods and admins either */watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
+  if(c.slow&&ONLINE&&ichRole(S().meId()))return '<div class="cnote">'+icon('shield',14)+' Members can post here once every '+Math.round(c.slow/36e5)+' hours. You’re staff, so you can reply as often as you need.</div>';
   if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
   if(c.gamenight)return ICH.GameNight?ICH.GameNight.card():'';
   if(c.art)return '<div class="cnote">'+icon('palette',14)+' Your own work only, and credit anyone who helped. Same rules as #general: no NSFW. Press + to attach a picture.</div>';
@@ -145,7 +147,7 @@ if(ICH.Chat){ICH.Chat.gate=gate;ICH.Chat.note=note;setInterval(()=>{if(ICH.route
   St.can=function(sid,u,p){const R=live();if(p==='mentionEveryone'&&sid===OFF()&&R)return R.canEveryone(u);return _can.apply(this,arguments)}}
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const r=_send.apply(this,arguments);try{const c=S().channel?S().channel(chId):null;
   if(r&&r.ok&&c&&c.serverId===OFF()&&o&&/(^|[^\w@])@(everyone|here)(?![\w-])/i.test(String(o.text||''))&&!S().everyoneOk(OFF(),S().meId()))
-    ICH.toast('Sent, but @everyone / @here didn’t notify anyone: in Itsuki’s Chat Hub only mods, admins and owners can ping everyone.','err')}catch(_){}return r}}
+    ICH.toast('Sent, but @everyone / @here didn’t notify anyone: in Itsuki’s Chat Hub only staff can ping everyone.','err')}catch(_){}return r}}
 {const _send=S().sendMessage;S().sendMessage=function(chId,o){const c=S().channel?S().channel(chId):null;
   if(c&&c.serverId===OFF()){if(c.pollsOnly&&!isPollBody(o))return fail('Only polls can be posted in #'+c.name+'. Use Create Poll.');
     const g=gate({ch:c});if(g&&!(c.pollsOnly&&typeof g==='object'))return fail(typeof g==='string'?g:'You can’t post here right now.');
@@ -310,5 +312,5 @@ function handle(kind,host,side){if(!host)return;const exists=side==='left'?(host
 function grips(){handle('sidebar',document.getElementById('sidebar'),'right');handle('aside',document.getElementById('aside'),'left')}
 new MutationObserver(()=>{if(document.getElementById('layout'))grips()}).observe(document.getElementById('app')||document.body,{childList:true});
 })();
-/* v1.11 speed: pause every CSS animation while the tab is in the background */
-document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('tab-hidden',document.hidden));
+/* v1.23.2: the 'tab-hidden' class is gone. Browsers already stop animations in a hidden tab, and adding / removing it made the
+   browser restyle every element on the page each time you switched tabs (up to half a second on a Chromebook). */

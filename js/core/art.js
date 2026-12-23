@@ -58,11 +58,11 @@ function tintOf(u){if(!u)return null;
   return null}
 function profileLook(u,preview){u=u||{};const b=u.banner||{},E=ICH.Entitlements,has=p=>preview||!!(E&&u.id&&E.has(u.id,p));
   /* v1.19.1: a Winterfest theme you won is shown without Nitro (the database only lets its owner save it) */
-  const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),themed=!!theme&&(has('profileThemes')||isEventTheme(theme));
+  const theme=u.themeColors||(b.grad?b.grad.slice(0,2):null),bgOn=!!(ICH.ProfileBg&&!u.limited&&ICH.ProfileBg.on(u)),/* v1.24.0: a profile background needs the light text a theme has */ownTheme=!!theme&&(has('profileThemes')||isEventTheme(theme)),themed=ownTheme||bgOn;
   const img=!!b.img&&has('profileBanner');
   const bc=b.color&&!/^#0{6}$/i.test(String(b.color))?b.color:null;/* #000000 was the old default, not a choice */
   const color=bc||(theme?theme[0]:null)||tintOf(u)||'#2b2d31';/* v1.21.6: no banner colour = the avatar's colour, like Discord (was black) */
-  return {img,themed,a:themed?theme[0]:null,b:themed?(theme[1]||theme[0]):null,banner:img?'background:center/cover no-repeat url('+b.img+')':'background:'+color,color}}
+  return {img,themed,a:ownTheme?theme[0]:bgOn?'#1b1c22':null,b:ownTheme?(theme[1]||theme[0]):bgOn?'#101116':null,banner:img?'background:center/cover no-repeat url('+b.img+')':'background:'+color,color}}
 /* promo artwork: layered gradient + seeded shapes; opts {a,b,c,seed,title,sub,mood} */
 function promo(o){
   const r=rng(o.seed||'x'),W=o.w||800,H=o.h||450;let sh='';

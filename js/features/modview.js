@@ -32,8 +32,15 @@ function personChip(id,lbl){const u=U(id);return '<button class="mv-person" data
 function chatName(g){const St=S();if(!g.c)return '';if(String(g.c).startsWith('dm_')){const ids=String(g.c).slice(3).split('_');return 'DM between '+ids.map(i=>esc(U(i)?nm(i):'#'+i)).join(' and ')}
   const s=g.g&&St.server(g.g),c=St.channel&&St.channel(g.c),mc=MV.ctx[g.key]&&MV.ctx[g.key].chName;return '#'+esc(c?c.name:mc||g.c)+' in '+esc(s?s.name:g.g===OFF?'Itsuki’s Chat Hub':(MV.ctx[g.key]&&MV.ctx[g.key].srvName)||g.g||'a group chat')}
 /* ---------------- a message, drawn like the chat ---------------- */
-function attachHtml(m){return (m.attach||[]).map(a=>{
-  if((a.type==='image'||a.type==='gif')&&(a.src||a.url)&&/^(https?:|data:image\/|\/)/.test(a.src||a.url))return '<a class="mv-img" href="'+esc(a.src||a.url)+'" target="_blank" rel="noopener"><img src="'+esc(a.src||a.url)+'" alt="'+esc(a.name||a.title||'image')+'" loading="lazy"></a>';
+/* v1.23.2: pictures open big in the viewer (they were links to the picture's own data, which browsers refuse to open), and
+   uploaded GIFs, videos, sound and files play / open here like in chat */
+const msgOf=id=>{for(const k in MV.ctx){const r=(MV.ctx[k].rows||[]).find(m=>m.id===id);if(r)return r}return MV.mon&&(MV.mon.msgs||[]).find(m=>m.id===id)||null};
+const isPic=a=>(a.type==='image'||a.type==='gif')&&(a.src||a.url)&&/^(https?:|data:image\/|\/)/.test(a.src||a.url);
+A.mvImg=el=>{const m=msgOf(el.dataset.id),pics=((m&&m.attach)||[]).filter(isPic),i=+el.dataset.i||0,im=el.querySelector('img');if(!ICH.Viewer)return;
+  const list=pics.map(a=>({src:a.src||a.url,kind:a.type,name:a.name||a.title||''}));ICH.Viewer.open(Object.assign({kind:'image',name:'',src:im&&im.src},list[i]||{},{list,index:i}))};
+function attachHtml(m){const pics=(m.attach||[]).filter(isPic);return (m.attach||[]).map((a,i)=>{
+  if(isPic(a))return '<button type="button" class="mv-img" data-act="mvImg" data-id="'+esc(m.id)+'" data-i="'+pics.indexOf(a)+'" aria-label="Look at this picture"><img src="'+esc(a.src||a.url)+'" alt="'+esc(a.name||a.title||'image')+'" decoding="async"></button>';
+  if(a.fid&&ICH.Media)return ICH.Media.html(a,m,i);
   return '<span class="mv-file">'+icon(a.type==='video'?'video':a.type==='audio'?'speaker':'file',16)+esc(a.name||a.title||a.type||'file')+(a.fid?' <small>(stored file)</small>':'')+'</span>'}).join('')}
 function msgView(m,hl){const u=U(m.authorId),md=ICH.md?ICH.md(m.text||''):esc(m.text||'');
   return '<div class="mv-msg'+(hl?' hl':'')+'" data-mid="'+esc(m.id)+'">'+(u?ui().avatar(u,40,{deco:false}):'<span class="mv-av0 big">'+icon('friends',20)+'</span>')+
@@ -62,7 +69,7 @@ function detail(g){const St=S();if(!g)return '<div class="mv-empty">'+icon('flag
   let h='<div class="mv-dh"><span class="mv-k k-'+g.k+' big">'+icon(KI[g.k],14)+' '+KIND[g.k]+' report</span><span class="muted sm">first reported '+ago(Math.min(...g.reports.map(r=>r.at||Date.now())))+'</span></div>';
   if(g.k==='m'){const C=MV.ctx[g.key];if(!C)setTimeout(()=>loadCtx(g),0);const dm=String(g.c||'').startsWith('dm_');
     h+='<div class="mv-where">'+icon(dm?'chat':'globe',16)+' '+chatName(g)+'</div>';
-    h+='<div class="mv-chat">'+(!C||C.state==='loading'?'<div class="mv-load"><span class="spin"></span> Loading the messages around it…</div>':
+    h+='<div class="mv-chat" data-id="'+esc(g.key)+'">'+(!C||C.state==='loading'?'<div class="mv-load"><span class="spin"></span> Loading the messages around it…</div>':
       C.state==='err'?'<div class="mv-note err">'+icon('alert',16)+' Couldn’t load this chat ('+esc(C.err||'refused')+'). '+(dm?'A DM can only be read while a report from someone in it is open.':'')+'</div>':
       (C.rows.length?C.rows.map(m=>msgView(m,m.id===g.t)).join(''):'')+(!C.found?'<div class="mv-note">'+icon('trash',16)+' This message has been deleted since it was reported. Here’s what it said:</div>'+msgView({id:g.t,authorId:g.a,text:g.x||'',at:g.at,attach:[]},true):''))+'</div>';
     if(C&&C.found&&g.x){const cur=(C.rows.find(m=>m.id===g.t)||{}).text||'';const plain=ICH.Mentions&&ICH.Mentions.plain?ICH.Mentions.plain(cur):cur;if(plain&&g.x&&!String(g.x).startsWith(plain.slice(0,60)))h+='<div class="mv-note">'+icon('edit',16)+' Edited since it was reported. When reported it said: <q>'+esc(g.x)+'</q></div>'}
@@ -105,28 +112,38 @@ function monitor(sid,key){const M=MV.mon;if(!M||M.sid!==sid||(key&&M.key!==key))
   const mem='<div class="mv-mmem"><div class="mv-mcat">Members — '+(M.members||[]).length+'</div>'+(M.members||[]).slice(0,120).map(id=>personChip(id,String(M.srv&&M.srv.ownerId)===String(id)?'Owner':'')).join('')+'</div>';
   return '<div class="mv-mon">'+left+'<div class="mv-mmain"><div class="mv-mbar">'+icon('eye',16)+' <b>Watching'+(cur?' #'+esc(cur.name):'')+'</b><span class="muted sm">Read-only. You haven’t joined '+esc(M.srv&&M.srv.name||'this server')+' and nobody there can see you.</span>'+
     (sid!==OFF?'<button class="btn danger sm" data-act="mvDelSrvId" data-id="'+esc(sid)+'">'+icon('trash',14)+' Delete server</button>':'')+'</div><div class="mv-mlist" id="mvMlist" data-keep="mvm">'+msgs+'</div></div>'+mem+'</div>'}
-ICH.pages.modview={watch:['users','servers','settings'],
+/* v1.23.2: redraws only touch what changed. The console used to be thrown away and rebuilt every time anyone came online or a
+   profile loaded, every few seconds, which jumped the messages back to the top and reloaded the pictures. */
+let last=null;const MAIN=R0=>last=draw(R0);
+function mounted(page){page.__ph=null;page.__h=last;page.__mv=1;const tb=$('#topbar');if(tb){tb.__ph=null;tb.__h=null}const i=$('#mvQ');if(i&&i.value!==MV.q)i.value=MV.q}
+function soft(R0){const page=$('#page');if(!page||page.dataset.page!=='modview'||!page.__mv||!page.querySelector(':scope>.mv,:scope>.mv-mon')||!isSuper())return false;
+  const html=draw(R0),kind=h=>/^<div class="(mv|mv-mon)"/.exec(h);const a=kind(html),b=kind(last||'');if(!a||!b||a[1]!==b[1])return false;
+  if(html!==last){const ml=$('#mvMlist'),pin=ml&&ml.scrollHeight-ml.scrollTop-ml.clientHeight<60;last=html;ICH.patchHTML(page,html);if(pin&&ml.isConnected)ml.scrollTop=ml.scrollHeight;if(ICH.Media)try{ICH.Media.hydrate(page)}catch(_){}}
+  ICH.patchHTML($('#topbar'),ICH.pages.modview.top(R0));return true}
+ICH.pages.modview={watch:['users','servers','settings'],soft,main:R0=>MAIN(R0),mount(R0,page){mounted(page)},
   title:()=>'Report Console',docTitle:()=>'Report Console',
   top(R0){const g=groups(),n=g?g.length:0,mon=R0.a==='srv';
     return '<div class="tb-left">'+icon('flag',22)+'<h1>Report Console</h1><span class="dotsep"></span><nav class="tabs"><button class="tab'+(mon?'':' active')+'" data-act="go" data-to="modview">Reports'+(n?'<span class="nbadge inline">'+n+'</span>':'')+'</button>'+
       (mon||MV.mon?'<button class="tab'+(mon?' active':'')+'" data-act="go" data-to="modview/srv/'+esc((MV.mon&&(MV.mon.sid+(MV.mon.key?'~'+MV.mon.key:'')))||R0.b||'')+'">'+icon('eye',14)+' Watching '+esc((MV.mon&&MV.mon.srv&&MV.mon.srv.name)||'server')+'</button>':'')+'<button class="tab" data-act="mvWatchAsk">'+icon('search',14)+' Watch a server…</button></nav></div>'},
-  main(R0){if(!isSuper())return ICH.ui.empty('lock','Owner only','Only the owner of Itsuki’s Chat Hub can open the report console.');
+};
+function draw(R0){if(!isSuper())return ICH.ui.empty('lock','Owner only','Only the owner of Itsuki’s Chat Hub can open the report console.');
     if(R0.a==='srv'&&R0.b){const [sid,key]=String(R0.b).split('~');return monitor(sid,key||null)}
     stopMon();const g=groups();
     if(!g)return '<div class="mv-load pad"><span class="spin"></span> Loading reports…</div>';
     const sel=g.find(x=>x.key===MV.sel)||null;
     const shown=g.filter(x=>MV.kind==='all'||x.k===MV.kind);
     const chips=[['all','All',g.length],['m','Messages',g.filter(x=>x.k==='m').length],['s','Servers',g.filter(x=>x.k==='s').length],['u','People',g.filter(x=>x.k==='u').length]];
-    return '<div class="mv"><div class="mv-left"><div class="mv-search">'+icon('search',14)+'<input class="input sm" id="mvQ" placeholder="Search reports" value="'+esc(MV.q)+'" autocomplete="off" data-noemo></div>'+
+    return '<div class="mv"><div class="mv-left"><div class="mv-search">'+icon('search',14)+'<input class="input sm" id="mvQ" placeholder="Search reports" autocomplete="off" data-noemo></div>'+
       '<div class="mv-chips">'+chips.map(([k,l,n])=>'<button class="mv-chip'+(MV.kind===k?' on':'')+'" data-act="mvKind" data-id="'+k+'">'+l+(n?' <span>'+n+'</span>':'')+'</button>').join('')+'</div>'+
       '<div class="mv-list" id="mvList" data-keep="mvl">'+(shown.length?shown.map(row).join(''):'<p class="muted pad">'+(g.length?'Nothing here.':'No reports right now. 🎉')+'</p>')+'</div></div>'+
-      '<div class="mv-right" data-keep="mvr">'+detail(sel)+'</div></div>'}};
+      '<div class="mv-right" data-keep="mvr" data-id="'+esc(sel?sel.key:'none')+'">'+detail(sel)+'</div></div>'}
 /* search filters in place (no redraw while typing) */
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mvQ'){MV.q=e.target.value;const q=MV.q.trim().toLowerCase();document.querySelectorAll('#mvList .mv-row').forEach(r=>{r.hidden=!!q&&!(r.dataset.s||'').includes(q)})}});
 /* after drawing: keep the search filter, scroll the reported message into view once */
 let lastFocus='';
 new MutationObserver(()=>{if(!ICH.route||ICH.route.page!=='modview')return;const q=MV.q.trim().toLowerCase();if(q)document.querySelectorAll('#mvList .mv-row').forEach(r=>{r.hidden=!(r.dataset.s||'').includes(q)});
-  const hl=document.querySelector('.mv-chat .mv-msg.hl,.mv-mlist .mv-msg.hl');const k=(MV.sel||'')+'|'+(MV.mon&&MV.mon.focus||'');if(hl&&k!==lastFocus){lastFocus=k;hl.scrollIntoView({block:'center'})}
+  const hl=document.querySelector('.mv-chat .mv-msg.hl,.mv-mlist .mv-msg.hl');const k=(MV.sel||'')+'|'+(MV.mon&&MV.mon.focus||'');if(hl&&k!==lastFocus){lastFocus=k;hl.scrollIntoView({block:'center'});const bx=hl.closest('.mv-chat,.mv-mlist');/* pictures above it loading push it away: bring it back, until you scroll yourself */
+    if(bx){let mine=false;const stop=()=>{mine=true};['wheel','touchmove','pointerdown'].forEach(ev=>bx.addEventListener(ev,stop,{passive:true,once:true}));const fix=e=>{if(e.target.tagName==='IMG'&&!mine&&hl.isConnected)hl.scrollIntoView({block:'center'})};bx.addEventListener('load',fix,true);setTimeout(()=>bx.removeEventListener('load',fix,true),6000)}}
   else if(!hl){const l=document.getElementById('mvMlist'),M=MV.mon;if(l&&M&&M.msgs&&M.scrolled!==M.key){M.scrolled=M.key;l.scrollTop=l.scrollHeight}}}).observe(document.documentElement,{childList:true,subtree:true});
 /* ---------------- actions ---------------- */
 const G=id=>(groups()||[]).find(x=>x.key===id);

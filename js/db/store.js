@@ -55,7 +55,7 @@ const Store={
   hiddenKind(m){if(!m||m.authorId===Store.meId())return null;return Store.iBlocked(m.authorId)?'blocked':Store.isIgnored(m.authorId)?'ignored':null},
   /* profile as the viewer may see it. If THEY blocked me: banner, badges, about me (and effects) don't load. */
   profileView(u){u=typeof u==='string'?Store.user(u):u;if(!u||u.id===Store.meId()||!Store.blockedMe(u.id))return u;
-    return Object.assign({},u,{banner:{color:'#232428'},badges:[],bio:'',effect:'none',frame:'none',nameplate:'none',connections:[],widgets:[],activity:null,customStatus:'',limited:true})},
+    return Object.assign({},u,{banner:{color:'#232428'},badges:[],bio:'',pbg:'none',effect:'none',frame:'none',nameplate:'none',connections:[],widgets:[],activity:null,customStatus:'',limited:true})},
   unblock(b){return D().del('blocks',Store.meId()+'>'+b)},
   blockedList:()=>D().all('blocks').filter(x=>x.a===Store.meId()).map(x=>x.b),
   friendId:(a,b)=>[a,b].sort().join('|'),
@@ -182,7 +182,14 @@ const Store={
   everyoneOk:(sid,authorId)=>!sid||!Store.server(sid)||Store.can(sid,authorId,'mentionEveryone'),
   mentionCount(chId){const t=Store.readOf(chId),me=Store.me();if(!me)return 0;const c0=D().get('channels',chId),np=Store.pref('notif',{})||{},sid=c0&&c0.serverId;
     /* v1.20: @everyone / @here and @you are switched separately (Settings > Notifications), on top of each server's own setting */
-    const ne=(c0&&Store.notifOf(c0.serverId).noEveryone)||np.everyone===false;if(np.mentions===false&&ne)return 0;const you=np.mentions!==false;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b','i'),ev=/@(everyone|here)\b/i;return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&((you&&re.test(m.text||''))||(!ne&&ev.test(m.text||'')&&Store.everyoneOk(sid,m.authorId))||(you&&Store.repliesToMe(m)))).length},
+    const ne=(c0&&Store.notifOf(c0.serverId).noEveryone)||np.everyone===false,nr=!!(c0&&Store.notifOf(c0.serverId).noRoles)||np.mentions===false;if(np.mentions===false&&ne)return 0;const you=np.mentions!==false;const re=new RegExp('<@'+me.id+'>|@('+String(me.username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b','i'),ev=/@(everyone|here)\b/i;return Store.byChannel(chId).filter(m=>m.at>t&&m.authorId!==me.id&&!Store.hiddenKind(m)&&((you&&re.test(m.text||''))||(!ne&&ev.test(m.text||'')&&Store.everyoneOk(sid,m.authorId))||(!nr&&Store.pingsMyRole(m,sid))||(you&&Store.repliesToMe(m)))).length},
+  /* v1.24.0 role pings, stored like Discord's: <@&roleId> (the short id). They notify the people who have the role when the role
+     allows it ("Allow anyone to @mention this role") or the author may mention @everyone, @here and All Roles. */
+  roleKey:r=>String(r.rid||String(r.id).split(':').pop()),
+  roleByKey:(sid,k)=>sid?Store.roles(sid).find(r=>r.pos>0&&Store.roleKey(r)===k)||null:null,
+  canPingRole:(sid,u,r)=>!!r&&(!!r.mentionable||Store.everyoneOk(sid,u)),
+  pingsMyRole(m,sid){const t=m&&m.text;if(!t||t.indexOf('<@&')<0||!sid)return false;const me=Store.meId(),mem=Store.member(sid,me);if(!mem)return false;const mine=mem.roles||[];
+    return String(t).replace(/```[\s\S]*?```|`[^`\n]+`/g,'').split('<@&').slice(1).some(x=>{const k=/^([A-Za-z0-9_-]{1,40})>/.exec(x),r=k&&Store.roleByKey(sid,k[1]);return !!r&&mine.includes(r.id)&&Store.canPingRole(sid,m.authorId,r)})},
   repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return !!r&&r.authorId===Store.meId()},
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
   sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){

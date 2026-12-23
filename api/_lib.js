@@ -111,8 +111,7 @@ const idOfUid = async uid => { const v = await get('uidToId/' + uid); return v =
 async function role(id) {
   id = String(id);
   if (id === SUPER_ID) return 'super';
-  const [o, s, a, m] = await Promise.all(['owners/' + id, 'secretowner/' + id, 'admin/' + id, 'mods/' + id].map(get));
-  if (o === 1 || o === true || s === 1) return 'owner';
+  const [a, m] = await Promise.all(['admin/' + id, 'mods/' + id].map(get));   // v1.24.0: account 3000 is the only owner
   if (a === 1) return 'admin';
   if (m === 1) return 'mod';
   return 'member';

@@ -28,7 +28,7 @@ function fileIcon(name,kind){const ext=((/\.([a-z0-9]{1,5})$/i.exec(name||'')||[
 
 /* ---------- sensitive-media blur (same rules as pictures: js/features/safety.js) ---------- */
 function isSens(m,idx,a){const S2=ICH.Safety;if(!S2||!m||m.failed)return false;let on=true;try{on=S().pref('privacy.blur',true)!==false}catch(_){}if(!on)return false;
-  if(S2.shown.has(m.id+':f'+idx))return false;if(m.flag==='n'||m.flag==='d'||a.sv==='n'||a.sv==='d')return true;return S2.sensitiveText(m.text)}
+  if(S2.shown.has(m.id+':f'+idx))return false;return S2.movingBad(m,idx,a)}
 const COVER='<span class="sens-cover"><span class="sens-pill">'+icon('eyeoff',16)+'Sensitive content</span><small>Click to show</small></span>';
 /* fit w x h into maxW x maxH */
 function box(a,maxW,maxH,dw,dh){const w=+a.w||dw,h=+a.h||dh,r=Math.min(1,maxW/w,maxH/h);return {w:Math.max(160,Math.round(w*r)),ar:w+'/'+h}}
@@ -230,12 +230,35 @@ async function commitLocal(m){if(ONLINE||!m||!(m.attach||[]).some(a=>a.up))retur
     const cur=ICH.IDB.get('messages',m.id);if(cur)ICH.IDB.put('messages',Object.assign({},cur,{attach:att}))}catch(e){ICH.toast(e&&e.message||'Couldn’t save that file.','err')}}
 
 /* ---------- drag files onto the chat ---------- */
-let dragN=0;const chatEl=()=>document.querySelector('.chat-main,.chatcol,#msgs')&&document.getElementById('composer');
-const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
-document.addEventListener('dragenter',e=>{if(!hasFiles(e)||!chatEl())return;dragN++;document.body.classList.add('fdrop')});
-document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1);if(!dragN)document.body.classList.remove('fdrop')});
-document.addEventListener('dragover',e=>{if(hasFiles(e)&&chatEl())e.preventDefault()});
-document.addEventListener('drop',e=>{dragN=0;document.body.classList.remove('fdrop');if(!hasFiles(e)||!chatEl()||!ICH.Chat||!ICH.Chat.addFiles)return;e.preventDefault();ICH.Chat.addFiles([...e.dataTransfer.files])});
+/* v1.23.2, redone. The old one counted dragenter / dragleave events: a message arriving while you dragged removed the element under
+   the mouse, its dragleave never came, and the count was wrong from then on. A drop anywhere that wasn't the chat made the browser
+   open the file instead of ICH, and a picture dragged from another site was ignored. Now the overlay shows for as long as the
+   browser keeps saying a drag is over the page, a drop anywhere on the page counts, and web pictures are fetched. */
+const chatEl=()=>document.getElementById('msgs')&&document.getElementById('composer');
+const kinds=e=>[...((e.dataTransfer&&e.dataTransfer.types)||[])];let ownDrag=false;
+const hasFiles=e=>!ownDrag&&(kinds(e).includes('Files')||kinds(e).includes('application/x-moz-file'));
+const webPic=e=>!ownDrag&&kinds(e).includes('text/html')&&kinds(e).includes('text/uri-list');   /* a picture (or a link) from another page */
+const onAi=e=>!!(e.target&&e.target.closest&&e.target.closest('#aiChat'));
+let dT=0;const over=on=>{clearTimeout(dT);dT=0;if(on)dT=setTimeout(()=>over(false),400);if(document.body.classList.contains('fdrop')!==on)document.body.classList.toggle('fdrop',on)};
+document.addEventListener('dragstart',()=>{ownDrag=true},true);document.addEventListener('dragend',()=>{ownDrag=false;over(false)},true);
+/* dragend never comes if what you dragged was redrawn away; mouse moves only come when no drag is going on */document.addEventListener('mousemove',()=>{ownDrag=false},{passive:true,capture:true});
+const dragging=e=>{const f=hasFiles(e);if(!f&&!(webPic(e)&&chatEl()))return;if(onAi(e))return;
+  const tg=e.target&&e.target.closest?e.target:null;if(tg&&(tg.closest('input[type=file]')||(!f&&tg.closest('textarea,input'))))return;
+  e.preventDefault();const ok=!!chatEl()&&!document.querySelector('.modal-back');try{e.dataTransfer.dropEffect=ok?'copy':'none'}catch(_){}over(ok&&f)};
+window.addEventListener('dragenter',dragging,true);window.addEventListener('dragover',dragging,true);
+/* folders come as empty files: leave them out */
+function filesOf(dt){const out=[];let dirs=0;const items=[...(dt.items||[])].filter(i=>i.kind==='file');
+  if(items.length)items.forEach(i=>{let en=null;try{en=i.webkitGetAsEntry&&i.webkitGetAsEntry()}catch(_){}if(en&&en.isDirectory){dirs++;return}const f=i.getAsFile();if(f)out.push(f)});
+  if(!out.length&&!dirs)out.push(...(dt.files||[]));if(dirs&&!out.length)ICH.toast('Folders can’t be uploaded. Drop the files inside it instead.','err');return out}
+async function fromWeb(html){const d=new DOMParser().parseFromString(html||'','text/html'),im=d.querySelector('img'),u=im&&im.getAttribute('src')||'';if(!/^(https?:|data:image\/)/i.test(u))return;
+  try{const r=await fetch(u,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;
+    let n='image';try{n=decodeURIComponent(new URL(u).pathname.split('/').pop())||n}catch(_){}if(!/\.\w{2,5}$/.test(n))n=n.slice(0,60)+'.'+b.type.split('/')[1].replace('jpeg','jpg').replace(/\W.*/,'');ICH.Chat.addFiles([new File([b],n.slice(-100),{type:b.type})])}
+  catch(_){ICH.toast('That site doesn’t let its picture be copied. Save it first, then drop the saved file here.','err')}}
+window.addEventListener('drop',e=>{over(false);const f=hasFiles(e),web=!f&&webPic(e);if(!f&&!web)return;if(onAi(e)||(e.target&&e.target.closest&&e.target.closest('input[type=file]')))return;
+  if(web){/* a dragged link into the message box still pastes the link */if(!chatEl()||!/<img\b/i.test(e.dataTransfer.getData('text/html')))return;e.preventDefault();fromWeb(e.dataTransfer.getData('text/html'));return}
+  e.preventDefault();if(document.querySelector('.modal-back'))return;
+  if(!chatEl()||!ICH.Chat||!ICH.Chat.addFiles){ICH.toast(document.getElementById('msgs')?'You can’t send files here right now.':'Open a chat first, then drop the file.','err');return}
+  const l=filesOf(e.dataTransfer);if(l.length)ICH.Chat.addFiles(l)},true);
 
 ICH.Media={html,linkHtml,pendThumb,probe,hydrate,commitLocal,fileIcon,fmtT};
 })();

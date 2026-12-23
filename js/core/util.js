@@ -57,7 +57,10 @@ function md(text,opts){
   const ment=x=>x.replace(/(^|[^\w\/@;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n)){/* v1.21.3: like Discord, it's plain text when the author may not ping everyone */const St=ICH.Store,o=opts||{};if(o.emoAuthor&&St&&St.everyoneOk&&!St.everyoneOk(o.emoSid,o.emoAuthor))return m;return pre+'<span class="at-mention">@'+n+'</span>'}
     const St=ICH.Store;if(!St)return m;let u=St.userByName(n),tail='';if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=St.userByName(t);if(u)tail=n.slice(t.length)}}
     return u?pre+'<span class="at-mention" data-act="profile" data-id="'+u.id+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'+tail:m});
-  const ids=x=>x.replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
+  /* v1.24.0 <@&role>: the role's name in its colour */
+  const rolePing=x=>x.indexOf('&lt;@&amp;')<0?x:x.replace(/&lt;@&amp;([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,r=St&&St.roleByKey?St.roleByKey((opts||{}).emoSid,id):null;if(!r)return '<span class="at-mention dead">@deleted-role</span>';
+    const c=/^#[0-9a-f]{3,8}$/i.test(r.color||'')?r.color:'';return '<span class="at-mention role-mention"'+(c?' style="--rc:'+c+'"':'')+' data-act="rolePing" data-sid="'+esc(r.serverId)+'" data-id="'+esc(r.id)+'" data-un="'+esc(r.name)+'" role="button" tabindex="0">@'+esc(r.name)+'</span>'});
+  const ids=x=>rolePing(x).replace(/&lt;@([A-Za-z0-9_-]{1,40})&gt;/g,(m,id)=>{const St=ICH.Store,u=St&&St.user(id);
     if(!u){try{ICH.Remote&&ICH.Remote.wantLegacyUser&&ICH.Remote.wantLegacyUser(id)}catch(_){}return '<span class="at-mention dead">@unknown-user</span>'}
     return '<span class="at-mention" data-act="profile" data-id="'+esc(u.id)+'" data-un="'+esc(u.username)+'">@'+esc(u.display||u.username)+'</span>'});
   /* <t:1700000000:R> timestamps */

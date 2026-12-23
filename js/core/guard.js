@@ -4,7 +4,7 @@
  *   tickets    new accounts get a signup ticket from the backend before they can claim an account number
  *   updates    a build older than sec/cfg/minBuild (or than the newest release, with forceLatest) is stopped and updated
  *   ban hooks  after staff ban / suspend / delete someone, the backend blocks their network from official-server chat
- *   integrity  the running page is compared with the published launch.html every 12 h; a modified copy is replaced
+ *   integrity  the running page is compared with the published index.html every 12 h; a modified copy is replaced
  * Everything fails OPEN while the switches in sec/cfg are off, so a backend that isn't set up yet never locks anyone out. */
 (function(){
 'use strict';
@@ -177,21 +177,23 @@ G.tamper=function(why){
   try{r.FB.set(r.FB.ref(r.db,'sec/tamper/'+r.me),{at:r.FB.serverTimestamp?r.FB.serverTimestamp():Date.now(),why:String(why).slice(0,80)}).catch(()=>{})}catch(_){}};
 
 /* ---------- is this still the published page? ---------- */
-async function sigOf(root){
-  const parts=Array.from(root.querySelectorAll('script[data-src]')).map(s=>s.textContent);
-  const buf=new TextEncoder().encode(parts.join('\u0000'));
-  const d=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));
-  return Array.from(d).map(b=>b.toString(16).padStart(2,'0')).join('')}
-G.integrity=async function(){
-  if(!window.ICH_BUNDLED||ICH.MODE==='local'||!ICH.Updater||!crypto.subtle)return;
+/* v1.24.0: launch.html is gone. The running scripts are compared with the list in index.html (size + SHA-256 of every file), and
+   that list and the loader with the published index.html. */
+const shaOf=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),b=>b.toString(16).padStart(2,'0')).join('');
+G.integrity=async function(){const M=window.ICH_FILES;
+  if(!window.ICH_BUNDLED||ICH.MODE==='local'||!M||!ICH.Updater||!crypto.subtle)return;
   let last=0;try{last=+localStorage.getItem('ich_int_at')||0}catch(_){}
   if(Date.now()-last<12*3600e3)return;
-  const html=await ICH.Updater.repoText('launch.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
+  const html=await ICH.Updater.repoText('index.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
   try{localStorage.setItem('ich_int_at',String(Date.now()))}catch(_){}
   const off=new DOMParser().parseFromString(html,'text/html');
   const offBuild=(off.querySelector('meta[name="ich-build"]')||{}).content;
   if(offBuild!==ICH.BUILD_ID)return;                       // the published build is newer: that's an update, the updater handles it
-  if(await sigOf(document)===await sigOf(off))return;      // identical: fine
+  const ld=d=>((d.querySelector('script[data-ich="loader"]')||{}).textContent||'').trim();let same=ld(document)===ld(off);
+  if(same){const want=new Map(M.files.map(f=>[f[0],f[2]])),run=Array.from(document.querySelectorAll('script[data-src]'));
+    if(run.length!==M.files.filter(f=>/\.js$/.test(f[0])).length)same=false;
+    for(const s of run){if(!same)break;const t=s.textContent.replace(/\n\/\/# sourceURL=[^\n]*$/,'');if(await shaOf(t)!==want.get(s.dataset.src))same=false}}
+  if(same)return;                                          // identical: fine
   G.tamper('modified page');
   let again=false;try{again=sessionStorage.getItem('ich_int_swap')==='1';sessionStorage.setItem('ich_int_swap','1')}catch(_){}
   if(again)return;                                         // one swap per tab, never a loop

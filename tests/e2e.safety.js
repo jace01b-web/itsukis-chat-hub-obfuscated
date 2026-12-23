@@ -1,0 +1,13 @@
+/* tests/e2e.safety.js - v1.24.0: the real picture checker in the real page. IMGS=<folder of ordinary photos> NSFW=<node_modules with nsfwjs + @tensorflow/tfjs>
+ *   NODE_PATH=$(npm root -g) node tests/e2e.safety.js   (site on http://127.0.0.1:8123/) */
+'use strict';const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+(async()=>{const b=await chromium.launch(),c=await b.newContext(),p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>/safety/.test(m.text())&&er.push(m.text()));
+ await c.route(/cdn\.jsdelivr\.net\/npm\/(.*)/,r=>{const f=/npm\/(.*)$/.exec(r.request().url())[1].replace(/@\d[\d.]*/,'');const q=path.join(process.env.NSFW,f);r.fulfill({status:fs.existsSync(q)?200:404,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fs.existsSync(q)?fs.readFileSync(q):''})});
+ await p.goto('http://127.0.0.1:8123/index.html?mode=local');await p.waitForFunction(()=>window.ICH&&ICH.Safety);
+ const l=fs.readdirSync(process.env.IMGS).filter(f=>/jpe?g$/i.test(f)).filter((_,i)=>i%+(process.env.STEP||10)===0);let bad=[];const t0=Date.now();
+ for(const f of l){const d='data:image/jpeg;base64,'+fs.readFileSync(path.join(process.env.IMGS,f)).toString('base64');const v=await p.evaluate(x=>ICH.Safety.check(x),d).catch(e=>'ERR '+e.message);if(v!=='c')bad.push(f+':'+v)}
+ console.log(l.length+' ordinary photos, marked: '+bad.length,bad,Math.round((Date.now()-t0)/l.length)+' ms each',er.slice(0,3));
+ console.log('GIF frames + video:',await p.evaluate(async()=>{const cv=document.createElement('canvas');cv.width=320;cv.height=200;const g=cv.getContext('2d');let n=0;const t=setInterval(()=>{g.fillStyle='hsl('+(n++*20)+',70%,50%)';g.fillRect(0,0,320,200)},40);const r=new MediaRecorder(cv.captureStream(25),{mimeType:'video/webm'}),ch=[];r.ondataavailable=e=>ch.push(e.data);r.start();await new Promise(z=>setTimeout(z,1500));await new Promise(z=>{r.onstop=z;r.stop()});clearInterval(t);
+   const v=await ICH.Safety.checkMoving('video',URL.createObjectURL(new Blob(ch,{type:'video/webm'}))).catch(e=>'ERR '+e);const gif=Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),c=>c.charCodeAt(0));const w=await ICH.Safety.checkMoving('gif',URL.createObjectURL(new Blob([gif],{type:'image/gif'}))).catch(e=>'ERR '+e);
+   const T=ICH.Safety.sensitiveText,X=ICH.Safety.verdictOf;return {v,w,words:['I want a gun skin','lean on me','weed the garden','nsfw warning','not nsfw','nudes'].map(T),explicit:X([[0,.1,.1,.7,.1]]),swim:X([[.1,0,.2,.05,.65]]),corner:X([[.3,.1,.5,.05,.05],[.1,.1,.7,.1,0],[0,.02,.02,.94,.02]])}}));
+ await b.close()})();

@@ -339,10 +339,13 @@ const parseStreak=s=>{const m=/^(\d{1,5}),(\d{1,6})$/.exec(String(s||''));return
 ICH.streakOf=u=>{const p=parseStreak(u&&u.streak);if(!p)return 0;return p.d>=dayNum()-1?p.n:0};
 ICH.streakChip=u=>{const n=ICH.streakOf(u);return n>=2?'<span class="streak-chip" data-tip="'+n+'-day login streak" aria-label="'+n+'-day login streak">🔥'+n+'</span>':''};
 let streakDone=0,streakBusy=false;
+{const _s=ICH.onSuspended;ICH.onSuspended=function(me){try{const id=String(me&&me.id||S().meId()||''),k='ich-susp-day:'+id;if(id&&!lsGet(k,''))lsSet(k,String(dayNum()))}catch(_){}return _s&&_s.apply(this,arguments)}}
 async function bumpStreak(){if(!ONLINE||!ICH.ready||streakBusy||!R()||!R().getT)return;const me=String(S().meId()||'');if(!me)return;const t=dayNum();if(streakDone===t)return;streakBusy=true;
   try{let v;try{v=await R().getT('ich2/users/'+me+'/streak',9000)}catch(_){return}
     const p=parseStreak(v);if(p&&p.d===t){streakDone=t;return}
-    const n=p&&p.d===t-1?Math.min(99999,p.n+1):1;
+    /* v1.23.2: days you couldn't get in because of a suspension don't break the streak (this browser noted when it started) */
+    const sk='ich-susp-day:'+me,sd=+lsGet(sk,'')||0,held=!!(p&&sd&&p.d<t-1&&p.d>=sd-1);if(sd)try{localStorage.removeItem(sk)}catch(_){}
+    const n=p&&(p.d===t-1||held)?Math.min(99999,p.n+1):1;
     await R().update({['ich2/users/'+me+'/streak']:n+','+t});streakDone=t;
     if(n>=2)ICH.toast('🔥 '+n+'-day login streak!'+(n%7===0?' That’s '+(n/7)+' week'+(n===7?'':'s')+' in a row.':''),'ok')}
   catch(e){if(!/denied/i.test(e&&e.message||''))streakDone=0;else streakDone=t}

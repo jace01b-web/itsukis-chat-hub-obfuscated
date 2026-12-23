@@ -137,10 +137,15 @@ ICH.render=function(full){
    decorative animations pause (profile effects, nameplates, decorations, snow), and the page redraws at most
    about once a second instead of five times. Messages, notifications, sounds, voice and videos keep working.
    Click or move the mouse over ICH and everything is back at once. */
+/* v1.23.2: the class that holds the animations still (html.ich-away) makes the browser restyle every element, up to half a second on
+   a Chromebook, and alt+tab paid for it twice. A hidden page doesn't need it (nothing animates there), so it's only put on when the
+   page has been in view but unfocused for 3 seconds (next to a game). Switching tabs or windows back and forth never touches it. */
 ICH.away=false;
-(function(){let t=0,moved=0;const H=document.documentElement;
+(function(){let t=0,moved=0,ct=0;const H=document.documentElement;
+  const hold=a=>{clearTimeout(ct);ct=0;if(!a){if(H.classList.contains('ich-away'))H.classList.remove('ich-away');return}
+    ct=setTimeout(()=>{ct=0;if(ICH.away&&!document.hidden)H.classList.add('ich-away')},3000)};
   const calc=()=>document.hidden||(!document.hasFocus()&&Date.now()-moved>4000);
-  const upd=()=>{t=0;const a=calc();if(a===ICH.away)return;ICH.away=a;H.classList.toggle('ich-away',a);try{window.dispatchEvent(new CustomEvent('ich-away',{detail:a}))}catch(_){}
+  const upd=()=>{t=0;const a=calc();if(a===ICH.away){if(a&&!document.hidden&&!ct&&!H.classList.contains('ich-away'))hold(true);return}ICH.away=a;hold(a);try{window.dispatchEvent(new CustomEvent('ich-away',{detail:a}))}catch(_){}
     if(!a&&changed.size&&ICH.refresh)ICH.refresh([])};
   const soon=ms=>{clearTimeout(t);t=setTimeout(upd,ms)};
   window.addEventListener('blur',()=>soon(1200));window.addEventListener('focus',()=>soon(0));document.addEventListener('visibilitychange',()=>soon(0));

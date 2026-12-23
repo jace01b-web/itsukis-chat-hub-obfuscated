@@ -87,8 +87,8 @@ Voice.occupants=occupantsOf;
 Voice.memberOf=id=>VS.members[id]||null;
 ICH.voiceOcc=Voice.occupants;
 ICH.simVoice=chId=>{if(ONLINE)return [];const c=S().channel(chId);if(!c)return[];return S().membersOf(c.serverId).map(m=>m.userId).filter(u=>u!==S().meId()&&S().presence(u)==='online').slice(0,2)};
-let watching=false;
-function watch(){if(watching||!ONLINE||!R()||!R().ready)return;watching=true;
+let watching=0;
+function watch(){if(!ONLINE||!R()||!R().ready||watching===R().gen)return;watching=R().gen;
   R().listenRaw('voice/members',val=>{VS.members=val&&typeof val==='object'?val:{};kicked();sync();soft();checkRing()});
   R().listenRaw('.info/connected',c=>{if(c===true){VS.upAt=Date.now();setTimeout(kicked,1500)}else VS.lostAt=Date.now()},null,'conn:voice');
   R().listenRaw('voice/smod',(val,err)=>{if(err)return;VS.smod=val&&typeof val==='object'?val:{};enforce();VS.peers.forEach(audioMute);soft()});
@@ -330,12 +330,19 @@ async function startShare(){if(!v.channel||v.share)return;if(!canVideo())return 
   if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return ICH.toast('This browser can’t share the screen (phones and some Chromebooks can’t).','err');
   if(policyBlocks('display-capture'))return framedHelp('screen');
   const q=shareQ(),opts={video:shareVideo(q),audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'};
+  /* v1.23.2 echo: "Share system audio" on an entire screen records everything the computer plays, the call included, so everyone
+     heard themselves come back. Browsers that can leave this page's own sound out (restrictOwnAudio) are told to. The others aren't
+     offered system sound (a tab's sound still works), and if it comes anyway while others are in the call, it isn't sent. */
+  let ownOut=false;try{ownOut=!!navigator.mediaDevices.getSupportedConstraints().restrictOwnAudio}catch(_){}
+  if(ownOut)opts.audio.restrictOwnAudio=true;else opts.systemAudio='exclude';
   try{try{VS.scr=await navigator.mediaDevices.getDisplayMedia(opts)}catch(e){if(e&&e.name==='TypeError'){delete opts.systemAudio;delete opts.selfBrowserSurface;VS.scr=await navigator.mediaDevices.getDisplayMedia(opts)}else throw e}}
   catch(e){if(/NotAllowed|Abort/.test(String(e&&e.name||'')))return;return ICH.toast('Couldn’t share your screen.','err')}
   if(!v.channel){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null;return}
   const t=scrTrack();if(t){hintFor(t,q);t.onended=()=>stopShare()}
+  let cut=false;{const s0=scrAudio();if(s0){let surf='',own;try{surf=t&&t.getSettings().displaySurface||''}catch(_){}try{own=s0.getSettings().restrictOwnAudio}catch(_){}
+    if(surf==='monitor'&&(!ownOut||own===false)&&occupantsOf(v.channel).length>1){cut=true;VS.scr.removeTrack(s0);s0.stop();ICH.toast('Sharing without sound: this browser can’t keep the call out of your screen’s sound, so everyone would hear an echo. Share a tab instead for sound, or update your browser.')}}}
   const sa=scrAudio();if(sa){try{sa.contentHint='music'}catch(_){}}
-  else if(!VS.saHint&&/Chrome|Edg/.test(navigator.userAgent||'')){VS.saHint=true;ICH.toast('Sharing without sound. For sound, share a tab (turn on “Share tab audio”) or your entire screen (turn on “Share system audio”).')}
+  else if(!cut&&!VS.saHint&&/Chrome|Edg/.test(navigator.userAgent||'')){VS.saHint=true;ICH.toast('Sharing without sound. For sound, share a tab (turn on “Share tab audio”) or your entire screen (turn on “Share system audio”).')}
   v.share=true;media(meId()+':scr').srcObject=VS.scr;VS.focus=meId()+':scr';VS.peers.forEach(feed);pubFlags();paint();ICH.refresh(['presence'])}
 function stopShare(silent){if(VS.scr){VS.scr.getTracks().forEach(t=>t.stop());VS.scr=null}const was=v.share;v.share=false;dropMedia(meId()+':scr');if(VS.focus===meId()+':scr')VS.focus=null;
   if(silent)return;VS.peers.forEach(feed);if(was)pubFlags();paint();ICH.refresh(['presence'])}

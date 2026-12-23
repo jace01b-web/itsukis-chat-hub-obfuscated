@@ -15,14 +15,14 @@ const del=(who,from)=>makeSim(RULES,seed()).update('u'+who,{['messages/global/m'
 ok(del(104,101),'admin deletes a member’s message');
 ok(del(104,106),'admin deletes a mod’s message');
 ok(!del(104,105),'admin can’t delete another admin’s message');
-ok(!del(104,103),'admin can’t delete an owner’s message');
+ok(del(104,103),'v1.24.0: the old owners list protects nobody');
 ok(!del(104,3000),'admin can’t delete 3000’s message');
 ok(del(104,104),'admin deletes their own');
 ok(del(106,101),'mod deletes a member’s message (unchanged)');
 ok(!del(106,104),'mod can’t delete an admin’s message (unchanged)');
 ok(!del(106,107),'mod can’t delete another mod’s message (unchanged)');
 ok(!del(106,3000),'mod can’t delete 3000’s message (they could before)');
-ok(del(103,104),'owner deletes an admin’s message (unchanged)');
+ok(del(3000,104),'3000 deletes an admin’s message');ok(!del(103,104),'v1.24.0: the old owners list gives nothing');
 ok(!del(101,102),'a member can’t delete someone else’s message (unchanged)');
 {const s=seed();s.banned={104:true};ok(!makeSim(RULES,s).update('u104',{'messages/global/m101':null},T0).ok,'a banned admin can’t delete')}
 console.log('rules.admindel: '+pass+' passed, '+fail+' failed');process.exit(fail?1:0);

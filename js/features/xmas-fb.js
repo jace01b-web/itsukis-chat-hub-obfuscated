@@ -79,12 +79,27 @@ function roll(u,t){const x=u.x,d=dayN(t),w=weekN(t);
   if(!x.q||x.q.d!==d){const ids=X.DAILY.filter(q=>q.id!=='door'||X.adventToday(t)).map(q=>q.id).sort((a,b)=>h32(meId()+':'+d+':'+a)-h32(meId()+':'+d+':'+b)).slice(0,E.quests.perDay);x.q={d,ids,done:{}}}
   if(!x.wq||x.wq.w!==w)x.wq={w,done:{},qn:0,hits:0,msgs:0,doors:0,rx:0,days:{}};
   /* Firebase drops empty objects and arrays: put them back */
-  x.q.done=x.q.done||{};x.q.ids=x.q.ids||[];x.wq.done=x.wq.done||{};x.wq.days=x.wq.days||{};['qn','hits','msgs','doors','rx','hourly','claims'].forEach(k=>{x.wq[k]=num(x.wq[k])});x.wq.days[d]=1;
+  x.q.done=x.q.done||{};x.q.ids=x.q.ids||[];x.wq.done=x.wq.done||{};swapClaims(u,t);x.wq.days=x.wq.days||{};['qn','hits','msgs','doors','rx','hourly','claims'].forEach(k=>{x.wq[k]=num(x.wq[k])});x.wq.days[d]=1;
   if(u.ww!==w){u.ww=w;u.wb=num(FB.raw&&FB.raw.sf)}   /* the weekly board counts from here (the rules check wb = the old total) */
   return u}
+/* v1.23.2: "Claim a Christmas Pass reward" can't be done once your Pass is finished (nothing left to claim, or the only Orb tiers
+   left need a lot more earned Snowflakes). Then you get another quest instead: the next one in your own order for the day, so it
+   can't be re-rolled. The weekly "Claim 6" is swapped the same way. claimsNear = rewards you have, or could soon have, to claim. */
+function claimsNear(u,within){const gold=goldHere(),sf=num(u.sf),earned=sf-num(u.sp),cls=String(u.cls||',');
+  return Object.entries(RW()).filter(([k,r])=>r&&typeof r==='object'&&/^[fg]\d+$/.test(k)&&(k[0]==='f'||gold)&&!cls.includes(','+k+',')&&r.need-(r.o?earned:sf)<=within).length}
+const WSUB=['msgs100','hourly20','quests8','days5','snow15'];
+function swapClaims(u,t){const x=u.x,q=x.q,w=x.wq;try{
+  const i=q&&q.ids?q.ids.indexOf('claim1'):-1;
+  if(i>=0&&!(q.done||{}).claim1&&!num((x.c||{}).claims)&&!claimsNear(u,300)){const d=q.d,alt=X.DAILY.filter(z=>z.id!=='claim1'&&!q.ids.includes(z.id)&&(z.id!=='door'||X.adventToday(t))).map(z=>z.id).sort((a,b)=>h32(meId()+':'+d+':'+a)-h32(meId()+':'+d+':'+b))[0];if(alt)q.ids[i]=alt}
+  if(w&&w.w===weekN(t)&&!w.sub){const l=X.weeklyFor(w.w).map(z=>z.id);if(l.includes('claims6')&&!(w.done||{}).claims6&&num(w.claims)+claimsNear(u,1500)<6)w.sub=WSUB.find(z=>!l.includes(z))||null}
+  }catch(e){console.warn('[xmas] quest swap',e&&e.message)}}
+/* this week's challenges for me */
+const weeklyMine=(u,t)=>{const s=u.x.wq&&u.x.wq.sub;return X.weeklyFor(weekN(t)).map(q=>q.id==='claims6'&&s?X.WEEKLY.find(z=>z.id===s)||q:q)};
+FB.weekly=()=>weeklyMine(roll(base(),now()),now());
+FB.wProgress=id=>num(wProgress(roll(base(),now()),id,now()));
 const sum=u=>SRC.reduce((a,k)=>a+num(u[k]),0);
 /* the page's view of my progress (same shape the backend used to send) */
-function rich(){const u=base(),t=now(),d=dayN(t),x=u.x,cl={f:{},g:{}};
+function rich(){const u=base(),t=now(),d=dayN(t),x=u.x,cl={f:{},g:{}};if(x.q&&x.q.d===d)swapClaims(u,t);
   u.cls.split(',').filter(Boolean).forEach(k=>{cl[k[0]]=cl[k[0]]||{};cl[k[0]][+k.slice(1)]=1});
   const hits=Object.entries(FB.hits||{}).map(([id,at])=>[id,num(at)]).sort((a,b)=>a[1]-b[1]);
   return {sf:num(u.sf),sp:num(u.sp),st:{n:u.st,fz:u.fz,last:u.ld||null},cl,adv:x.adv||{},hide:FB.lbh,noSnow:x.noSnow===true,
@@ -171,7 +186,7 @@ async function settle(){if(!isLive())return [];const out=[];
       x.q.done[id]=t;x.wq.qn++;const qs=E.quests.sf*BX();u.sq+=qs;u.qn=u.qd===d?u.qn+1:1;u.qd=d;ev(u,qs,'quest');
       try{await commit(u);out.push(['quest',id])}catch(e){x.q.done[id]=-1}did=true;break}
     if(did)continue;
-    for(const q of X.weeklyFor(weekN(t))){if(x.wq.done[q.id]||num(wProgress(u,q.id,t))<q.n)continue;
+    for(const q of weeklyMine(u,t)){if(x.wq.done[q.id]||num(wProgress(u,q.id,t))<q.n)continue;
       x.wq.done[q.id]=t;const ws=E.quests.weeklySf*BX();u.sw+=ws;u.wn=u.wk===weekN(t)?u.wn+1:1;u.wk=weekN(t);ev(u,ws,'weekly');
       try{await commit(u);out.push(['weekly',q.id])}catch(e){}did=true;break}
     if(did)continue;
@@ -488,12 +503,13 @@ FB.start=function(onChange){if(FB.started||!FB.on()||!meId()||!R()||!R().listenR
   r.listenRaw('xmas/lbh/'+me,v=>{FB.lbh=v===true});
   r.listenRaw('xmas/removed/'+me,v=>{FB.removed=v||null;FB.push()});
   r.listenRaw('xmas/role/'+me,v=>{FB.roles=v&&typeof v==='object'?v:{};FB.push()});
-  let mw=null;const watchMt=()=>{const w=weekN(now());if(w===mw)return;if(mw!=null)r.unlisten('xmas/mt/'+mw);mw=w;r.listenRaw('xmas/mt/'+w,v=>{FB.mt=v&&typeof v==='object'?v:{};FB.push()})};watchMt();setInterval(watchMt,60e3);
+  const gen=r.gen;let mw=null;const watchMt=()=>{if(r.gen!==gen)return;const w=weekN(now());if(w===mw)return;if(mw!=null)r.unlisten('xmas/mt/'+mw);mw=w;r.listenRaw('xmas/mt/'+w,v=>{FB.mt=v&&typeof v==='object'?v:{};FB.push()})};watchMt();setInterval(watchMt,60e3);
   r.listenRaw('xmas/rw/v',v=>{FB.rwLive=v||null});
   seedTable().catch(()=>{});setTimeout(()=>{santaPair().catch(()=>{})},4000);
   /* prizes wait for staff roles to load (staff are never ranked), then check again every hour */
-  setTimeout(()=>{const go=()=>payWeeks().catch(()=>{}).then(()=>finalize()).catch(()=>{});go();setInterval(go,3600e3)},20000);   /* weeks first: the end-of-event notice is the last word */
+  setTimeout(()=>{const go=()=>r.gen!==gen||!r.me?0:payWeeks().catch(()=>{}).then(()=>finalize()).catch(()=>{});go();setInterval(go,3600e3)},20000);   /* weeks first: the end-of-event notice is the last word */
   return true};
+FB.reset=()=>{Object.assign(FB,{started:false,raw:null,gold:false,cfgo:{},hits:{},lbh:false,removed:null,roles:{},mt:{},santa:null,rwLive:null,ownerReady:false,queue:Promise.resolve()})};
 /* things the daily quests count, recorded as they happen */
 function bump(key,n){if(!FB.started||!isLive())return;enqueue(async()=>{const t=now(),u=roll(base(),t);u.x.c[key]=num(u.x.c[key])+(n||1);if(key==='rx')u.x.wq.rx=num(u.x.wq.rx)+(n||1);
   await commit(u,null,false).catch(()=>{});await settle().catch(()=>{})})}

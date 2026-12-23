@@ -104,7 +104,7 @@ function serverSidebar(){
   if(!s)return '';
   const member=S().isMember(sid,me)&&!S().isBanned(sid,me);
   const acc=/^#[0-9a-fA-F]{6}$/.test(s.acc||'')?s.acc:'';/* v1.21: the server's accent colour */
-  let h='<div class="srv-head'+(s.banner?' has-bn':'')+(acc?' has-acc':'')+'"'+(s.banner||acc?' style="'+(s.banner?'--sbn:url('+esc(s.banner)+');':'')+(acc?'--sacc:'+acc:'')+'"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
+  let h='<div class="srv-head'+(s.banner?' has-bn':'')+(acc?' has-acc':'')+'"'+(s.banner||acc?' style="'+(s.banner?'--sbn:url('+esc(s.banner)+');':'')+(acc?'--sacc:'+acc:'')+'"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+(ui.srvMilestone?ui.srvMilestone(sid):'')+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
     const bN=+s.boosts||0,bL=Math.max(0,Math.min(3,+S().boostLevel(sid)||0)),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));
@@ -145,6 +145,7 @@ function userArea(){
   if(ICH.Voice&&ICH.Voice.panelHtml)h+=ICH.Voice.panelHtml();else if(voice.channel){const c=S().channel(voice.channel);h+='<div class="vc-card"><div class="vc-top"><span class="vc-ok">'+icon('speaker',16)+' Voice Connected'+(ICH.MODE==='online'?'':' <em>(simulated)</em>')+'</span><button class="ibtn sm" data-act="leaveVoice" data-tip="Disconnect" aria-label="Disconnect">'+icon('phone',16)+'</button></div><small>'+esc(c?c.name:'')+'</small></div>'}
   const line=me.activity&&S().presence(me)!=='offline'?'<span class="up-act">'+icon(me.activity.type==='listening'?'music':'gamepad',13)+esc(me.activity.name)+' •</span>':esc(me.customStatus||me.username);
   const np=me.nameplate&&me.nameplate!=='none';
+  if(ICH.MyMusic)h+=ICH.MyMusic.bar();/* v1.24.0 */
   h+='<div class="userpanel'+(np?' np np-'+me.nameplate:'')+'">'+(np?ui.nameplateBg(me.nameplate):'')+'<button class="up-id" data-act="accountPop" aria-label="Open account menu">'+ui.avatar(me,32,{status:true})+'<span class="up-t"><b>'+ui.name(me)+'</b><small>'+line+'</small></span></button>'+
    '<span class="up-grp"><button class="ibtn'+(voice.mute?' off':'')+'" data-act="toggleMute" data-tip="'+(voice.mute?'Unmute':'Mute')+'" aria-label="Mute">'+icon(voice.mute?'micoff':'mic',20)+'</button><button class="ibtn chev" data-act="devMenu" data-k="input" data-tip="Input Options" aria-label="Input options">'+icon('down',12)+'</button></span>'+
    '<span class="up-grp"><button class="ibtn'+(voice.deaf?' off':'')+'" data-act="toggleDeaf" data-tip="'+(voice.deaf?'Undeafen':'Deafen')+'" aria-label="Deafen">'+icon(voice.deaf?'deaf':'headphones',20)+'</button><button class="ibtn chev" data-act="devMenu" data-k="output" data-tip="Output Options" aria-label="Output options">'+icon('down',12)+'</button></span>'+
@@ -256,7 +257,10 @@ ICH.ctx.channel=(id,e)=>{const c=S().channel(id),me=S().meId();if(!c)return;cons
   document.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const it=e.target.closest&&e.target.closest('#rail .rail-item.srv');if(!it)return;
     D={it,sid:it.dataset.sid,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse',id:e.pointerId};
     if(D.touch)D.hold=setTimeout(()=>{if(D&&!D.on){start({clientX:D.x,clientY:D.y},it)}},380)});
-  document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;if(D.on){e.preventDefault();move(e);return}
+  document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;
+    /* v1.23.2: the button was let go outside the window: finish there instead of sticking to the mouse */if(!D.touch&&e.buttons===0){end(D.on);return}
+    /* the rail redrew between pressing and moving: carry on with the new copy of the same server */if(!D.on&&!D.it.isConnected){const n=items().find(x=>x.dataset.sid===D.sid);if(!n){D=null;return}D.it=n}
+    if(D.on){e.preventDefault();move(e);return}
     const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);if(D.touch){if(far>10){clearTimeout(D.hold);D=null}return}if(far>6)start(e,D.it)},{passive:false});
   document.addEventListener('touchmove',e=>{if(D&&D.on)e.preventDefault()},{passive:false});
   document.addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id)end(true)});

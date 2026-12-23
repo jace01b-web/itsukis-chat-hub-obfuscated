@@ -40,7 +40,7 @@ function qProgress(u,qid,t){if(FBM())return ICH.XmasFB.qProgress(qid);const c=u.
     case 'snow3':return u.sb&&u.sb.d===X.dayKey(t)?num(u.sb.n):0;
     case 'door':{const n=X.adventToday(t);return n&&u.adv&&u.adv[n]?1:0}
     default:return num(p[qid])}}
-function wProgress(u,qid,t){const wq=u.wq||{};
+function wProgress(u,qid,t){if(FBM())return ICH.XmasFB.wProgress(qid);/* v1.23.2: claims6 and hourly20 always showed 0 */const wq=u.wq||{};
   switch(qid){case 'days5':return Object.keys(wq.days||{}).length;case 'streak7':return u.st&&u.st.last>=X.dayKey(t)-1?num(u.st.n):0;
     case 'quests8':return num(wq.qn);case 'snow15':return num(wq.hits);case 'msgs100':return num(wq.msgs);case 'doors5':return num(wq.doors);
     default:return num((wq.p||{})[qid])}}
@@ -60,7 +60,7 @@ function V(){const base=XS.v||{},u=XS.u;const t=now(),d=X.dayKey(t),w=X.weekKey(
   const sf=num(u.sf);
   const quests=(u.q&&u.q.d===d&&u.q.ids?u.q.ids:(base.quests||[]).map(q=>q.id)).map(qid=>{const q=X.DAILY.find(x=>x.id===qid);if(!q)return null;const done=u.q&&u.q.d===d&&u.q.done?u.q.done[qid]:0;
     return {id:qid,t:q.t,n:q.n,have:Math.min(q.n,u.q&&u.q.d===d?qProgress(u,qid,t):0),done:!!done,noSf:done<0}}).filter(Boolean);
-  const weekly=X.weeklyFor(w).map(q=>({id:q.id,t:q.t,n:q.n,have:Math.min(q.n,u.wq&&u.wq.w===w?wProgress(u,q.id,t):0),done:!!(u.wq&&u.wq.w===w&&(u.wq.done||{})[q.id])}));
+  const weekly=(FBM()?ICH.XmasFB.weekly():X.weeklyFor(w)).map(q=>({id:q.id,t:q.t,n:q.n,have:Math.min(q.n,u.wq&&u.wq.w===w?wProgress(u,q.id,t):0),done:!!(u.wq&&u.wq.w===w&&(u.wq.done||{})[q.id])}));
   return Object.assign({},base,{sf,tier:tierInfo(sf),cl:u.cl||{},adv:u.adv||{},hide:u.hide===true,streak:u.st||{n:0,fz:0},gold,quests,weekly,
     chat:{today:u.c&&u.c.d===d?num(u.c.sf):0,cap:E.chat.dailyCap,net:!!(u.c&&u.c.d===d&&u.c.net)},
     snow:{thrown:num(u.sb&&u.sb.t),hitBy:num(u.sb&&u.sb.h),today:u.sb&&u.sb.d===d?num(u.sb.n):0,recent:u.sbr||[],off:u.noSnow===true},
@@ -115,7 +115,10 @@ function startOnline(){if(XS.started||!ONLINE||!R()||!R().ready||!R().listenRaw|
   if(phase()!=='over')setTimeout(()=>status(true),5000)}
 function startLocal(){if(XS.started||ONLINE||!meId())return;XS.started=true;XS.live=null;onState(Local.state().u);status(true)}
 /* sign-in / sign-out: (re)start once the app is up */
-setInterval(()=>{if(!ICH.ready||!meId()){if(XS.started&&!meId()){XS.started=false;XS.u=null;XS.v=null;XS.lastTier=null;XS.hitSeen=null}return}
+setInterval(()=>{const gen=ONLINE&&R()?R().gen:0;
+  /* v1.23.2: signed out and in again without a reload: start over, or the event showed the last account's progress, frozen */
+  if(XS.started&&XS.gen!=null&&XS.gen!==gen){XS.started=false;XS.u=null;XS.v=null;XS.lastTier=null;XS.hitSeen=null;meterW=null;if(ICH.XmasFB&&ICH.XmasFB.reset)ICH.XmasFB.reset();wfeWant.clear();Object.keys(WFE).forEach(k=>delete WFE[k]);wfeMineSeen=null}
+  XS.gen=gen;if(!ICH.ready||!meId()){if(XS.started&&!meId()){XS.started=false;XS.u=null;XS.v=null;XS.lastTier=null;XS.hitSeen=null}return}
   if(ONLINE)startOnline();else startLocal();if(ONLINE&&XS.started&&!FBM())watchMeter()},1500);
 
 /* ======================= little celebrations ======================= */

@@ -3,6 +3,7 @@
  *   @          the 5 people most recently active here who are online (you included), then other people online
  *   @name      the 5 closest matches: exact, then starts with, then a word starting with, then containing (online and
  *              recently active people first). @everyone / @here are offered to people allowed to use them.
+ *   @role      v1.24.0: this server's roles you may ping (shown under the members)
  *   #          this server's text channels (5, in sidebar order);  #name  the closest channel names
  *   v1.18 in a DM, @ only offers the people in it (the other person first, then you); anyone else only by their exact
  *   username or account number: @<67> (which is also sent as a ping to account 67).
@@ -69,12 +70,19 @@ function channels(c,q){const sid=c.ch&&c.ch.serverId;if(!sid)return [];const hid
   all.forEach((x,i)=>{const n=String(x.name||'').toLowerCase();const s=n===ql?0:n.startsWith(ql)?1:n.split(/[-_]+/).some(w=>w.startsWith(ql))?2:n.includes(ql)?3:9;if(s<9)sc.push([x,s,i])});
   return sc.sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,MAX).map(x=>x[0])}
 
+/* v1.24.0: roles you may ping here: "Allow anyone to @mention this role" is on, or you may mention everyone and all roles */
+const RM='\u2060';/* an invisible mark after the @ in a role's pill, so a role is never mixed up with a person of the same name */
+function pingRoles(c,q){const sid=c.ch&&c.ch.serverId;if(!sid)return [];const me=S().meId(),ql=q.toLowerCase(),sc=[];
+  S().roles(sid).forEach((r,i)=>{if(!(r.pos>0)||!S().canPingRole(sid,me,r))return;const n=String(r.name||'').toLowerCase();const s=!ql?3:n===ql?0:n.startsWith(ql)?1:n.split(/[\s._-]+/).some(w=>w.startsWith(ql))?2:n.includes(ql)?3:9;if(s<9)sc.push([r,s,i])});
+  return sc.sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,q?MAX:3).map(x=>x[0])}
+const roleByName=(sid,n)=>{if(!sid)return null;n=String(n||'').toLowerCase();return S().roles(sid).find(r=>r.pos>0&&String(r.name||'').trim().slice(0,38).toLowerCase()===n.slice(0,38))||null};
 /* ---------- the popup ---------- */
 let ac=null,dismissed=null;/* Esc: stay closed for this @/# until you start another one */
 function close(){if(ac){ac.el.remove();ac=null}}
 function rowsHtml(){const c=ac.c,sid=c.ch&&c.ch.serverId;
-  if(ac.kind==='@')return '<div class="mac-h">Members</div>'+ac.list.map((x,i)=>{const on=i===ac.i?' on':'';
+  if(ac.kind==='@')return (ac.list[0]&&ac.list[0].role?'':'<div class="mac-h">Members</div>')+ac.list.map((x,i)=>{const on=i===ac.i?' on':'';
       if(x.special)return '<div class="mac-r sp'+on+'" data-i="'+i+'" role="option" aria-selected="'+(i===ac.i)+'"><span class="mac-ic">'+AT+'</span><span class="mac-n">@'+x.special+'</span><span class="mac-u">'+esc(x.desc)+'</span></div>';
+      if(x.role)return (i&&ac.list[i-1].role?'':'<div class="mac-h">Roles</div>')+'<div class="mac-r'+on+'" data-i="'+i+'" role="option" aria-selected="'+(i===ac.i)+'"><span class="mac-ic"><i class="mac-rd" style="background:'+esc(x.role.color||'#99aab5')+'"></i></span><span class="mac-n" style="color:'+esc(x.role.color||'inherit')+'">@'+esc(x.role.name)+'</span><span class="mac-u">Notifies everyone with this role</span></div>';
       const u=x,col=roleColor(sid,u.id),nk=nickOf(sid,u.id);
       return '<div class="mac-r'+on+'" data-i="'+i+'" role="option" aria-selected="'+(i===ac.i)+'"><span class="mac-av">'+ui().avatar(u,24,{status:true,deco:false})+'</span><span class="mac-n"'+(col?' style="color:'+esc(col)+'"':'')+'>'+esc(nk||u.display||u.username)+'</span><span class="mac-u">'+esc(u.username)+'</span></div>'}).join('');
   return '<div class="mac-h">Text Channels</div>'+ac.list.map((x,i)=>{const cat=x.parent&&ICH.IDB.get('channels',x.parent);
@@ -87,12 +95,13 @@ function update(t){if(!t||t.selectionStart!==t.selectionEnd)return close();const
   if(kind==='#'&&!/^[a-z0-9_-]*$/i.test(q))return close();
   let list=kind==='@'?users(c,q):channels(c,q);
   if(kind==='@'){const sid=c.ch&&c.ch.serverId,ql=q.toLowerCase();
-    if(sid&&S().can(sid,S().meId(),'mentionEveryone'))[['everyone','Notify everyone who has permission to view this channel.'],['here','Notify everyone online who has permission to view this channel.']].forEach(([k,d])=>{if(k.startsWith(ql))list=list.concat({special:k,desc:d})})}
+    if(sid&&S().can(sid,S().meId(),'mentionEveryone'))[['everyone','Notify everyone who has permission to view this channel.'],['here','Notify everyone online who has permission to view this channel.']].forEach(([k,d])=>{if(k.startsWith(ql))list=list.concat({special:k,desc:d})});
+    list=list.concat(pingRoles(c,q).map(r=>({role:r})))}
   if(!list.length)return close();
   if(!ac){const el=document.createElement('div');el.className='mac';document.body.appendChild(el);ac={el,i:0}}
   const same=ac.kind===kind&&ac.q===q;ac.t=t;ac.c=c;ac.kind=kind;ac.q=q;ac.start=pos-q.length-1;ac.list=list;if(!same)ac.i=0;ac.i=Math.min(ac.i,list.length-1);draw()}
 function pick(i){if(!ac)return;const x=ac.list[i],t=ac.t;if(!x)return;const end=t.selectionStart;
-  const v=ac.kind==='#'?'#'+x.name:x.special?'@'+x.special:'@'+x.username;t.setRangeText(PL+v+PR+' ',ac.start,end,'end');close();t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}
+  const v=ac.kind==='#'?'#'+x.name:x.role?'@'+RM+String(x.role.name).trim().replace(/[\u2068\u2069\n]/g,'').slice(0,38):x.special?'@'+x.special:'@'+x.username;t.setRangeText(PL+v+PR+' ',ac.start,end,'end');close();t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}
 let raf=0;const isBox=t=>t&&(t.id==='composer'||t.id==='editBox');
 document.addEventListener('input',e=>{if(!isBox(e.target))return;const t=e.target;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>update(t))},true);
 document.addEventListener('keyup',e=>{if(isBox(e.target)&&/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key))update(e.target)},true);
@@ -128,19 +137,21 @@ const sidOf=chId=>{try{return S().channelServerId(chId)||null}catch(_){return nu
 function encode(text,sid){if(!text||(text.indexOf('@')<0&&text.indexOf('#')<0&&text.indexOf(PL)<0))return String(text||'').replace(/[⁨⁩]/g,'');
   return outsideCode(text,part=>{
     part=part.replace(PILL,tok=>{const k=tok[1],n=tok.slice(2,-1);
+      if(k==='@'&&n[0]===RM){const r=roleByName(sid,n.slice(1));return r?'<@&'+S().roleKey(r)+'>':'@'+n.slice(1)}
       if(k==='@'){if(/^(everyone|here)$/i.test(n))return '@'+n.toLowerCase();const u=byUsername(n);return u?'<@'+u.id+'>':'@'+n}
       const c=sid&&chanByName(sid,n);return c?'<#'+c.id+'>':'#'+n});
     /* v1.18: @<67> pings account 67 (like <@67>) */
     part=part.replace(/@<(\d{1,12})>/g,'<@$1>');
     part=part.replace(/(^|[^\w\/@<;])@([a-zA-Z0-9_.-]{1,32})/g,(m,pre,n)=>{if(/^(everyone|here)$/i.test(n))return m;let u=byUsername(n),tail='';
-      if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=byUsername(t);if(u)tail=n.slice(t.length)}}return u?pre+'<@'+u.id+'>'+tail:m});
+      if(!u){const t=n.replace(/[.\-]+$/,'');if(t&&t!==n){u=byUsername(t);if(u)tail=n.slice(t.length)}}if(!u&&sid){/* typed out in full: @mods */const r=roleByName(sid,n);if(r&&S().canPingRole(sid,S().meId(),r))return pre+'<@&'+S().roleKey(r)+'>'}return u?pre+'<@'+u.id+'>'+tail:m});
     if(sid)part=part.replace(/(^|[\s(])#([a-z0-9_-]{1,40})(?![\w-])/gi,(m,pre,n)=>{const c=chanByName(sid,n);return c?pre+'<#'+c.id+'>':m});
     return part.replace(/[⁨⁩]/g,'')})}
 /* message text -> box text (for editing): ids back into pills */
-function toEditable(text){return String(text||'').replace(/<@([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const u=S().user(id);return u&&u.username?PL+'@'+u.username+PR:m})
+const roleIn=k=>{const c=ctx(),sid=c&&c.ch&&c.ch.serverId;return (sid&&S().roleByKey(sid,k))||ICH.IDB.all('roles').find(r=>r.pos>0&&S().roleKey(r)===k)||null};
+function toEditable(text){return String(text||'').replace(/<@&([A-Za-z0-9_-]{1,40})>/g,(m,k)=>{const r=roleIn(k);return r?PL+'@'+RM+String(r.name).trim().slice(0,38)+PR:m}).replace(/<@([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const u=S().user(id);return u&&u.username?PL+'@'+u.username+PR:m})
   .replace(/<#([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const c=ICH.IDB.get('channels',id);return c?PL+'#'+c.name+PR:m})}
 /* message text -> readable text. names:'display' (previews) or 'username' (copying: pastes back as pings) */
-function plain(text,names){const un=names==='username';return String(text||'').replace(/<@([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const u=S().user(id);
+function plain(text,names){const un=names==='username';return String(text||'').replace(/<@&([A-Za-z0-9_-]{1,40})>/g,(m,k)=>{const r=roleIn(k);return '@'+(r?r.name:'deleted-role')}).replace(/<@([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const u=S().user(id);
     if(!u&&ICH.Remote&&ICH.Remote.wantLegacyUser)try{ICH.Remote.wantLegacyUser(id)}catch(_){}return '@'+(u?(un?u.username:(u.display||u.username)):'unknown-user')})
   .replace(/<#([A-Za-z0-9_-]{1,40})>/g,(m,id)=>{const c=ICH.IDB.get('channels',id);return '#'+(c?c.name:'deleted-channel')}).replace(/[⁨⁩]/g,'')}
 /* plain text pasted / typed -> pills where it names someone / a channel exactly */

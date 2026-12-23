@@ -5,10 +5,10 @@
  *   - tab in the background -> restarts straight away (you aren't looking, nothing is lost)
  *   - tab in view -> a "new version" bar with Restart; it also restarts by itself the next time you leave the tab.
  * Restarting:
- *   - opened from the launcher (launch.html in a frame): asks the launcher to load the new build
+ *   - opened from the launcher (index.html in a frame): asks the launcher to load the new build
  *     ({type:'ich:update'}); if the launcher is an older one that doesn't answer, the page fetches the new
- *     launch.html itself and swaps to it (as a fresh blob: page).
- *   - the normal multi-file site (index.html on a real address): reloads.
+ *     index.html itself and swaps to it (as a fresh blob: page).
+ *   - on a real address next to its files: reloads. (tools/loader.js only downloads the files that changed.)
  * Sources, in order: raw.githubusercontent (fresh, ~5 min cache) -> the GitHub API's latest commit + jsDelivr pinned
  * to that commit (never stale) -> jsDelivr / Statically by branch (can be hours behind, so only a NEWER build counts).
  * The GitHub API allows 60 calls an hour per network, so it is only asked when raw fails, and its answer is reused. */
@@ -53,7 +53,7 @@ async function restart(manual){if(restarting)return;if(!manual&&latest&&triedRec
   try{window.parent&&window.parent!==window&&window.parent.postMessage({type:'ich:update',build:latest&&latest.build},'*')}catch(_){}
   await new Promise(r=>setTimeout(r,1500));window.removeEventListener('message',onMsg);if(answered)return;
   /* an older launcher: swap to the new build ourselves */
-  try{const html=await repoText('launch.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
+  try{const html=await repoText('index.html',t=>/<\/html>/i.test(t)&&/name="ich-build"/.test(t));
     /* we share the launcher's origin, so we can reload our own frame with the new page; otherwise open it as a blob: page */
     let fe=null;try{fe=window.frameElement}catch(_){}
     if(fe&&'srcdoc' in fe){fe.srcdoc=html;return}

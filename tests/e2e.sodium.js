@@ -1,5 +1,5 @@
 /* tests/e2e.sodium.js - v1.22 Chat Hub inside Sodium, end to end, with NO backend: the real Sodium page opens its Chat Hub
- * app, which loads THIS launch.html (GitHub / jsDelivr requests are answered from this folder). Every database read and
+ * app, which loads THIS index.html (GitHub / jsDelivr requests are answered from this folder). Every database read and
  * write goes through firebase/rules.json (tests/rulesim.js).
  *   NODE_PATH=$(npm root -g) SODIUM_HTML=/path/to/sodium/index.html node tests/e2e.sodium.js
  * Checks: Sodium-only sign-up (name, DOB, profile), auto sign-in, Add Password, regular login with it, relink after the
@@ -37,7 +37,7 @@ const AUTH_SHARE='window.__FAKE_USERS=(function(){try{if(window.top!==window&&wi
 const AUTH_PATCH='(function(){const F=window.__ICH_FAKE_FB;if(!F)return;const U=window.__FAKE_USERS;const bad=()=>{const e=new Error("auth/invalid-credential");e.code="auth/invalid-credential";return e};'+
   'F.EmailAuthProvider={credential:(e,pw)=>({e:String(e).toLowerCase(),pw})};F.reauthenticateWithCredential=async(u,c)=>{const r=U[String(u.email).toLowerCase()];if(!r||r.pw!==c.pw)throw bad()};'+
   'F.updatePassword=async(u,n)=>{U[String(u.email).toLowerCase()].pw=n}})();';
-const VER=fs.readFileSync(path.join(ROOT,'version.json'),'utf8'),LAUNCH=fs.readFileSync(path.join(ROOT,'launch.html'),'utf8');
+const VER=fs.readFileSync(path.join(ROOT,'version.json'),'utf8'),LAUNCH=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 async function newPage(b,seedUsers){const ctx=await b.newContext({viewport:{width:1400,height:950}});const p=await ctx.newPage();
   const errs=[];p.on('pageerror',e=>errs.push(e.message));p.__errs=errs;
   await p.exposeFunction('__fbGet',async(pth,cons,uid)=>{if(pth==='.info/serverTimeOffset')return 0;if(pth==='.info/connected')return true;
@@ -54,7 +54,8 @@ async function newPage(b,seedUsers){const ctx=await b.newContext({viewport:{widt
     const cors={'access-control-allow-origin':'*','access-control-expose-headers':'*'};
     if(/api\.github\.com\/repos\/[^/]+\/[^/]+\/commits\//.test(u))return r.fulfill({status:200,headers:Object.assign({'content-type':'text/plain','x-ratelimit-remaining':'50'},cors),body:'a'.repeat(40)});
     if(/\/version\.json/.test(u))return r.fulfill({status:200,headers:Object.assign({'content-type':'application/json'},cors),body:VER});
-    if(/\/launch\.html/.test(u))return r.fulfill({status:200,headers:Object.assign({'content-type':'text/html'},cors),body:LAUNCH});
+    if(/\/index\.html/.test(u))return r.fulfill({status:200,headers:Object.assign({'content-type':'text/html'},cors),body:LAUNCH});
+    /* v1.24.0: index.html downloads the site's files itself */{const m=/itsukis-chat-hub-obfuscated(?:@[^\/]+|\/main)\/((?:js|css|holiday)\/[^?]+)/.exec(u);if(m&&fs.existsSync(path.join(ROOT,m[1])))return r.fulfill({status:200,headers:cors,body:fs.readFileSync(path.join(ROOT,m[1]))})}
     return r.abort()});
   pages.add(p);return p}
 const ichFrame=p=>p.frames().find(f=>f!==p.mainFrame()&&/ICH|Itsuki/.test(f.name()+'')||false)||p.frames().find(f=>f.url()==='about:srcdoc');

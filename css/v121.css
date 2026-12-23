@@ -71,7 +71,11 @@
 .pc-foot{display:flex;align-items:center;gap:8px}
 
 /* ---------- login streak ---------- */
-.streak-chip{display:inline-flex;align-items:center;gap:1px;margin-left:6px;padding:0 6px;height:20px;border-radius:10px;font-size:12px;font-weight:700;vertical-align:middle;
+/* v1.23.2: a long or fancy display name squashed the chip (the number fell under the flame). It never shrinks or wraps; the name does. */
+.pc-name{flex-wrap:wrap;min-width:0}.pc-name>.nm{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.streak-chip img.emo{width:14px;height:14px;margin:0;vertical-align:0;flex:none}
+.pc-name .streak-chip{margin-left:0}
+.streak-chip{flex:none;white-space:nowrap;line-height:1;letter-spacing:0;font-family:var(--font,inherit);display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:0 6px;height:20px;border-radius:10px;font-size:12px;font-weight:700;vertical-align:middle;
   background:linear-gradient(90deg,rgba(255,122,47,.22),rgba(240,178,50,.18));color:#ffb15c;border:1px solid rgba(255,122,47,.35)}
 
 /* ---------- What's New ---------- */

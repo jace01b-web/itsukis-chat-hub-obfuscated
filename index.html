@@ -13,142 +13,197 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Itsuki's Chat Hub</title>
 <meta name="color-scheme" content="dark light">
-<meta name="ich-build" content="1.4.0 standalone rebuild">
-<!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: launch.html is one big inline bundle.) -->
+<meta name="ich-build" content="1.24.0+20261223.034702">
+<!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: the loader below adds the site’s files that way.) -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800;900&family=Archivo+Black&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=BioRhyme:wght@700&family=Cherry+Bomb+One&family=Chicle&family=MuseoModerno:wght@700&family=Pixelify+Sans:wght@600&family=Zilla+Slab:wght@700&family=Pacifico&family=Orbitron:wght@700&family=Creepster&family=Mountains+of+Christmas:wght@700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/shell.css">
-<link rel="stylesheet" href="css/components.css">
-<link rel="stylesheet" href="css/social.css">
-<link rel="stylesheet" href="css/chat.css">
-<link rel="stylesheet" href="css/profile.css">
-<link rel="stylesheet" href="css/store.css">
-<link rel="stylesheet" href="css/servers.css">
-<link rel="stylesheet" href="css/settings.css">
-<link rel="stylesheet" href="css/auth.css">
-<link rel="stylesheet" href="css/discord.css">
-<link rel="stylesheet" href="css/controls.css">
-<link rel="stylesheet" href="css/responsive.css">
-<link rel="stylesheet" href="css/v111.css">
-<link rel="stylesheet" href="css/xmas.css">
-<link rel="stylesheet" href="css/holiday.css">
-<link rel="stylesheet" href="css/media.css">
-<link rel="stylesheet" href="css/embeds.css">
-<link rel="stylesheet" href="css/frames.css">
-<link rel="stylesheet" href="css/mentions.css">
-<link rel="stylesheet" href="css/editor.css">
-<link rel="stylesheet" href="css/lite.css">
-<link rel="stylesheet" href="css/v121.css">
-<link rel="stylesheet" href="css/motion.css">
-<link rel="stylesheet" href="css/mobile.css">
-<link rel="stylesheet" href="css/gallery.css">
-<link rel="stylesheet" href="css/avmedia.css">
-<link rel="stylesheet" href="css/calls.css">
-<link rel="stylesheet" href="css/search.css">
-<link rel="stylesheet" href="css/dprofile.css">
-<link rel="stylesheet" href="css/xmas6.css">
-<link rel="stylesheet" href="css/emoji.css">
-<link rel="stylesheet" href="css/modview.css">
-<link rel="stylesheet" href="css/sodium.css">
+<style>#boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#1a1a1e;color:#a5a7ad;font:500 15px/1.4 "Noto Sans",system-ui,sans-serif;z-index:999;text-align:center;padding:24px}#boot p{margin:0;max-width:420px}.boot-spin{width:36px;height:36px;border:4px solid #3a3b42;border-top-color:#5865f2;border-radius:50%;animation:ldspin .8s linear infinite}@keyframes ldspin{to{transform:rotate(360deg)}}</style>
 </head>
 <body>
 <div id="app"></div>
-<div id="boot"><div class="boot-spin"></div><p>Opening your local database...</p></div>
+<div id="boot"><div class="boot-spin"></div><p>Loading…</p></div>
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
-<!-- Load order matters: each file may only use things defined above it at load time. -->
-<script src="js/core/shield.js"></script>
-<script src="js/core/version.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/filter-data.js"></script>
-<script src="js/core/guard.js"></script>
-<script src="js/core/updater.js"></script>
-<script src="js/core/util.js"></script>
-<script src="js/core/icons.js"></script>
-<script src="js/db/idb.js"></script>
-<script src="js/db/xmas-config.js"></script>
-<script src="js/db/remote.js"></script>
-<script src="js/db/files.js"></script>
-<script>if(ICH.MODE==='online')ICH.IDB=ICH.Remote.api;</script>
-<script src="js/db/catalog.js"></script>
-<script src="js/db/quests-data.js"></script>
-<script src="js/core/art.js"></script>
-<script src="js/db/entitlements.js"></script>
-<script src="js/db/store.js"></script>
-<script src="js/db/seed.js"></script>
-<script src="js/core/app.js"></script>
-<script src="js/ui/menu.js"></script>
-<script src="js/ui/modal.js"></script>
-<script src="js/core/legal.js"></script>
-<script src="js/ui/controls.js"></script>
-<script src="js/ui/decos.js"></script>
-<script src="js/ui/components.js"></script>
-<script src="js/ui/fx.js"></script>
-<script src="js/ui/xmas-art.js"></script>
-<script src="js/ui/xmas-art2.js"></script>
-<script src="js/ui/xmas-art3.js"></script>
-<script src="js/ui/xmas-art4.js"></script>
-<script src="js/ui/xmas-art5.js"></script>
-<script src="js/features/auth.js"></script>
-<script src="js/features/shell.js"></script>
-<script src="js/features/social.js"></script>
-<script src="js/vendor/gifenc.js"></script>
-<script src="js/features/avatar-media.js"></script>
-<script src="js/features/profile.js"></script>
-<script src="js/features/account.js"></script>
-<script src="js/features/chat.js"></script>
-<script src="js/features/msgsearch.js"></script>
-<script src="js/features/media.js"></script>
-<script src="js/features/servers.js"></script>
-<script src="js/features/server-panels.js"></script>
-<script src="js/features/favorites.js"></script>
-<script src="js/features/notify.js"></script>
-<script src="js/features/voice.js"></script>
-<script src="js/features/search.js"></script>
-<script src="js/features/shop.js"></script>
-<script src="js/features/quests.js"></script>
-<script src="js/features/settings.js"></script>
-<script src="js/db/legacy-import.js"></script>
-<script src="js/features/legacy-import-ui.js"></script>
-<script src="js/features/online.js"></script>
-<script src="js/features/sodium.js"></script>
-<script src="js/features/requests.js"></script>
-<script src="js/features/security-center.js"></script>
-<script src="js/features/reports.js"></script>
-<script src="js/features/modview.js"></script>
-<script src="js/features/giphy.js"></script>
-<script src="js/features/gifs.js"></script>
-<script src="js/features/orbs.js"></script>
-<script src="js/features/typing.js"></script>
-<script src="js/core/emoji-data.js"></script>
-<script src="js/features/rich.js"></script>
-<script src="js/features/mentions.js"></script>
-<script src="js/features/reactions.js"></script>
-<script src="js/features/emojipack.js"></script>
-<script src="js/features/safety.js"></script>
-<script src="js/features/embeds.js"></script>
-<script src="js/features/vusblock.js"></script>
-<script src="js/features/ich111.js"></script>
-<script src="js/features/sendcheck.js"></script>
-<script src="js/features/xmas-fb.js"></script>
-<script src="js/features/xmas.js"></script>
-<script src="js/holiday/events.js"></script>
-<script src="js/holiday/music.js"></script>
-<script src="js/features/guardian.js"></script>
-<script src="js/features/supporters.js"></script>
-<script src="js/features/gamenight.js"></script>
-<script src="js/features/cursors.js"></script>
-<script src="js/features/pet.js"></script>
-<script src="js/features/ai.js"></script>
-<script src="js/features/stags.js"></script>
-<script src="js/core/changelog.js"></script>
-<script src="js/features/v121.js"></script>
-<script src="js/features/motion.js"></script>
-<script src="js/core/boot.js"></script>
+<script data-ich="loader">window.ICH_FILES={"build":"1.24.0+20261223.034702","n":20261223034702,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
+["css/base.css",7994,"b368b6a403cd9f9c02a312abfd7aa8d2dc6fad34e21ae01d62723be901b0272a"],
+["css/shell.css",16671,"6b10337d6407504adcd00c54e64c609ccc48e1bde2404269328ade57796c810a"],
+["css/components.css",50431,"ca36a05de65926a004e57730429f94076567a1989001dd566835230b639e8f95"],
+["css/social.css",5060,"d885e155aeeb6f98ed04ed656db60f9371ba65d14f2bf9fdfd7fee6eef1df534"],
+["css/chat.css",29326,"643d556d11f4fe29732b07492f61861f267df97147ffcdab1a697f3d99109138"],
+["css/profile.css",12686,"365b26dd62ceab64aaa1643f33dc6ed7841d8a4b348563fa4ff1da91026f647a"],
+["css/store.css",15380,"714813d81cdf6678be77197ce720d65b23fca062a596ab40031379fe889be9a7"],
+["css/servers.css",24071,"9e89a069f7a632b79039b9fb21dc9935526fdc97e3109af74ef3630f4f8fb671"],
+["css/settings.css",15071,"d14f486f754e6875564f55908b08d87fdafb0f5a8ff445663ba2c94ba216802e"],
+["css/auth.css",10650,"f2a4a3715204334d767fd77f0844d38a0c570544f34f99816552c34eb99ce6f9"],
+["css/discord.css",45065,"a3016e2ed73614ca9a30b87f747c361275d76bd0a2ee16a991d733a0539e666d"],
+["css/controls.css",9314,"b0020b6a5171a2c737ec675aa57650e09fafd20efa05c853e2d3bf57254b2f31"],
+["css/responsive.css",7064,"bdc27394e9f94fa8691f3b6500835f62548c35eb1ee8b098236ce2f80332dede"],
+["css/v111.css",11967,"4245fce55717c5f186c25b4fbcfb33989fb25966d2c56ab5b080483180dcce57"],
+["css/xmas.css",48821,"f1c6ad450dc66440627e28e16282e89006a4092b48574869a2df71aef63ceb0f"],
+["css/holiday.css",4501,"e1c1bdca56d53b233df232a86f1fc04c4d507b1f64a50ecd32d672ad89ccda7b"],
+["css/media.css",17763,"4e32a369f5512271c4711793d886efba204e01e2b3b2eee99c1c9b3012fa6b59"],
+["css/embeds.css",6605,"fc7c1308c7e6502cc9f9687f6c11e2382ba374f829ed387ad1eb3196d2920090"],
+["css/frames.css",16206,"2ab342cca7652487739246152d48026a14c38b4fb595a918942a102d0038282c"],
+["css/mentions.css",4367,"02b933ff8ecf395e58e1abfe47cce40cb83cdd274df115ccf30b529e0440c8f4"],
+["css/editor.css",15860,"d0da4af369e8b32a033cf9a0abf28c344e921baf07b97de859e94aa9ebc71ff1"],
+["css/lite.css",9987,"e50ee34a17dc5b56c2430c1fb2276aaa181188ee25242e3d2b465bebb4e098e4"],
+["css/v121.css",10728,"b1240a5511ad61823980c6d80d0baa05c192b3fab6ff5608a8ba279bda36ffce"],
+["css/motion.css",4956,"b0e8c63fec87b092d787709fb846969d788bd74e2838f447840f886783fee7aa"],
+["css/mobile.css",1966,"69beedb2bdbc88bc80492703600c8023ff8189ebaf13a86e27a803c925392ff3"],
+["css/gallery.css",4363,"5f333c115660ba0267a665b73818aac322683ff9306a2a1a4cf5cae267d4e781"],
+["css/avmedia.css",2292,"e84295276f8e8d7547244c71cd96758112406b4f241b657d4630ac97e4b57026"],
+["css/calls.css",11629,"5ccc0d98ebd3068ebfc2e6d60607afda2ef9277c5f16f510c2d0832af9ed2ae1"],
+["css/search.css",5947,"f9d35804b8f0ef3619555e285eafb465021dc00479a96cde1ff30d826acc4b7e"],
+["css/dprofile.css",10159,"1debd41e181a2bd822ea9f77c62d6f48c3cfa1d46a9b2cb940773853474da98d"],
+["css/xmas6.css",8476,"cf913a89d5690b107626d665be689ffc62667af37b7064a4431565ffd1311594"],
+["css/emoji.css",3265,"2db3af3595cefe870ddf09bc080ca8dec92590e9fe6e5ac54e25ddffbdbd357d"],
+["css/modview.css",8030,"00e190b77e7e35ca217f8d6073ad88483aaea717d5bc89b04852c25533fadf9f"],
+["css/sodium.css",3871,"0c2893083347a2e8a39de81938990f6e04155ffeb86f80065a883d4901eeeaa4"],
+["css/v124.css",6157,"378cd01a103593e4df570976534c7dab886f7ae55693550cb24e49c07ca89cc6"],
+["js/core/shield.js",6497,"0d3f2c4ab7692d189f98ac7df823f24ee9d2613525f73f901ce85ccb597fb41d"],
+["js/core/version.js",438,"93fadbdc6dd8e8eb82f74e4a1b43089260af8dcd7ff82c38e1390e8ec7ba9928"],
+["js/core/config.js",4567,"c79d4f20e44d6a33043f46a9d8a8813b6a3e673a733692e47c9dfb0978452990"],
+["js/core/filter-data.js",781,"e90a759d9e56f76afb794f10a027f160d8db30483f71304c8d42ad4a17d5d19b"],
+["js/core/guard.js",17101,"0c7a353fa98c0dc0a368c1afc17f00d4f7ee09062aaab2f59879f9870ff2cc93"],
+["js/core/updater.js",7352,"4a1972980d7e3872e7f9e3e796543f4c5c30ea1934b4e02fe76ec82ca9a260a9"],
+["js/core/util.js",12386,"796b0484003f6884cd9212212edf463a088935619b928c39cb3eaabf248adf17"],
+["js/core/icons.js",22731,"ccc849e35dfb82ed110ba8ce9f957b61626ffcea2266f5e87371c7b3f9bb2f63"],
+["js/db/idb.js",6746,"8626d7a5fc26079ce68958068d082020d762373a890dc9d5c69d1ba0476762da"],
+["js/db/xmas-config.js",44734,"0d303562c863362e83f12eca283a50a788201a590b7ba4571b4f33b5ebba002d"],
+["js/db/remote.js",131361,"cf1c4c65ad93badb16e11e527aa71f0d78a4528d57d86729dcac340adbb3c53f"],
+["js/db/files.js",11891,"32d5efce5e8793f1e84cc291ae1018c811089cef27a7bba33c22865d688928ff"],
+["js/db/mode.js",177,"0f7d08e9047bfe43ecc7be498dedbfc9a35ff887fcb927795112ae819fb5102b"],
+["js/db/catalog.js",7886,"ae183fd87d963f330949e2506a35c4b4633a69259ab313afca7052fb660c8fa1"],
+["js/db/quests-data.js",1971,"aa9380a53af90c8a59383eb3cd5116d0303b6b59d9327612adad1199ce04e7d4"],
+["js/core/art.js",9127,"77d040851a9a255244b4432507b904ecf5956692463ab94a40c021f4ed7ce0a4"],
+["js/db/entitlements.js",4125,"e0892ecc623b795610713101f39273a4c9d2829c0199330475679dbe900f53dd"],
+["js/db/store.js",50027,"257ac38e94ba6cf4ef7ffc23c7435a1760840b2861dcfa2299120bed056bb01a"],
+["js/db/seed.js",18262,"97a4bb1b14353c1e6db0d195757abf9b9cdb28f65f4455b5471e4fdb3d084dcf"],
+["js/core/app.js",19094,"b70025b555a157dfbb10dfce49f161fb871df4b78d0dbd945ab327f37fe00157"],
+["js/ui/menu.js",4287,"9aa9a92e1a4fe1841d323c81a20246fccb5dfd6bedccdd7822c29d442a89e1f9"],
+["js/ui/modal.js",5717,"13eb42e79a1e5bac65631c25c5a2c12b2235070c1cabc8f68634d1b2e3daeee3"],
+["js/core/legal.js",4732,"e1c58ef684c650c742fea49920ee410172bbcd607d98f345b083a9c15b0456a4"],
+["js/ui/controls.js",13887,"e85b11d2c0886b3204e583b33b27b6ba0769b35fdd0c4335123c38101f587a2a"],
+["js/ui/decos.js",13983,"50a3ebcd7c6c99c5d618184d4c14e60d921f8e30e5e6a915bdac74bfddcd90fb"],
+["js/ui/components.js",10960,"e1e5410ef52256e5f0c5a87d610286f31cbfd3e506f9a4e5008a8a8595a84ac6"],
+["js/ui/fx.js",12775,"a39f7e90646197ed35e084cd225c64c898d048cddf18f5346b60cc306b9f5895"],
+["js/ui/xmas-art.js",18328,"597cf7c61acb88b5b5980856052dfab0f2e6f14bce58cdfe938b6b7e28e3d36a"],
+["js/ui/xmas-art2.js",62217,"b08cc8a6f0ec858f3a254b797d6d2bd137206e011d6bde11395879612e024624"],
+["js/ui/xmas-art3.js",9147,"bd2c4352d42af378f0bc1f9232d13f3877922a52fb6c6701fc2a8b1fb46f6bdf"],
+["js/ui/xmas-art4.js",49471,"c871984eeee76e80edfcb2899f0114917135fe2909307627acd7357e66160314"],
+["js/ui/xmas-art5.js",78389,"df814d9064257969d17d79918722ca9d7ba3f8be4cb0191c9ed91316c46e41d6"],
+["js/features/auth.js",23677,"5b0c919c54155806f3d9bebda0fe280db73a763472ac3d848cb83a5f74c2797d"],
+["js/features/shell.js",39172,"dbac10ed197bd02541ec44b7b44c1ddb0b25caba2c52c817beb774a5017b51e2"],
+["js/features/social.js",16888,"bd1fdb3331429ba46e0fc5187d1c3e0abceef91153330b01944920298cc81ff0"],
+["js/vendor/gifenc.js",10433,"7409b6cc77bdae6fbcc7d3d043fefb1dd437083957be29a2a6d4637d1b28d512"],
+["js/features/avatar-media.js",14803,"52fab405a836f6bd89c79d2b715f03227785000e72274b72b03621915ce3bb15"],
+["js/features/profile.js",74968,"6b81795dcbf12fcd121d16a4a04d887f05bf5e5f446096147bd85665d78dab29"],
+["js/features/account.js",4264,"788a966353b01ac34ff91bef303aeeb90f21c2712e57ca39f2ff94cc71671ba7"],
+["js/features/chat.js",88864,"6997af38b50760fac377ca632a34cb26e03bd3937ecc8d03e9d292026ec3383a"],
+["js/features/msgsearch.js",29884,"f797f909e6126d93c41c3def6d6a9a9570860462221daca595a877f4f2bc3457"],
+["js/features/media.js",36115,"71911ae35c35b753717595220f1dbae1f385eccee6436c6127a9ebeaba8344b6"],
+["js/features/servers.js",52058,"beae7632069458c6c313ed2ff831b5538e385016dfaa168f953b46d0e668e3ea"],
+["js/features/server-panels.js",10833,"7b819690a230345c9eeefcb664b091a31738e16b7f5777d442bc0e305ea3ae06"],
+["js/features/favorites.js",3087,"426cdf4df43f51e44bd4793da0f10101a402631c61e8ae30ce44c7b4719fdb27"],
+["js/features/notify.js",11545,"60ee70b1389ba9d2f6a4abf1254511864ce6298b1bfcf8dd31f9f7a5b9e3a4a4"],
+["js/features/voice.js",93769,"c4a00fbe3319fd8f2cb1a2cae4d977ebf54a5be226f1f9f5e4df0ba8941d9c4a"],
+["js/features/search.js",4880,"f6ba3ba4c2c9b8ae33587b49b87153b6b6fad957dea070701fc67c8ec8656787"],
+["js/features/shop.js",20716,"8763e79cc9766837fedffa8022d2949cd1d0be0ab6b4309593f692bb26a79165"],
+["js/features/quests.js",5320,"e306653124507be5ee03c507bcf341f0ee48c4bc67ae01326456ea50645ad1a1"],
+["js/features/settings.js",37865,"aae746bf956f1221ce9fc7d00a0019ef2758ed4b3efc8209bbd62d72af1f23ef"],
+["js/db/legacy-import.js",14920,"a9b3ee972cc9a5e515083b0b47665857cc03c65e6ad173a8f38d2107fa4372fd"],
+["js/features/legacy-import-ui.js",4960,"9ad4e43edc3d6caffad650d16bc09d8bcbfd6c31fbd42683a0f9cbeb8ed0867b"],
+["js/features/online.js",80555,"442f87d8e3bc10d2f13abacbdf758e50fc5a6097c4d303aaa00760dd9660bf86"],
+["js/features/sodium.js",31964,"c9e14d2c58c55b0d4785b885195f49d46f7a2684947d4739bb31d5e8f95d75a9"],
+["js/features/requests.js",6868,"66d1dbe4492c555f1637a70a89e66e01555aa5b0263122bd606a8ba1fef3a73f"],
+["js/features/security-center.js",20764,"4f165dcb89708e9e5caf872e93d988bbbbfd42a3db223ee2b64997ce5493d6ef"],
+["js/features/reports.js",13924,"d8a275778576d51e2b47fd271cceb24079f7a8758ccf854b4e3125d3c3d469fc"],
+["js/features/modview.js",24620,"53526536a7cf7999af2387f0ad53b51454b46926f99cf8604a06b49f4538d056"],
+["js/features/giphy.js",5644,"742aba3f766524c16ff3dadcdf67c01b711c41efe762e7624f14e02d807f1831"],
+["js/features/gifs.js",16090,"850fde7b0ba7fa26439c156f008b40b007ca6c5ee5b4565be1efca3436f2ca1f"],
+["js/features/orbs.js",12837,"21ff32a518b8f6b4aa976bd0bc7f6e4569fd554cfed80ae5032f6c944ebb8e3d"],
+["js/features/typing.js",3224,"8a387b818285b690f18d526104d09d316d2b8a1677058cf3b45b2e34a04098dc"],
+["js/core/emoji-data.js",75643,"0f414092c05e383d725accd00ee809a9fbe5c2e7b3ce5058826abc4483cb1326"],
+["js/features/rich.js",51494,"c7cf9ef255ed8124399fd0ff74adf5de0e164fdc3a2be872c39eccbb0479ea9e"],
+["js/features/mentions.js",26453,"d2506f5a54f6459e92d5abddf3a11ddb89fbf4eafe68fc053f3397340bf14d81"],
+["js/features/reactions.js",5460,"4f0ce9a924329543a33f20eccf90c1b840fee829e825e9067d3f9a207d57c5db"],
+["js/features/emojipack.js",9976,"fec2d6c3af77caed85654fedd0b3aca3c1fc013dea820f192387f3797b152133"],
+["js/features/safety.js",18747,"4b66e9133d10e9bd562565da1a4c8b556cb007b5165be9e95b34f9a3cd6b3ba3"],
+["js/features/embeds.js",43394,"c5cfe3a472f8c318f4f5e0b8c0f3ad53b779a3e6520c63f365f4b40cdf98b7ab"],
+["js/features/vusblock.js",3627,"d5fb1fb8b72a4196946b6e05c8c93b0bd60f9dea225985d3a2b5820b79a6c1d7"],
+["js/features/ich111.js",40447,"4065c4949d7c78613b66bc975d694357ee46cc4e6914e11caa897f9c86d319ff"],
+["js/features/sendcheck.js",6387,"189d7fbc8e59aed261becb673cfef81e6873424b195d5fc5e8e18800a565bec6"],
+["js/features/xmas-fb.js",55048,"ea416fd4b369505ed5b7d14d906ce21cfc2ca986a70586a045cb9e6fd41fc49c"],
+["js/features/xmas.js",112188,"0c3db1e432dcfdd4c17dc129b03662bdf5e589e7ee7b95da788c7f661e702507"],
+["js/holiday/events.js",2565,"c3e594d72cab8a6e5b444294d3e5d7da3a37fb19755355a0cf43628b2e0747b7"],
+["js/holiday/music.js",19873,"5ebc7527efcdc34892a77e33ad5c08c52a43600a309a3a18c0ea9efd0536ec59"],
+["js/features/guardian.js",29283,"a633b8210f354416f49c57abbbfceee16c75ee8bb21989b4880f16743409bcad"],
+["js/features/supporters.js",9909,"19f38accb641087babb0bae2a8d45d38eda0b9a15d169c640c59acad5bc4ba9d"],
+["js/features/gamenight.js",7834,"a85171a65265f34ebc83bf584f5af071e4fe8bacac8820e4c27d0fe1eab8d22f"],
+["js/features/cursors.js",33284,"35ddbf89d64509820788519e711ce3c4e0be20c8ec9255254eb32d3701ecd410"],
+["js/features/pet.js",11692,"a4e31ecca0668734ff79babbde0bec526dca34322b7e666ec1b16af9f3da2587"],
+["js/features/ai.js",43765,"02d1dad14bb888174ce88695b266c48a88be92af390c7dc20a5f1a716aede56f"],
+["js/features/stags.js",22897,"0e3fb9f6c1e24c3b51f0590a1e99637725e93f65b42414e25d326839f7258d1a"],
+["js/core/changelog.js",34107,"687bc8dc31a82048264e9dd4db6ca2777a738ed82fbcad9645f823bdce5cba6f"],
+["js/features/v121.js",49733,"90a6dbc6ab77d735a9c466df2977f314bfccbc9ae3de061470978529207685a6"],
+["js/features/v124.js",24074,"a35971a88a6daf5d99759cfa2ba64affdc14342f9138ce5f32ba574c07d168da"],
+["js/features/mymusic.js",13100,"4c98c32f4eb0828b1225465ebfe0e14836415d9ddc10e51fbb8651905488b052"],
+["js/features/motion.js",12182,"88258042961a94c79d8d42c932d90d38fc17bdabcf2582abcd806b6555c9b086"],
+["js/core/boot.js",4057,"35442cc7a092f93bf699771bc95cda1b17b3d61137ba161f3017646d46010263"]]};
+/* Itsuki's Chat Hub loader (v1.24.0). tools/build_site.py puts this and the file list into index.html.
+ *
+ * index.html works on its own, wherever it is opened: on the site next to its files, in the launcher's about:blank frame, on
+ * another site, or as a saved file. Each file of the site is taken from the first place that has the right copy:
+ *   this device (saved from last time) -> next to this page -> jsDelivr -> GitHub -> more mirrors
+ * and checked against the list (SHA-256), so an old or changed copy is skipped. Only files that changed are downloaded again.
+ * If this page itself is older than the published one and its files are gone, it opens the published one instead. */
+(function(){
+'use strict';
+var M=window.ICH_FILES,B=M.repo,RAW='https://raw.githubusercontent.com/'+B+'/main/',JSD='https://cdn.jsdelivr.net/gh/'+B+'@main/',web=/^https?:$/.test(location.protocol),LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+var say=function(t,bad){var b=document.getElementById('boot'),p=b&&b.querySelector('p');if(p)p.textContent=t;if(bad&&b&&!document.getElementById('ldRetry')){var r=document.createElement('button');r.id='ldRetry';r.textContent='Try again';r.setAttribute('style','margin-top:10px;padding:9px 18px;border:0;border-radius:6px;background:#5865f2;color:#fff;font:600 14px system-ui;cursor:pointer');r.onclick=function(){r.remove();start()};b.appendChild(r)}};
+var db=null;function idb(mode,fn){db=db||new Promise(function(res,rej){try{var r=indexedDB.open('ich-code',1);r.onupgradeneeded=function(){r.result.createObjectStore('f')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};setTimeout(function(){rej(new Error('slow'))},2500)}catch(e){rej(e)}});
+  return db.then(function(d){return new Promise(function(res,rej){var t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=function(){res(q&&q.result)};t.onerror=t.onabort=function(){rej(t.error)}})})}
+function get(u,ms){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||15000);return fetch(u,{cache:'no-cache',signal:c.signal}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(x){clearTimeout(t);return x},function(e){clearTimeout(t);throw e})}
+var enc=new TextEncoder();
+/* right copy? (pages without a secure address have no SHA-256: then the size has to match) */
+function right(f,txt){var b=enc.encode(txt);if(b.length!==f[1])return Promise.resolve(false);if(!(window.crypto&&crypto.subtle))return Promise.resolve(true);
+  return crypto.subtle.digest('SHA-256',b).then(function(d){return Array.from(new Uint8Array(d),function(x){return x.toString(16).padStart(2,'0')}).join('')===f[2]})}
+var shaP=null;function commit(){return shaP||(shaP=fetch('https://api.github.com/repos/'+B+'/commits/main',{headers:{Accept:'application/vnd.github.sha'}}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''}).then(function(s){s=s.trim();if(!/^[0-9a-f]{40}$/.test(s))throw new Error('no commit id');return s}))}
+var SRC=[{k:'self',on:web,u:function(p){return new URL(p,document.baseURI).href}},{k:'jsd',on:true,u:function(p){return JSD+p}},{k:'raw',on:true,u:function(p){return RAW+p+'?v='+M.n}},{k:'fastly',on:true,u:function(p){return JSD.replace('cdn.','fastly.')+p}},
+  {k:'commit',on:true,u:function(p){return commit().then(function(s){return 'https://cdn.jsdelivr.net/gh/'+B+'@'+s+'/'+p})}},{k:'statically',on:true,u:function(p){return 'https://cdn.statically.io/gh/'+B+'/main/'+p}}];
+var trouble={};/* a place that doesn't answer (blocked by a school filter...) goes to the back of the line */
+function order(){return SRC.filter(function(s){return s.on}).map(function(s,i){return [(trouble[s.k]>=2?100:0)+i,s]}).sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]})}
+var nears=0,far=0,near1=0;/* files that weren't the listed copy; files that came from somewhere else than next to this page */
+function load(f){var near=null;
+  return idb('readonly',function(s){return s.get(f[0])}).catch(function(){return null}).then(function(c){if(c&&c.h===f[2]&&typeof c.t==='string')return right(f,c.t).then(function(ok){return ok?c.t:null});return null}).then(function(t){if(t!=null)return t;
+    var list=order(),i=0;return (function next(){if(i>=list.length){if(near!=null){nears++;console.warn('[loader] '+f[0]+' is not the copy this page was built with. Run tools/build_site.py before uploading.');return near}throw Object.assign(new Error('Couldn\u2019t download '+f[0]),{file:f[0]})}
+      var s=list[i++];return Promise.resolve().then(function(){return s.u(f[0])}).then(get).then(function(x){trouble[s.k]=0;return right(f,x).then(function(ok){if(ok){if(s.k!=='self')far++;else near1++;idb('readwrite',function(st){return st.put({h:f[2],t:x},f[0])}).catch(function(){});return x}
+          if((s.k==='raw'||s.k==='self')&&!/^\s*<(!doctype|html)/i.test(x)&&near==null)near=x;/* the site's own copy, but not the one listed */return LOCAL&&s.k==='self'&&near!=null?near:next()})},function(e){if(!/^HTTP 4/.test(e&&e.message||''))trouble[s.k]=(trouble[s.k]||0)+1;return next()})})()})}
+function newest(){return get(RAW+'version.json?v='+Date.now(),8000).catch(function(){return get(JSD+'version.json',8000)}).then(function(t){var v=JSON.parse(t);if(!(+v.n>M.n))return false;
+  return get(RAW+'index.html?v='+v.n).catch(function(){return get(JSD+'index.html')}).then(function(h){var m=/window\.ICH_FILES=\{[^\n]*?"n":(\d+)/.exec(h);if(!m||+m[1]<=M.n)return false;document.open();document.write(h);document.close();return true})}).catch(function(){return false})}
+function add(tag,f,txt){var e=document.createElement(tag);e.setAttribute('data-src',f[0]);e.textContent=txt+(tag==='script'?'\n//# sourceURL='+f[0]:'');document.head.appendChild(e)}
+var parsed=new Promise(function(r){document.readyState==='loading'?document.addEventListener('DOMContentLoaded',function(){setTimeout(r,0)},{once:true}):r()});
+function run(txt){M.files.forEach(function(f,i){if(/\.css$/.test(f[0]))add('style',f,txt[i])});M.files.forEach(function(f,i){if(/\.js$/.test(f[0]))add('script',f,txt[i])});
+  document.dispatchEvent(new Event('DOMContentLoaded'));/* the site's files wait for this, and the real one is over */
+  setTimeout(function(){var keep={};M.files.forEach(function(f){keep[f[0]]=1});idb('readonly',function(s){return s.getAllKeys()}).then(function(k){k=k.filter(function(x){return !keep[x]});if(k.length)return idb('readwrite',function(s){k.forEach(function(x){s.delete(x)})})}).catch(function(){})},8000)}
+var tries=0;
+function start(){nears=far=near1=0;say('Loading Itsuki\u2019s Chat Hub\u2026');var out=[],n=0,at=0,fail=null;
+  function lane(){if(fail||at>=M.files.length)return Promise.resolve();var i=at++;return load(M.files[i]).then(function(t){out[i]=t;n++;if(n%10===0)say('Loading Itsuki\u2019s Chat Hub\u2026 '+Math.round(n/M.files.length*100)+'%');return lane()},function(e){fail=fail||e})}
+  var l=[];for(var i=0;i<12;i++)l.push(lane());
+  return Promise.all(l.concat([parsed])).then(function(){if(!fail){var go=function(){/* updating: a page next to its files just reloads, any other one fetches the new index.html */
+        if(!web)return true;try{if(near1)localStorage.removeItem('ich-far');else if(far)localStorage.setItem('ich-far','1');return !near1&&(far>0||localStorage.getItem('ich-far')==='1')}catch(e){return !near1&&far>0}};
+      if(!nears||LOCAL&&!far){window.ICH_BUNDLED=go();return run(out)}
+      return newest().then(function(sw){if(!sw){window.ICH_BUNDLED=go();run(out)}})}
+    return newest().then(function(sw){if(sw)return;if(tries++<2){say('Still loading\u2026');return new Promise(function(r){setTimeout(r,1500*tries)}).then(start)}
+      console.error('[loader]',fail);say('Couldn\u2019t load Itsuki\u2019s Chat Hub. Check your connection, or your network may be blocking GitHub and jsDelivr.',true)})})}
+/* opened as a file with the site's folder around it: plain tags (a page opened as a file can't read its neighbours) */
+if(location.protocol==='file:'){var js=M.files.filter(function(f){return /\.js$/.test(f[0])}),t0=document.createElement('script');t0.src=js[0][0];t0.setAttribute('data-src',js[0][0]);t0.onerror=function(){t0.remove();start()};
+  t0.onload=function(){M.files.forEach(function(f){if(/\.css$/.test(f[0])){var e=document.createElement('link');e.rel='stylesheet';e.href=f[0];document.head.appendChild(e)}});var left=js.length-1;js.slice(1).forEach(function(f){var e=document.createElement('script');e.async=false;e.src=f[0];e.setAttribute('data-src',f[0]);e.onload=e.onerror=function(){if(!--left)parsed.then(function(){document.dispatchEvent(new Event('DOMContentLoaded'))})};document.head.appendChild(e)})};document.head.appendChild(t0)}
+else start();
+})();
+</script>
 </body>
 </html>

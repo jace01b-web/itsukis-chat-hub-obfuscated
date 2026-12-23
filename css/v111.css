@@ -103,7 +103,6 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 /* ---------- v1.11 speed, every device: skip drawing off-screen list rows and pause decoration loops in hidden tabs ---------- */
 .members .mrow,.dm-list .dmrow,.pgrid .pcard2,.ot-list .ot-li{content-visibility:auto;contain-intrinsic-size:auto 44px}
 .pgrid .pcard2{contain-intrinsic-size:auto 260px}
-html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{animation-play-state:paused!important}
 .bsrv{display:flex!important;align-items:center;gap:8px}
 .render-err{margin:12px;padding:12px 14px;border-radius:8px;background:rgba(242,63,67,.12);border:1px solid rgba(242,63,67,.4);color:var(--text);display:flex;flex-direction:column;gap:4px;font-size:13px}
 .render-err small{color:var(--text-muted);word-break:break-word}.render-err .re-st{font-family:monospace;font-size:11px;opacity:.8}.render-err .btn{align-self:flex-start;margin-top:4px}

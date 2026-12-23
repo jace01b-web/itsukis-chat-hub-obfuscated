@@ -69,7 +69,7 @@ import minify_rules  # v1.21.2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(ROOT, 'tools', 'rules.base.json')
-PATH = os.path.join(ROOT, 'firebase', 'rules.json')
+PATH = os.path.join(ROOT, 'firebase', 'backup', 'rules.v1.23.2-original.json')   # v1.24.0: then run  node tools/rules_v1240.js  (makes firebase/rules.json from it)
 LIMIT = 256 * 1024
 
 CFG = json.loads(subprocess.check_output(['node', '-e', """
@@ -113,7 +113,6 @@ LIVE = "(now >= " + START + " && now <= " + END + " && " + X + ".child('cfgo').c
 CLAIM_OK = "(now >= " + START + " && now <= " + END + " + " + str(int(CFG['recap'])) + ")"
 def elig(v):
     return ("(root.child('users').child(" + v + ").child('deleted').val() !== true && root.child('banned').child(" + v + ").val() !== true"
-            " && !(root.child('muted').child(" + v + ").isNumber() && root.child('muted').child(" + v + ").val() > now)"
             " && !root.child('ich2').child('bans').child('ich').child(" + v + ").exists()"
             " && " + X + ".child('removed').child(" + v + ").child('event').val() !== true)")
 ELIG = elig('$id')
@@ -795,6 +794,24 @@ def v1225(r):
     m['w'] = {'.validate': "newData.isString() && newData.val().length <= 40"}
 
 
+def v1232(r):
+    """v1.23.2: a timeout in ICH only stops chatting in ICH.
+    1. DMs and group chats: messages/<dm_...|gdm_...> were refused while you're timed out in ICH (the page said "you can still use
+       DMs"). Group chats were also refused by an ICH ban, a browser lock and the new-account wait; those are for ICH chat only.
+    2. Winterfest (the Pass, doors, the shop, gifts): no longer refused while timed out (elig() above). An ICH ban still stops it."""
+    m = r['messages']['$key']['$msg']
+    w = m['.write']
+    S = "newData.child('senderId').val() + ''"
+    old = "(!root.child('muted').child(" + S + ").exists() || root.child('muted').child(" + S + ").val() <= now)"
+    assert w.count(old) == 1, 'messages write: timeout check changed'
+    w = w.replace(old, "($key.matches(/^g?dm_/) || " + old[1:-1] + ")")
+    for a, b in [(".exists() || $key.beginsWith('dm_') || (root.child('channelServer')", ".exists() || $key.matches(/^g?dm_/) || (root.child('channelServer')"),
+                 ("&& ($key.beginsWith('dm_') || (root.child('channelServer')", "&& ($key.matches(/^g?dm_/) || (root.child('channelServer')")]:
+        assert w.count(a) == 1, 'messages write changed: ' + a + ' ' + str(w.count(a))
+        w = w.replace(a, b)
+    m['.write'] = w
+
+
 def v1224(r):
     """v1.22.4 voice moderation: Server Mute, Server Deafen and Disconnect, in ICH (mods and up) and in every server.
     1. voice/smod/<server>/<id> = {m, d, by, at}: m = server muted, d = server deafened (server 'ich' = ICH). Everyone signed
@@ -1203,6 +1220,7 @@ def main():
     v122(r)
     v1224(r)
     v1225(r)
+    v1232(r)
 
     out = json.dumps(doc, separators=(',', ':'), ensure_ascii=False)
     raw_out = out

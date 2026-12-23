@@ -1,6 +1,28 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.24.0',date:'December 23, 2026',title:'Role pings, style presets, backgrounds, stats, your own music',items:[
+    ['new','Ping roles in servers: type @ and pick a role. Server owners choose which roles anyone can ping in Server Settings → Roles. You can turn role pings off for a server in its notification settings.'],
+    ['new','Profile backgrounds: pick a ready-made one or upload your own picture in Edit Profile. Free for everyone.'],
+    ['new','Style presets: save up to 10 looks and switch between them in Edit Profile, or start from a ready-made one.'],
+    ['new','Stats on profiles: friends, hours on ICH and timeouts. More of yours in Settings → My Stats, where you can also hide them. Time and timeouts count from today.'],
+    ['new','Server popularity badges: when your server reaches 50, 100, 150, 200, 300, 500 or 1,000 members, you get a badge on your profile and your server gets one next to its name.'],
+    ['new','My Music: upload up to 15 of your own songs in Settings → My Music. They’re saved to your account.'],
+    ['new','Mods and admins can reply in #suggestions and #reports as often as they need to.'],
+    ['new','Badges on profiles are bigger, and the Sodium badge has a new look.'],
+    ['fix','Pictures, GIFs and videos: far fewer normal ones get marked as sensitive. Every picture is now checked in several parts, and GIFs and videos at several moments. Old marks are checked again.'],
+    ['new','Staff can mark a wrongly blurred message as safe for everyone.'],
+    ['fix','ICH opens the same way everywhere (the site, the launcher, other sites), and updates only download what changed.']]},
+  {v:'1.23.2',date:'December 23, 2026',title:'Bug fixes from your reports',items:[
+    ['fix','Much less lag when you alt+tab or switch tabs, mostly on Chromebooks. Coming back used to freeze the page for a moment.'],
+    ['fix','Echo when someone shares their entire screen with sound: everyone’s voices were being sent back. The call is now left out. On browsers that can’t do that, the screen is shared without sound; share a tab if you want sound.'],
+    ['fix','Timed out in ICH? DMs and group chats work again, and you can still claim Christmas Pass rewards, gifts and shop items.'],
+    ['fix','After an unsuspend you’re let back in by yourself, ICH chat is no longer stuck locked on your browser, and your login streak carries on.'],
+    ['fix','Logging out and back in without a refresh left voice and Winterfest frozen, so your progress could look gone. Fixed.'],
+    ['fix','Server tags from servers on Discover didn’t show for people outside that server, and could take themselves off.'],
+    ['fix','Finished the Christmas Pass? You no longer get “Claim a Christmas Pass reward” as a quest. You get a different one instead. Weekly progress for claims and hourly gifts shows properly too.'],
+    ['fix','Drag and drop: drop a file anywhere on the page and it’s attached. Pictures dragged from other sites work when that site allows it.'],
+    ['fix','The login streak on profiles no longer breaks with long or fancy display names.']]},
   {v:'1.23.1',date:'December 22, 2026',title:'Instant search, and forced updates disconnect old versions',items:[
     ['new','When a new version is required and you’re on an old one, you leave voice and go offline while it updates. Join again once it’s done.'],
     ['new','Search shows results as you type. The first search in a channel takes a moment on each device; after that it’s instant.'],

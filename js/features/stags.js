@@ -15,7 +15,10 @@ const OFFICIAL='ich';
 const okC=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c);
 const emo=e=>e?(ICH.emojiInline?ICH.emojiInline(e):esc(e)):'';
 /* what a user's tag looks like right now: the live server data when this page has it, else the copy saved on their profile */
-function live(u){if(!u||!u.stag)return null;const s=S().server?S().server(u.stag):null;
+/* v1.23.2: a server from Discover that you aren't in is only a short listing (no tag in it), and one still loading has none yet.
+   Reading that as "this server has no tag" hid the tag from everyone outside the server and took it off its wearer at sign-in. */
+const known=s=>!!s&&!s.discoverOnly&&(s.id!==OFFICIAL||ICH.MODE!=='online'||!!(R()&&R().raw&&R().raw.ichTag&&R().raw.ichTag.t));
+function live(u){if(!u||!u.stag)return null;let s=S().server?S().server(u.stag):null;if(s&&s.discoverOnly)s=null;
   if(s){if(!s.tag)return null;return {sid:s.id,t:s.tag,e:s.tagE||'',c:s.tagC||'',s}}
   if(!u.stagT)return null;return {sid:u.stag,t:u.stagT,e:u.stagE||'',c:u.stagC||'',s:null}}
 const chip=(x,big)=>'<span class="stag'+(big?' big':'')+'"'+(okC(x.c)?' style="--tc:'+x.c+'"':'')+'>'+(x.e?'<span class="se">'+emo(x.e)+'</span>':'')+esc(x.t)+'</span>';
@@ -48,7 +51,7 @@ function popHtml(sid,info,u){const me=S().me(),l0=S().server(sid),live0=l0&&l0.n
     (btns.length?'<div class="tp-btns">'+btns.join('')+'</div>':'')+'</div>'}
 A.tagJoin=el=>{ICH.popout.close();const sid=el.dataset.id;ICH.toast('Joining '+(el.dataset.n||'the server')+'…');if(S().joinTag)S().joinTag(sid,el.dataset.n);else if(A.tryJoin)A.tryJoin(el)};
 A.tagPop=async(el)=>{const sid=el.dataset.id,u=S().user(el.dataset.uid);if(!sid)return;
-  const l0=S().server(sid),have=l0&&l0.name&&l0.name!=='?'&&(isMem(sid)||l0.community);
+  const l0=S().server(sid),have=l0&&l0.name&&l0.name!=='?'&&!l0.discoverOnly&&(isMem(sid)||l0.community);
   const p=ICH.popout.open(popHtml(sid,null,u),el,{cls:'tag-popout'});if(have||ICH.MODE!=='online'||!R()||!R().getT)return;
   /* not one of your servers: read what everyone can see (the server's public details and how many members it has) */
   try{const [v,mm]=await Promise.all([R().getT('servers/'+sid,8000),R().getT('serverMembers/'+sid,8000).catch(()=>null)]);if(ICH.popout.el()!==p)return;
@@ -152,7 +155,7 @@ setTimeout(()=>{heal();setInterval(heal,120e3)},12000);
 const _tag=ui.tag;ui.tag=u=>{if(u&&u.stag&&u.stag!==OFFICIAL&&!S().server(u.stag)){if(gone(u.stag))return ''}return _tag(u)};
 ICH.Stags=Object.assign(ICH.Stags||{},{heal,gone:sid=>goneMemo.get(sid)===true});
 let syncing=0;
-setInterval(()=>{if(!ICH.ready||ICH.MODE!=='online'||Date.now()<syncing)return;const me=S().me&&S().me();if(!me||!me.stag)return;const s=S().server(me.stag);if(!s)return;
+setInterval(()=>{if(!ICH.ready||ICH.MODE!=='online'||Date.now()<syncing)return;const me=S().me&&S().me();if(!me||!me.stag)return;const s=S().server(me.stag);if(!known(s))return;
   if(!s.tag){syncing=Date.now()+30e3;S().updateMe({stag:'',stagT:'',stagE:'',stagC:''});return}
   if(s.tag!==me.stagT||(s.tagE||'')!==(me.stagE||'')||(s.tagC||'')!==(me.stagC||'')){syncing=Date.now()+30e3;S().updateMe({stagT:s.tag,stagE:s.tagE||'',stagC:s.tagC||''})}},8000);
 const _leave=S().leaveServer;S().leaveServer=function(sid){const r=_leave.apply(S(),arguments);if(r&&r.ok!==false){const me=S().me();if(me&&me.stag===sid)S().updateMe({stag:'',stagT:'',stagE:'',stagC:''})}return r};

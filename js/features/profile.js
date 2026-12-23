@@ -4,7 +4,7 @@
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,C=ICH.Catalog;
 const FREE={deco:['none','ice','vines'],fr:['none','glass'],fx:['none','snow'],np:['none','tide'],ns:['default','pixel']};
 const owned=(t,id)=>(FREE[t]||[]).includes(id)||S().owns(t+'_'+id);
-const P=ICH.Profile={owned,FREE};
+const P=ICH.Profile={owned,FREE,extra:{},editor:{get draft(){return draft},rerender:()=>rerender()}};/* v1.24.0: extra = editor sections added by v124.js (backgrounds, style presets) */
 const GIF_MAX0=2*1048576;
 /* v1.21.3: the owner (3000, hard-coded) can use any picture for avatar and banner; an animated avatar up to ~7 MB (its base64
    text is the database's ~10 MB limit for one value, which the rules allow only 3000) */
@@ -37,7 +37,8 @@ function card(u,o){
   const look=ICH.Art.profileLook(u,!!o.preview),avs=o.full?120:80;
   const fr=ui.frameId(u),frame=fr?' framed':'',fx=o.fxOuter?'':ui.fxLayer(u.effect);/* v1.15.2: o.fxOuter = the caller puts the profile effect on the whole popup. v1.15: the frame is a layer inside the edge (o.frameOuter: the caller puts it on the popup / window) */
   const roles=sid?S().memberRoles(sid,u.id).filter(r=>r.pos>0):[];
-  let h='<div data-uid="'+esc(u.id)+'" class="pcard'+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed?' style="--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+'"':'')+'>'+fx+
+  const pbg=ICH.ProfileBg&&!u.limited&&ICH.ProfileBg.on(u);/* v1.24.0 */
+  let h='<div data-uid="'+esc(u.id)+'" class="pcard'+(pbg?' has-pbg':'')+frame+(o.full?' pc-full':'')+(look.themed?' themed':'')+(look.img?' has-img':'')+(o.cls?' '+o.cls:'')+'"'+(look.themed||pbg?' style="'+(look.themed?'--th-a:'+esc(look.a)+';--th-b:'+esc(look.b)+';':'')+(pbg?'--pbg:'+esc(ICH.ProfileBg.css(u)||'none'):'')+'"':'')+'>'+fx+
    '<div class="pc-banner" style="'+look.banner+'">'+(o.noActions?'':'<div class="pc-acts" data-uid="'+u.id+'">'+(isMe?'<button class="pc-btn" data-act="userMore" data-id="'+u.id+'" data-tip="More" aria-label="More">'+icon('moreh',18)+'</button>':actsHtml(u))+'</div>')+'</div>'+
    '<div class="pc-av" style="--avs:'+avs+'px">'+ui.avatar(u,avs,{status:true,cls:'big',anim:o.preview?'force':true})+((u.customStatus||u.statusEmoji)&&!o.noBubble?'<div class="bubble'+(isMe?' mine':'')+'" '+(isMe?'data-act="editStatus" data-tip="Edit status" ':'')+'><span class="bub-t">'+(u.statusEmoji?'<span class="bub-e">'+(ICH.emojiHtml?ICH.emojiHtml(u.statusEmoji,u.id):esc(u.statusEmoji))+'</span>':'')+esc(u.customStatus||'')+'</span></div>':(isMe&&!o.noBubble&&!o.preview?'<div class="bubble mine empty" data-act="editStatus"><span class="bub-t">'+icon('plus',14)+' Add Status</span></div>':''))+'</div><div class="pc-body">'+
    '<div class="pc-name">'+ui.name(u)+(ICH.streakChip?ICH.streakChip(u):'')+(u.limited?'<span class="limwarn" tabindex="0" data-tip="Unable to load profile banner, badges, and about me." aria-label="Unable to load profile banner, badges, and about me.">'+icon('alert',16)+'</span>':'')+'</div><div class="pc-user">'+esc(u.username)+(u.pronouns?' • '+esc(u.pronouns):'')+(u.bot?'<span class="botTag">BOT</span>':'')+(o.preview&&o.full?'<button class="ed3-stag'+(u.stagT?' has':'')+'" data-ed="stag" type="button" data-tip="Change your server tag">'+(u.stagT?ui.tag(u).replace(/ data-act="[^"]*"/,''):ICH.icon('plus',12)+'<span>Add Server Tag</span>')+'<span class="ed3-stag-c">'+ICH.icon('down',12)+'</span></button>':ui.tag(u))+ui.badges(u)+(isMe?'':S().iBlocked(u.id)?'<span class="chip blockedchip">Blocked</span>':'')+'</div>';
@@ -63,6 +64,7 @@ function fullInfo(u,o){
   const me=S().meId(),f=S().friendRow(me,u.id);
   /* v1.11: dates the database doesn't have (old accounts, friendships made on the old site) are left out instead of showing 1970 */
   let h=(u.memberSince>0?'<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>':'')+(u.tz?tzSec(u.tz):'');
+  if(!(o&&o.preview)&&P.statsHtml)h=P.statsHtml(u)+h;/* v1.24.0 */
   if(f&&u.id!==me&&f.since>0)h+='<div class="pc-sec"><div class="pc-lbl">Friends Since</div><div>'+ICH.dateLong(f.since)+'</div></div>';
   /* v1.15.2: Connections are hidden for now */
   if(!(o&&o.preview))h+='<div class="pc-sec"><div class="pc-lbl">Note <small>(only visible to you)</small></div><div class="notebox" data-act="editNote" data-id="'+u.id+'">'+(S().note(u.id)?esc(S().note(u.id)):'<i>Click to add a note</i>')+'</div></div>';
@@ -140,7 +142,7 @@ let draft=null,sec=null,eroot=null,lockedPicked={};
 /* v1.18.6: did you change the banner image / avatar in this editor? If not, saving keeps whatever is on your profile NOW.
    (Banners and animated avatars load on demand: one that arrived after the editor opened used to be wiped on save.) */
 let touched={banner:false,avatar:false};
-const SECTIONS=[['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar','image','Your picture and the decoration around it.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
+const SECTIONS=[['presets','Style Presets','sparkle','Save looks and switch between them.'],['bg','Profile Background','image','A picture or pattern behind your whole profile.'],['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar','image','Your picture and the decoration around it.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
   ['theme','Banner & Theme','palette','The top of your profile and the colours of the card.'],['fxfr','Effect & Frame','sparkle','A moving effect over your profile and a frame around it.'],['np','Nameplate','layout','The background behind your name in member lists.']];
 function syncLazy(){if(!draft)return;const me=S().me()||{};if(!touched.banner){const b=Object.assign({},draft.banner),mi=(me.banner||{}).img;if(mi)b.img=mi;else delete b.img;draft.banner=b}
   if(!touched.avatar){draft.avatarImg=me.avatarImg||null;draft.avatarGif=me.avatarGif||null}}
@@ -178,6 +180,7 @@ function previewFor(type,it){const u=Object.assign({},previewUser());
 function editorTabs(){return SECTIONS.map(([k,l,ic])=>'<button class="ed2-tab'+(sec===k?' on':'')+'" data-act="eSec" data-id="'+k+'" role="tab" aria-selected="'+(sec===k)+'">'+icon(ic,16)+'<span>'+esc(l)+'</span></button>').join('')}
 function editorLeft(){
   const S0=SECTIONS.find(x=>x[0]===sec)||SECTIONS[0];let h='<div class="ed2-sh"><h3>'+esc(S0[1])+'</h3><p>'+esc(S0[3])+'</p></div>';
+  if(P.extra[sec])h+=P.extra[sec](draft);
   if(sec==='np')h+='<div class="np-grid-wrap">'+pickItem('np',C.NAMEPLATES,'nameplate')+'</div>';
   if(sec==='ns'){const NF=ICH.NameFX,ok=canStyle(),u=previewUser(),cs=draft.nameColors||[],nch=ok?'':'<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<p class="ed-hint">'+(ok?'Pick a font, an effect and colours. They show everywhere your name does.':'Display name styles are a Nitro perk. You can try them here, but they won’t be saved.')+'</p>'+
@@ -201,7 +204,7 @@ function editorLeft(){
     '<label class="lbl" for="eTz">Time zone</label><div class="tz-row"><select class="input" id="eTz"><option value="">Don’t show</option>'+[...new Set(TZS.concat(draft.tz?[draft.tz]:[],myTz()?[myTz()]:[]))].filter(tzOk).sort().map(z=>'<option value="'+esc(z)+'"'+(draft.tz===z?' selected':'')+'>'+esc(z.replace(/_/g,' '))+'</option>').join('')+'</select>'+(myTz()&&draft.tz!==myTz()?'<button class="btn secondary sm" data-act="tzMine">Use mine ('+esc(myTz().split('/').pop().replace(/_/g,' '))+')</button>':'')+'</div><small class="ed-hint">Shows your local time on your profile, so people in other time zones know when you’re around.</small><label class="lbl">About me</label><textarea class="input" id="eBio" maxlength="190" rows="4">'+esc(draft.bio||'')+'</textarea><label class="lbl">Custom status</label><div class="cs-row"><button class="cs-emo" data-act="csEmoji" data-tip="'+(draft.statusEmoji?'Change emoji':'Add an emoji (optional)')+'">'+(draft.statusEmoji?(ICH.emojiHtml?ICH.emojiHtml(draft.statusEmoji):esc(draft.statusEmoji)):icon('smile',20))+'</button><input class="input" id="eCs" maxlength="128" placeholder="What’s happening?" value="'+esc(draft.customStatus||'')+'">'+((draft.customStatus||draft.statusEmoji)?'<button class="cs-x" data-act="csClear" aria-label="Clear status">'+icon('x',14)+'</button>':'')+'</div>';
   return h;
 }
-function baseDraft0(){const me=S().me();return {tz:me.tz||'',stag:me.stag||'',stagT:me.stagT||'',stagE:me.stagE||'',stagC:me.stagC||'',nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
+function baseDraft0(){const me=S().me();return {pbg:me.pbg||'none',pbgImg:null,tz:me.tz||'',stag:me.stag||'',stagT:me.stagT||'',stagE:me.stagE||'',stagC:me.stagC||'',nameFont:me.nameFont||null,nameEffect:me.nameEffect||null,nameColors:me.nameColors||null,statusEmoji:me.statusEmoji||'',display:me.display,pronouns:me.pronouns,bio:me.bio,customStatus:me.customStatus,avatar:me.avatar,avatarImg:me.avatarImg||null,avatarGif:me.avatarGif||null,banner:me.banner,deco:me.deco,frame:me.frame,effect:me.effect,nameplate:me.nameplate,nameStyle:me.nameStyle,widgets:me.widgets||[],themeColors:me.themeColors||((me.banner||{}).grad?me.banner.grad.slice(0,2):null)}}
 function baseDraft(){return baseDraft0()}
 function isDirty(){syncLazy();return !!draft&&JSON.stringify(draft)!==JSON.stringify(Object.assign({},draft,JSON.parse(JSON.stringify(baseDraft()))))}
 function updSave(){const b=eroot&&$('#eSave',eroot);if(b){const d=isDirty();b.hidden=!d;eroot.classList.toggle('dirty',d)}}
@@ -250,12 +253,13 @@ const TILE_GH=(t,nitro)=>'<div class="ed3-gh">'+esc(t)+(nitro?' <span class="ed3
 function tilesHtml(){const u=previewUser(),th=draft.themeColors,plus='<span class="ed3-plus">'+icon('plus',16)+'</span>';
   const hasDeco=u.deco&&u.deco!=='none',hasFx=u.effect&&u.effect!=='none',hasFr=u.frame&&u.frame!=='none',hasNp=u.nameplate&&u.nameplate!=='none';
   const t=(id,inner,o)=>'<button class="ed3-tile'+((o&&o.cls)?' '+o.cls:'')+'" data-act="eSec" data-id="'+id+'"'+((o&&o.scroll)?' data-scroll="'+esc(o.scroll)+'"':'')+' aria-label="'+esc((o&&o.label)||id)+'">'+inner+'</button>';
-  return '<button class="ed3-about" data-act="eSec" data-id="about"><span>'+icon('user',16)+'<b>Names &amp; About Me</b></span>'+icon('right',16)+'</button>'+
+  return '<button class="ed3-about" data-act="eSec" data-id="about"><span>'+icon('user',16)+'<b>Names &amp; About Me</b></span>'+icon('right',16)+'</button><button class="ed3-about" data-act="eSec" data-id="presets"><span>'+icon('sparkle',16)+'<b>Style Presets</b></span>'+icon('right',16)+'</button>'+
     '<div class="ed3-grp">'+TILE_GH('Nameplate')+t('np',hasNp?ui.npSample(u,u.nameplate):'<span class="ed3-empty">'+plus+'</span>',{cls:'wide np',label:'Nameplate'})+'</div>'+
     '<div class="ed3-grp">'+TILE_GH('Avatar & Decoration')+'<div class="ed3-row">'+t('avatar',ui.avatar(Object.assign({},u,{deco:'none'}),64,{deco:false}),{label:'Avatar'})+t('avatar',hasDeco?ui.avatar(u,56,{}):plus,{scroll:'Avatar Decoration',label:'Avatar decoration'})+'</div></div>'+
     '<div class="ed3-grp">'+TILE_GH('Display Name Style',true)+t('ns','<span class="ed3-name">'+ui.name(u)+'</span>',{cls:'wide',label:'Display name style'})+'</div>'+
     '<div class="ed3-grp">'+TILE_GH('Theme & Banner',true)+'<div class="ed3-row">'+t('theme',th?'<span class="ed3-sw" style="background:linear-gradient(180deg,'+esc(th[0])+','+esc(th[1]||th[0])+')"></span>':plus,{scroll:'Profile Theme',label:'Profile theme'})+
       t('theme','<span class="ed3-sw" style="'+esc(bannerStyle(u))+'"></span>',{scroll:'Banner',label:'Banner'})+'</div></div>'+
+    (ICH.ProfileBg?'<div class="ed3-grp">'+TILE_GH('Profile Background')+t('bg',ICH.ProfileBg.on(u)?'<span class="ed3-sw pbg-sw" style="background-image:'+esc(ICH.ProfileBg.css(u)||'none')+'"></span>':'<span class="ed3-empty">'+plus+'</span>',{cls:'wide',label:'Profile background'})+'</div>':'')+
     '<div class="ed3-grp">'+TILE_GH('Profile Effect & Frame')+'<div class="ed3-row">'+t('fxfr',hasFx?'<span class="ed3-sw fx-sample">'+ui.fxLayer(u.effect)+'</span>':plus,{label:'Profile effect'})+
       t('fxfr',hasFr?'<span class="ed3-sw fr-sample frame-'+esc(u.frame)+'"></span>':plus,{scroll:'Profile Frame',label:'Profile frame'})+'</div></div>'}
 function sideHtml(){if(sec==='home')return '<div class="ed3-sh"><b>Main Profile</b></div><div class="ed2-scroll ed3-tiles" id="eTiles">'+tilesHtml()+'</div>';
@@ -457,7 +461,10 @@ A.editorSave=()=>{if(gifBusy)return ICH.toast('Your GIF is still being prepared.
   if(JSON.stringify(draft.themeColors||null)!==JSON.stringify(oldT)&&draft.themeColors&&!S().hasPerk('profileThemes')&&!eventTheme(draft.themeColors)){rejected.push('profile theme (Nitro)');draft.themeColors=oldT}
   if(draft.avatarGif&&draft.avatarGif!==meNow.avatarGif&&!S().hasPerk('animatedAvatar')){rejected.push('animation (Nitro): your avatar is the GIF’s first frame');draft.avatarGif=null}
   const avChanged=(draft.avatarImg||null)!==(meNow.avatarImg||null)&&draft.avatarImg;
-  S().updateMe(Object.assign({},draft,{display:draft.display.trim()}));S().track('profile');
+  /* v1.24.0: an uploaded background is saved on its own (its picture first), everything else as before */
+  const pic=draft.pbgImg,oldBg=meNow.pbg||'none',fin=Object.assign({},draft,{display:draft.display.trim()});delete fin.pbgImg;if(pic)fin.pbg=oldBg;
+  S().updateMe(fin);S().track('profile');
+  if(pic)ICH.ProfileBg.save(pic).catch(()=>ICH.toast('Couldn’t save your background. Try again.','err'));else if(oldBg[0]==='i'&&(fin.pbg||'none')[0]!=='i')ICH.ProfileBg.clearPic();
   if(avChanged)rememberAvatar(draft.avatarImg,meNow.avatarImg||null,{fid:pickedRecent&&pickedRecent.img===draft.avatarImg?pickedRecent.fid:null,gif:draft.avatarGif||null,oldGif:meNow.avatarGif||null});pickedRecent=null;
   ICH.toast(rejected.length?'Saved. Locked items were not applied: '+rejected.join(', '):'Profile saved',rejected.length?'':'ok');const m=ICH.modal;m.closeAll()};
 A.editorClose=async()=>{const dirty=isDirty();

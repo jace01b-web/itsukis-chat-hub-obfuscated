@@ -14,7 +14,7 @@ function seed() {
   return {
     uidToId: { u101: 101, u102: 102, u103: 103, u3000: 3000 }, idToUid: { 101: 'u101', 102: 'u102', 103: 'u103', 3000: 'u3000' },
     users: { 101: { username: 'alice', createdAt: T0 - 90 * DAY }, 102: { username: 'bob', createdAt: T0 - 90 * DAY }, 103: { username: 'carol', createdAt: T0 - 90 * DAY }, 3000: { username: 'suki' } },
-    owners: { 103: 1 }, sec: { cfg: {}, ev: { dv: { 101: { d: DK('a'), at: T0 - 1 }, 102: { d: DK('b'), at: T0 - 1 }, 103: { d: DK('c'), at: T0 - 1 } } } },
+    sec: { cfg: {}, ev: { dv: { 101: { d: DK('a'), at: T0 - 1 }, 102: { d: DK('b'), at: T0 - 1 }, 103: { d: DK('c'), at: T0 - 1 } } } },
     ich2: { orbs: { 101: { n: 100 }, 102: { n: 100 } } }, xmas: { rw: X.wheelTable() }, messages: { global: {} },
   };
 }
@@ -151,9 +151,9 @@ let hourN = 1;
 
 /* ---------- paused / ended ---------- */
 { hourN = 30; const r = chatN(101, W.need, T0 + 30 * HOUR + 1000); t = r.t;
-  ok(sim.update('u103', { 'xmas/cfgo/paused': true }, t).ok, '(an owner pauses earning)');
+  ok(sim.update('u3000', { 'xmas/cfgo/paused': true }, t).ok, '(an owner pauses earning)');
   ok(!spin(101, t + 1000).ok, 'no spins while earning is paused');
-  sim.update('u103', { 'xmas/cfgo/paused': false }, t);
+  sim.update('u3000', { 'xmas/cfgo/paused': false }, t);
   ok(spin(101, t + 2000).ok, 'spinning works again after resuming') }
 { const s2 = makeSim(RULES, seed()); sim = s2; t = E.end + 3 * HOUR;
   const ref2 = send(101, 'global', 'after the event', t); ok(!ref2 || !count(101, ref2, t).ok, 'nothing counts after the event ends') }

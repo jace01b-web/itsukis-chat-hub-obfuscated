@@ -30,7 +30,7 @@ function phase(P,t){t=t||now();return t<P?'soon':t<P+POLL?'poll':t<P+START?'clos
 const GN=ICH.GameNight={OPTIONS,fridayAt,current,phase,votes:{},shift:0};
 /* votes for poll P */
 const watching=new Set();
-function watch(P){if(!ONLINE||!R()||!R().listenRaw||watching.has(P))return;watching.add(P);
+let wGen=0;function watch(P){if(!ONLINE||!R()||!R().listenRaw)return;if(wGen!==R().gen){wGen=R().gen;watching.clear()}if(watching.has(P))return;watching.add(P);
   R().listenRaw('gamenight/'+P,v=>{GN.votes[P]=v&&typeof v==='object'?v:{};redraw()})}
 function tally(P){const v=GN.votes[P]||{},n=OPTIONS.map(()=>0);let mine=null;const me=String(S().meId());
   Object.entries(v).forEach(([id,x])=>{if(!x||x.w!==P||!(x.o>=0&&x.o<OPTIONS.length))return;n[x.o]++;if(id===me)mine=x.o});

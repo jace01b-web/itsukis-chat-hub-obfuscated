@@ -1,0 +1,49 @@
+/* css/v124.css - v1.24.0: bigger badges, backgrounds, style presets, stats, milestones, role pings, My Music */
+/* badges on profiles (they were 14 px) */
+.pcard .bdgs{gap:4px;padding:3px 6px;border-radius:8px;vertical-align:middle}
+.pcard .bdg svg,.pcard .bdg .ic{width:20px;height:20px;display:block}
+.pcard.pc-full .bdg svg,.pcard.pc-full .bdg .ic{width:24px;height:24px}
+.pcard .pc-user{row-gap:6px}
+.sd-badge-row svg,.sd-pmeta .bdg svg{width:20px;height:20px}
+.ot-card .bdg svg{width:18px;height:18px}
+.srv-ms{display:inline-grid;margin-left:6px;flex:none}.srv-ms svg{width:18px;height:18px;display:block}
+/* role pings */
+.role-mention{cursor:pointer}
+.role-mention[style]{color:color-mix(in srgb,var(--rc) 78%,var(--text));background:color-mix(in srgb,var(--rc) 18%,transparent)}
+.role-mention[style]:hover{background:color-mix(in srgb,var(--rc) 34%,transparent)}
+.mac-rd{display:block;width:12px;height:12px;border-radius:50%}
+.rp-pop{width:230px;padding:10px;background:var(--bg-float);border-radius:8px}
+.rp-h{display:flex;align-items:center;gap:8px;padding:2px 4px 8px}.rp-h i{width:12px;height:12px;border-radius:50%;flex:none}.rp-h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-h small{margin-left:auto;color:var(--text-muted);white-space:nowrap}
+.rp-l{max-height:280px;overflow-y:auto}.rp-r{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;min-width:0}.rp-r>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-r:hover{background:var(--bg-hover,rgba(255,255,255,.06))}
+/* profile backgrounds: on the card itself, so they stay put while the card scrolls */
+.pcard.has-pbg.has-pbg.has-pbg.has-pbg.has-pbg{background-color:#15161b!important;background-image:linear-gradient(180deg,rgba(8,9,14,.28),rgba(8,9,14,.6)),var(--pbg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+.pcard.has-pbg .pc-lbl,.pcard.has-pbg .pc-name,.pcard.has-pbg .pc-bio,.pcard.has-pbg .pc-user{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.pbg-sw{background-size:cover!important;background-position:center!important;width:100%;height:100%;border-radius:6px}
+/* style presets */
+.spr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:8px}
+.spr{position:relative}.spr-b{width:100%;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--bg-float);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.spr-b:hover,.spr-b:focus-visible{border-color:var(--accent,#5865f2)}.spr-b b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spr-card{display:block;height:74px;border-radius:7px;overflow:hidden;position:relative;background:#2b2d31;background-size:cover}.spr-bn{display:block;height:26px}.spr-av{position:absolute;left:8px;top:12px}
+.spr-x{position:absolute;top:8px;right:8px;display:flex;gap:2px;background:rgba(0,0,0,.6);border-radius:6px;color:#fff}.spr-x .ibtn{color:#fff}
+/* stats */
+.pst-row{display:flex;gap:8px}.pst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0 20px}
+.pst{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:8px;background:rgba(128,132,142,.14);text-align:center}
+.pst b{font-size:17px;line-height:1.2;color:var(--text)}.pst small{font-size:11px;color:var(--text-muted)}.pst .ic{color:var(--text-muted)}
+.themed .pst{background:rgba(0,0,0,.28)}.themed .pst b{color:#fff}.themed .pst small,.themed .pst .ic{color:rgba(255,255,255,.75)}
+.pst-grid .pst{padding:16px 8px}.pst-grid .pst b{font-size:22px}
+/* My Music */
+.mm-now{padding:14px 16px;border-radius:10px;background:var(--bg-float);border:1px solid var(--border);margin:12px 0}
+.mm-nt{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.mm-nt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-nt small{color:var(--text-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#mmSeek{width:100%;margin:10px 0 8px}.mm-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mm-ctl .ibtn.on{color:var(--accent,#5865f2)}
+.mm-pp{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent,#5865f2);color:#fff;display:grid;place-items:center;cursor:pointer}.mm-pp:disabled{opacity:.5;cursor:default}
+.mm-v{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--text-muted)}.mm-v input{width:110px}
+.mm-top{display:flex;align-items:center;gap:12px;margin:14px 0 10px}.mm-top small{color:var(--text-muted)}
+.mm-up{font-size:13px;margin:8px 0}.mm-up div{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:5px}.mm-up i{display:block;height:100%;background:var(--accent,#5865f2);transition:width .2s}
+.mm-list{display:flex;flex-direction:column;gap:2px}.mm-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}.mm-row:hover,.mm-row.on{background:rgba(128,132,142,.14)}
+.mm-rp{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer}.mm-row.on .mm-rp{color:var(--accent,#5865f2)}
+.mm-rn{flex:1;min-width:0;display:flex;flex-direction:column}.mm-rn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-rn small{color:var(--text-muted);font-size:12px}
+.mm-bar{position:relative;display:flex;align-items:center;gap:1px;padding:5px 6px 5px 10px;border-bottom:1px solid var(--border);overflow:hidden}
+.mm-line{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--accent,#5865f2)}
+.mm-t{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}.mm-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-t .ic{flex:none;color:var(--text-muted)}
+/* no banner picture: the background fills the top as well */
+.pcard.has-pbg:not(.has-img) .pc-banner{background:transparent!important}

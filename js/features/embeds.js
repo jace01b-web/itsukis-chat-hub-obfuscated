@@ -263,7 +263,7 @@ document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IM
 const imgTag=(u,w,cls,alt)=>{const p=prox(u,w);return '<img'+(cls?' class="'+cls+'"':'')+' src="'+esc(p)+'"'+(p!==u?' data-eorig="'+esc(u)+'"':'')+' alt="'+esc(alt||'')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'};
 /* the sensitive-content blur, same as uploaded pictures */
 function sensState(m,i,u,trusted){const SF=ICH.Safety;if(!SF||!m)return 'ok';let on=true;try{on=S().pref('privacy.blur',true)!==false}catch(_){}if(!on)return 'ok';
-  if(SF.shown&&SF.shown.has(m.id+':e'+i))return 'ok';if(m.flag==='n'||m.flag==='d')return 'nsfw';
+  if(SF.shown&&SF.shown.has(m.id+':e'+i))return 'ok';if(m.flag==='c')return 'ok';if(m.flag==='n'||m.flag==='d')return 'nsfw';
   if(trusted)return SF.sensitiveText&&SF.sensitiveText(m.text)?'nsfw':'ok';
   return SF.state(m,'e'+i,checkSrc(u))}
 const cover=(st,m,i)=>st==='ok'?'':'<span class="sens-cover"'+(st==='pending'?'':' data-act="embUnblur"')+' data-mid="'+esc(m.id)+'" data-i="'+i+'"><span class="sens-pill">'+icon(st==='pending'?'eye':'eyeoff',16)+(st==='pending'?'Checking image…':'Sensitive content')+'</span>'+(st==='pending'?'':'<small>Click to show</small>')+'</span>';

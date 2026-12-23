@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/sync_filter.py - copies firebase/filter.json (the ONE source of the name / personal-info filters) to the places that
 can't read it directly: api/_filter.json (Vercel can deploy the api/ folder alone) and js/core/filter-data.js (the page).
-build_launch.py runs this for you."""
+build_site.py runs this for you."""
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = os.path.join(ROOT, 'firebase', 'filter.json')

@@ -70,13 +70,14 @@ function notifModal(sid){const s=S().server(sid);if(!s)return;const n=S().notifO
     html:tg('nmMute','Mute '+esc(s.name),'Muting a server prevents unread indicators and notifications from appearing unless you are mentioned.',S().notifMuted(sid))+
       '<select class="input nm-dur" id="nmDur"'+(S().notifMuted(sid)?'':' hidden')+'>'+DUR.map(([l,ms])=>'<option value="'+ms+'"'+(n.muted===true&&!ms?' selected':'')+'>'+l+'</option>').join('')+'</select>'+(S().notifMuted(sid)&&left(sid)!=='Muted'?'<p class="muted sm">'+esc(left(sid))+'</p>':'')+
       '<h4 class="nm-h">Server Notification Settings</h4>'+radio('all','All Messages')+radio('mentions','Only @mentions')+radio('nothing','Nothing')+
-      '<div class="nm-sep"></div>'+tg('nmEvery','Suppress @everyone and @here','',!!n.noEveryone)+tg('nmHide','Hide Muted Channels','Muted channels disappear from the channel list until you open them from search.',hideMuted(sid)),
+      '<div class="nm-sep"></div>'+tg('nmEvery','Suppress @everyone and @here','',!!n.noEveryone)+tg('nmRoles','Suppress All Role @mentions','',!!n.noRoles)+tg('nmHide','Hide Muted Channels','Muted channels disappear from the channel list until you open them from search.',hideMuted(sid)),
     footer:'<button class="btn primary" data-close>Done</button>',
     mount:el=>{const m=$('#nmMute',el),d=$('#nmDur',el);
       m.onchange=()=>{d.hidden=!m.checked;m.checked?S().muteNotif(sid,+d.value):S().unmuteNotif(sid)};
       d.onchange=()=>{if(m.checked)S().muteNotif(sid,+d.value)};
       el.querySelectorAll('input[name=nmLvl]').forEach(r=>r.onchange=()=>{S().setNotif(sid,{level:r.value==='all'?null:r.value});el.querySelectorAll('.nm-radio').forEach(x=>x.classList.toggle('on',x.contains(r)))});
       $('#nmEvery',el).onchange=e=>S().setNotif(sid,{noEveryone:e.target.checked||null});
+      $('#nmRoles',el).onchange=e=>S().setNotif(sid,{noRoles:e.target.checked||null});
       $('#nmHide',el).onchange=()=>toggleHideMuted(sid)}})}
 ICH.Notify={notifModal,muteItem};
 /* muted-until timers expire on their own: re-render once a minute so pills come back */

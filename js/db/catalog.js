@@ -41,7 +41,7 @@ const BADGES={
  boost:{name:'Server Booster',color:'#f47fff',icon:'sparkle'},mod:{name:'Moderator',color:'#5865f2',icon:'shield'},
  /* v1.20: given by the site owner (Owner Tools > Roles) to people who helped build ICH */
  /* v1.22: the account is linked with Sodium (ich2/users/<id>/sodium = when it was first linked) */
- sodium:{name:'Linked with Sodium',color:'#7dd3fc',svg:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="currentColor"/><text x="12" y="16.4" text-anchor="middle" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace" fill="#0b0d12">Na</text></svg>'},
+ sodium:{name:'Linked with Sodium',color:'#7dd3fc',svg:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6.5" fill="#0b3a5c"/><rect x="2.2" y="2.2" width="19.6" height="19.6" rx="5.4" fill="#2fb4f2"/><path fill="#8fdcff" d="M7.6 2.2h8.8a5.4 5.4 0 0 1 5.4 5.4v1.1C16.5 6.3 9 7.3 2.2 11.8V7.6a5.4 5.4 0 0 1 5.4-5.4z"/><path fill="#062338" d="M4.7 17.8V8.2h2.5l3.3 5.2V8.2h2.4v9.6h-2.4l-3.3-5.2v5.2zM16.9 17.95c-1.7 0-2.9-.9-2.9-2.3 0-1.5 1.2-2.25 3.2-2.35l.95-.05v-.2c0-.65-.4-.95-1.1-.95-.6 0-1 .25-1.150.75l-1.95-.2c.3-1.35 1.45-2.15 3.15-2.15 2 0 3.15 1 3.15 2.7v4.6h-2v-.8c-.45.6-1.250.95-2.350.95zm.65-1.45c.85 0 1.5-.5 1.5-1.25v-.55l-.9.05c-.85.05-1.300.35-1.300.9 0 .55.3.85.7.85z" transform="translate(-.6 0)"/></svg>'},
  contributor:{name:'ICH Contributor',color:'#3fd0c9',svg:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 5.4 7.2 4 0 12l7.2 8 1.4-1.4L2.7 12zm6.8 0L21.3 12l-5.9 6.6 1.4 1.4L24 12l-7.2-8zM13.2 3l-4.4 18h2l4.4-18z"/></svg>'},
 };
 const PERM_GROUPS=[

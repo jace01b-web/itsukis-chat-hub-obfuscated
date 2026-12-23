@@ -2,7 +2,7 @@
  *
  * The backend (api/_xmas.js) reads this file and is the only thing that decides anything. The page loads an identical copy
  * (js/db/xmas-config.js, written by `python3 tools/sync_xmas.py`) only to DRAW numbers; it never decides a reward.
- * Change a number here, run tools/sync_xmas.py (build_launch.py runs it for you), redeploy. Dates can also be changed live
+ * Change a number here, run tools/sync_xmas.py (build_site.py runs it for you), redeploy. Dates can also be changed live
  * by account 3000 in Owner Tools -> Event (that override wins over start/end below until it's cleared).
  *
  * All "days" are US Central days (CST, UTC-6: December and January are never daylight-saving time). Weeks start Monday.

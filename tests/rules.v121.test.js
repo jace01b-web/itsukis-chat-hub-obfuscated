@@ -116,7 +116,7 @@ ok(sim.update('u103', { ['polls/polls/' + ps.k + '/v/103']: '0' }, at()).ok, '..
   const t = makeSim(RULES, seed({ mods: { 102: true }, admin: { 103: true }, owners: { 101: true }, supporters: {} }));
   ok(post(t, 102, 'staffpolls', P).ok, 'a mod saved as true can post a poll in #staff-polls');
   ok(post(t, 103, 'staffpolls', P).ok, 'an admin saved as true can post a poll in #staff-polls');
-  ok(post(t, 101, 'staffpolls', P).ok, 'an owner saved as true can post a poll in #staff-polls');
+  ok(!post(t, 101, 'staffpolls', P).ok, 'v1.24.0: being in the old owners list gives nothing');
   const t2 = makeSim(RULES, seed({ mods: { 102: false }, supporters: {} }));
   ok(!post(t2, 102, 'staffpolls', P).ok, 'a role saved as false doesn’t count');
   ok(!post(t, 102, 'polls', 'just chatting').ok, '#polls still only takes polls, even from staff');

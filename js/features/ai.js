@@ -186,7 +186,7 @@ async function relayPump(){if(relayBusy||!ST.relayOn)return;const r=R(),me=Strin
     await r.update({['ai/q/'+job.k]:null,['ai/c/'+job.k]:null}).catch(()=>{})}
   catch(_){/* someone else took it */}
   finally{relayBusy=false;setTimeout(relayPump,300)}}
-function watchCfg(){if(!ONLINE||ST.watching||!R()||!R().ready)return;ST.watching=true;const r=R();
+function watchCfg(){if(!ONLINE||!R()||!R().ready||ST.watching===R().gen)return;ST.watching=R().gen;if(ST.relayOn){ST.relayOn=false;clearInterval(relayBeat)}const r=R();
   r.listenRaw('ai/cfg',v=>{const was=JSON.stringify(ST.cfg);ST.cfg=v&&typeof v==='object'?v:{};if(JSON.stringify(ST.cfg)!==was&&ICH.route&&ICH.route.page==='ai'){ST.probing=false;probe(true)}});
   r.listenRaw('ai/live',v=>{ST.live=v&&typeof v==='object'?v:{};paintFoot()});
   r.listenRaw('ai/relays',v=>{ST.relays=v&&typeof v==='object'?v:{};if(isRelay())relayStart();else relayStop()})}

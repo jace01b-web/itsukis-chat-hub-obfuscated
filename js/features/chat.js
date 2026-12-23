@@ -68,7 +68,7 @@ function msgHtml0(m,prev,i,list,ctx){
   if(st.unreadFrom&&m.at>st.unreadFrom&&m.authorId!==me&&!m.visibleTo&&(!prev||prev.at<=st.unreadFrom)&&!st.unreadShown){st.unreadShown=true;out+='<div class="newsep"><span>NEW</span></div>'}
   const grouped=prev&&!brk&&!isSys&&!prev.sys&&prev.authorId===m.authorId&&m.at-prev.at<7*6e4&&!m.replyTo&&!(out.includes('newsep'))&&!prev.__hiddenEnd;
   /* v1.15.2: like Discord, pinging yourself highlights too; @here counts */
-  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+((!S().everyoneOk||S().everyoneOk(S().channelServerId(m.chId),m.authorId))?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m)));
+  const re=new RegExp('<@'+me+'>|(^|[^\\w@])@('+String(S().me().username).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+((!S().everyoneOk||S().everyoneOk(S().channelServerId(m.chId),m.authorId))?'|everyone|here':'')+')(?![\\w-])','i'),mention=!isSys&&(re.test(m.text||'')||(m.authorId!==me&&S().repliesToMe(m))||S().pingsMyRole(m,S().channelServerId(m.chId)));
   const reply=m.replyTo?replyPreview(m):'';
   const editing=st.editing===m.id;
   const body=editing?'<textarea class="input editbox" id="editBox" rows="2" spellcheck="true" autocorrect="on" autocapitalize="sentences">'+esc((t=>ICH.Emoji?ICH.Emoji.toText(t):t)(ICH.Mentions?ICH.Mentions.toEditable(m.text):m.text))+'</textarea><small class="muted">escape to <a data-act="cancelEdit">cancel</a> • enter to <a data-act="saveEdit">save</a></small>':
@@ -297,6 +297,7 @@ function bindComposer(page,c){
    if you scrolled up, older messages arriving above keep your place */
 function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scrollTop=m.scrollHeight};bottom();
   /* v1.20: one scroll fix per frame (every change inside the list used to force a layout straight away) */
+  let eq=0;/* v1.23.2: measuring the list waits for the frame too: it forced a layout on every single change (each hover, each message) */
   let bq=0;const bottomSoon=()=>{if(!bq)bq=requestAnimationFrame(()=>{bq=0;bottom()})};
   /* only YOUR scrolling can unpin the list: layout shifts (images decoding, embeds, polls, the cached copy being
      swapped for the live one) fire scroll events too, and those used to leave you stranded above the newest message */
@@ -308,7 +309,7 @@ function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scro
     jpSoon()},{passive:true});
   m.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')bottom()},true);
   if(window.ResizeObserver){const ro=new ResizeObserver(bottomSoon);ro.observe(m);m.__ro=ro}
-  if(window.MutationObserver){const mo=new MutationObserver(()=>{bottomSoon();if(m.scrollHeight<=m.clientHeight+40&&m.querySelector(':scope>.loadmore.auto')&&!m.querySelector('.skel'))edgeSoon('up')});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
+  if(window.MutationObserver){const mo=new MutationObserver(()=>{bottomSoon();if(!eq)eq=requestAnimationFrame(()=>{eq=0;if(m.isConnected&&m.querySelector(':scope>.loadmore.auto')&&m.scrollHeight<=m.clientHeight+40&&!m.querySelector('.skel'))edgeSoon('up')})});mo.observe(m,{childList:true,subtree:true});m.__mo=mo}
   requestAnimationFrame(bottom);setTimeout(bottom,250);setTimeout(bottom,900)}
 /* v1.20.6 window helpers */
 function isAttached(chId){const c=chId?{id:chId}:ctxInfo(ICH.route);if(!c||!c.id)return true;const v=viewOf(c.id);return v.hi==null&&blockFor(c.id).joined}
@@ -461,9 +462,9 @@ A.sendMsg=()=>{
   /* v1.15: uploaded GIFs and videos are checked like pictures (their first frame), after their details are read */
   {const busy=on=>{const b=document.querySelector('.composer .sendbtn');if(b)b.classList.toggle('busy',on)};
     const pr=st.pending.filter(a=>a.probing||a.shrinking);if(pr.length){if(st.mwait)return;st.mwait=true;busy(true);Promise.all(pr.map(a=>(a.probing||a.shrinking).catch(()=>{}))).then(()=>{st.mwait=false;busy(false);A.sendMsg()});return}
-    const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.thumb&&a.sv===undefined);
+    const vis=st.pending.filter(a=>a.up&&(a.type==='gif'||a.type==='video')&&a.sv===undefined);/* v1.24.0: several moments, not just the first frame */
     if(vis.length&&ICH.Safety&&!st.mscan){st.mscan=true;busy(true);const ch0=c.id;
-      ICH.Safety.scanList(vis.map(a=>a.thumb).slice(0,10),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
+      ICH.Safety.scanMoving(vis.map(a=>({type:a.type,thumb:a.thumb,url:(ICH.Files.stagedOf(a.up)||{}).url})),t.value).then(r=>{const v=String(r||'').split(',');vis.forEach((a,i)=>a.sv=v[i]||'')},()=>vis.forEach(a=>a.sv='')).then(()=>{st.mscan=false;busy(false);if(ctxInfo(ICH.route).id===ch0)A.sendMsg()});return}
     if(st.mscan)return}
   const imgs=st.pending.filter(a=>a.type==='image'&&a.src);
   if(imgs.length&&ICH.Safety&&!st.scanning&&st.scan===undefined){st.scanning=true;const btn=document.querySelector('.composer .sendbtn');if(btn)btn.classList.add('busy');
