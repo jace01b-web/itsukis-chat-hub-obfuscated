@@ -1,6 +1,9 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.25.1',date:'December 23, 2026',title:'Halcyon accounts',items:[
+    ['new','Halcyon has accounts now. Link one or more Chat Hub accounts to yours, and pick which to use when you open Chat Hub there.'],
+    ['fix','Logging out of Halcyon logs Chat Hub out there too, so the next person on that computer can\'t open it.']]},
   {v:'1.25.0',date:'December 23, 2026',title:'Chat Hub on Halcyon, the official OS',items:[
     ['new','Use Chat Hub on Halcyon and you get the new Halcyon badge on your profile.'],
     ['new','On Halcyon, Chat Hub is made of glass: your wallpaper shows through the whole app. Turn it off in Settings → Account.'],

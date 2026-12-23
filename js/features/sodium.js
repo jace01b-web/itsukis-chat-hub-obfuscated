@@ -74,7 +74,7 @@ ICH.onlineBoot=async function(){
         catch(err){const c=code(err);if(SD.link.pending&&/not-found|invalid/.test(c)){call('forget').catch(()=>{});SD.link=null}
           else if(/invalid|wrong|not-found|user-disabled/.test(c))SD.relink=true;else SD.err=err}}}
     /* a sign-in that isn't this Sodium account's (another Sodium user on this browser, or a plain ICH login) is closed */
-    else if(cur&&!HAL)await R.FB.signOut(R.auth).catch(()=>{});
+    else if(cur&&(!HAL||link&&link.fresh))await R.FB.signOut(R.auth).catch(()=>{});
   }catch(e){console.warn('[sodium]',e);SD.err=e}
   return _boot.apply(this,arguments)};
 
@@ -134,7 +134,7 @@ function cardHtml(){const d=SD.draft,i=SD.info||{};
   case 'relink':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Enter your password','The password for <b>@'+esc(SD.link&&SD.link.username||'')+'</b> was changed, so '+OS+' can’t sign you in by itself. Enter it once to link again.')+
     field('auPass','PASSWORD','password','','current-password',1)+'<label id="l_auUser" class="sd-errlbl"></label>'+
     '<div id="auForm" class="auerr" role="alert"></div>'+BTN('Continue')+'<p class="au-switch"><a href="#" data-sd="other">Use a different account</a></p></form>';
-  case 'resume':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Welcome back!',(HAL?'This browser':'This '+OS+' account')+' is linked to <b>@'+esc(SD.link&&SD.link.username||'')+'</b>.')+
+  case 'resume':return '<form id="authForm" class="ac-form sd-form" novalidate>'+head('Welcome back!','This '+OS+' account'+' is linked to <b>@'+esc(SD.link&&SD.link.username||'')+'</b>.')+
     (SD.err?'<div class="sd-err" role="alert">'+esc(errText(SD.err))+'</div>':'')+'<label id="l_auUser" class="sd-errlbl"></label>'+
     BTN('Continue as @'+esc(SD.link&&SD.link.username||''))+'<p class="au-switch"><a href="#" data-sd="other">Use a different account</a></p></form>'}
   return ''}
