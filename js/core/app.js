@@ -104,6 +104,7 @@ ICH.renderError=function(what,e){console.error('[ich] could not draw '+what,e);I
 let lastRK='';
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
+  if(!full&&ICH.Halcyon&&ICH.Halcyon.busy&&ICH.Halcyon.busy())return ICH.refresh(['*']);
   const R=ICH.route,pg=pages[R.page]||pages.friends;ICH.currentPage=pg;
   /* v1.11: pages that can patch themselves (Settings) do so for every redraw that isn't a navigation. Settings used to be
      torn down and rebuilt whenever anyone's presence, a read marker or a preference changed - every few seconds on a busy
@@ -158,7 +159,9 @@ ICH.refresh=function(stores){
   /* v1.10: during a flood (messages arriving many times a second) redraw at most about 5 times a second (v1.19.4: once a second while away) */
   const gap=(ICH.away?1000:180)-(Date.now()-lastRun);
   if(gap>0&&!changed.has('*')){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},gap);return}
-  scheduled=requestAnimationFrame(()=>{scheduled=null;lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
+  scheduled=requestAnimationFrame(()=>{scheduled=null;
+    if(ICH.Halcyon&&ICH.Halcyon.busy&&ICH.Halcyon.busy()){scheduled=setTimeout(()=>{scheduled=null;ICH.refresh([])},120);return}   /* v1.25.2: what came in is drawn when the window is dropped */
+    lastRun=Date.now();const ch=changed;changed=new Set();if(!ICH.ready||!document.getElementById('sbBody')||!ICH.Store.me())return;
     const pg=ICH.currentPage;try{ICH.Shell.renderChrome(ch)}catch(e){console.error('[ich] chrome',e)}
     if(!pg)return;
     try{if(pg.update&&pg.update(ICH.route,ch))return}catch(e){console.error('[ich] update',e);return}

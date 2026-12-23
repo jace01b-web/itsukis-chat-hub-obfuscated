@@ -24,6 +24,8 @@ html.mo-np .npbg-wfstarry>.npm{animation:np-stars 2.6s ease-in-out infinite}
 html.mo-np .npbg:not(.mo-vis)>.npm,html.mo-np .npbg:not(.mo-vis)>.npm>b,html.mo-np .npbg:not(.mo-vis)>i{animation-play-state:paused}
 html.mo-np .npbg.mo-vis>.npm,html.mo-np .npbg.mo-vis>.npm>b,html.mo-np .npbg.mo-vis>i{animation-play-state:running;visibility:visible}
 html.mo-np .npbg:not(.mo-vis)>i{visibility:hidden}
+/* v1.25.2: plates out of view give their graphics-card layers back too (41 members with plates kept 160 layers for the 10 you saw) */
+html.mo-np .npbg:not(.mo-vis)>.npm,html.mo-np .npbg:not(.mo-vis)>.npm>b,html.mo-np .npbg:not(.mo-vis)>i{animation:none!important;will-change:auto!important}
 .reduce-motion .npbg>.npm,.reduce-motion .npbg>.npm>b,.anim-still .npbg>.npm,.anim-still .npbg>.npm>b{animation:none!important}
 /* v1.21.4: the site's Reduced Motion switch (it follows the computer only with "Sync with computer" on) */html.reduce-motion .npbg>.npm,html.reduce-motion .npbg>.npm>b{animation:none!important}
 

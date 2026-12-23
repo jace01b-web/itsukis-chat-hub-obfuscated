@@ -7,13 +7,15 @@ const ICH=window.ICH;const KEY='ich-hal-glass',root=document.documentElement;
 let host=null,os=null;
 try{for(let w=window,i=0;i<4&&w!==w.parent;i++){w=w.parent;void w.document.body;
   if(!host&&w.WavedICHLink&&typeof w.WavedICHLink.get==='function')host=w;
-  if(!os&&(w.HalcyonVideo||w.HalcyonExe||(w.WavedICHLink&&w.WavedICHLink.os==='Halcyon')))os=w}}catch(_){}
+  if(w.HalcyonVideo||w.HalcyonExe)os=w;else if(!os&&w.WavedICHLink&&w.WavedICHLink.os==='Halcyon')os=w}}catch(_){}   /* the auto-update page in between has the link too, but isn't Halcyon itself */
 const H=ICH.Halcyon={on:!!os,host,
   logo:()=>'<span class="hal-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.5 8.4 10.1 6.7C11.2 4.7 13.2 3.5 15.5 3.5c3.3 0 5.9 2.6 5.9 5.9 0 5.5-4.7 8.7-9.6 11.3.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span>',
   glass(){try{return localStorage.getItem(KEY)!=='0'}catch(_){return true}},
   setGlass(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(_){}sync()}};
 if(!os)return;
 root.classList.add('in-halcyon');
+/* v1.25.2: a Halcyon window is being dragged right now. Chat Hub shares its thread, so redraws wait until it's dropped (js/core/app.js). */
+H.busy=()=>{try{return os.document.documentElement.classList.contains('wm-dragging')}catch(_){return false}};
 let was='';
 function sync(){let mode='clear',acc='';try{mode=os.WavedState.get('glass')||'clear';acc=os.getComputedStyle(os.document.documentElement).getPropertyValue('--accent-rgb').trim()}catch(_){}
   const g=H.glass(),k=g+mode+acc;if(k===was)return;was=k;root.classList.toggle('hal-glass',g);root.dataset.halMode=mode;if(/^[\d\s,.]+$/.test(acc))root.style.setProperty('--hal',acc)}

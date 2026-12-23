@@ -14,23 +14,23 @@ html.reduce-motion .bdg-hal::after{animation:none}
 
 /* ---------- glass ---------- */
 html.hal-glass:root[data-theme]{--hal-d:0;
-  --bg-app:transparent;--bg-glow:none;--bg-rail:rgba(6,7,11,.34);--bg-sidebar:rgba(10,11,16,.26);--bg-main:rgba(12,13,19,.2);--bg-user:rgba(8,9,13,.55);--bg-composer:rgba(255,255,255,.075);
+  --bg-app:transparent;--bg-glow:none;--bg-rail:rgba(6,7,11,.34);--bg-sidebar:rgba(10,11,16,.26);--bg-main:rgba(12,13,19,.2);--bg-user:rgba(20,21,28,.96);--bg-composer:rgba(255,255,255,.075);
   --bg-card:rgba(255,255,255,.055);--bg-card-hover:rgba(255,255,255,.1);--bg-secondary:rgba(255,255,255,.055);--bg-float:rgba(19,20,27,.97);--bg-float-2:rgba(255,255,255,.07);--bg-floating:rgba(19,20,27,.97);--bg-input:rgba(0,0,0,.3);
   --bg-modal:rgba(20,21,28,.97);--bg-modal-foot:rgba(0,0,0,.2);--bg-hover:rgba(255,255,255,.08);--bg-active:rgba(255,255,255,.14);--bg-msg-hover:rgba(255,255,255,.035);
   --border:rgba(255,255,255,.075);--border-strong:rgba(255,255,255,.16);--bar-shadow:0 1px 0 rgba(255,255,255,.075);--text:#f4f5f8;--text-2:#d7dae1;--text-muted:#aeb3bf}
 html.hal-glass[data-hal-mode="frosted"]:root[data-theme]{--bg-rail:rgba(8,9,13,.52);--bg-sidebar:rgba(12,13,18,.46);--bg-main:rgba(14,15,21,.4)}
 html.hal-glass[data-hal-mode="solid"]:root[data-theme]{--bg-app:#0c0d11;--bg-rail:#0c0d11;--bg-sidebar:#121318;--bg-main:#16171d}
-html.hal-glass:root[data-theme="light"]{--bg-rail:rgba(255,255,255,.5);--bg-sidebar:rgba(255,255,255,.58);--bg-main:rgba(255,255,255,.7);--bg-user:rgba(255,255,255,.72);--bg-composer:rgba(0,0,0,.06);--bg-card:rgba(255,255,255,.55);--bg-card-hover:rgba(255,255,255,.75);
+html.hal-glass:root[data-theme="light"]{--bg-rail:rgba(255,255,255,.5);--bg-sidebar:rgba(255,255,255,.58);--bg-main:rgba(255,255,255,.7);--bg-user:rgba(255,255,255,.96);--bg-composer:rgba(0,0,0,.06);--bg-card:rgba(255,255,255,.55);--bg-card-hover:rgba(255,255,255,.75);
   --bg-secondary:rgba(255,255,255,.5);--bg-float:rgba(255,255,255,.98);--bg-float-2:rgba(0,0,0,.05);--bg-floating:rgba(255,255,255,.95);--bg-input:rgba(255,255,255,.7);--bg-modal:rgba(255,255,255,.98);--bg-modal-foot:rgba(0,0,0,.04);
   --bg-hover:rgba(0,0,0,.06);--bg-active:rgba(0,0,0,.11);--bg-msg-hover:rgba(0,0,0,.03);--border:rgba(0,0,0,.09);--border-strong:rgba(0,0,0,.2);--bar-shadow:0 1px 0 rgba(0,0,0,.08);--text:#0b0c0f;--text-2:#2a2c33;--text-muted:#4a4d57}
 html.hal-glass,html.hal-glass body,html.hal-glass #app,html.hal-glass #layout,html.hal-glass #boot{background:transparent!important}
 /* the title above is already the window's own title bar */
 html.hal-glass #sidebar{border-top-left-radius:12px}
-/* what scrolls under a sticky bar is blurred instead of showing through */
-html.hal-glass .sb-search,html.hal-glass .srv-head,html.hal-glass .ep-sec h4{background:rgba(12,13,18,.35);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-html.hal-glass[data-theme="light"] .sb-search,html.hal-glass[data-theme="light"] .srv-head{background:rgba(255,255,255,.5)}
-html.hal-glass #userArea{border-radius:14px;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.3)}
-html.hal-glass .menu,html.hal-glass .popout,html.hal-glass .modal,html.hal-glass .toast,html.hal-glass .mtool{backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%)}
+/* v1.25.2: no live blur in here. Halcyon's window is glass already (a picture blurred once); blurring again on top redrew all of this with every
+   frame of the wallpaper video. What scrolls under a sticky bar is covered instead. */
+html.hal-glass .sb-search,html.hal-glass .srv-head,html.hal-glass .ep-sec h4{background:rgba(15,16,22,.94)}
+html.hal-glass[data-theme="light"] .sb-search,html.hal-glass[data-theme="light"] .srv-head,html.hal-glass[data-theme="light"] .ep-sec h4{background:rgba(255,255,255,.95)}
+html.hal-glass #userArea{border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.3)}
 html.hal-glass .menu{border-radius:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 44px rgba(0,0,0,.45)}
 html.hal-glass .modal{border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.5)}
 html.hal-glass .find{background:rgba(255,255,255,.08);border-radius:9px}
@@ -41,11 +41,11 @@ html.hal-glass .composer{border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,
 html.hal-glass ::-webkit-scrollbar-track{background:transparent!important}
 
 /* ---------- sign-up and linking on Halcyon ---------- */
-.in-halcyon .sd-auth{--au-bg:transparent;--au-card:rgba(16,17,24,.6);--au-input:rgba(0,0,0,.32);--au-text:#f6f7fa;--au-sub:#cfd3dc;--au-muted:#aab0bd;--au-link:#5cc8ff;padding-top:64px}
+.in-halcyon .sd-auth{--au-bg:transparent;--au-card:rgba(16,17,24,.74);--au-input:rgba(0,0,0,.32);--au-text:#f6f7fa;--au-sub:#cfd3dc;--au-muted:#aab0bd;--au-link:#5cc8ff;padding-top:64px}
 .in-halcyon:not(.hal-glass) .sd-auth{--au-bg:#14161c;--au-card:#1f2129}
 .in-halcyon .sd-auth .auth-brand{top:20px;left:22px;font-size:15px}.in-halcyon .sd-auth .auth-brand svg{width:26px;height:26px}
 .in-halcyon .sd-tag{display:none}
-.in-halcyon .sd-card{border-radius:24px;padding:34px 36px 30px;backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.42);animation:hal-in .7s cubic-bezier(.22,1,.36,1) both}
+.in-halcyon .sd-card{border-radius:24px;padding:34px 36px 30px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.42);animation:hal-in .7s cubic-bezier(.22,1,.36,1) both}
 @keyframes hal-in{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}
 .in-halcyon .auth-card h1{font-size:27px;line-height:32px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
 .in-halcyon .auth-card .sub{font-size:15px;line-height:22px;margin:0 auto 24px;max-width:38ch}
@@ -96,3 +96,9 @@ html.hal-glass:not(.lite) .us-shell{background:rgba(15,16,22,.84)}
 html.hal-glass:not(.lite)[data-theme="light"] .us-shell{background:rgba(255,255,255,.9)}
 html.hal-glass.lite .sb-search,html.hal-glass.lite .srv-head,html.hal-glass.lite .ep-sec h4{background:rgba(16,17,23,.94)}
 html.hal-glass.lite[data-theme="light"] .sb-search,html.hal-glass.lite[data-theme="light"] .srv-head{background:rgba(255,255,255,.95)}
+
+/* ---------- v1.25.2: light on the graphics card ---------- */
+/* one window among others, over a moving wallpaper: list cosmetics hold still until you point at the row, like the decorations */
+.in-halcyon :is(.mrow,.dmrow,.frow,.msg,.chrow):not(:hover)>.npbg>.npm,.in-halcyon :is(.mrow,.dmrow,.frow,.msg,.chrow):not(:hover)>.npbg>.npm>b,.in-halcyon :is(.mrow,.dmrow,.frow,.msg,.chrow):not(:hover)>.npbg>i{animation:none!important;will-change:auto!important}
+.in-halcyon :is(.mrow,.dmrow,.frow,.msg,.chrow):not(:hover) .bdg-hal::after{animation:none}
+.in-halcyon *,.in-halcyon *::before,.in-halcyon *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

@@ -62,7 +62,7 @@ later(3000);
  * can't always be handed to the graphics card. Decorations and Winterfest name styles in lists still move when you point at
  * or tap the row (they redraw every frame; measured on a slowed-down Chromebook, six gold names alone kept it 90% busy).
  * On profile cards, in the shop and in pickers they always move. */
-const smooth=()=>!H.classList.contains('reduce-motion')&&!H.classList.contains('anim-still')&&(H.classList.contains('lite')||matchMedia('(hover: none)').matches);
+const smooth=()=>!H.classList.contains('reduce-motion')&&!H.classList.contains('anim-still')&&(H.classList.contains('lite')||H.classList.contains('in-halcyon')||matchMedia('(hover: none)').matches);
 /* v1.21.3: the sliding nameplates are on for EVERY device (a computer with a mouse too: they only moved there when you pointed
    at a row). They cost almost nothing, so only Reduce Motion and the watchdog's last step turn them off. */
 const plates=()=>!H.classList.contains('reduce-motion')&&!H.classList.contains('anim-still');

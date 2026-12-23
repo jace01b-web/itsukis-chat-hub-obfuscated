@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Itsuki's Chat Hub</title>
 <meta name="color-scheme" content="dark light">
-<meta name="ich-build" content="1.25.1+20261223.081818">
+<meta name="ich-build" content="1.25.2+20261223.105103">
 <!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: the loader below adds the site’s files that way.) -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
@@ -27,7 +27,7 @@
 <div id="boot"><div class="boot-spin"></div><p>Loading…</p></div>
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
-<script data-ich="loader">window.ICH_FILES={"build":"1.25.1+20261223.081818","n":20261223081818,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
+<script data-ich="loader">window.ICH_FILES={"build":"1.25.2+20261223.105103","n":20261223105103,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
 ["css/base.css",7994,"b368b6a403cd9f9c02a312abfd7aa8d2dc6fad34e21ae01d62723be901b0272a"],
 ["css/shell.css",16671,"6b10337d6407504adcd00c54e64c609ccc48e1bde2404269328ade57796c810a"],
 ["css/components.css",50431,"ca36a05de65926a004e57730429f94076567a1989001dd566835230b639e8f95"],
@@ -51,7 +51,7 @@
 ["css/editor.css",15860,"d0da4af369e8b32a033cf9a0abf28c344e921baf07b97de859e94aa9ebc71ff1"],
 ["css/lite.css",9987,"e50ee34a17dc5b56c2430c1fb2276aaa181188ee25242e3d2b465bebb4e098e4"],
 ["css/v121.css",10728,"b1240a5511ad61823980c6d80d0baa05c192b3fab6ff5608a8ba279bda36ffce"],
-["css/motion.css",4956,"b0e8c63fec87b092d787709fb846969d788bd74e2838f447840f886783fee7aa"],
+["css/motion.css",5248,"470ee60b970a87b66273011887423d118abefbb27857bed73b36a545edd1c45a"],
 ["css/mobile.css",1966,"69beedb2bdbc88bc80492703600c8023ff8189ebaf13a86e27a803c925392ff3"],
 ["css/gallery.css",4363,"5f333c115660ba0267a665b73818aac322683ff9306a2a1a4cf5cae267d4e781"],
 ["css/avmedia.css",2292,"e84295276f8e8d7547244c71cd96758112406b4f241b657d4630ac97e4b57026"],
@@ -63,9 +63,9 @@
 ["css/modview.css",8030,"00e190b77e7e35ca217f8d6073ad88483aaea717d5bc89b04852c25533fadf9f"],
 ["css/sodium.css",3871,"0c2893083347a2e8a39de81938990f6e04155ffeb86f80065a883d4901eeeaa4"],
 ["css/v124.css",6948,"793b2954291b6ae7d1907aeeacf0598d3e7142c73190271d638f81a8bc07c703"],
-["css/halcyon.css",10376,"d58f86d72bc0094d229a82f7d800bf1db4aea7e36f9a9d970ba6a30ac043a1cb"],
+["css/halcyon.css",10816,"d6c41c5b0c00968fc5ebd67509dcd747d6509e126a7c57ee7f4c69801125a5bb"],
 ["js/core/shield.js",6727,"92f1a9e383df6fddb6cc252e46779d5d5ccb51046023cc841aa06a24ba36aead"],
-["js/core/version.js",438,"da999add68ccc350dc6a75856ea485167ac0f1c05917178eaaa3c51b7386e5e2"],
+["js/core/version.js",438,"a9cfa98e4b24cbe7d75303f726d90cd6028ebee45dfa5c944b30dc42d60298b6"],
 ["js/core/config.js",4567,"c79d4f20e44d6a33043f46a9d8a8813b6a3e673a733692e47c9dfb0978452990"],
 ["js/core/filter-data.js",781,"e90a759d9e56f76afb794f10a027f160d8db30483f71304c8d42ad4a17d5d19b"],
 ["js/core/guard.js",19319,"4d948242460f1aeececec9b7a0ab79fad38b4d1abb5c44cd3b33e337ef7c59e9"],
@@ -83,8 +83,8 @@
 ["js/db/entitlements.js",4125,"e0892ecc623b795610713101f39273a4c9d2829c0199330475679dbe900f53dd"],
 ["js/db/store.js",50027,"257ac38e94ba6cf4ef7ffc23c7435a1760840b2861dcfa2299120bed056bb01a"],
 ["js/db/seed.js",18262,"97a4bb1b14353c1e6db0d195757abf9b9cdb28f65f4455b5471e4fdb3d084dcf"],
-["js/features/halcyon.js",1860,"a3ebd47f0e765b57e6139ed48ce5c77634143572413e02b645bdb378a14dabc4"],
-["js/core/app.js",19094,"b70025b555a157dfbb10dfce49f161fb871df4b78d0dbd945ab327f37fe00157"],
+["js/features/halcyon.js",2202,"5acd5e6ac988f8f97d8cdae21f414ec1e3b83b12c7ffc347e904137fdd9332a7"],
+["js/core/app.js",19383,"f58ebb066e83892c6e0e4d42a3c8c750cdb9a615d7904a7bb59e5bffd75df5dd"],
 ["js/ui/menu.js",4287,"9aa9a92e1a4fe1841d323c81a20246fccb5dfd6bedccdd7822c29d442a89e1f9"],
 ["js/ui/modal.js",5717,"13eb42e79a1e5bac65631c25c5a2c12b2235070c1cabc8f68634d1b2e3daeee3"],
 ["js/core/legal.js",4732,"e1c58ef684c650c742fea49920ee410172bbcd607d98f345b083a9c15b0456a4"],
@@ -149,11 +149,11 @@
 ["js/features/pet.js",11692,"a4e31ecca0668734ff79babbde0bec526dca34322b7e666ec1b16af9f3da2587"],
 ["js/features/ai.js",43765,"02d1dad14bb888174ce88695b266c48a88be92af390c7dc20a5f1a716aede56f"],
 ["js/features/stags.js",22897,"0e3fb9f6c1e24c3b51f0590a1e99637725e93f65b42414e25d326839f7258d1a"],
-["js/core/changelog.js",35407,"2dcb24dde55b583cfc745366a28149ba27c2f954011ec014fb6426ca14ba7d38"],
+["js/core/changelog.js",35735,"a2664bb8280191ed1030132d6a0948e1d00b016111fea10a10156b86c83b0f0d"],
 ["js/features/v121.js",49733,"90a6dbc6ab77d735a9c466df2977f314bfccbc9ae3de061470978529207685a6"],
 ["js/features/v124.js",24074,"a35971a88a6daf5d99759cfa2ba64affdc14342f9138ce5f32ba574c07d168da"],
 ["js/features/mymusic.js",13100,"4c98c32f4eb0828b1225465ebfe0e14836415d9ddc10e51fbb8651905488b052"],
-["js/features/motion.js",12182,"88258042961a94c79d8d42c932d90d38fc17bdabcf2582abcd806b6555c9b086"],
+["js/features/motion.js",12218,"2474153043360dd794bae25717dcde853c12aada81c18b67b2642ba26ea4bc89"],
 ["js/core/boot.js",4057,"35442cc7a092f93bf699771bc95cda1b17b3d61137ba161f3017646d46010263"],
 ["js/core/seal.js",1038,"7f34a6b2b9c2750f16b2f2f1d3c63b105c6e2fb6f0579d3c67205d01b18ef1ba"]]};
 /* Itsuki's Chat Hub loader (v1.24.0). tools/build_site.py puts this and the file list into index.html.
