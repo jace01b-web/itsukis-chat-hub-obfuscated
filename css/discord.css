@@ -170,6 +170,9 @@
 .loadmore.auto{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px;color:var(--text-muted);font-size:13px}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--border-strong);border-top-color:#5865f2;animation:spn .8s linear infinite;display:inline-block}
 @keyframes spn{to{transform:rotate(360deg)}}
+/* v1.26: the "Loading older messages" ring sits above the newest messages where you can't see it, but it kept turning, and the browser sorted every
+   layer of the chat again for each step (2 of every 8 seconds on a Chromebook). It turns only near the top now (js/features/chat.js: at-top) */
+#msgs:not(.at-top)>.loadmore.auto>.spin{animation:none}
 /* ---------- polls ---------- */
 .poll{margin-top:6px;max-width:440px;padding:16px;border-radius:8px;background:var(--bg-sidebar);box-shadow:inset 0 0 0 1px var(--border)}
 .poll-q{font-size:17px;font-weight:600;color:var(--text);line-height:1.3;word-break:break-word}

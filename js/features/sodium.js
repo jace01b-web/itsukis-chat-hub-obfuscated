@@ -1,7 +1,7 @@
 /* js/features/sodium.js - v1.25: Itsuki's Chat Hub inside Sodium.
  *
  * When Chat Hub is opened from the Chat Hub app in Sodium (the page runs in Sodium's frame, same origin, and Sodium offers
- * window.WavedICHLink), the account is tied to the Sodium account that opened it:
+ * its link object), the account is tied to the Sodium account that opened it:
  *   - First launch: a Sodium-only sign-up (username, display name, date of birth, then picture / banner colour / pronouns /
  *     about me). No password is asked: Sodium makes a long random one and keeps it (encrypted) for that Sodium account.
  *   - Every launch after that signs in by itself with what Sodium kept.
@@ -24,7 +24,7 @@ const SD=ICH.Sodium={on:!!HOST,link:null,info:{},pwSet:null,relink:false,err:nul
 const plain=v=>v==null?v:JSON.parse(JSON.stringify(v));
 function call(fn,arg){return new Promise((res,rej)=>{if(!HOST)return rej(new Error('Not in '+OS));let done=0;
   const t=setTimeout(()=>{if(!done){done=1;rej(new Error(OS+' didn’t answer'))}},8000);
-  try{Promise.resolve(HOST.WavedICHLink[fn](plain(arg))).then(v=>{if(!done){done=1;clearTimeout(t);res(plain(v))}},e=>{if(!done){done=1;clearTimeout(t);rej(new Error(String(e&&e.message||e)))}})}
+  try{Promise.resolve(ICH.Halcyon.link()[fn](plain(arg))).then(v=>{if(!done){done=1;clearTimeout(t);res(plain(v))}},e=>{if(!done){done=1;clearTimeout(t);rej(new Error(String(e&&e.message||e)))}})}
   catch(e){done=1;clearTimeout(t);rej(e)}})}
 SD.call=call;
 const code=e=>String(e&&(e.code||e.message)||'');

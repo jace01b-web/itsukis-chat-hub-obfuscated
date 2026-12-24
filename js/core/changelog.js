@@ -1,6 +1,10 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.26.0',date:'December 23, 2026',title:'Less lag everywhere',items:[
+    ['fix','Chat uses much less power while you just read it, most of all on Chromebooks. A few animations you couldn\'t even see were redrawing the whole page all the time.'],
+    ['fix','In Lite mode, nameplates in lists move when you point at them, and the chat snow rests after a few falls.'],
+    ['fix','Works with Halcyon 10.1. Older versions of Halcyon still work too.']]},
   {v:'1.25.2',date:'December 23, 2026',title:'Much smoother on Halcyon',items:[
     ['fix','On Halcyon, Chat Hub runs much lighter, and dragging its window no longer freezes. Nameplates in lists move when you point at them there.'],
     ['fix','Member lists with lots of nameplates use far less graphics memory everywhere.']]},

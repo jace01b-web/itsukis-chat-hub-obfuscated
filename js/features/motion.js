@@ -98,21 +98,28 @@ new MutationObserver(()=>{if(H.classList.contains('mo-smooth')!==smooth()||H.cla
  * Here each live decoration's animations are taken over and moved forward 20 times a second (15 after the watchdog's first
  * step) instead of 60: the same motion at the same speed, about a third of the work. Hidden tabs, "away", scrolling (.mo-hold),
  * Reduce Motion and the watchdog's last step hold them still. Desktop with a mouse keeps normal 60 fps animations. */
-const deco=new Map();let dRaf=0,dLast=0;
-const dStill=sp=>document.hidden||ICH.away||H.classList.contains('anim-still')||H.classList.contains('reduce-motion')||!!sp.closest('.mo-hold');
-function dCollect(){if(!H.classList.contains('mo-smooth')||false){dRelease();return}
+/* v1.26: this used to ask for a new frame 60 times a second, all the time, even when no decoration was on screen or moving. One crown in
+ * the chat kept the whole page redrawing (that was most of the lag left on Chromebooks). Now it runs on a timer, only while a decoration
+ * really moves: on screen, and in chat and lists only in the row you point at. Otherwise it looks once a second and draws nothing. */
+const deco=new Map();let dTim=0,dLast=0;const ROW='.msg,.mrow,.dmrow,.frow,.chrow';
+const dSee='IntersectionObserver' in window?new IntersectionObserver(es=>{let on=false;es.forEach(e=>{const o=deco.get(e.target);if(o){o.see=e.isIntersecting;on=on||o.see}});if(on)dGo(0)}):null;
+const dStill=(sp,o)=>{if(document.hidden||ICH.away||!o.see||H.classList.contains('anim-still')||H.classList.contains('reduce-motion')||sp.closest('.mo-hold'))return true;const r=sp.closest(ROW);return !!r&&!r.matches(':hover')};
+function dDrop(sp){deco.delete(sp);if(dSee)dSee.unobserve(sp)}
+function dCollect(){if(!H.classList.contains('mo-smooth')){dRelease();return}let n=0;
   document.querySelectorAll('.deco.svgd>svg').forEach(sv=>{const sp=sv.parentNode,o=deco.get(sp);if(o&&o.sv===sv)return;
     let an=[];try{an=sv.getAnimations?sv.getAnimations({subtree:true}):[]}catch(_){}if(!an.length)return;
-    an.forEach(a=>{try{a.pause()}catch(_){}});deco.set(sp,{sv,an})});
-  if(deco.size&&!dRaf)dRaf=requestAnimationFrame(dFrame)}
-function dFrame(ts){dRaf=0;if(!H.classList.contains('mo-smooth')){dRelease();return}
-  const gap=H.classList.contains('anim-calm')||H.classList.contains('lite')?66:50;   /* 15 a second on Lite, 20 on phones */
-  if(ts-dLast>=gap){const dt=dLast?Math.min(ts-dLast,200):gap;dLast=ts;
-    deco.forEach((o,sp)=>{if(!sp.isConnected||o.sv.parentNode!==sp){deco.delete(sp);return}if(dStill(sp))return;
-      o.an.forEach(a=>{try{a.currentTime=(a.currentTime||0)+dt}catch(_){}})})}
-  if(deco.size)dRaf=requestAnimationFrame(dFrame)}
+    an.forEach(a=>{try{a.pause()}catch(_){}});deco.set(sp,{sv,an,see:!dSee});n++;if(dSee)dSee.observe(sp)});
+  if(n)dGo(0)}
+function dGo(ms){if(dTim&&ms)return;clearTimeout(dTim);dTim=setTimeout(dFrame,ms)}
+function dFrame(){dTim=0;if(!H.classList.contains('mo-smooth')){dRelease();return}
+  const gap=H.classList.contains('anim-calm')||H.classList.contains('lite')?66:50,now=performance.now(),dt=dLast?Math.min(now-dLast,200):gap;let any=false;   /* 15 a second on Lite, 20 on phones */
+  deco.forEach((o,sp)=>{if(!sp.isConnected||o.sv.parentNode!==sp){dDrop(sp);return}if(dStill(sp,o))return;any=true;
+    o.an.forEach(a=>{try{a.currentTime=(a.currentTime||0)+dt}catch(_){}})});
+  dLast=any?now:0;if(deco.size&&!document.hidden)dGo(any?gap:1000)}
+document.addEventListener('pointerover',e=>{if(deco.size&&e.target.closest&&e.target.closest(ROW))dGo(0)},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&deco.size)dGo(0)});
 /* back to normal animations (Lite mode switched off on a desktop): fresh drawings pick up the page's own animation rules */
-function dRelease(){if(!deco.size)return;deco.forEach((o,sp)=>{if(sp.isConnected&&o.sv.parentNode===sp)sp.innerHTML=sp.innerHTML});deco.clear()}
+function dRelease(){if(!deco.size)return;deco.forEach((o,sp)=>{if(sp.isConnected&&o.sv.parentNode===sp)sp.innerHTML=sp.innerHTML});[...deco.keys()].forEach(dDrop)}
 {let dP=0;new MutationObserver(()=>{if(dP)return;dP=requestAnimationFrame(()=>{dP=0;dCollect()})}).observe(document.documentElement,{childList:true,subtree:true});}
 addEventListener('ich-motion',dCollect);new MutationObserver(dCollect).observe(H,{attributes:true,attributeFilter:['class']});
 ICH.Motion.decos=()=>deco.size;

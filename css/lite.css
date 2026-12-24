@@ -18,6 +18,8 @@
 .ns-wftwinkle,.av .deco.deco-neon-ring,.av .deco.deco-glitch,.deco-glitch{animation-play-state:paused}
 :is(.pcard,.pcard2,.ed3,.editor,.pick,.pm,.lp,.esec-b,.acctpop,.deco-live,.xm-pvcard,.np-sample,.fullprofile,.shop,.store) :is(.ns-wftwinkle,.deco.deco-neon-ring,.deco-glitch),
 :is(.msg,.mrow,.dmrow,.frow,.userpanel,.chrow):hover :is(.ns-wftwinkle,.deco.deco-neon-ring,.deco-glitch),.av:hover .deco{animation-play-state:running}
+/* v1.26: on Lite mode the chat snow falls three times when you open a channel, then rests */
+.lite .xm-snowlayer i{animation-iteration-count:3}
 /* the tree on the #general Winterfest card glows a few times, then rests */
 .xm-pin .xmas-tree svg{animation-iteration-count:4}
 /* v1.19.4 your panel (bottom left), like Discord's: one rounded card floating over the server list and sidebar.

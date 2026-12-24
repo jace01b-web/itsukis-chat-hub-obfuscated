@@ -302,7 +302,11 @@ function stick(m){m.__pin=true;let touched=0;const bottom=()=>{if(m.__pin)m.scro
   /* only YOUR scrolling can unpin the list: layout shifts (images decoding, embeds, polls, the cached copy being
      swapped for the live one) fire scroll events too, and those used to leave you stranded above the newest message */
   const mark=()=>{touched=Date.now()};['wheel','touchmove','pointerdown','keydown'].forEach(ev=>m.addEventListener(ev,mark,{passive:true}));
-  m.addEventListener('scroll',()=>{const dist=m.scrollHeight-m.scrollTop-m.clientHeight,att=isAttached();
+  m.addEventListener('scroll',()=>{
+    /* v1.26: the list moved by itself to stay at the newest message (not you): nothing to measure, and measuring here made the browser lay the whole chat out again */
+    if(m.__pin&&!m.__jump&&Date.now()-touched>1200){m.classList.remove('at-top');jpSoon();return}
+    m.classList.toggle('at-top',m.scrollTop<900);
+    const dist=m.scrollHeight-m.scrollTop-m.clientHeight,att=isAttached();
     if(dist<80&&att)m.__pin=true;else if(Date.now()-touched<1200||m.__jump||!att)m.__pin=false;
     /* v1.20.6: near the top, older messages come in; near the bottom of an older stretch, newer ones */
     if(!m.__jump){if(m.scrollTop<700&&m.querySelector(':scope>.loadmore.auto'))edgeSoon('up');else if(dist<700&&!att)edgeSoon('down')}
@@ -317,7 +321,7 @@ let edgeQ=0;const edgeSoon=dir=>{if(edgeQ)return;edgeQ=requestAnimationFrame(()=
 let jpQ=0;const jpSoon=()=>{if(!jpQ)jpQ=requestAnimationFrame(()=>{jpQ=0;updateJP()})};
 /* "You're Viewing Older Messages · Jump To Present": while an older stretch is shown, or you're well above the newest */
 function updateJP(){const m=document.getElementById('msgs'),bar=document.getElementById('jumpPresent');if(!m||!bar)return;
-  {const c=ctxInfo(ICH.route);if(c&&c.id&&m.__restored!==false){const v=viewOf(c.id);if(m.__pin!==false&&isAttached(c.id)){v.anchor=null}else{const a=anchorOf(m);if(a&&a.n.dataset.mid)v.anchor={id:a.n.dataset.mid,off:a.off}}}}
+  {const c=ctxInfo(ICH.route);if(c&&c.id&&m.__restored!==false){const v=viewOf(c.id);if(m.__pin!==false&&isAttached(c.id)){v.anchor=null;if(m.__pin){if(!bar.hidden)bar.hidden=true;return}}else{const a=anchorOf(m);if(a&&a.n.dataset.mid)v.anchor={id:a.n.dataset.mid,off:a.off}}}}
   const far=m.scrollHeight-m.scrollTop-m.clientHeight>Math.max(1200,m.clientHeight*2),show=!isAttached()||far;if(bar.hidden!==!show)bar.hidden=!show}
 let upBusy=false,downBusy=false;
 Chat.loadUp=function(){const c=ctxInfo(ICH.route);if(!c||!c.id)return false;const {B,inB,list,v}=viewList(c);if(!list.length)return false;
