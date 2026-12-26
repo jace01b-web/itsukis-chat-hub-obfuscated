@@ -40,7 +40,7 @@ function reqRow(d){const u=St.user(d.request.from);
     '<span data-act="profile" data-id="'+u.id+'" class="frow-av">'+ui.avatar(u,40,{status:true})+'</span>'+
     '<div class="frow-t"><div class="frow-n">'+ui.name(u)+'<span class="mreq-time">'+esc(ICH.stamp(d.reqAt))+'</span></div><div class="frow-s">'+esc(d.reqText||'Wants to message you')+'</div></div>'+
     '<div class="frow-a"><button class="btn secondary sm" data-act="ignoreMsgReq" data-id="'+d.id+'">Ignore</button><button class="btn primary sm" data-act="acceptMsgReq" data-id="'+d.id+'">Accept</button></div></div>'}
-ICH.pages.requests={watch:['dms','messages','users','blocks','friends','settings'],
+ICH.pages.requests={patch:true,watch:['dms','messages','users','blocks','friends','settings'],
   title:()=>ICH.APP_ICON+' Direct Messages',docTitle:()=>'Message Requests',
   top(){const n=St.msgRequests().length;
     return '<div class="tb-left">'+icon('inbox',22)+'<h1>Message Requests</h1><span class="dotsep"></span><nav class="tabs"><button class="tab active">Requests'+(n?'<span class="nbadge inline">'+ui.cnt(n)+'</span>':'')+'</button></nav></div>'},

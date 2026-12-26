@@ -334,12 +334,12 @@ function questsTab(v){const st=v.streak||{n:0,fz:0},q=v.quests||[],w=v.weekly||[
     '<div class="xm-sec-h"><h3>This week’s challenges</h3><span class="muted">Resets in '+cd(nextMonday()-now())+'</span></div>'+w.map(x=>row(x,E.quests.weeklySf)).join('')+
     '<div class="xm-sec-h"><h3>Chat</h3></div><div class="xm-q"><div class="xm-q-ic">'+icon('chat',16)+'</div><div class="xm-q-b"><b>Chat in Itsuki’s Chat Hub</b>'+bar(num(v.chat&&v.chat.today),E.chat.dailyCap)+'<small>'+num(v.chat&&v.chat.today)+' / '+E.chat.dailyCap+' today · +'+E.chat.perMsg+' per message with 3+ real words, one every 30 s, no repeats</small></div></div>'}
 function adventTab(v){const t=now(),today=X.dayKey(t),adv=v.adv||{};let h='';
-  for(let n=1;n<=E.advent.doors;n++){const diff=today-X.doorDay(n),o=adv[n],can=!o&&diff>=0&&diff<=E.advent.missedDays&&phase()==='live',gone=!o&&diff>E.advent.missedDays,special=n>=E.advent.specialFrom;
+  for(let n=1;n<=E.advent.doors;n++){const diff=today-X.doorDay(n),late=X.doorOpen(n,today),o=adv[n],can=!o&&late&&phase()==='live',gone=!o&&!late&&diff>=0,special=n>=E.advent.specialFrom;
     const opening=XS.opening===n;
     h+='<button class="xm-door'+(o?' open':can?' can':gone?' gone':' shut')+(special?' special':'')+(diff===0?' today':'')+(opening?' opening':'')+'"'+(can?' data-act="xmDoor" data-door="'+n+'"':' disabled')+' aria-label="Door '+n+(o?', opened: '+esc(rewardName(o)):can?', ready to open':gone?', missed':', opens on December '+n)+'">'+
       '<span class="xm-door-in">'+(o?'<span class="xm-door-prize">'+(o.o?ORB_SVG+'<b>+'+o.o+'</b>':o.sf?SNOW_SVG+'<b>+'+o.sf+'</b>':o.fz?FREEZE_SVG:o.i?rewardIcon({i:o.i},40):'')+'</span>':'')+'</span>'+
       '<span class="xm-door-front"><b>'+n+'</b>'+(can?'<small>'+(diff===0?'Open!':'Missed – open')+'</small>':gone?'<small>missed</small>':'')+'</span></button>'}
-  return '<p class="muted">One door a day in December. Missed one? You can still open it for '+E.advent.missedDays+' days. Doors 24 and 25 are special.</p><div class="xm-advent">'+h+'</div>'}
+  return '<p class="muted">One door a day in December. Missed one? You can still open it for '+E.advent.missedDays+' days. Doors 24 and 25 are special, and stay open until the event ends.</p><div class="xm-advent">'+h+'</div>'}
 function lbTab(){const top=XS.top||{},me=meId(),L={wk:['This week',top.wk],all:['All event',top.all],hits:['Snowball MVP',top.hits],srv:['Servers',top.srv]};if(FBM())delete L.srv;
   const cur=L[XS.lb]||L.wk,list=cur[1]||[];
   const medal=i=>i<3?'<span class="xm-medal m'+i+'">'+(i+1)+'</span>':'<span class="xm-rank">'+(i+1)+'</span>';
@@ -406,7 +406,7 @@ function musicBtn(){const HM=ICH.HolidayMusic,H=ICH.Holidays;if(!HM||!H||!H.curr
 function musicTab(){const t=document.querySelector('.xm-tab[data-k="set"]'),HM=ICH.HolidayMusic;if(!HM)return;const live=HM.playing()&&!HM.held().length;if(t)t.classList.toggle('mus',live);
   const b=document.querySelector('.hol-top-btn');if(b){b.classList.toggle('on',HM.prefs().on);const q=b.querySelector('.hol-eq');q&&q.classList.toggle('on',live);const l=b.querySelector('span:last-child');if(l)l.textContent=HM.prefs().on?'Music':'Music off'}}
 if(ICH.HolidayMusic)ICH.HolidayMusic.on(musicTab);
-ICH.pages.christmas={get watch(){return XS.wheelSpinning?[]:['inventory','users','settings']},
+ICH.pages.christmas={patch:true,get watch(){return XS.wheelSpinning?[]:['inventory','users','settings']},
   title:()=>(ICH.TREE_SVG||'')+' Winterfest',docTitle:()=>'Winterfest',
   top:()=>'<div class="tb-left xmas-top">'+(ICH.TREE_SVG||'')+'<h1>Winterfest</h1>'+(phase()==='live'?'<span class="chip xmas-chip live">LIVE</span>':phase()==='recap'?'<span class="chip xmas-chip">ENDED</span>':'')+'</div>'+musicBtn(),
   main(){const ph=phase(),v=V();
@@ -424,7 +424,7 @@ ICH.pages.christmas={get watch(){return XS.wheelSpinning?[]:['inventory','users'
     if(XS.tab==='lb'&&XS.top===null)loadTop();
     if(XS.tab==='set'&&ICH.HolidayMusic)ICH.HolidayMusic.mount();musicTab()},
 };
-function doorReady(v){if(phase()!=='live')return false;const today=X.dayKey(now()),adv=v.adv||{};for(let n=1;n<=E.advent.doors;n++){const d=today-X.doorDay(n);if(!adv[n]&&d>=0&&d<=E.advent.missedDays)return true}return false}
+function doorReady(v){if(phase()!=='live')return false;const today=X.dayKey(now()),adv=v.adv||{};for(let n=1;n<=E.advent.doors;n++)if(!adv[n]&&X.doorOpen(n,today))return true;return false}
 async function loadTop(){if(!ONLINE){XS.top=Local.top();refresh();return}if(FBM()){XS.top=XS.top||null;try{XS.top=await ICH.XmasFB.top()}catch(_){XS.top={}}refresh();return}XS.top=XS.top||null;try{XS.top=(await R().get('xmas/pub/top'))||{}}catch(_){XS.top={}}refresh()}
 /* v1.14: live updates never redraw the chat (that wiped what people were typing): on the ICH server only the meter and the
    pinned card are patched in place, and the event page only redraws when what it shows actually changed */
@@ -434,7 +434,7 @@ addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.close
 let rT=0,lastHtml='';function refresh(){if(rT)return;rT=requestAnimationFrame(()=>{rT=0;const r=ICH.route||{};
   try{
     if(r.page==='christmas'&&(Date.now()-lastScroll<1500||XS.wheelSpinning)){if(!rLater)rLater=setTimeout(()=>{rLater=0;refresh()},1600);return}
-    if(r.page==='christmas'){const pg=ICH.pages.christmas;const h=pg.main(r);if(h!==lastHtml||!document.querySelector('#page .xm')){lastHtml=h;ICH.render()}else updateNav();return}
+    if(r.page==='christmas'){const pg=ICH.pages.christmas;const h=pg.main(r);if(h!==lastHtml||!document.querySelector('#page .xm')){lastHtml=h;ICH.renderSoft()}else updateNav();return}
     if(r.page==='server'&&r.a===OFF()){patchChat(r);updateNav();return}
     if(r.page==='settings'&&/owner/.test(String(r.a||r.section||location.hash))){ICH.render();return}
   }catch(e){console.warn('[xmas] refresh',e)}
@@ -719,8 +719,8 @@ const Local={
     if(a==='claim'||a==='claimAll'||a==='buyGold'){let list=claimList(u,gold);if(a==='claim')list=list.filter(x=>x[0]===b.track&&x[1]===+b.tier);if(a==='buyGold')list=list.filter(x=>x[0]==='g');
       if(a==='claim'&&!list.length)return {ok:false,reason:+b.tier>X.tierOf(u.sf)?'locked':'claimed'};u.cl=u.cl||{f:{},g:{}};u.cl.f=u.cl.f||{};u.cl.g=u.cl.g||{};
       const got=list.map(([tr,n])=>{u.cl[tr][n]=t;const rw=X.rewardOf(tr,n);if(rw.fz){u.st=u.st||{n:0,fz:0};u.st.fz=num(u.st.fz)+rw.fz}Local.give(rw);return {track:tr,tier:n,rw}});return done({got})}
-    if(a==='openDoor'){const n=+b.door,diff=X.dayKey(t)-X.doorDay(n);if(diff<0)return {ok:false,reason:'early'};if(diff>E.advent.missedDays)return {ok:false,reason:'missed'};u.adv=u.adv||{};if(u.adv[n])return {ok:false,reason:'opened'};
-      const r=Local.h(meId()+'door'+n);let prize=n>=E.advent.specialFrom&&!Object.values(u.adv).some(x=>x.i==='fr_wfornament')?{i:'fr_wfornament'}:r<.4?{o:10+Math.round(r*75)}:r<.8?{sf:20+Math.round((r-.4)*100)}:r<.9?{fz:1}:{i:'em_'+X.ADVENT_EMOJI[n%6]};
+    if(a==='openDoor'){const n=+b.door,diff=X.dayKey(t)-X.doorDay(n);if(diff<0)return {ok:false,reason:'early'};if(!X.doorOpen(n,X.dayKey(t)))return {ok:false,reason:'missed'};u.adv=u.adv||{};if(u.adv[n])return {ok:false,reason:'opened'};
+      const r=Local.h(meId()+'door'+n);let prize=n>=E.advent.specialFrom&&!Object.values(u.adv).some(x=>x&&x.i==='fr_wfornament')?{i:'fr_wfornament'}:r<.4?{o:10+Math.round(r*75)}:r<.8?{sf:20+Math.round((r-.4)*100)}:r<.9?{fz:1}:{i:'em_'+X.ADVENT_EMOJI[n%6]};
       u.adv[n]=Object.assign({at:t},prize);Local.roll(u,t);u.wq.doors++;if(prize.sf)Local.earn(u,prize.sf,t,'door');if(prize.fz){u.st=u.st||{n:0,fz:0};u.st.fz=num(u.st.fz)+1}if(prize.o||prize.i)Local.give(prize);Local.settle(u,t);return done({door:n,prize})}
     if(a==='throw'){const d=X.dayKey(t),sb=u.sb=u.sb||{t:0,h:0};if(sb.d!==d){sb.d=d;sb.n=0;sb.last={}}if(sb.n>=E.snow.perDay)return {ok:false,reason:'cap',msg:'You’ve thrown all '+E.snow.perDay+' snowballs for today.'};
       if(sb.last&&sb.last[b.target]>t-E.snow.sameTargetMs)return {ok:false,reason:'again',msg:'You already hit them this hour. Try someone else!'};if(S().iBlocked&&S().iBlocked(b.target))return {ok:false,reason:'blocked',msg:'You can’t throw snowballs at this person.'};

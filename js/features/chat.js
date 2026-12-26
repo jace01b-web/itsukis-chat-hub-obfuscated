@@ -40,7 +40,7 @@ function replyPreview(m){
   /* v1.18.8: only the newest messages are loaded, so an older original isn't here yet. Every reply saves its original's
      author and a preview (replyPv): show those until we know it's really gone (all older messages loaded, still missing). */
   /* v1.20.6: ...unless we know it was deleted (seen going, deleted by you, or the database says it isn't there) */
-  const V=ICH.Vus,RMg=ICH.MODE==='online'&&ICH.Remote,goneR=!!(V&&(V.isMsg(r)||(!r&&m.replyPv&&V.text(m.replyPv.t))))||(!r&&!!(RMg&&RMg.isGone&&RMg.isGone(m.replyTo)));
+  const V=ICH.Vus,RMg=ICH.MODE==='online'&&ICH.Remote,goneR=!!(V&&(V.isMsg(r)||(!r&&m.replyPv&&!ICH.textFree(m.replyPv.a==null?'':m.replyPv.a)&&V.text(m.replyPv.t))))||(!r&&!!(RMg&&RMg.isGone&&RMg.isGone(m.replyTo)));
   if(!r&&!goneR&&m.replyPv&&m.replyPv.a&&olderLeft(m.chId)){if(RMg&&RMg.checkGone)RMg.checkGone(m.chId,m.replyTo);const pv=m.replyPv,ru=S().user(pv.a),ping=m.mentionReply!==false,t=ICH.cut((ICH.Mentions?ICH.Mentions.plain(pv.t):pv.t).replace(/\s+/g,' '),160);
     return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span>'+ui.avatar(ru,16,{deco:false})+'<b class="'+(ping?'rping':'rname')+'">'+(ping?'@':'')+esc(S().displayName(pv.a))+'</b><span class="rtext">'+(t?(ICH.emojiInline?ICH.emojiInline(t,pv.a):esc(t)):'<i>Click to see attachment</i> '+icon('image',12))+'</span></div>'}
   if(!r||goneR||(r.visibleTo&&r.visibleTo!==S().meId()))return '<div class="reply" data-act="jumpTo" data-id="'+m.replyTo+'"><span class="rline"></span><span class="rdel">'+icon('reply',12)+'</span><i>Original message was deleted</i></div>';
@@ -91,7 +91,8 @@ const liveSending=l=>{if(!l.some(m=>m.sending))return l;const t=nowT();return l.
    scroll near the top (fetched from the database when they aren't loaded yet) or, when you're looking at older messages,
    near the bottom; never more than ~200 drawn at once, so it stays smooth however far you go. Jumping to a message (a pin,
    a search result, a reply's original) loads the messages around it. Leaving a channel remembers where you were. */
-const DEF_N=60,MAX_N=200,STEP=50;
+/* v1.26.1: a channel opens with its newest 40 on Lite mode (60 elsewhere): opening one is the slowest thing on a Chromebook. More come in as you scroll up. */
+const defN=()=>{try{return ICH.isLite()?40:60}catch(_){return 60}},MAX_N=200,STEP=50;
 const views=new Map();
 const viewOf=id=>{let v=views.get(id);if(!v){v={lo:null,hi:null,anchor:null};views.set(id,v)}return v};
 const RMo=()=>ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.block?ICH.Remote:null;
@@ -103,8 +104,8 @@ function viewList(ctx){const B=blockFor(ctx.id),v=viewOf(ctx.id),all=S().message
   const lastReal=()=>{for(let i=inB.length-1;i>=0;i--)if(!inB[i].sending&&!inB[i].failed)return inB[i];return null};
   if(v.hi!=null&&B.joined){const l=lastReal();if(!l||v.hi>=l.at)v.hi=null}
   let list=inB;if(v.hi!=null)list=list.filter(m=>m.at<=v.hi&&!m.sending&&!m.failed);
-  if(v.lo!=null)list=list.filter(m=>m.at>=v.lo);else if(list.length>DEF_N)list=list.slice(-DEF_N);
-  if(!list.length&&inB.length&&(v.lo!=null||v.hi!=null)){v.lo=v.hi=null;list=inB.slice(-DEF_N)}
+  if(v.lo!=null)list=list.filter(m=>m.at>=v.lo);else if(list.length>defN())list=list.slice(-defN());
+  if(!list.length&&inB.length&&(v.lo!=null||v.hi!=null)){v.lo=v.hi=null;list=inB.slice(-defN())}
   return {B,inB,list,v,attached:v.hi==null&&B.joined}}
 Chat.viewList=viewList;
 function listHtml(ctx){
@@ -385,7 +386,7 @@ function patchListFull(m,html){const t=document.createElement('template');t.inne
     if(use!==ref)m.insertBefore(use,ref);else ref=ref.nextSibling;ref=use.nextSibling});
   [...m.childNodes].forEach(n=>{if(!keep.has(n))n.remove()})}
 function repaint(m,c){const att=isAttached(c&&c.id);let pin=m.__pin!==undefined?m.__pin:m.scrollHeight-m.scrollTop-m.clientHeight<60;if(!att)pin=false;
-  if(pin&&c&&c.id){const v=viewOf(c.id);if(v.lo!=null&&S().messages(c.id).filter(x=>x.at>=v.lo).length>DEF_N+STEP*2)v.lo=null}
+  if(pin&&c&&c.id){const v=viewOf(c.id);if(v.lo!=null&&S().messages(c.id).filter(x=>x.at>=v.lo).length>defN()+STEP*2)v.lo=null}
   const a=pin?null:anchorOf(m);
   /* v1.21.3: while a video in this list is full screen, the list waits: redrawing would take the video out of the page for a
      moment, and the browser leaves full screen when that happens (videos "kicked you out" after a few seconds). js/features/

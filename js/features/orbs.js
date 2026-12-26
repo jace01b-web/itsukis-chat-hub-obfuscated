@@ -85,7 +85,7 @@ function spendCard(){const E=ICH.Entitlements,me=S().meId(),r=E.row(me),trial=r&
     tile('smile','Avatar decorations','Animated rings and props for your avatar',PRICES.deco,'data-act="go" data-to="shop/browse/'+encodeURIComponent('Avatar Decorations')+'"')+
     tile('sparkle','Profile effects','Moving backgrounds on your profile',PRICES.fx,'data-act="go" data-to="shop/browse/'+encodeURIComponent('Profile Effects')+'"')+
     tile('layout','Nameplates','Stand out in member and DM lists',PRICES.np,'data-act="go" data-to="shop/browse/Nameplates"')+'</div>'}
-ICH.pages.quests={
+ICH.pages.quests={patch:true,
   get watch(){return O.spinning?[]:['wallet','entitlements']},
   title:()=>icon('quest',16)+' Quests',docTitle:()=>'Quests',
   top:()=>'<div class="tb-left">'+icon('quest',22)+'<h1>Quests</h1></div><div class="tb-right"><span class="orb-bal" data-tip="Your Orbs">'+ui.orb(O.balance(),16)+'</span></div>',

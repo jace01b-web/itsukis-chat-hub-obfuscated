@@ -20,6 +20,7 @@ const urlMemo=new Map();
 function urlsOf(t){let l=urlMemo.get(t);if(l)return l;try{l=ICH.Embeds&&ICH.Embeds.urlsOf?ICH.Embeds.urlsOf(t):[]}catch(_){l=[]}
   if(urlMemo.size>3000)urlMemo.clear();urlMemo.set(t,l);return l}
 function isMsg(m){if(!m||m.sys||typeof m.text!=='string'||!m.text)return false;
+  if(m.authorId!=null&&ICH.textFree(m.authorId))return false;   /* v1.26.2: account 3000 may */
   const plain=ICH.Mentions&&ICH.Mentions.plain?(()=>{try{return ICH.Mentions.plain(m.text)}catch(_){return m.text}})():m.text;
   if(text(m.text)||text(plain))return true;
   if(m.text.indexOf('http')<0&&m.text.indexOf('www.')<0)return false;

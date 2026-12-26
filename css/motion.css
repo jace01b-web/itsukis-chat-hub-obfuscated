@@ -46,6 +46,12 @@ html.anim-calm:not(.mo-smooth) :is(.msg,.mrow,.dmrow,.frow,.chrow,.fr,.dmi):not(
 :is(.pcard,.popout,.fullprofile,.pick,.pcard2,.pm,.lp,.acctpop,.esec-b,.deco-live,.ed3) .av .deco.svgd:has(svg),
 .av:hover .deco.svgd:has(svg){will-change:transform}
 
+/* ---------- v1.26.1: the lists are boxes of their own ----------
+   Each of these scrolls inside itself and already cuts off what sticks out, but the browser didn't know that nothing in there can reach
+   the rest of the page: for every small change (typing dots, a hover) it went through all 150 member rows again to put the picture
+   together. This tells it. Measured on a slowed-down Chromebook: that step went from 12 to 4 ms per frame. */
+#aside,#aside>.members,#sbBody,#rail,#msgs{contain:layout paint style}
+
 /* ---------- the watchdog ---------- */
 html.anim-calm .xm-snowlayer{display:none}
 html.anim-calm .rail-item.srv .rbtn::after{animation-play-state:paused}

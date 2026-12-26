@@ -101,7 +101,12 @@ function keepScroll(root,fn){const top=root.scrollTop,saved=$$('[data-keep]',roo
 /* v1.11.1: a part of the page that fails to draw shows what went wrong instead of leaving the screen blank */
 ICH.renderError=function(what,e){console.error('[ich] could not draw '+what,e);ICH.lastRenderError={what,msg:String(e&&e.message||e),stack:String(e&&e.stack||'').split('\n').slice(0,4).join(' | '),at:Date.now(),v:ICH.BUILD_ID};
   return '<div class="render-err"><b>Couldn’t draw the '+esc(what)+'.</b><small>'+esc(ICH.lastRenderError.msg)+'</small><small class="re-st">'+esc(ICH.lastRenderError.stack.slice(0,300))+'</small><button class="btn secondary sm" onclick="location.reload()">Reload</button></div>'};
-let lastRK='';
+let lastRK='',soft=false;
+/* v1.26.1 a redraw because something in the DATA changed (someone came online, a Snowflake...), not because you did something. Friends,
+   Winterfest, the Shop, Discover and Quests used to be thrown away and built again every 2-3 seconds that way: every avatar, decoration
+   and animation from zero, a 150-300 ms freeze on a Chromebook each time. Pages with `patch` now only change the rows that changed, and
+   a page whose html is the same isn't touched. What YOU do (clicks, opening a page) still draws it fresh. */
+ICH.renderSoft=function(){soft=true;try{return ICH.render()}finally{soft=false}};
 ICH.render=function(full){
   if(!document.getElementById('sbBody')||!ICH.Store.me())return;
   if(!full&&ICH.Halcyon&&ICH.Halcyon.busy&&ICH.Halcyon.busy())return ICH.refresh(['*']);
@@ -121,13 +126,16 @@ ICH.render=function(full){
   const rk=R.page+'|'+(R.a||'')+'|'+(R.b||'')+'|'+(R.c||''),same=rk===lastRK;lastRK=rk;
   const keep=same?$$('#page textarea[id],#page input[id]').filter(el=>el.type!=='file'&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='range').map(el=>({id:el.id,v:el.value,f:document.activeElement===el,s:el.selectionStart,e:el.selectionEnd,h:el.style.height})):[];
   const focusedHere=keep.some(k=>k.f),na=ICH.noAutofocus;if(same&&!focusedHere)ICH.noAutofocus=true;
-  $('#topbar').innerHTML=tryP('top bar',()=>pg.top?pg.top(R):'','');
-  keepScroll(page,()=>{page.innerHTML=tryP('page',()=>pg.main(R))});
-  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');aside.innerHTML=a;aside.__h=a;aside.hidden=!a;
+  const canPatch=soft&&!full&&same&&pg.patch&&(pg.patch===true||pg.patch(R))&&page.__rk===rk&&page.firstChild&&ICH.patchHTML;
+  const tb=$('#topbar'),th=tryP('top bar',()=>pg.top?pg.top(R):'',''),ph=tryP('page',()=>pg.main(R));let samePage=false;
+  if(canPatch){if(tb.__h!==th){ICH.patchHTML(tb,th);tb.__h=th}
+    samePage=page.__h===ph;if(!samePage){keepScroll(page,()=>ICH.patchHTML(page,ph));page.__h=ph}}
+  else{tb.innerHTML=th;tb.__ph=null;tb.__h=th;keepScroll(page,()=>{page.innerHTML=ph});page.__ph=null;page.__h=ph;page.__rk=rk}
+  const aside=$('#aside'),a=tryP('side panel',()=>pg.aside?pg.aside(R):'','');if(canPatch){if(aside.__h!==a)ICH.patchHTML(aside,a)}else{aside.innerHTML=a;aside.__ph=null}aside.__h=a;aside.hidden=!a;
   $('#main').classList.toggle('has-aside',!!a);
   $('#titlebarTitle').innerHTML=tryP('title',()=>pg.title?pg.title(R):'ICH','ICH');
   document.title=tryP('title',()=>(pg.docTitle?pg.docTitle(R):'Itsuki\u2019s Chat Hub')+' - ICH','Itsuki\u2019s Chat Hub');
-  try{if(pg.mount)tryP('page setup',()=>pg.mount(R,page),null)}finally{ICH.noAutofocus=na}
+  try{if(pg.mount&&!samePage)tryP('page setup',()=>pg.mount(R,page),null)}finally{ICH.noAutofocus=na}
   keep.forEach(k=>{const el=document.getElementById(k.id);if(!el||!page.contains(el))return;if(el.value!==k.v)el.value=k.v;if(k.h)el.style.height=k.h;
     if(k.f){if(document.activeElement!==el)el.focus({preventScroll:true});try{el.setSelectionRange(k.s,k.e)}catch(_){}}});
   /* v1.20: only going somewhere closes the mobile drawer (a redraw because someone came online used to snap it shut) */
@@ -165,7 +173,7 @@ ICH.refresh=function(stores){
     const pg=ICH.currentPage;try{ICH.Shell.renderChrome(ch)}catch(e){console.error('[ich] chrome',e)}
     if(!pg)return;
     try{if(pg.update&&pg.update(ICH.route,ch))return}catch(e){console.error('[ich] update',e);return}
-    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)||(s==='users'&&ch.has('presence'))))ICH.render()});
+    const w=pg.watch||[];if(ch.has('*')||w.some(s=>ch.has(s)||(s==='users'&&ch.has('presence'))))ICH.renderSoft()});
 };
 ICH.IDB&&0;
 /* ---- appearance (theme / density / accent / motion) ---- */

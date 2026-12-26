@@ -19,7 +19,7 @@ function draw(){const b=bar();if(!b)return;const n=key?names():[];const s=n.join
   const txt=n.length===1?B(n[0])+' is typing…':n.length===2?B(n[0])+' and '+B(n[1])+' are typing…':n.length===3?B(n[0])+', '+B(n[1])+', and '+B(n[2])+' are typing…':'Several people are typing…';
   b.innerHTML='<span class="tdots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttxt">'+txt+'</span>';b.classList.add('show')}
 function watch(k){if(off){off();off=null}typers={};key=k;sig='\u0002';draw();if(!k)return;
-  if(online())off=ICH.Remote.watchTyping(k,v=>{if(key!==k)return;typers=v||{};sig='\u0002';draw()})}
+  if(online())off=ICH.Remote.watchTyping(k,v=>{if(key!==k)return;typers=v||{};draw()})}/* v1.26.1: only when the names change (every keystroke of anyone used to restart the dots) */
 function stopMine(){if(mine&&online())ICH.Remote.setTyping(mine,false);mine=null;lastPush=0}
 function tick(){const k=curKey();if(k!==key){stopMine();watch(k)}else if(!ICH.away)draw()}
 document.addEventListener('input',e=>{if(!e.target||e.target.id!=='composer')return;const k=curKey();if(!k)return;
@@ -32,5 +32,5 @@ const _send=S().sendMessage;S().sendMessage=function(){const r=_send.apply(this,
 window.addEventListener('hashchange',()=>setTimeout(tick,0));
 window.addEventListener('beforeunload',stopMine);
 setInterval(tick,1000);
-ICH.Typing={tick,set:(id,at)=>{typers[id]=at;sig='\u0002';draw()}};
+ICH.Typing={tick,set:(id,at)=>{typers[id]=at;draw()}};
 })();

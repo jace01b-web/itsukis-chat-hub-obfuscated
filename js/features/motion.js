@@ -18,6 +18,7 @@
 (function(){
 'use strict';
 const ICH=window.ICH,H=document.documentElement,KEY='ich_anim_lvl',WIN=2000,STRIKES=3,HITCH=50,HITCHES=.08,CRAWL=20,STILL=12;
+let calmN=0;/* v1.26.1: smooth windows in a row. Counting frames keeps the page drawing at 60 fps, so once it's clearly smooth it looks for 1 s every 9 s instead of 2 s every 7 */
 let level=0,bad=0,good=0,needGood=3,upAt=0,quietUntil=performance.now()+8000,timer=0,running=false;
 const on=()=>{try{return ICH.appearance().autoCalm!==false}catch(_){return true}};
 function set(l,quiet){const was=level;level=Math.max(0,Math.min(2,l|0));H.classList.toggle('anim-calm',level>=1);H.classList.toggle('anim-still',level>=2);
@@ -37,9 +38,10 @@ function judge(fps,long,n){return fps<CRAWL||(n>0&&long/n>=HITCHES)}
 function sample(){timer=0;if(!on()){if(level)set(0,true);running=false;return}running=true;
   if(idle())return later(4000);
   let start=0,last=0,n=0,long=0;const f=ts=>{if(!start){start=last=ts;return requestAnimationFrame(f)}n++;if(ts-last>HITCH)long++;last=ts;
-    if(ts-start<WIN)return requestAnimationFrame(f);
+    if(ts-start<(calmN>=3?1000:WIN))return requestAnimationFrame(f);
     if(idle())return later(4000);   /* something else happened while we counted: don't judge this one */
     const fps=n*1000/(ts-start),isBad=judge(fps,long,n);ICH.Motion.last={fps:Math.round(fps),hitches:long,frames:n,bad:isBad,level};
+    calmN=isBad?0:calmN+1;
     if(isBad){good=0;
       /* calm already, and still crawling: stop. Calm but only hitching: stay calm. */
       const want=level===0?1:(level===1&&fps<STILL?2:level);
@@ -47,7 +49,7 @@ function sample(){timer=0;if(!on()){if(level)set(0,true);running=false;return}ru
     else{bad=Math.max(0,bad-1);
       /* stopped -> calm after 3 good windows; calm -> full needs more if it keeps flip-flopping */
       if(level>0&&++good>=(level===2?STRIKES:needGood)){good=0;if(level===1)upAt=performance.now();set(level-1)}}
-    later(bad?1500:level?4000:7000)};
+    later(bad?1500:level?4000:calmN>=3?9000:7000)};
   requestAnimationFrame(f)}
 ICH.Motion={level:()=>level,set:l=>set(l),reset(){bad=0;good=0;needGood=3;set(0,true);hush(4000);if(!running)later(4000)},
   start(){if(!running)later(1000)}};

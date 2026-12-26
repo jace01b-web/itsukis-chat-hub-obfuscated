@@ -196,7 +196,12 @@ const nitroOn=id=>mvpOn(id)||(typeof raw.trial[id]==='number'&&raw.trial[id]>Dat
 function boostCount(sid){let n=0;Object.keys(raw.boosts[sid]||{}).forEach(k=>{const m=/^(\d+)_([01])$/.exec(k);if(m&&raw.boosts[sid][k]===true&&(raw.slots[m[1]]||{})[m[2]]===sid&&nitroOn(m[1]))n++});return n}
 const boostSubs=new Set();
 function watchBoosts(sid){if(!FB||boostSubs.has(sid))return;boostSubs.add(sid);listenRaw('ich2/boosts/'+sid,v=>{raw.boosts[sid]=isObj(v)?v:{};boostsChanged(sid)})}
-function boostsChanged(sid){if(sid===OFFICIAL){buildOfficial();return}if(raw.srv[sid]&&srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])]);else emit('servers','boosts',sid)}
+/* v1.26.1: a boost counts while its booster has Nitro, but the counts were only added up again when a BOOST changed. When someone's
+   Nitro (or trial) arrived or changed after that, their boosts stayed uncounted on everyone else's page until a reload. Now every
+   change to who has Nitro adds them up again; a server is only redrawn when its number really changed. */
+const boostSeen={};
+function boostsAll(){[OFFICIAL,...srvSubs].forEach(sid=>{const n=boostCount(sid);if(boostSeen[sid]!==n)boostsChanged(sid)})}
+function boostsChanged(sid){boostSeen[sid]=boostCount(sid);if(sid===OFFICIAL){buildOfficial();return}if(raw.srv[sid]&&srvSubs.has(sid))setSeg('servers','srv:'+sid,[serverRow(sid,raw.srv[sid])]);else emit('servers','boosts',sid)}
 /* ---------- servers ---------- */
 function serverRow(sid,s){const nm=String(s.name||'Server');const ico=Object.assign({text:typeof s.icon==='string'&&s.icon&&!/^data:/.test(s.icon)?s.icon:nm.split(/\s+/).filter(Boolean).slice(0,3).map(w=>ICH.first(w)).join('').toUpperCase()},colors(nm));
   if(typeof s.img==='string'&&s.img)ico.img=s.img;const d=raw.discovery[sid];
@@ -451,7 +456,9 @@ const MAP={
         (r.attach||[]).forEach(a=>{if(a.up||a.fid){ups.push(files.length);files.push(a);return}
           if(a.type==='gif'&&a.url)files.push({url:a.url,name:ICH.cut(a.title||'GIF',120),size:0,kind:'gif'});else if(a.url&&a.type!=='image')files.push({url:a.url,name:ICH.cut(a.name||'file',120),size:N(a.size)||0,kind:a.type==='video'?'video':'file'})});
         if(files.length)m.files=files.slice(0,10);
-        if(r.replyTo){const t=findMsg(r.replyTo);if(t)m.replyTo={id:t.id,senderId:N(t.authorId),preview:ICH.cut(t.text||'',200)}}
+        if(r.replyTo){const t=findMsg(r.replyTo);if(t){let pv=ICH.cut(t.text||'',200);
+          /* v1.26.2: replying to account 3000's VUS message: the database refuses that text from anyone else, so the reply goes without it */
+          if(ICH.Filter&&ICH.Filter.isVus(pv)&&!ICH.textFree(r.authorId))pv='';m.replyTo={id:t.id,senderId:N(t.authorId),preview:pv}}}
         if(!m.text&&!imgs.length&&!m.files)return null;
         /* v1.14.5: a new message is sent on its own (see sendNew), not in a batch with other writes */
         const imgReady=imgs.length?Promise.all(imgs.map(x=>/^data:image\/jpeg;base64,/.test(x)&&x.length<900000?x:toJpeg(x,1600,0.82))).then(js=>{m.images=js;return m},e=>{throw Object.assign(e||new Error('bad image'),{img:true})}):Promise.resolve(m);
@@ -852,7 +859,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;R.gen++;
   wantUser(ME);
   setSeg('owners','owners',[{id:String(ICH.SUPER_ID||'3000')}]);purgeJunk();buildOfficial();
   listenRaw('admin',v=>{raw.admin=v||{};buildOfficial()});listenRaw('mods',v=>{raw.mods=v||{};buildOfficial()});
-  listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
+  listenRaw('mvp',v=>{raw.mvp=v||{};entRows();buildOfficial();boostsAll()});listenRaw('vip',v=>{raw.vip=v||{};entRows();buildOfficial()});
   listenRaw('customroles',v=>{raw.croles=v||{};buildOfficial()});listenRaw('roles',v=>{raw.lroles=v||{};buildOfficial()});listenRaw('flair',v=>{raw.flair=v||{};buildOfficial()});
   /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
   /* v1.20.1 the official server's tag */listenRaw('ich2/ichTag',(v,err)=>{if(err)return;raw.ichTag=isObj(v)?v:null;buildOfficial()});
@@ -872,8 +879,8 @@ R.start=async function(me,uid){ME=String(me);UID=uid;R.gen++;
   listen('notes/'+ME,'notes',v=>Object.entries(v).filter(([,x])=>typeof x==='string').map(([t,x])=>({id:ME+':'+t,text:x})));
   listen('ich2/ignores/'+ME,'ignores',v=>Object.entries(v).map(([b,x])=>{wantUser(b);return {id:ME+'>'+b,a:ME,b,at:(x||{}).at||0}}));
   listen('ich2/prefs/'+ME,'settings',v=>Object.entries(v).map(([k,x])=>({id:ME+':'+dec(k),value:(x||{}).value})));
-  listenRaw('ich2/nitroTrial',v=>{raw.trial=v||{};entRows()});
-  listenRaw('ich2/boostSlots',v=>{raw.slots=isObj(v)?v:{};buildOfficial();[...srvSubs].forEach(boostsChanged);emit('settings','boosts')});watchBoosts(OFFICIAL);
+  listenRaw('ich2/nitroTrial',v=>{raw.trial=v||{};entRows();boostsAll()});
+  listenRaw('ich2/boostSlots',v=>{raw.slots=isObj(v)?v:{};boostsAll();emit('settings','boosts')});watchBoosts(OFFICIAL);
   wantBanner(ME);listenRaw('lastRead/'+ME,v=>{raw.lastRead=isObj(v)?v:{};emit('settings','reads')});
   listen('ich2/orbs/'+ME,'wallet',v=>[{id:ME,orbs:N(v.n)||0,spinAt:typeof v.spinAt==='number'?v.spinAt:null,last:v.last||null}]);
   listen('ich2/inventory/'+ME,'inventory',v=>Object.entries(v).map(([i,x])=>Object.assign({id:ME+':'+dec(i),userId:ME,itemId:dec(i)},x)));

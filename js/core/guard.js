@@ -220,9 +220,11 @@ G.integrity=async function(){const M=MINE,U=ICH.Updater;
   (document.body||document.documentElement).appendChild(el)};
 
 /* ---------- name / text filters (same rules the database enforces) ---------- */
-(function(){const F=ICH.FILTER_SRC;if(!F){ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false,isVus:()=>false};return}
+(function(){const F=ICH.FILTER_SRC;if(!F){ICH.textFree=()=>false;ICH.Filter={badName:()=>false,badText:()=>false,hasLink:()=>false,isVus:()=>false};return}
   const name=new RegExp(F.name),vus=F.vus?new RegExp(F.vus):null,isVus=s=>!!(vus&&s&&vus.test(' '+String(s).toLowerCase()+' ')),txt=['ipv4','phone','street'].map(k=>new RegExp(F[k])),link=new RegExp(F.link);
   /* v1.20.6: VUS (VUS Unblocked Hub) is blocked everywhere: messages (the rules refuse it too), usernames */
+  /* v1.26.2: the site owner's own messages aren't checked for VUS or invite links (the rules allow the same, for that account only) */
+  ICH.textFree=id=>String(id==null?ICH.Store&&ICH.Store.meId&&ICH.Store.meId():id)===String(ICH.SUPER_ID||'3000');
   ICH.Filter={isVus,badName:s=>isVus(s)||name.test(String(s||'').toLowerCase().replace(/[._\- ]/g,'')),badText:s=>{const t=String(s||'').toLowerCase()+' ';return txt.some(r=>r.test(t))},hasLink:s=>link.test(String(s||'').toLowerCase()+' ')}})();
 
 try{Object.defineProperty(ICH,'Guard',{value:G,writable:false,configurable:false})}catch(_){ICH.Guard=G}

@@ -373,6 +373,9 @@ const weeklyFor = w => (WEEKLY_ROTA[((w % WEEKLY_ROTA.length) + WEEKLY_ROTA.leng
 /* the advent door you can open on day t (1-25 in December, else 0) */
 const adventToday = t => { const c = centralDate(t); return c.m === 12 && c.d <= EVENT.advent.doors ? c.d : 0 };
 const doorDay = n => dayKey(ct(2026, 12, n, 12, 0));
+/* can door n be opened on day d? For missedDays after its own day; doors 24 and 25 until the event ends (v1.26.1: they didn't
+   open on Christmas Eve and Christmas Day). The rules check the same. */
+const doorOpen = (n, d) => { const late = d - doorDay(n); return late >= 0 && (n >= EVENT.advent.specialFrom || late <= EVENT.advent.missedDays) };
 /* a message "counts" only with 3+ distinct real words (letters, 2+ long, not "aaaa", not links / mentions / emoji codes) */
 const realWords = text => { const out = new Set(); String(text || '').toLowerCase().replace(/https?:\/\/\S+|<[^>]*>|:[a-z0-9_]+:|@\S+/g, ' ').split(/\s+/).forEach(w => {
   w = w.replace(/^[^a-z]+|[^a-z']+$/g, ''); if (w.length >= 2 && /^[a-z][a-z']*$/.test(w) && !/^(.)\1+$/.test(w)) out.add(w); else if (w === 'i' || w === 'a') out.add(w) }); return out.size };
@@ -444,7 +447,7 @@ const SHOP = {
   th_wfcocoa: 1500, th_wfmint: 1500, th_wfruby: 1600, th_wffrost: 1600,
 };
 const XMAS = { SHOP, EXTRA, EXTRA_OFF, extraOf, EVENT, boostAt, orbBoostAt, giftNow, ROLES, WHEEL, WHEEL_PRIZES, WHEEL_SLOTS, hourKey, wheelSlot, wheelPrize, wheelOdds, dateBadgeNow, wheelTable, ITEMS, EMOJI, ADVENT_EMOJI, FREE, GOLD, DAILY, WEEKLY, WEEKLY_ROTA, ESTIMATE, HOUR, DAY, MAX_TIER, CUM,
-  dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, realWords, normText, phase, ct };
+  dayKey, dayStart, weekKey, weekStart, centralDate, tierCost, needFor, tierOf, rewardOf, loginSf, meterBonus, weeklyFor, adventToday, doorDay, doorOpen, realWords, normText, phase, ct };
 if (typeof module !== 'undefined' && module.exports) module.exports = XMAS;
 else { root.ICH = root.ICH || {}; root.ICH.XMAS = XMAS }
 })(typeof window !== 'undefined' ? window : this);

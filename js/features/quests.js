@@ -12,7 +12,7 @@ function planCard(tier){const P=EN().PLANS[tier],me=S().meId(),cur=EN().tier(me)
     '<div class="pc-legacy">Legacy plan: <code>'+P.legacy.toUpperCase()+'</code></div>'+
     (isCur&&ICH.MODE==='online'?'<button class="btn secondary w100" disabled>You own this</button>':isCur?'<button class="btn secondary w100" data-act="planCancel" data-plan="'+tier+'">Cancel'+(row&&row.source==='preview-toggle'?' preview plan':'')+'</button>':up?'<button class="btn w100 pc-buy" data-act="planBuy" data-plan="'+tier+'">'+(ICH.MODE==='online'?'Buy':cur==='free'?'Subscribe':'Upgrade')+'</button>':'<button class="btn secondary w100" data-act="planBuy" data-plan="'+tier+'">Switch plan</button>')+'</div>'}
 ICH.planCards=()=>'<div class="plan-grid">'+planCard('basic')+planCard('nitro')+'</div>';
-ICH.pages.nitro={watch:['users','entitlements','wallet'],title:()=>icon('nitro',16)+' Nitro',docTitle:()=>'Nitro',
+ICH.pages.nitro={patch:true,watch:['users','entitlements','wallet'],title:()=>icon('nitro',16)+' Nitro',docTitle:()=>'Nitro',
   top:()=>'<div class="tb-left nitro-logo">'+icon('nitro',22)+'<b>NITRO</b></div><div class="tb-right"><button class="ibtn heart" aria-label="Wishlist" data-act="go" data-to="shop/favs">'+icon('heart',18)+'</button></div>',
   main(){const me=S().me(),h=new Date().getHours(),g=h<5?'GOOD NIGHT':h<12?'GOOD MORNING':h<18?'GOOD AFTERNOON':'GOOD EVENING',plan=EN().plan(me.id);
     return '<div class="nitro"><div class="n-hero"><div class="n-l"><h1>'+g+',</h1><div class="n-who">'+ui.avatar(me,64)+ui.name(me)+'</div>'+

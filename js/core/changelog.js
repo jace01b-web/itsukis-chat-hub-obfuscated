@@ -1,6 +1,14 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.26.2',date:'December 26, 2026',title:'Christmas fixes, faster loading, less lag',items:[
+    ['fix','Advent doors 24 and 25 open again, with every kind of prize. They stay open until Winterfest ends, so nobody misses them.'],
+    ['fix','Chat Hub loads much faster the first time and after updates, and opens on networks that block GitHub. It could load forever there.'],
+    ['fix','Less lag, most of all on Chromebooks and phones: Friends, Winterfest and the chat no longer redraw themselves every few seconds.'],
+    ['fix','Server Boosts: everyone sees the right number, also when somebody\'s Nitro starts after they boosted.'],
+    ['fix','Slowmode shows 6 hours right after you post, not 5.'],
+    ['fix','Suki can post anything again: server invites and every word, in any channel.'],
+    ['new','No snow behind the chat on phones and in Lite mode. The Winterfest page keeps it.']]},
   {v:'1.26.0',date:'December 23, 2026',title:'Less lag everywhere',items:[
     ['fix','Chat uses much less power while you just read it, most of all on Chromebooks. A few animations you couldn\'t even see were redrawing the whole page all the time.'],
     ['fix','In Lite mode, nameplates in lists move when you point at them, and the chat snow rests after a few falls.'],

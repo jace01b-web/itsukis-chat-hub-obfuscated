@@ -23,7 +23,8 @@ const SUPER=String(ICH.SUPER_ID||'3000');
 const skew=()=>ONLINE&&R()?(+R().skew||0):0;
 const fail=e=>({ok:false,error:e});
 const ui=()=>ICH.ui;
-const fmtLeft=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.ceil(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+(m%60)+'m':Math.max(1,m)+'m'};
+/* v1.26.1: rounded up to whole minutes FIRST. 5 h 59 min 58 s was cut to 5 h, and its "60 minutes" to 0: "5h 0m" right after posting */
+const fmtLeft=ms=>{const t=Math.max(1,Math.ceil(Math.max(0,ms)/6e4)),d=Math.floor(t/1440),h=Math.floor(t%1440/60),m=t%60;return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
 const whenTxt=t=>new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
 
 /* =============================== ICH staff ranks =============================== */
@@ -127,7 +128,7 @@ const slowAt=k=>(slow[k]&&slow[k].at)||0;
 function gate(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return null;const me=S().meId(),role=ichRole(me);
   if(ONLINE&&!role){const l=activeLock();if(l)return lockText(l)}/* staff are never locked by someone else's punishment */
   if(c.pollsOnly)return {custom:'<div class="cin special-bar"><span class="sb-ic">'+icon('chart',20)+'</span><span class="sb-t"><b>#'+esc(c.name)+' only takes polls.</b><small>'+(c.staffPolls?'Polls from the staff: ask everyone something. Only staff make polls here; everyone votes.':'Ask the community something. Everyone can vote; results show after you vote.')+'</small></span><button class="btn primary sm" data-act="createPoll">Create Poll</button></div>'};
-  if(c.slow&&ONLINE&&!role){/* v1.24.0: no wait for mods and admins either */watchSlow(c.id);if(slowAt(c.id)){const left=slowAt(c.id)+c.slow-Date.now();if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
+  if(c.slow&&ONLINE&&!role){/* v1.24.0: no wait for mods and admins either */watchSlow(c.id);if(slowAt(c.id)){const left=Math.min(c.slow,slowAt(c.id)+c.slow-Date.now());if(left>0)return 'Slowmode is on in #'+c.name+'. You can post again in '+fmtLeft(left)+'.'}}
   return null}
 function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   if(c.slow&&ONLINE&&ichRole(S().meId()))return '<div class="cnote">'+icon('shield',14)+' Members can post here once every '+Math.round(c.slow/36e5)+' hours. You’re staff, so you can reply as often as you need.</div>';

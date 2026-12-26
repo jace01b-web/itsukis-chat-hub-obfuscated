@@ -9,7 +9,8 @@ function bannedScreen(s,b){
   return '<div class="banned"><div class="banned-card"><div class="banned-ic">'+icon('ban',44)+'</div><h2>You are banned from '+esc(s.name)+'</h2><p>This ban only applies to <b>this server</b>. Your ICH account, your DMs and your other servers are not affected.</p>'+
    '<dl><dt>Reason</dt><dd>'+esc(b.reason||'No reason given')+'</dd><dt>Banned</dt><dd>'+ICH.stamp(b.at)+'</dd><dt>Duration</dt><dd>'+(b.until?'Until '+ICH.stamp(b.until):'Permanent')+'</dd></dl><button class="btn primary" data-act="go" data-to="friends/online">Back to Friends</button></div></div>';
 }
-ICH.pages.server={
+let srvDrawn='';const srvSig=sid=>{const s=S().server(sid),me=S().meId();return JSON.stringify([s?Object.assign({},s,{boosts:0,memberCount:0}):0,!!S().isBanned(sid,me),!!S().isMember(sid,me)])};
+ICH.pages.server={patch:R=>!!(R.b&&R.b[0]==='@'),
   watch:['servers','members','channels','bans','roles','events','settings'],
   title:R=>{const s=S().server(R.a);return s?ui.srvIcon(s,16)+' '+esc(s.name):'Server'},docTitle:R=>{const s=S().server(R.a);return s?s.name:'Server'},
   top(R){const s=S().server(R.a);if(!s||(S().bannedScreen?S().bannedScreen(s.id,S().meId()):S().isBanned(s.id,S().meId()))||!S().isMember(s.id,S().meId()))return '';const c=S().channel(R.b);
@@ -28,8 +29,10 @@ ICH.pages.server={
     return ICH.Chat.channelPage.main(R);
   },
   aside(R){const s=S().server(R.a);if(!s||(S().bannedScreen?S().bannedScreen(s.id,S().meId()):S().isBanned(s.id,S().meId()))||!S().isMember(s.id,S().meId()))return '';if(R.b&&R.b[0]==='@')return '';const c=S().channel(R.b);if(c&&c.type==='category')return '';return S().pref('memberAside',true)===false?'':V.memberList(s.id)},
-  mount(R,page){const c=S().channel(R.b);if(c&&c.type!=='voice'&&S().isMember(R.a,S().meId())&&!(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))ICH.Chat.channelPage.mount(R,page)},
-  update(R,ch){const c=S().channel(R.b);if(!c||c.type==='voice'||(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))return false;const need=['bans','servers'].some(x=>ch.has(x));if(need)return false;
+  mount(R,page){srvDrawn=srvSig(R.a);const c=S().channel(R.b);if(c&&c.type!=='voice'&&S().isMember(R.a,S().meId())&&!(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))ICH.Chat.channelPage.mount(R,page)},
+  update(R,ch){const c=S().channel(R.b);if(!c||c.type==='voice'||(S().bannedScreen?S().bannedScreen(R.a,S().meId()):S().isBanned(R.a,S().meId())))return false;/* v1.26.1: "servers" also means a boost, a member count, a role somebody won or another server: the whole chat was built again for that
+       (a third of a second on a Chromebook, again and again during the event). Now only when THIS server itself, or a ban of yours, changed. */
+    if((ch.has('bans')||ch.has('servers')||ch.has('members'))&&srvSig(R.a)!==srvDrawn)return false;
     const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{const h=this.aside(R);if(a.__h!==h){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,h):a.innerHTML=h;a.__h=h;a.hidden=!h;if(a.scrollTop!==k)a.scrollTop=k}}catch(e){console.error('[ich] side panel',e)}}}return r}
 };
 V.memberList=function(sid){
@@ -155,7 +158,7 @@ function dcards(){const me=S().meId();let list=S().discoverable().filter(s=>!s.o
     return '<button class="dcard2" data-act="'+(mem?'openServer':'tryJoin')+'" data-id="'+s.id+'"><div class="dc2-ban"'+(img?' style="background-image:url('+esc(img)+')"':' style="'+ui.coverStyle({a:s.icon.c1,b:s.icon.c2,seed:s.id,w:400,h:160,n:8})+'"')+'></div>'+
       '<div class="dc2-ic">'+(img?'<img src="'+esc(img)+'" alt="">':ui.srvIcon(s,48))+'</div><div class="dc2-b"><b>'+esc(s.name)+'</b><p>'+esc(s.desc||'')+'</p></div>'+
       '<div class="dc2-f">'+(st.online!=null?'<span><i class="dotg"></i>'+fmtN(st.online)+' Online</span>':'')+'<span><i class="dotm"></i>'+fmtN(st.members)+' Members</span>'+(mem?'<span class="dc2-tag">Joined</span>':b?'<span class="dc2-tag bad">Banned</span>':'')+'</div></button>'}).join('')}
-ICH.pages.discover={watch:['servers','members','bans','users'],title:()=>icon('compass',16)+' Discover',docTitle:()=>'Discover',
+ICH.pages.discover={patch:true,watch:['servers','members','bans','users'],title:()=>icon('compass',16)+' Discover',docTitle:()=>'Discover',
   top:()=>'<div class="dtop"><nav class="dtabs">'+icon('compass',22)+DCATS.map(([k,l])=>'<button class="dtab'+(dcat===k?' on':'')+'" data-act="dcat" data-k="'+k+'">'+l+'</button>').join('')+'</nav><div class="dsearch">'+icon('search',16)+'<input id="dq" placeholder="Search" autocomplete="off" value="'+esc(dq)+'"></div></div>',
   main(){return '<div class="discover2"><div class="dhero2"><h1>FIND YOUR COMMUNITY<br>ON ICH</h1><p>From gaming, to music, to learning, there’s a place for you.</p></div><div class="dwrap"><h3>'+(dcat==='home'?'Featured Servers':esc((DCATS.find(c=>c[0]===dcat)||[])[1]||''))+'</h3><div class="dgrid2" id="dgrid">'+dcards()+'</div>'+
     '<div class="dinvite"><b>Have an invite link?</b><button class="btn secondary sm" data-act="joinInvite">Join with an invite</button></div></div></div>'},

@@ -29,7 +29,7 @@ const h32=s=>{let h=2166136261>>>0;s=String(s||'');for(let i=0;i<s.length;i++){h
 const INV_TOKEN=/\S*(?:invite\/|discord\.gg\/)\S*/gi;
 const hasInv=t=>/invite\/|discord\.gg\//i.test(String(t||''));
 const stripInv=t=>String(t||'').replace(INV_TOKEN,'').replace(/[ \t]{2,}/g,' ').replace(/ +\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
-const invBlocked=c=>isICH(c)&&c.id!=='promote';
+const invBlocked=c=>isICH(c)&&c.id!=='promote'&&!(ICH.textFree&&ICH.textFree());   /* v1.26.2: account 3000 may post them anywhere */
 ICH.stripInvites=stripInv;
 const INV_MSG='Invite link removed: in Itsuki’s Chat Hub, invite links only go in #promote-your-server.';
 

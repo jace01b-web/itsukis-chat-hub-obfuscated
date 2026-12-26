@@ -20,7 +20,7 @@ function reqRow(r,kind){
 function topBar(tab){
   return '<div class="tb-left">'+icon('friends',22)+'<h1>Friends</h1><span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(tab===k?' active':'')+'" data-act="friendTab" data-id="'+k+'">'+l+(k==='pending'&&S().incoming().length?'<span class="nbadge inline">'+ui.cnt(S().incoming().length)+'</span>':'')+'</button>').join('')+'<button class="tab addf'+(tab==='add'?' active':'')+'" data-act="friendTab" data-id="add">Add Friend</button></nav></div><div class="tb-right">'+ICH.ui.iconBtn('chat','newGroup','','New Group DM')+'</div>';
 }
-ICH.pages.friends={
+ICH.pages.friends={patch:true,
   watch:['friends','friendRequests','users','dms','blocks'],
   title:R=>R.page==='friends'?icon('friends',16)+' Friends':ICH.APP_ICON+' Direct Messages',docTitle:()=>'Friends',
   top:R=>topBar(R.a||'online'),

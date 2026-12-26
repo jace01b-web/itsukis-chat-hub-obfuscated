@@ -72,7 +72,11 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
 
 /* ---------------- state ---------------- */
 function base(){const u=JSON.parse(JSON.stringify(FB.raw||{}));NUMS.forEach(k=>{u[k]=num(u[k])});['cls','drs','mbs'].forEach(k=>{if(typeof u[k]!=='string')u[k]=','});
-  u.x=u.x&&typeof u.x==='object'?u.x:{};delete u.ol;return u}   /* ol only rides along with the write that adds Orbs */
+  u.x=u.x&&typeof u.x==='object'?u.x:{};delete u.ol;
+  /* v1.26.1: Firebase hands back {3:..,4:..,...} (doors opened most days) as a LIST with empty places, and those are null here.
+     Doors 24 and 25 look through the doors you opened, hit a null and stopped: nobody who had kept up could open them. */
+  if(u.x.adv){const a={};Object.keys(u.x.adv).forEach(n=>{const d=u.x.adv[n];if(d&&typeof d==='object')a[n]=d});u.x.adv=a}
+  return u}   /* ol only rides along with the write that adds Orbs */
 function roll(u,t){const x=u.x,d=dayN(t),w=weekN(t);
   if(!x.c||x.c.d!==d)x.c={d,all:0,gen:0,win:0,rep:0,gif:0,rx:0,other:0,poll:0,spin:0,promote:0,emo:0,claims:0};
   x.c.ch=x.c.ch||[];x.c.tg=x.c.tg||[];
@@ -85,8 +89,10 @@ function roll(u,t){const x=u.x,d=dayN(t),w=weekN(t);
 /* v1.23.2: "Claim a Christmas Pass reward" can't be done once your Pass is finished (nothing left to claim, or the only Orb tiers
    left need a lot more earned Snowflakes). Then you get another quest instead: the next one in your own order for the day, so it
    can't be re-rolled. The weekly "Claim 6" is swapped the same way. claimsNear = rewards you have, or could soon have, to claim. */
+const nearMemo=new Map();
 function claimsNear(u,within){const gold=goldHere(),sf=num(u.sf),earned=sf-num(u.sp),cls=String(u.cls||',');
-  return Object.entries(RW()).filter(([k,r])=>r&&typeof r==='object'&&/^[fg]\d+$/.test(k)&&(k[0]==='f'||gold)&&!cls.includes(','+k+',')&&r.need-(r.o?earned:sf)<=within).length}
+  const key=within+'|'+gold+'|'+sf+'|'+earned+'|'+cls,m=nearMemo.get(key);if(m!=null)return m;/* v1.26.1: asked on every redraw, over 200 rewards each time */
+  if(nearMemo.size>40)nearMemo.clear();const n=Object.entries(RW()).filter(([k,r])=>r&&typeof r==='object'&&/^[fg]\d+$/.test(k)&&(k[0]==='f'||gold)&&!cls.includes(','+k+',')&&r.need-(r.o?earned:sf)<=within).length;nearMemo.set(key,n);return n}
 const WSUB=['msgs100','hourly20','quests8','days5','snow15'];
 function swapClaims(u,t){const x=u.x,q=x.q,w=x.wq;try{
   const i=q&&q.ids?q.ids.indexOf('claim1'):-1;
@@ -269,10 +275,10 @@ async function giftOpen(){const t=now(),k=E.gift&&E.gift.key;if(!k)return {ok:fa
 FB.giftOpen=giftOpen;
 /* ---------------- Advent ---------------- */
 async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'paused':'over'};const t=now(),u=roll(base(),t),me=meId();n=+n;
-  const diff=dayN(t)-X.doorDay(n);if(!(n>=1&&n<=E.advent.doors))return {ok:false,reason:'early'};if(diff<0)return {ok:false,reason:'early'};if(diff>E.advent.missedDays)return {ok:false,reason:'missed'};
+  const diff=dayN(t)-X.doorDay(n);if(!(n>=1&&n<=E.advent.doors))return {ok:false,reason:'early'};if(diff<0)return {ok:false,reason:'early'};if(!X.doorOpen(n,dayN(t)))return {ok:false,reason:'missed'};
   if(u.drs.includes(','+n+','))return {ok:false,reason:'opened'};
   const r=Math.random(),adv=u.x.adv=u.x.adv||{};let k,v;
-  if(n>=E.advent.specialFrom&&!Object.values(adv).some(a=>a.i==='fr_wfornament')){k='i';v='fr_wfornament'}
+  if(n>=E.advent.specialFrom&&!Object.values(adv).some(a=>a&&a.i==='fr_wfornament')){k='i';v='fr_wfornament'}
   else if(r<.4){k='o';v=E.advent.orbs[0]+Math.floor(Math.random()*(E.advent.orbs[1]-E.advent.orbs[0]+1))}
   else if(r<.8){k='s';v=E.advent.sf[0]+Math.floor(Math.random()*(E.advent.sf[1]-E.advent.sf[0]+1))}
   else if(r<.9){k='f';v=1}else{k='i';v='em_'+X.ADVENT_EMOJI[n%X.ADVENT_EMOJI.length]}
@@ -283,7 +289,7 @@ async function openDoor(n){if(!isLive())return {ok:false,reason:live().paused?'p
   if(k==='o')prize.o=await payOrbs(u,extra,v*OBX(),'d'+n);
   if(k==='i'){const it=X.ITEMS[v]||{};extra['ich2/inventory/'+me+'/'+v]={at:Date.now(),type:it.type||'event',ev:E.id,src:'advent'};prize.i=v}
   adv[n]=Object.assign({at:Date.now()},prize);
-  try{await commit(u,extra)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline'}}
+  try{await commit(u,extra)}catch(e){return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e)}}
   syncWallet(extra['ich2/orbs/'+me]);await settle();return {ok:true,door:n,prize}}
 
 /* ---------------- snowballs ---------------- */
@@ -490,7 +496,8 @@ FB.call=async function(a,b){b=b||{};if(!meId())return {ok:false,reason:'auth'};
          "Wrap and send" after the gift had gone (a 2nd try was refused) and the opened gift still showed as wrapped */
       if(a==='santaGift'){const r=await santaGift(b.amt);return Object.assign(view(),r)}
       if(a==='santaOpen'){const r=await santaOpen();return Object.assign(view(),r)}
-    }catch(e){console.warn('[xmas]',a,e);return {ok:false,reason:denied(e)?'refused':'offline',offline:!denied(e),err:String(e&&e.stack||e).slice(0,600),msg:denied(e)?'The database refused that. If this keeps happening, the site owner needs to publish the latest rules.':null}}
+    }catch(e){console.warn('[xmas]',a,e);const bug=e instanceof TypeError||e instanceof ReferenceError||e instanceof RangeError;/* v1.26.1: a mistake in the page isn't "the server can't be reached" */
+      return {ok:false,reason:denied(e)?'refused':bug?'bug':'offline',offline:!denied(e)&&!bug,err:String(e&&e.stack||e).slice(0,600),msg:denied(e)?'The database refused that. If this keeps happening, the site owner needs to publish the latest rules.':bug?'Something in the page went wrong ('+String(e.message).slice(0,90)+'). Nothing was lost. Please send this to #reports.':null}}
     return {ok:false,reason:'action'}})};
 
 /* ---------------- live data + hooks ---------------- */
