@@ -155,12 +155,12 @@ const saveUsers=()=>kvSave('users',()=>{const o={};Object.keys(raw.users).forEac
 /* staff (owners/admin/mods), custom roles (customroles/) and the Daily Spin flairs (roles/ + flair/), like v54's member list.
    Nitro / Nitro Basic are badges, not roles. */
 const FLAIRS=[['confetti','Confetti Blast','#ff5fc0'],['gold','Golden Flair','#e6a91f'],['rainbow','Rainbow Flair','#5aa9ff'],['crown','Crown Flair','#8b78ff'],['neon','Neon Flair','#27d8f0'],['lucky','Lucky Flair','#22a95e'],['ice','Ice Flair','#3f86f5'],['fire','Fire Flair','#ff4a0f']];
-const crList=()=>Object.entries(raw.croles||{}).filter(([k,v])=>isObj(v)&&/^(?=.*[^\s])[A-Za-z0-9 _-]{1,40}$/.test(k)).map(([k,v])=>({id:k,name:String(v.name==null?k:v.name).trim().slice(0,24)||k,color:/^#[0-9a-fA-F]{3,8}$/.test(v.color||'')?v.color:'#7c6cff',rank:Number(v.rank)||0,members:isObj(v.members)?v.members:{},expires:isObj(v.expires)?v.expires:{},shop:/^shop_\d+$/.test(k)?Object.assign({pk:v.pk,at:+v.at||0},ICH.Paid?ICH.Paid.clean(v,3):{}):null})).sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name));
+const crList=()=>Object.entries(raw.croles||{}).filter(([k,v])=>isObj(v)&&/^(?=.*[^\s])[A-Za-z0-9 _-]{1,40}$/.test(k)).map(([k,v])=>({id:k,name:String(v.name==null?k:v.name).trim().slice(0,24)||k,color:/^#[0-9a-fA-F]{3,8}$/.test(v.color||'')?v.color:'#7c6cff',rank:Number(v.rank)||0,members:isObj(v.members)?v.members:{},expires:isObj(v.expires)?v.expires:{},shop:/^shop_\d+$/.test(k)?{pk:v.pk,at:+v.at||0}:null})).sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name));
 /* v1.20.6: during the Christmas event the site owner's (3000) Owner role is "Santa Suki" (same powers); other owners keep Owner */
 const santaFor=id=>winterOn()&&String(id)===String(ICH.SUPER_ID||'3000');
 const tierLook=pk=>{const p=ICH.Paid&&ICH.Paid.PACKS[pk];return p&&p.look||null};
 function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push(santaFor(id)?'ich_santa':'ich_owner');else if(isAdminId(id))out.push('ich_admin');else if(isModId(id))out.push('ich_mod');
-  const now=Date.now()+SKEW;crList().forEach(r=>{const m=r.members[id];if((m===1||m===true)&&!(typeof r.expires[id]==='number'&&r.expires[id]<=now)){/* v1.28.1: Petal / Blossom are one role for everybody who has it; Sakura Royalty = the buyer's own role + the shared one */if(r.shop&&tierLook(r.shop.pk)){if(r.shop.pk==='r3')out.push('ich_cr_'+r.id);out.push('ich_pd_'+r.shop.pk)}else out.push('ich_cr_'+r.id.replace(/\s+/g,'_'))}});
+  const now=Date.now()+SKEW;crList().forEach(r=>{const m=r.members[id];if((m===1||m===true)&&!(typeof r.expires[id]==='number'&&r.expires[id]<=now)){/* v1.28.1: a bought role is one role for everybody who has it */if(r.shop&&tierLook(r.shop.pk))out.push('ich_pd_'+r.shop.pk);else out.push('ich_cr_'+r.id.replace(/\s+/g,'_'))}});
   const lr=raw.lroles[id]||{},f=raw.flair[id];FLAIRS.forEach(([k])=>{if(lr[k]===true||(isObj(f)&&f.preset===k&&typeof f.until==='number'&&f.until>now))out.push('ich_fl_'+k)});
   /* v1.18: winter roles won on the Christmas Wheel (xmas/role/<id>/<role> = true) */
   const xr=raw.xroles[id];if(isObj(xr))WINTER().forEach(([k])=>{if(xr[k]===true)out.push('ich_wr_'+k)});
@@ -187,7 +187,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_mod',serverId:sid,name:'Mod',color:'#3ba55d',pos:980,hoist:true,perms:{timeout:true,manageMessages:true,muteMembers:true,deafenMembers:true,moveMembers:true}},
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
     {id:'ich_contributor',serverId:sid,name:'Contributor',color:'#3fd0c9',pos:945,hoist:true,perms:{},contributor:true},
-  ].concat(['r3','r2','r1'].filter(tierLook).map((k,i)=>Object.assign({},tierLook(k),{id:'ich_pd_'+k,serverId:sid,pos:954-i,hoist:true,perms:{}})),crList().filter(r=>!r.shop||r.shop.pk==='r3'||!tierLook(r.shop.pk)).map((r,i)=>Object.assign({},r.shop||{},{id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:r.shop?955+1/(i+1):900-i/* v1.28.0: a bought role shows over the Supporter role its owner also has */,hoist:true,perms:{}})),
+  ].concat(['r3','r2','r1'].filter(tierLook).map((k,i)=>Object.assign({},tierLook(k),{id:'ich_pd_'+k,serverId:sid,pos:954-i/* over the Supporter role their owners also have */,hoist:true,perms:{}})),crList().filter(r=>!r.shop).map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
     WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:k==='special'?610:600-i,hoist:true,perms:{},winter:true}))/* v1.20.1: Special Snowflake is the top Christmas role */,
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
   Object.keys(raw.users).forEach(refreshUser)}
@@ -965,7 +965,7 @@ R.boostCount=boostCount;
 /* v1.28.0: any server, also one this page isn't in (Discover): everybody's boost slots are already here */
 R.boostsOf=sid=>{let n=xb(sid);Object.keys(raw.slots).forEach(id=>{const s=raw.slots[id];if(s&&typeof s==='object'&&nitroOn(id))['0','1'].forEach(k=>{if(s[k]===sid)n++})});return n};
 R.featured=sid=>+raw.feat[sid]>Date.now()+SKEW;
-R.shopRoles=()=>crList().filter(r=>r.shop).map(r=>Object.assign({},r.shop,{name:r.name,color:r.color},r.shop.pk!=='r3'&&tierLook(r.shop.pk)||{},{uid:r.id.slice(5)}));R.shopRole=id=>R.shopRoles().find(r=>r.uid===String(id))||null;R.nitroOn=nitroOn;
+R.shopRoles=()=>crList().filter(r=>r.shop).map(r=>Object.assign({},r.shop,tierLook(r.shop.pk)||{name:'Unknown role',color:'#99aab5'},{uid:r.id.slice(5)}));R.shopRole=id=>R.shopRoles().find(r=>r.uid===String(id))||null;R.nitroOn=nitroOn;
 /* v1.18.12: @everyone / @here in ICH: Nitro (incl. a trial), Nitro Basic, and mods and up */
 /* v1.21.3: only mods and up ping @everyone / @here in ICH (it used to include Nitro and Nitro Basic) */
 R.canEveryone=id=>modUp(String(id));

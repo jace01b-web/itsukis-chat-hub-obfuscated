@@ -48,7 +48,7 @@ V.memberList=function(sid){
     return '<div class="mrow" data-act="profile" data-id="'+id+'" data-sid="'+esc(sid)+'"><span class="av" style="--s:32px"></span><div class="mr-t"><span class="mr-n">'+esc(String(x.u.username||('user'+x.u.id)))+'</span></div></div>'}};
   /* v1.10: a big server has thousands of members; drawing them all froze weak laptops. Show the first rows of each group. */
   const cap=g=>/^Offline/.test(g[0])?40:150;
-  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+(g[3]&&ui.roleFx?ui.roleFx('<span>'+esc(g[0])+'</span>',g[3])+ui.roleTier(g[3]):esc(g[0]))+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
+  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+(g[3]&&ui.roleFx?ui.roleFx('<span>'+esc(g[0])+'</span>',g[3]):esc(g[0]))+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
 };
 ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};

@@ -1,8 +1,8 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
-  {v:'1.28.3',date:'December 27, 2026',title:'Petal, Blossom and Sakura Royalty, boost your server',items:[
-    ['new','Shop → Roles: Petal, Blossom and Sakura Royalty. With Sakura Royalty you make your own role (name, colors, effects, icon) and wear a ROYALTY tag.'],
+  {v:'1.28.4',date:'December 27, 2026',title:'Petal, Blossom and Sakura Royalty, boost your server',items:[
+    ['new','Shop → Roles: Petal, Blossom and Sakura Royalty. Each has its own look in chat and its own group in the member list.'],
     ['new','Sakura Royalty also comes with the Royal Sakura set: a tiara, a profile frame, a profile effect, a nameplate and a name style nobody else can get.'],
     ['new','Shop → Server Boosts: buy boosts that stay on your server for good, or get it featured in Discover for a week.'],
     ['new','Boost levels give real perks now: more emoji slots, a boost gem, a gold server name and a higher spot in Discover.'],
