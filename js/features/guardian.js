@@ -90,7 +90,8 @@ setInterval(()=>{if(!ICH.ready||!R.ready)return;if(G.started&&G.me!==String(R.me
   const id=String(me&&me.id||S().meId()||'');if(id&&id===String(R.me))record(id).then(()=>selfLock(id)).catch(()=>{})}}
 
 /* ---------------- why I can't post in ICH (the composer bar and sending) ---------------- */
-function whyNot(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me))return null;
+const okd=()=>!!(ICH.NetCheck&&ICH.NetCheck.allowed());   /* v1.27.3: account 3000 pressed Allow */
+function whyNot(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me)||okd())return null;
   if(G.c.dev!==false&&active(G.lk)){const l=G.lk,u=String(l.u),who=u===me?'Your account':(S().displayName?S().displayName(u):'An account')+' (an account used on this browser)';
     const what=l.t?'for '+fmtLeft(+l.t-now()):'until staff lift it';
     return who+' was timed out, banned or suspended in Itsuki’s Chat Hub, so this browser can’t chat in ICH '+what+'. DMs and other servers still work.'}
@@ -110,6 +111,7 @@ async function diagnose(){const me=String(S().meId()||'');if(!me||isStaff(me))re
   const [mu,ban,dv,c,reg]=await Promise.all([g('muted/'+me),g('ich2/bans/ich/'+me),g(EV+'dv/'+me),g(EV+'c'),g('sec/reg/'+R.uid)]);
   if(typeof mu==='number'&&mu>now())return {why:'You’re timed out in Itsuki’s Chat Hub for '+fmtLeft(mu-now())+'. DMs and other servers still work.'};
   if(ban!=null)return {why:'You’re banned from chatting in Itsuki’s Chat Hub. DMs and other servers still work.'};
+  if(okd())return {};
   const cc=c&&typeof c==='object'?c:{};
   if(cc.dev!==false){const d=await deviceKey();
     if(!dv||!KEYRE.test(dv.d||'')||dv.d!==d){await record(me);const dv2=await g(EV+'dv/'+me);
@@ -247,6 +249,6 @@ async function ipNote(me,kind){me=String(me||'');if(!me)return;const ip=await my
 ICH.ipNote=ipNote;
 async function ipOf(id){try{return await R.get('sec/ip/'+id)}catch(_){return null}}
 /* v1.20.3: just the browser lock (no new-account wait): used to stop reactions in ICH while locked */
-function lockWhy(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me))return null;if(G.c.dev!==false&&active(G.lk))return 'This browser is locked from chatting in Itsuki’s Chat Hub '+(+G.lk.t?'for '+fmtLeft(+G.lk.t-now()):'until staff lift it')+', so you can’t react there either.';return null}
+function lockWhy(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me)||okd())return null;if(G.c.dev!==false&&active(G.lk))return 'This browser is locked from chatting in Itsuki’s Chat Hub '+(+G.lk.t?'for '+fmtLeft(+G.lk.t-now()):'until staff lift it')+', so you can’t react there either.';return null}
 ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,myIp,fmtLeft,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();

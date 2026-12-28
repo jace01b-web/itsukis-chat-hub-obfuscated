@@ -104,10 +104,10 @@ function serverSidebar(){
   if(!s)return '';
   const member=S().isMember(sid,me)&&!S().isBanned(sid,me);
   const acc=/^#[0-9a-fA-F]{6}$/.test(s.acc||'')?s.acc:'';/* v1.21: the server's accent colour */
-  let h='<div class="srv-head'+(s.banner?' has-bn':'')+(acc?' has-acc':'')+'"'+(s.banner||acc?' style="'+(s.banner?'--sbn:url('+esc(s.banner)+');':'')+(acc?'--sacc:'+acc:'')+'"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name">'+esc(s.name)+'</span>'+(ui.srvMilestone?ui.srvMilestone(sid):'')+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
+  let h='<div class="srv-head'+(s.banner?' has-bn':'')+(acc?' has-acc':'')+'"'+(s.banner||acc?' style="'+(s.banner?'--sbn:url('+esc(s.banner)+');':'')+(acc?'--sacc:'+acc:'')+'"':'')+'><button class="sh-btn" data-act="serverMenu" data-id="'+sid+'"><span class="sh-name'+(S().boostLevel(sid)>1?' srv-l'+S().boostLevel(sid):'')+'">'+esc(s.name)+'</span>'+(ui.srvBoost?ui.srvBoost(S().boostLevel(sid)):'')+(ui.srvMilestone?ui.srvMilestone(sid):'')+icon('down',18)+'</button>'+(member&&S().can(sid,me,'createInvite')?'<button class="ibtn sm sh-inv" data-act="invite" data-id="'+sid+'" data-tip="Invite People" aria-label="Invite People">'+icon('userplus',18)+'</button>':'')+'</div>';
   if(!member)return h;
   const navs=[['boosts','boost','Server Boosts']];
-    const bN=+s.boosts||0,bL=Math.max(0,Math.min(3,+S().boostLevel(sid)||0)),bGoal=[2,7,14,14][bL],bPct=Math.min(100,Math.round(bN/bGoal*100));
+    const bN=+s.boosts||0,bL=Math.max(0,Math.min(3,+S().boostLevel(sid)||0)),bGoal=ICH.BOOST_LV[Math.min(2,bL)],bPct=Math.min(100,Math.round(bN/bGoal*100));
   h+='<button class="boostgoal'+(R.b==='@boosts'?' active':'')+'" data-act="go" data-to="server/'+sid+'/@boosts" aria-label="Boost Goal: '+bN+' of '+bGoal+' Boosts"><span class="bg-top"><b>'+(bL>=3?'Level 3':'Boost Goal')+'</b><span>'+bN+'/'+bGoal+' Boosts'+icon('right',14)+'</span></span><span class="bg-bar"><i style="width:'+bPct+'%"></i></span></button>';
   /* (the old Server Boosts row is now the Boost Goal bar above) */
   h+='<div class="sb-sep srv"></div><div class="ch-list">';

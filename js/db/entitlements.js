@@ -24,7 +24,7 @@ const PERKS={
   perServerProfiles:{label:'Different profile per server',             icon:'user',    live:false},
   superReactions: {label:'Unlimited Super Reactions',                  icon:'react',   live:false},
   hdStreaming:    {label:'HD screen share (1080p / Source, 60 FPS)',   icon:'screen',  live:true},
-  serverBoosts:   {label:'2 Server Boosts included',                   icon:'boost',   live:false},
+  serverBoosts:   {label:'2 Server Boosts included',                   icon:'boost',   live:true},
 };
 const PLANS={
   basic:{tier:'basic',legacy:'vip',name:'Nitro Basic',price:10,color:'#00b0f4',tagline:'The essentials, for less.',

@@ -21,6 +21,7 @@ function byToneName(name){const m=/^(.+)_tone([1-5])$/.exec(String(name||''));if
 /* ================= custom emoji (server) ================= */
 const LOCAL_KEY='global:srvEmoji';
 function localEmoji(){const r=ICH.IDB.get('settings',LOCAL_KEY);return (r&&r.value)||{}}
+const slotsOf=sid=>ICH.EMOJI_SLOTS[S().boostLevel(sid)]||50;   /* v1.28.0: more with boosts */
 function emojiOf(sid){if(!sid)return [];if(online())return R().emojiOf(sid);return Object.entries(localEmoji()[sid]||{}).map(([id,e])=>Object.assign({id,sid},e))}
 function myServers(){return (S().serversOf?S().serversOf():[]).filter(s=>s&&!s.discoverOnly&&S().isMember(s.id,S().meId()))}
 function watchMine(){if(online())myServers().forEach(s=>R().watchEmoji(s.id))}
@@ -341,13 +342,13 @@ function squareImg(file){return new Promise((res,rej)=>{if(!file||!/^image\//.te
     const im=new Image();im.onerror=()=>rej(new Error('That image could not be opened.'));im.onload=()=>{const N=96,c=document.createElement('canvas');c.width=N;c.height=N;const x=c.getContext('2d'),sd=Math.min(im.width,im.height);x.drawImage(im,(im.width-sd)/2,(im.height-sd)/2,sd,sd,0,0,N,N);res(c.toDataURL('image/png'))};im.src=d};fr.readAsDataURL(file)})}
 ICH.serverEmojiSection=function(s){const me=S().meId(),can=S().can(s.id,me,'manageExpressions')||s.ownerId===me||S().isOwner(me),list=emojiOf(s.id);
   if(online())R().watchEmoji(s.id);
-  return '<h2>Emoji</h2><p class="muted">Add up to 50 custom emoji. Members with Nitro or Nitro Basic can use them (and react with them) here, in every other server and in DMs, and everyone sees them. Without Nitro you can still add to a custom reaction that’s already on a message.</p>'+
+  return '<h2>Emoji</h2><p class="muted">Add up to '+slotsOf(s.id)+' custom emoji'+(S().boostLevel(s.id)<3?' (more with Server Boosts)':'')+'. Members with Nitro or Nitro Basic can use them (and react with them) here, in every other server and in DMs, and everyone sees them. Without Nitro you can still add to a custom reaction that’s already on a message.</p>'+
     (can?'<div class="emo-up"><input class="input" id="emoName" maxlength="32" placeholder="emoji_name"><label class="btn primary">'+icon('upload',16)+' Upload Emoji<input type="file" id="emoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label></div>':'')+
     '<div class="emo-h"><span>Image</span><span>Name</span><span>Uploaded by</span><span></span></div>'+(list.length?list.map(e=>'<div class="emo-row"><span>'+imgTag(e,'big')+'</span><span>:'+esc(e.name)+':</span><span>'+esc(e.by!=null?S().displayName(String(e.by)):'')+'</span><span>'+(can?'<button class="ibtn sm" data-act="emoDel" data-sid="'+esc(s.id)+'" data-id="'+esc(e.id)+'" aria-label="Delete emoji">'+icon('trash',16)+'</button>':'')+'</span></div>').join(''):'<div class="muted pad">No custom emoji yet.</div>')+
-    '<p class="muted sm">'+list.length+' of 50 slots used.</p>'};
+    '<p class="muted sm">'+list.length+' of '+slotsOf(s.id)+' slots used.</p>'};
 ICH.bindServerEmoji=function(p,sid){const f=$('#emoFile',p);if(!f)return;f.onchange=async()=>{const file=f.files[0];f.value='';let name=($('#emoName',p).value||'').trim()||String(file&&file.name||'').replace(/\.[a-z]+$/i,'');name=name.replace(/[^a-zA-Z0-9_]/g,'_').slice(0,32);
   if(!/^[a-zA-Z0-9_]{2,32}$/.test(name))return ICH.toast('Names need 2-32 letters, numbers or underscores.','err');
-  if(emojiOf(sid).some(e=>e.name.toLowerCase()===name.toLowerCase()))return ICH.toast('This server already has :'+name+':','err');if(emojiOf(sid).length>=50)return ICH.toast('This server is at 50 emoji.','err');
+  if(emojiOf(sid).some(e=>e.name.toLowerCase()===name.toLowerCase()))return ICH.toast('This server already has :'+name+':','err');if(emojiOf(sid).length>=slotsOf(sid))return ICH.toast('This server is at '+slotsOf(sid)+' emoji. Server Boosts add more slots.','err');
   try{const img=await squareImg(file);const id=online()?R().pushId():'e'+Date.now().toString(36);
     if(online())await R().update({['serverEmoji/'+sid+'/'+id]:{name,img,by:Number(S().meId())||0,at:Math.round(Date.now()+(+R().skew||0))}});
     else{const all=Object.assign({},localEmoji());all[sid]=Object.assign({},all[sid],{[id]:{name,img,by:S().meId(),at:Date.now()}});ICH.IDB.put('settings',{id:LOCAL_KEY,value:all})}

@@ -93,8 +93,8 @@ const writeLocks=o=>{try{localStorage.setItem(LK,JSON.stringify(o))}catch(_){}};
 function noteLock(id,k,until){if(!id)return;const o=readLocks(),key=id+':'+k,cur=o[key];until=Math.round(+until||0);if(cur&&cur.until===until)return;
   o[key]={id:String(id),k,until,at:Date.now(),name:String(S().displayName?S().displayName(id):id).slice(0,40)};writeLocks(o);softRefresh()}
 function clearLock(id,k){const o=readLocks(),key=id+':'+k;if(!o[key])return;delete o[key];writeLocks(o);softRefresh()}
-function activeLock(){const o=readLocks(),t=Date.now();let best=null,dirty=false;
-  Object.entries(o).forEach(([key,l])=>{if(!l||typeof l!=='object'||(l.until&&l.until<=t)){delete o[key];dirty=true;return}if(!best||!l.until||(best.until&&l.until>best.until))best=l});
+function activeLock(){const o=readLocks(),t=Date.now();let best=null,dirty=false;const mine=ICH.NetCheck&&ICH.NetCheck.allowed()?String(S().meId()):null;/* v1.27.3: allowed by 3000: only my own punishment counts */
+  Object.entries(o).forEach(([key,l])=>{if(!l||typeof l!=='object'||(l.until&&l.until<=t)){delete o[key];dirty=true;return}if(mine&&String(l.id)!==mine)return;if(!best||!l.until||(best.until&&l.until>best.until))best=l});
   if(dirty)writeLocks(o);return best}
 ICH.chatLock=activeLock;ICH.noteLock=noteLock;
 const LOCK_WHY={mute:'is timed out',ban:'is banned from chatting in ICH',susp:'is suspended',net:'was punished on this network'};
@@ -280,17 +280,17 @@ if(ONLINE&&ICH.settingsSections){const SP=ICH.settingsSections,_acc=SP.account;
 const hasNitro=()=>ICH.Entitlements.tier(S().meId())==='nitro';
 async function boostFlow(sid){const s=S().server(sid);if(!s)return;
   if(!ONLINE)return ICH.toast('Boosting needs the online site.');
-  if(!hasNitro())return ICH.noPayments?ICH.noPayments('Nitro (includes 2 Server Boosts)'):ICH.toast('Server Boosts come with Nitro.','err');
+  if(!hasNitro())return ICH.go('shop/server');
   const slots=R().myBoosts(),srvName=x=>{const v=S().server(x);return v?v.name:'another server'};
   ICH.modal.open({title:'Boost '+s.name,cls:'sm boost-modal',html:'<p class="muted">Nitro comes with 2 Server Boosts. Put them on any server, and move them whenever you like.</p><div class="bslots">'+['0','1'].map(k=>{const on=slots[k];return '<button class="bslot'+(on===sid?' here':'')+'" data-k="'+k+'"><span class="bs-ic">'+icon('boost',22)+'</span><span><b>Boost '+(+k+1)+'</b><small>'+(on?(on===sid?'Boosting this server':'On '+esc(srvName(on))):'Not used')+'</small></span><span class="bs-act">'+(on===sid?'Remove':on?'Move here':'Use here')+'</span></button>'}).join('')+'</div>',
-    footer:'<button class="btn ghost" data-close>Done</button>',
+    footer:'<button class="btn secondary" data-close data-act="buyBoosts">Buy more</button><button class="btn ghost" data-close>Done</button>',
     mount:(el,close)=>{el.querySelectorAll('.bslot').forEach(b=>b.onclick=async()=>{const k=b.dataset.k,on=slots[k];b.disabled=true;
       try{if(on===sid){await R().unboost(k);ICH.toast('Boost removed','ok')}else{await R().boost(sid,k);ICH.toast('Thanks for boosting '+s.name+'!','ok');ICH.fx&&ICH.fx.confetti&&ICH.fx.confetti()}close()}
       catch(e){b.disabled=false;ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that. Your Nitro may have ended.':'Couldn’t boost right now.','err')}})}})}
 A.boostServer=el=>boostFlow((el&&el.dataset&&el.dataset.id)||(ICH.route&&ICH.route.a));
 if(ICH.settingsSections){const SP=ICH.settingsSections;SP.boost=function(){const me=S().meId(),n=hasNitro(),slots=ONLINE?R().myBoosts():{};
   const used=Object.values(slots).filter(Boolean).length;
-  return '<h2>Server Boost</h2><div class="sub-hero">'+icon('boost',28)+'<div><b>'+(n?'You have 2 Server Boosts with Nitro':'Nitro includes 2 Server Boosts')+'</b><small>'+(n?used+' of 2 in use. Boosts unlock perks for everyone in a server.':'Get Nitro to boost the servers you love.')+'</small></div>'+(n?'':'<button class="btn primary sm" data-act="buyGeneric">Get Nitro</button>')+'</div>'+
+  return '<h2>Server Boost</h2><div class="sub-hero">'+icon('boost',28)+'<div><b>'+(n?'You have 2 Server Boosts with Nitro':'Nitro includes 2 Server Boosts')+'</b><small>'+(n?used+' of 2 in use. Boosts unlock perks for everyone in a server.':'Get Nitro, or buy boosts that stay on a server for good.')+'</small></div>'+(n?'':'<button class="btn primary sm" data-act="buyBoosts">Buy boosts</button>')+'</div>'+
     (n?'<h3>Your boosts</h3>'+['0','1'].map(k=>{const sid=slots[k],s=sid&&S().server(sid);return '<div class="srow"><div><b>'+icon('boost',14)+' Boost '+(+k+1)+'</b><small>'+(sid?'Boosting '+esc(s?s.name:'a server'):'Not used yet')+'</small></div><div class="sctl">'+(sid?'<button class="btn secondary sm" data-act="unboostSlot" data-k="'+k+'">Remove</button>':'')+'</div></div>'}).join(''):'')+
     '<h3>Your servers</h3>'+S().serversOf().map(s=>'<div class="srow"><div><b class="bsrv">'+ui().srvIcon(s,24)+'<span>'+esc(s.name)+'</span></b><small>'+(s.boosts||0)+' Boost'+((s.boosts||0)===1?'':'s')+' • Level '+S().boostLevel(s.id)+'</small></div><div class="sctl"><button class="btn '+(n?'primary':'secondary')+' sm" data-act="boostServer" data-id="'+esc(s.id)+'">'+icon('boost',14)+' Boost</button></div></div>').join('')};}
 A.unboostSlot=async el=>{try{await R().unboost(el.dataset.k);ICH.toast('Boost removed','ok')}catch(e){ICH.toast('Couldn’t remove it','err')}};

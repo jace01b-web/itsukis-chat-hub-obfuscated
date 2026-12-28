@@ -53,14 +53,15 @@ function members(s){
       return '<div class="mt-r" data-act="profile" data-id="'+x.u.id+'" data-sid="'+s.id+'" data-ctx="member:'+s.id+':'+x.u.id+'" role="button" tabindex="0"><span class="mt-n">'+ui.avatar(x.u,32,{status:true})+'<span><b>'+ui.name(x.u,{nick:x.m.nick})+(s.ownerId===x.u.id?'<span class="crown">'+icon('crown',14)+'</span>':'')+'</b><small>'+esc(x.u.username)+'</small></span></span><span class="muted">'+ICH.dateLong(x.m.joinedAt)+'</span><span class="mt-roles">'+(rs.length?rs.map(r=>'<span class="rolechip"><i style="background:'+esc(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join(''):'<span class="muted sm">No roles</span>')+'</span></div>'}).join('')+(list.length?'':'<p class="muted pad">No members match.</p>')+'</div>';
 }
 document.addEventListener('input',ICH.debounce(e=>{if(e.target.id==='spMq'){P.mq=e.target.value;const pos=e.target.selectionStart;ICH.render();const i=$('#spMq');if(i){i.focus();i.setSelectionRange(pos,pos)}}},180));
-const LEVELS=[[0,'No Level',[]],[2,'Level 1',['100 emoji slots','128 Kbps audio','Animated server icon','Custom invite background']],[7,'Level 2',['150 emoji slots','256 Kbps audio','Server banner','50 MB uploads for everyone','Custom role icons']],[14,'Level 3',['250 emoji slots','384 Kbps audio','100 MB uploads for everyone','Animated server banner','Vanity URL']]];
+/* v1.28.0: only perks that exist (js/features/paid.js PERKS) */
+const LV=ICH.BOOST_LV,PK=()=>ICH.Paid?ICH.Paid.PERKS:[[],[],[]],LEVELS=[[0,'No Level'],[LV[0],'Level 1'],[LV[1],'Level 2'],[LV[2],'Level 3']];
 function boosts(s){
   const b=s.boosts||0,lvl=S().boostLevel(s.id),next=LEVELS[Math.min(3,lvl+1)];
   const pct=lvl>=3?100:Math.round((lvl+(b-LEVELS[lvl][0])/(next[0]-LEVELS[lvl][0]))/3*100);
   return '<div class="boost-hero"><div class="bh-ic">'+icon('boost',40)+'</div><div><h2>'+esc(s.name)+'</h2><p>'+b+' Boost'+(b===1?'':'s')+' • '+LEVELS[lvl][1]+'</p></div><button class="btn primary" data-act="boostServer" data-id="'+s.id+'">'+icon('boost',16)+'Boost This Server</button></div>'+
     '<div class="boost-bar"><div class="bb-track"><i style="width:'+pct+'%"></i></div><div class="bb-steps">'+LEVELS.slice(1).map(l=>'<span class="'+(b>=l[0]?'on':'')+'">'+l[1]+'<small>'+l[0]+' Boosts</small></span>').join('')+'</div></div>'+
-    '<div class="perk-grid">'+LEVELS.slice(1).map((l,i)=>'<div class="perk-col'+(lvl>=i+1?' on':'')+'"><h4>'+icon('boost',16)+l[1]+(lvl>=i+1?'<span class="chip ok">UNLOCKED</span>':'')+'</h4><ul>'+l[2].map(p=>'<li>'+icon(lvl>=i+1?'check':'lock',14)+p+'</li>').join('')+'</ul></div>').join('')+'</div>'+
-    '<p class="muted sm pad">'+(ICH.MODE==='online'?'Every <b>Nitro</b> member has 2 Server Boosts to put on any server (Settings → Server Boost to move them).':'Boost counts are local demo data.')+'</p>';
+    '<div class="perk-grid">'+LEVELS.slice(1).map((l,i)=>'<div class="perk-col'+(lvl>=i+1?' on':'')+'"><h4>'+icon('boost',16)+l[1]+(lvl>=i+1?'<span class="chip ok">UNLOCKED</span>':'')+'</h4><ul>'+PK()[i].map(p=>'<li>'+icon(lvl>=i+1?'check':'lock',14)+p+'</li>').join('')+'</ul></div>').join('')+'</div>'+
+    '<p class="muted sm pad">'+(ICH.MODE==='online'?'Every <b>Nitro</b> member has 2 Server Boosts to put on any server (Settings → Server Boost to move them). No Nitro? <a class="lnk" data-act="buyBoosts">Buy boosts</a>, they stay on the server for good.':'Boost counts are local demo data.')+'</p>';
 }
 A.boostServer=()=>ICH.noPayments('Server Boosts');
 })();

@@ -298,7 +298,7 @@ St.seller=()=>St.users().find(u=>(u.username||'').toLowerCase()===C().SELLER_USE
 ICH.dmSeller=function(what){const s=St.seller();if(!s)return ICH.toast('Couldn\u2019t find Suki\u2019s account. Try again in a moment.','err');
   if(s.id===St.meId())return ICH.toast('That\u2019s you. Grant it from Owner Tools.');
   const r=St.openDm(s.id);if(!r.ok)return ICH.toast(r.error||'Couldn\u2019t open the DM','err');ICH.go('dm/'+r.dm.id);
-  if(what)setTimeout(()=>{const t=document.getElementById('composer');if(t&&!t.value){t.value='Hi! I\u2019d like to buy '+what+'.';t.dispatchEvent(new Event('input'));t.focus()}},300)};
+  if(what)setTimeout(()=>{const t=document.getElementById('composer');if(t&&(!t.value||/^Hi! I\u2019d like to buy [^\n]*$/.test(t.value))){t.value='Hi! I\u2019d like to buy '+what+'.';t.dispatchEvent(new Event('input'));t.focus()}},300)};
 ICH.noPayments=function(what){const s=St.seller(),name=s?St.displayName(s.id):'Suki';
   ICH.modal.open({cls:'sm pay-modal',raw:true,html:'<div class="fp-body"><div class="fp-ic">'+icon('nitro',44)+'</div><h2>Buy from '+esc(name)+'</h2><p>'+esc(what||'This')+' is a <b>one-time payment</b>. DM <b>'+esc(name)+'</b> to pay; once it\u2019s paid it\u2019s added to your account.</p></div><div class="modal-foot"><button class="btn ghost" data-close>Not now</button><button class="btn primary" data-dmseller>Message '+esc(name)+'</button></div>',
     mount:(el,close)=>{el.querySelector('[data-dmseller]').onclick=()=>{close();ICH.dmSeller(what)}}})};
@@ -473,7 +473,12 @@ const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
 const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};
 const otDone=(msg)=>{ICH.toast(msg,'ok');OT.lists=null;if(OT.uid)St.suspensionOf(OT.uid).then(x=>{OT.susp=x;ICH.render()});ICH.render()};
 const otFail=e=>ICH.toast(/denied/i.test(e&&e.message||'')?'The database refused that. Publish the latest rules.':(e&&e.message)||'Couldn’t do that','err');
-A.otFind=async()=>{OT.at=0;OT.tab='members';const q=($('#ogName').value||'').trim().replace(/^@/,'');OT.q=q;if(!q)return ICH.toast('Type a username.','err');const id=/^[0-9]{1,9}$/.test(q)&&St.user(q)?q:await R.findLegacyName(q);if(!id)return ICH.toast('No account called '+q,'err');
+/* v1.27.3: a username first (some are only digits: @11), then a display name nobody else has, then an account number. #11 = always the number */
+ICH.findAccount=async q=>{q=String(q||'').trim();const num=/^#?(\d{1,9})$/.exec(q),hash=q[0]==='#',k=q.replace(/^@/,'').toLowerCase();if(!k)return null;
+  const byNum=async()=>num&&(St.user(num[1])||await R.get('idToUid/'+num[1]).catch(()=>null))?num[1]:null;if(hash)return byNum();
+  if(!/[.#$\[\]\/]/.test(k)){const id=await R.findLegacyName(k);if(id)return id}
+  const l=St.users().filter(u=>!u.deleted&&(String(u.username||'').toLowerCase()===k||String(St.displayName(u.id)||'').toLowerCase()===k));if(l.length===1)return String(l[0].id);return byNum()};
+A.otFind=async()=>{OT.at=0;OT.tab='members';const q=($('#ogName').value||'').trim().replace(/^@/,'');OT.q=q;if(!q)return ICH.toast('Type a username.','err');const id=await ICH.findAccount(q);if(!id)return ICH.toast('No account called '+q,'err');
   R.wantUser(id);OT.uid=String(id);OT.susp=await St.suspensionOf(OT.uid);ICH.render();await waitFor(()=>St.user(OT.uid),3000);ICH.render()};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ogName'){e.preventDefault();A.otFind()}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ogName')OT.q=e.target.value});

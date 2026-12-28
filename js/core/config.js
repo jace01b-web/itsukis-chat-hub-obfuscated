@@ -47,5 +47,7 @@ ICH.CONFIG={
 /* local = the offline IndexedDB preview with demo data (used by the test suite). Default is online. */
 /* the site owner's account id: always an owner, can never be banned/suspended (the rules say the same) */
 ICH.SUPER_ID='3000';
+/* v1.28.0: boosts needed for level 1 / 2 / 3, and the emoji slots of level 0 / 1 / 2 / 3 */
+ICH.BOOST_LV=[3,7,14];ICH.EMOJI_SLOTS=[50,75,100,150];ICH.boostLv=n=>ICH.BOOST_LV.filter(x=>n>=x).length;
 ICH.MODE=(q.get('mode')==='local'||window.ICH_FORCE_LOCAL)?'local':'online';
 })();

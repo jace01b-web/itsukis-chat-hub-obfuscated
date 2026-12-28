@@ -44,11 +44,12 @@ function card(i,o){o=o||{};
 let tick=null;
 function saleLeft(){const end=ICH.IDB.meta.get('saleEnd',Date.now()+4*864e5);return Math.max(0,end-Date.now())}
 function clock(){const ms=saleLeft(),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return [d,h,m,s].map(n=>String(n).padStart(2,'0')).join('').split('').map((c,i)=>(i&&i%2===0?'<i>:</i>':'')+'<span>'+c+'</span>').join('')}
-const TABS=[['featured','Featured'],['browse','Browse'],['orbs','Orbs Shop'],['games','Game Shops'],['sale','Midnight Market']];
+const TABS=[['featured','Featured'],['roles','Roles'],['server','Boosts'],['browse','Browse'],['orbs','Orbs'],['games','Games'],['sale','Midnight']];
 ICH.pages.shop={patch:true,
   watch:['inventory','favorites','wallet','users'],title:()=>icon('shop',16)+' Shop',docTitle:()=>'Shop',
-  top(R){const t=R.a||'featured';return '<div class="tb-left">'+icon('shop',22)+'<span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(t===k?' active':'')+'" data-act="go" data-to="shop/'+k+'">'+l+(k==='browse'||k==='games'?icon('down',12):'')+'</button>').join('')+'</nav></div><div class="tb-right"><div class="tsearch"><input id="shopQ" placeholder="Search the Shop" aria-label="Search the Shop">'+icon('search',16)+'</div><button class="ibtn" data-act="go" data-to="shop/favs" data-tip="Favorites" aria-label="Favorites">'+icon('heart',20)+'</button><button class="orbchip" data-act="go" data-to="shop/orbs">'+ui.orb(S().orbs(),18)+'</button></div>'},
+  top(R){const t=R.a||'featured';return '<div class="tb-left shop-tb">'+icon('shop',22)+'<span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(t===k?' active':'')+'" data-act="go" data-to="shop/'+k+'">'+l+(k==='browse'||k==='games'?icon('down',12):'')+'</button>').join('')+'</nav></div><div class="tb-right"><div class="tsearch"><input id="shopQ" placeholder="Search the Shop" aria-label="Search the Shop">'+icon('search',16)+'</div><button class="ibtn" data-act="go" data-to="shop/favs" data-tip="Favorites" aria-label="Favorites">'+icon('heart',20)+'</button><button class="orbchip" data-act="go" data-to="shop/orbs">'+ui.orb(S().orbs(),18)+'</button></div>'},
   main(R){S().track('shopVisit');const t=R.a||'featured';clearInterval(tick);
+    if(t==='roles'&&ICH.Paid)return ICH.Paid.rolesPage();if(t==='server'&&ICH.Paid)return ICH.Paid.serverPage();
     if(t==='browse')return browse(R.b);
     if(t==='orbs')return orbsPage();
     if(t==='favs'){const f=S().favs().map(find).filter(Boolean);return '<div class="shop-wrap"><h2 class="sec-h">Favorites</h2>'+(f.length?'<div class="pgrid">'+f.map(card).join('')+'</div>':ui.empty('heart','No favorites yet','Tap the heart on a product to save it here.'))+'</div>'}

@@ -1,6 +1,16 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.28.3',date:'December 27, 2026',title:'Petal, Blossom and Sakura Royalty, boost your server',items:[
+    ['new','Shop → Roles: Petal, Blossom and Sakura Royalty. With Sakura Royalty you make your own role (name, colors, effects, icon) and wear a ROYALTY tag.'],
+    ['new','Sakura Royalty also comes with the Royal Sakura set: a tiara, a profile frame, a profile effect, a nameplate and a name style nobody else can get.'],
+    ['new','Shop → Server Boosts: buy boosts that stay on your server for good, or get it featured in Discover for a week.'],
+    ['new','Boost levels give real perks now: more emoji slots, a boost gem, a gold server name and a higher spot in Discover.'],
+    ['new','Level 1 takes 3 boosts (it was 2). Levels 2 and 3 are still 7 and 14. Servers that already have a tag keep it.']]},
+  {v:'1.27.3',date:'December 27, 2026',title:'Allowed accounts and Owner Tools',items:[
+    ['fix','An account Suki allows can chat right away, also on a browser that somebody else got locked.'],
+    ['fix','Owner Tools finds people by username, also when it\'s only numbers.'],
+    ['fix','Owner Tools shows every tab. The last ones were cut off and couldn\'t be scrolled to.']]},
   {v:'1.27.1',date:'December 27, 2026',title:'No more Christmas music',items:[
     ['new','The Christmas music is gone, with its button and settings. Your own songs in My Music are still there.']]},
   {v:'1.27.0',date:'December 27, 2026',title:'VPNs and fake devices',items:[

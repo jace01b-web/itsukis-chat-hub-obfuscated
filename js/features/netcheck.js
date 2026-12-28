@@ -135,13 +135,13 @@ if(ICH.Guard){const _e=ICH.Guard.ensure;ICH.Guard.ensure=async function(){if(G.s
 function listen(p,cb){try{const FB=R.FB;G.subs.push(FB.onValue(FB.ref(R.db,p),s=>cb(s.val()),()=>cb(null)))}catch(_){}}
 let hkOff=null;function watchHk(){const h=G.st&&G.st.h||null;if(h===G.hkFor)return;G.hkFor=h;if(hkOff){try{hkOff()}catch(_){}hkOff=null}G.hk=null;if(!h)return;const FB=R.FB;hkOff=FB.onValue(FB.ref(R.db,NT+'hk/'+h),s=>{G.hk=s.val();repaint()},()=>{})}
 function stop(){G.subs.forEach(f=>{try{f&&f()}catch(_){}});if(hkOff){try{hkOff()}catch(_){}hkOff=null}Object.assign(G,{subs:[],started:false,me:null,c:null,okAt:null,st:null,hk:null,hkFor:null,reg:null});qLast=null;wasWhy=null}
-function start(){const me=myId();if(!R.ready||!me||me!==String(R.me))return;G.started=true;G.me=me;let first=true;
+function start(){const me=myId();if(!R.ready||!me||me!==String(R.me))return;G.started=true;G.me=me;let first=true,seenOk=false;
   listen(NT+'c',v=>{G.c=v&&typeof v==='object'?v:{};
     /* switched on by itself half an hour after 3000 first opens this version, so everyone's page has time to update */
     if(first&&me===SUPER&&G.c.vpn==null&&G.c.dev==null&&v===null)R.get(NT+'c').then(x=>{if(x==null)return R.update({[NT+'c/vpn']:Math.round(now()+GRACE),[NT+'c/dev']:Math.round(now()+GRACE)})}).catch(()=>{});
     first=false;repaint()});
   if(me===SUPER)return;
-  listen(NT+'ok/'+me,v=>{const was=G.okAt;G.okAt=v||null;if(v&&!was&&wasWhy)ICH.toast('Suki allowed your account. You can chat in ICH.','ok');repaint()});
+  listen(NT+'ok/'+me,v=>{const was=G.okAt;G.okAt=v||null;const f=seenOk;seenOk=true;if(f&&v&&!was)ICH.toast('Suki allowed your account in ICH.','ok');if(!!v!==!!was)wasWhy=undefined;/* the other locks change too: redraw the box */repaint()});
   listen(NT+'st/'+me,v=>{G.st=v;watchHk();repaint()});
   R.get('sec/reg/'+R.uid+'/at').then(v=>{G.reg=typeof v==='number'?v:null;repaint()}).catch(()=>{});
   setTimeout(()=>{if(G.me===me)check()},700)}
@@ -160,18 +160,22 @@ async function unlock(uid){uid=String(uid);const v=await R.get(NT+'h/'+uid).catc
 /* ---------------- Owner Tools > Security: only account 3000 ---------------- */
 const P={at:0,busy:false,rows:null,ok:[],c:{},test:null};
 const isMe=()=>myId()===SUPER,rerender=()=>{if(ICH.route&&ICH.route.page==='settings')ICH.render()};
-const nm=id=>{const u=S().user(String(id));return (u?esc(S().displayName(String(id)))+' ':'')+'<small style="display:inline">#'+esc(id)+'</small>'};
+const nm=id=>{const u=S().user(String(id));return (u?esc(S().displayName(String(id)))+' ':'')+'<small style="display:inline">'+(u&&u.username?'@'+esc(u.username):'#'+esc(id))+'</small>'};
+/* allowed, but their own punishment still stops them: say so */
+async function still(id){const [mu,ban,sus,uid,gate]=await Promise.all(['muted/'+id,'ich2/bans/ich/'+id,'banned/'+id,'idToUid/'+id,'sec/cfg/gate'].map(p=>R.get(p)));
+  if(sus===true)return 'suspended';if(ban!=null)return 'banned from ICH chat';if(typeof mu==='number'&&mu>now())return 'timed out for '+GD.fmtLeft(mu-now());
+  if(typeof gate==='number'&&uid){const b=await R.get('sec/bld/'+uid+'/n');if(!(b>=gate))return 'on an old version of the site (you locked those out), so they need to update'}return ''}
 async function load(){if(P.busy)return;P.busy=true;P.at=Date.now();
   try{const [c,q,ok]=await Promise.all(['c','q','ok'].map(k=>R.get(NT+k)));P.c=c||{};const list=v=>Object.entries(v||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]);
     P.ok=list(ok).map(([id,at])=>({id,at}));const oks=new Set(P.ok.map(x=>x.id));
     P.rows=await Promise.all(list(q).filter(([id])=>!oks.has(id)).slice(0,60).map(async([id,at])=>{const s=await R.get(NT+'st/'+id).catch(()=>null)||{},k=s.h?await R.get(NT+'hk/'+s.h).catch(()=>null):null;return {id,at,s,k:k&&+k.t>now()&&String(k.u)!==id?k:null}}));
-    P.rows.forEach(r=>{R.wantUser(r.id);if(r.k)R.wantUser(String(r.k.u))});P.ok.slice(0,60).forEach(r=>R.wantUser(r.id));P.err=false}
+    P.rows.forEach(r=>{R.wantUser(r.id);if(r.k)R.wantUser(String(r.k.u))});P.ok.slice(0,60).forEach(r=>R.wantUser(r.id));await Promise.all(P.ok.slice(0,40).map(async r=>{r.no=await still(r.id).catch(()=>'')}));P.err=false}
   catch(_){P.err=true}finally{P.busy=false;rerender()}}
 const sw=(k,t,d)=>{const v=+P.c[k]||0,o=v>0;return '<div class="sc-row"><span><b>'+t+(o&&v>now()?' <span class="chip">starts in '+esc(GD.fmtLeft(v-now()))+'</span>':'')+'</b><small>'+d+'</small></span><button type="button" class="sc-sw'+(o?' on':'')+'" data-act="ncSw" data-k="'+k+'" aria-label="'+t+'" aria-pressed="'+o+'"><i></i></button></div>'};
 function card(){if(!isMe())return '';if(!P.at||Date.now()-P.at>20000)load();const unk=typeof P.c.unk==='number'?P.c.unk:1;
-  const row=r=>{const w=[r.s.w?esc(r.s.w):'',r.k?'same device as '+nm(r.k.u)+', who is locked':''].filter(Boolean).join(', ');return '<div class="ot-li"><span class="ot-who"><b>'+nm(r.id)+'</b><small>'+(w||'waiting')+(r.s.o?' · '+esc(r.s.o):'')+'</small></span><button class="btn primary sm" style="margin-left:auto" data-act="ncAllow" data-u="'+esc(r.id)+'">Allow</button></div>'};
+  const row=r=>{const w=[r.s.w?esc(r.s.w):'',r.k?'same device as '+nm(r.k.u)+', who is locked':''].filter(Boolean).join(', ');return '<div class="ot-li"><span class="ot-who" style="display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0;max-width:none"><b>'+nm(r.id)+'</b><small>'+(w||'waiting')+(r.s.o?' · '+esc(r.s.o):'')+'</small></span><button class="btn primary sm" style="margin-left:auto" data-act="ncAllow" data-u="'+esc(r.id)+'">Allow</button></div>'};
   return '<section class="sc"><div class="ot-card" id="ncCard"><h4>'+icon('shield',16)+' VPNs &amp; fake devices (ICH only)</h4>'+
-    '<div class="ot-note">'+icon('info',16)+' Anyone caught here can’t chat or react in ICH until you press Allow. Only you can allow people. DMs and other servers are never affected.</div>'+
+    '<div class="ot-note">'+icon('info',16)+' Anyone caught here can’t chat or react in ICH until you press Allow. Allow also skips the browser lock and new-account wait, but not that person’s own ban or timeout. Only you can allow people. DMs and other servers are never affected.</div>'+
     (P.err?'<p class="muted pad">Couldn’t load this. Publish the new firebase/rules.json first.</p>':'')+
     sw('vpn','Block VPNs and proxies','VPN, proxy, Tor and server networks. School web filters don’t count.')+
     sw('dev','Block fake devices','Emulators, virtual machines, changed browser names, and accounts under 3 days old on a banned person’s device.')+
@@ -179,8 +183,8 @@ function card(){if(!isMe())return '';if(!P.at||Date.now()-P.at>20000)load();cons
     '<h4 style="margin-top:14px">Waiting for you'+(P.rows&&P.rows.length?' ('+P.rows.length+')':'')+' <button class="lnk" data-act="ncReload">Refresh</button></h4>'+
     (P.rows&&P.rows.length?'<div class="ot-list">'+P.rows.map(row).join('')+'</div>':'<p class="muted pad">'+(P.rows?'Nobody is waiting.':'Loading…')+'</p>')+
     '<h4 style="margin-top:14px">Allowed accounts'+(P.ok.length?' ('+P.ok.length+')':'')+'</h4>'+
-    '<div style="display:flex;gap:8px;margin:8px 0"><input class="input" id="ncName" placeholder="Username or account number" autocomplete="off" aria-label="Account to allow"><button class="btn primary" data-act="ncAdd">Allow</button></div>'+
-    (P.ok.length?'<div class="ot-list">'+P.ok.map(r=>'<div class="ot-li"><span class="ot-who"><b>'+nm(r.id)+'</b><small>since '+esc(new Date(r.at).toLocaleDateString())+'</small></span><button class="btn secondary sm" style="margin-left:auto" data-act="ncRemove" data-u="'+esc(r.id)+'">Remove</button></div>').join('')+'</div>':'')+
+    '<div style="display:flex;gap:8px;margin:8px 0"><input class="input" id="ncName" placeholder="Username" value="'+esc(P.q||'')+'" autocomplete="off" aria-label="Account to allow"><button class="btn primary" data-act="ncAdd">Allow</button></div><div style="position:relative"><div id="ncSugg" class="ot-sugg" style="top:-4px" hidden></div></div>'+
+    (P.ok.length?'<div class="ot-list">'+P.ok.map(r=>'<div class="ot-li"><span class="ot-who" style="display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0;max-width:none"><b>'+nm(r.id)+'</b><small>'+(r.no?'<b style="color:#f0b232">Still can’t chat: '+esc(r.no)+'</b>':'since '+esc(new Date(r.at).toLocaleDateString()))+'</small></span><button class="btn secondary sm" style="margin-left:auto" data-act="ncRemove" data-u="'+esc(r.id)+'">Remove</button></div>').join('')+'</div>':'')+
     '<div class="sc-row" style="margin-top:14px"><span><b>Test it on yourself</b><small>'+(P.test?P.test:'Turn a VPN on, then press Test. You’re never blocked yourself.')+'</small></span><button class="btn secondary sm" data-act="ncTest">Test</button></div></div></section>'}
 const set=async(up,msg)=>{try{await R.update(up);ICH.toast(msg,'ok')}catch(_){ICH.toast('The database refused that. Publish the latest rules.','err')}P.at=0;await load()};
 const allow=id=>isMe()&&set({[NT+'ok/'+id]:SV,[NT+'q/'+id]:null},S().displayName(String(id))+' can chat in ICH');
@@ -188,10 +192,15 @@ A.ncSw=el=>{if(!isMe())return;const k=el.dataset.k,o=+P.c[k]>0;return set({[NT+'
 ICH.on(document,'change','[data-act="ncUnk"]',el=>{if(isMe())set({[NT+'c/unk']:+el.value},'Saved')});
 A.ncReload=()=>{P.at=0;load()};A.ncAllow=el=>allow(el.dataset.u);
 A.ncRemove=el=>isMe()&&set({[NT+'ok/'+el.dataset.u]:null},'Removed. The checks count for this account again.');
-A.ncAdd=async()=>{if(!isMe())return;const q=((document.getElementById('ncName')||{}).value||'').trim().replace(/^[@#]/,'');if(!q)return ICH.toast('Type a username or account number.','err');
-  let id=null;try{if(/^\d{1,9}$/.test(q)&&await R.get('idToUid/'+q))id=q;else id=await R.findLegacyName(q)}catch(_){}if(!id)return ICH.toast('No account called '+q,'err');R.wantUser(String(id));return allow(String(id))};
+A.ncAdd=async()=>{if(!isMe())return;const q=((document.getElementById('ncName')||{}).value||'').trim();if(!q)return ICH.toast('Type a username.','err');
+  const id=await ICH.findAccount(q);if(!id)return ICH.toast('No account called '+q+'. Pick them from the list, or use their @username.','err');return A.ncPick({dataset:{u:id}})};
+A.ncPick=async el=>{if(!isMe())return;const id=String(el.dataset.u);P.q='';const f=document.getElementById('ncName');if(f)f.value='';R.wantUser(id);for(let i=0;i<20&&!S().user(id);i++)await new Promise(r=>setTimeout(r,100));return allow(id)};
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='ncName')return;P.q=t.value;const q=t.value.trim().replace(/^@/,'').toLowerCase(),box=document.getElementById('ncSugg');if(!box)return;const hits=[];
+  if(q)for(const u of S().users()){if(u.deleted||String(u.id)===SUPER)continue;const n=String(u.username||'').toLowerCase(),d=String(u.display||'').toLowerCase(),r=n===q?0:n.startsWith(q)?1:d.startsWith(q)?2:n.includes(q)||d.includes(q)?3:9;if(r<9)hits.push([r,u])}
+  hits.sort((a,b)=>a[0]-b[0]);box.hidden=!hits.length;box.innerHTML=hits.slice(0,6).map(([,u])=>'<button class="ot-sg" data-act="ncPick" data-u="'+esc(u.id)+'">'+ICH.ui.avatar(u,24,{deco:false})+'<b>'+esc(S().displayName(u.id))+'</b><small>@'+esc(u.username||'')+'</small></button>').join('')});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ncName'){e.preventDefault();A.ncAdd()}});
 A.ncTest=async()=>{P.test='Checking…';rerender();G.net=null;try{const [n,s]=await Promise.all([look(true),sense()]),d=judgeDev(s);
     P.test='<b>Network:</b> '+['fine','would be blocked','couldn’t check'][n.j.v]+(n.j.w.length?' ('+esc(n.j.w.join(', '))+')':'')+(n.j.o?' · '+esc(n.j.o):'')+'<br><b>Device:</b> '+(d.length?'would be blocked ('+esc(d.join(', '))+')':'fine')}catch(_){P.test='The test didn’t work. Try again.'}rerender()};
 if(ICH.ownerParts){const _p=ICH.ownerParts.__guard;ICH.ownerParts.__guard=()=>card()+(_p?_p():'')}
-ICH.NetCheck={lock,unlock,check,why,judgeNet,judgeDev,state:G};
+ICH.NetCheck={allowed:()=>G.started&&!!G.okAt&&G.me===String(R.me),lock,unlock,check,why,judgeNet,judgeDev,state:G};
 })();

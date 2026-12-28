@@ -51,7 +51,7 @@ function card(u,o){
   /* v1.21.6: the DM panel (o.side) lists them like Discord: "Mutual Servers — 2 ›" rows that open the full profile there */
   if(o.side&&!isMe&&(ms.length||mf.length))h+='<div class="pc-rows">'+(ms.length?'<button class="pc-row" type="button" data-act="viewFullTab" data-id="'+esc(u.id)+'" data-tab="servers"><span>Mutual Servers — '+ms.length+'</span><span class="pc-row-r">'+ms.slice(0,3).map(x=>ui.srvIcon(x,20)).join('')+icon('right',16)+'</span></button>':'')+(mf.length?'<button class="pc-row" type="button" data-act="viewFullTab" data-id="'+esc(u.id)+'" data-tab="friends"><span>Mutual Friends — '+mf.length+'</span><span class="pc-row-r"><span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),20,{deco:false})).join('')+'</span>'+icon('right',16)+'</span></button>':'')+'</div>';
   else if(!o.full&&!isMe&&(ms.length||mf.length))h+='<div class="pc-mut">'+(mf.length?'<span class="avs">'+mf.slice(0,3).map(i=>ui.avatar(S().user(i),16,{deco:false})).join('')+'</span>'+mf.length+' Mutual Friend'+(mf.length>1?'s':''):'')+(mf.length&&ms.length?' • ':'')+(ms.length?ms.length+' Mutual Server'+(ms.length>1?'s':''):'')+'</div>';
-  if(roles.length)h+='<div class="pc-roles">'+roles.map(r=>'<span class="rolechip"><i style="background:'+(r.color||'#99aab5')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>';
+  if(roles.length)h+='<div class="pc-roles">'+roles.map(ui.roleChip).join('')+'</div>';
   if(u.bio){const long=o.side&&(u.bio.length>190||(u.bio.match(/\n/g)||[]).length>5);h+='<div class="pc-sec"><div class="pc-bio'+(long?' clamp':'')+'">'+ICH.md(u.bio,{emoAuthor:u.id})+'</div>'+(long?'<button class="linkbtn pc-more" type="button" data-act="viewFull" data-id="'+esc(u.id)+'">View Full Bio</button>':'')+'</div>'}
   if(o.full)h+=fullInfo(u,o);else if(u.memberSince>0&&!o.noSince)h+='<div class="pc-sec"><div class="pc-lbl">Member Since</div><div>'+ICH.dateLong(u.memberSince)+'</div></div>';
   if(u.tz&&!o.full)h+=tzSec(u.tz);
@@ -354,7 +354,7 @@ function stagMenu(el,e){const me=S().meId(),list=S().serversOf().filter(s=>s.tag
   const html='<div class="stp"><div class="stp-h"><b>Server Tag</b><small>Shows next to your name in chat, member lists and your profile.</small></div>'+
     '<div class="stp-l" role="listbox">'+'<button class="stp-o none'+(cur?'':' sel')+'" data-stp="" role="option" aria-selected="'+!cur+'"><span class="stp-x">'+icon('x',18)+'</span><span class="stp-n"><b>No Server Tag</b><small>Don’t show a tag</small></span><i class="stp-r"></i></button>'+
     (list.length?list.map(row).join(''):'')+'</div>'+
-    (list.length?'':'<p class="stp-e">None of your servers has a tag yet.</p>')+'<p class="stp-f">'+icon('info',13)+' Server tags unlock at Level 1 (2 Boosts). Owners make them in Server Settings → Server Tag.</p></div>';
+    (list.length?'':'<p class="stp-e">None of your servers has a tag yet.</p>')+'<p class="stp-f">'+icon('info',13)+' Server tags unlock at Level 1 ('+ICH.BOOST_LV[0]+' Boosts). Owners make them in Server Settings → Server Tag.</p></div>';
   const p=ICH.popout.open(html,el,{cls:'stp-pop'});
   ICH.on(p,'click','[data-stp]',b=>{const id=b.dataset.stp,s=id?S().server(id):null;
     if(!s){draft.stag='';draft.stagT='';draft.stagE='';draft.stagC=''}else{draft.stag=s.id;draft.stagT=s.tag;draft.stagE=s.tagE||'';draft.stagC=s.tagC||''}

@@ -38,17 +38,17 @@ ICH.pages.server={patch:R=>!!(R.b&&R.b[0]==='@'),
 V.memberList=function(sid){
   const me=S().meId(),ms=S().membersOf(sid).map(m=>({m,u:S().user(m.userId)})).filter(x=>x.u);
   const hoist=S().roles(sid).filter(r=>r.pos>0&&r.hoist),groups=[],used=new Set();
-  hoist.forEach(r=>{const l=ms.filter(x=>!used.has(x.u.id)&&(x.m.roles||[]).includes(r.id)&&S().presence(x.u)!=='offline');l.forEach(x=>used.add(x.u.id));if(l.length)groups.push([r.name+' \u2014 '+l.length,l,r.color])});
+  hoist.forEach(r=>{const l=ms.filter(x=>!used.has(x.u.id)&&(x.m.roles||[]).includes(r.id)&&S().presence(x.u)!=='offline');l.forEach(x=>used.add(x.u.id));if(l.length)groups.push([r.name+' \u2014 '+l.length,l,r.color,r])});
   const on=ms.filter(x=>!used.has(x.u.id)&&S().presence(x.u)!=='offline'),off=ms.filter(x=>S().presence(x.u)==='offline');
   if(on.length)groups.push(['Online \u2014 '+on.length,on]);if(off.length)groups.push(['Offline \u2014 '+off.length,off]);
-  const row0=x=>{const col=(S().memberRoles(sid,x.u.id).filter(r=>r.color)[0]||{}).color,muted=S().isMuted(sid,x.u.id);
-    const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true,lite:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.name(x.u,{nick:x.m.nick})+ui.tag(x.u)+(x.u.bot?'<span class="botTag">BOT</span>':'')+(S().server(sid).ownerId===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+esc(x.u.activity.name)+'</small>':'')+'</div></div>'};
+  const row0=x=>{const tr=S().memberRoles(sid,x.u.id).filter(r=>r.color)[0],col=(tr||{}).color,muted=S().isMuted(sid,x.u.id);
+    const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true,lite:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.roleName(x.u,{nick:x.m.nick},tr)+ui.tag(x.u)+(x.u.bot?'<span class="botTag">BOT</span>':'')+(S().server(sid).ownerId===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+esc(x.u.activity.name)+'</small>':'')+'</div></div>'};
   /* v1.18.10: one member that can't be drawn gets a plain row instead of taking the whole list down */
   const row=x=>{try{return row0(x)}catch(e){console.error('[ich] member row',x&&x.u&&x.u.id,e);const id=esc(String(x.u.id));
     return '<div class="mrow" data-act="profile" data-id="'+id+'" data-sid="'+esc(sid)+'"><span class="av" style="--s:32px"></span><div class="mr-t"><span class="mr-n">'+esc(String(x.u.username||('user'+x.u.id)))+'</span></div></div>'}};
   /* v1.10: a big server has thousands of members; drawing them all froze weak laptops. Show the first rows of each group. */
   const cap=g=>/^Offline/.test(g[0])?40:150;
-  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+esc(g[0])+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
+  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+(g[3]&&ui.roleFx?ui.roleFx('<span>'+esc(g[0])+'</span>',g[3])+ui.roleTier(g[3]):esc(g[0]))+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
 };
 ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};
@@ -152,12 +152,13 @@ const statsOf=s=>{const R=ICH.Remote;if(R&&R.srvStats&&ICH.MODE==='online')retur
 const fmtN=n=>Number(n||0).toLocaleString();
 function dcards(){const me=S().meId();let list=S().discoverable().filter(s=>!s.official&&s.id!=='ich');
   if(dcat!=='home')list=list.filter(s=>catOf(s)===dcat);if(dq)list=list.filter(s=>(s.name+' '+(s.desc||'')+' '+(s.tags||'')).toLowerCase().includes(dq));
-  list=list.map(s=>({s,st:statsOf(s)})).sort((a,b)=>(b.st.members||0)-(a.st.members||0));
+  const RM=ICH.MODE==='online'?ICH.Remote:null;/* v1.28.0: featured (bought), then boost level, then members */
+  list=list.map(s=>({s,st:statsOf(s),lv:RM&&RM.boostsOf?ICH.boostLv(RM.boostsOf(s.id)):0,ft:RM&&RM.featured?RM.featured(s.id):false})).sort((a,b)=>(b.ft-a.ft)||(b.lv-a.lv)||(b.st.members||0)-(a.st.members||0));
   if(!list.length)return '<div class="dempty">'+icon('compass',40)+'<b>No servers here yet</b><p>Try another category or search.</p></div>';
-  return list.map(({s,st})=>{const b=S().isBanned(s.id,me),mem=S().isMember(s.id,me),img=s.icon&&s.icon.img;
-    return '<button class="dcard2" data-act="'+(mem?'openServer':'tryJoin')+'" data-id="'+s.id+'"><div class="dc2-ban"'+(img?' style="background-image:url('+esc(img)+')"':' style="'+ui.coverStyle({a:s.icon.c1,b:s.icon.c2,seed:s.id,w:400,h:160,n:8})+'"')+'></div>'+
-      '<div class="dc2-ic">'+(img?'<img src="'+esc(img)+'" alt="">':ui.srvIcon(s,48))+'</div><div class="dc2-b"><b>'+esc(s.name)+'</b><p>'+esc(s.desc||'')+'</p></div>'+
-      '<div class="dc2-f">'+(st.online!=null?'<span><i class="dotg"></i>'+fmtN(st.online)+' Online</span>':'')+'<span><i class="dotm"></i>'+fmtN(st.members)+' Members</span>'+(mem?'<span class="dc2-tag">Joined</span>':b?'<span class="dc2-tag bad">Banned</span>':'')+'</div></button>'}).join('')}
+  return list.map(({s,st,lv,ft})=>{const b=S().isBanned(s.id,me),mem=S().isMember(s.id,me),img=s.icon&&s.icon.img;
+    return '<button class="dcard2'+(lv>2?' lv3':'')+(ft?' feat':'')+'" data-act="'+(mem?'openServer':'tryJoin')+'" data-id="'+s.id+'"><div class="dc2-ban"'+(img?' style="background-image:url('+esc(img)+')"':' style="'+ui.coverStyle({a:s.icon.c1,b:s.icon.c2,seed:s.id,w:400,h:160,n:8})+'"')+'></div>'+
+      '<div class="dc2-ic">'+(img?'<img src="'+esc(img)+'" alt="">':ui.srvIcon(s,48))+'</div><div class="dc2-b"><b'+(lv>1?' class="srv-l'+lv+'"':'')+'>'+esc(s.name)+'</b>'+(ui.srvBoost?ui.srvBoost(lv):'')+'<p>'+esc(s.desc||'')+'</p></div>'+
+      '<div class="dc2-f">'+(st.online!=null?'<span><i class="dotg"></i>'+fmtN(st.online)+' Online</span>':'')+'<span><i class="dotm"></i>'+fmtN(st.members)+' Members</span>'+(ft?'<span class="dc2-tag ft">Featured</span>':'')+(mem?'<span class="dc2-tag">Joined</span>':b?'<span class="dc2-tag bad">Banned</span>':'')+'</div></button>'}).join('')}
 ICH.pages.discover={patch:true,watch:['servers','members','bans','users'],title:()=>icon('compass',16)+' Discover',docTitle:()=>'Discover',
   top:()=>'<div class="dtop"><nav class="dtabs">'+icon('compass',22)+DCATS.map(([k,l])=>'<button class="dtab'+(dcat===k?' on':'')+'" data-act="dcat" data-k="'+k+'">'+l+'</button>').join('')+'</nav><div class="dsearch">'+icon('search',16)+'<input id="dq" placeholder="Search" autocomplete="off" value="'+esc(dq)+'"></div></div>',
   main(){return '<div class="discover2"><div class="dhero2"><h1>FIND YOUR COMMUNITY<br>ON ICH</h1><p>From gaming, to music, to learning, there’s a place for you.</p></div><div class="dwrap"><h3>'+(dcat==='home'?'Featured Servers':esc((DCATS.find(c=>c[0]===dcat)||[])[1]||''))+'</h3><div class="dgrid2" id="dgrid">'+dcards()+'</div>'+

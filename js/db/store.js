@@ -449,7 +449,7 @@ const Store={
   deleteEvent(id){const e=D().get('events',id);if(!e)return fail('Gone');if(e.by!==Store.meId()&&!Store.can(e.serverId,Store.meId(),'manageEvents'))return fail('You need Manage Events.');D().del('events',id);Store.logMod(e.serverId,'event_delete',Store.meId(),'Cancelled event '+e.name);return ok()},
   hiddenChannels:()=>Store.pref('hiddenCh',[]),
   setChannelHidden(id,hidden){const l=Store.hiddenChannels().filter(x=>x!==id);Store.setPref('hiddenCh',hidden?l.concat(id):l);return ok()},
-  boostLevel(sid){const b=(Store.server(sid)||{}).boosts||0;return b>=14?3:b>=7?2:b>=2?1:0},
+  boostLevel(sid){const b=(Store.server(sid)||{}).boosts||0;return ICH.boostLv(b)},
   /* ---------- premium plans (all rules in ICH.Entitlements) ---------- */
   plan:u=>ICH.Entitlements.plan(u||Store.meId()),
   hasPerk:(perk,u)=>ICH.Entitlements.has(u||Store.meId(),perk),

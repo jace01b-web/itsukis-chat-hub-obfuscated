@@ -1,6 +1,6 @@
 /* js/features/stags.js - v1.20.1 Server Tags, Discord style.
  *   Server Settings > Server Tag   its own page: name (2-4 letters/numbers), a badge, a colour, a live preview, how many wear it
- *                                  (unlocks at Level 1 = 2 Boosts; the official server's tag is free for ICH's owners)
+ *                                  (unlocks at Level 1 = 3 Boosts; the official server's tag is free for ICH's owners)
  *   the tag chip                   next to names in chat, the member list and profiles; it always shows the server's CURRENT tag
  *                                  (rename the tag and everyone wearing it updates; remove it and it disappears)
  *   tag popout                     click any tag: server, its tag, members, and Adopt Tag / Remove Tag / Go to Server
@@ -78,7 +78,7 @@ ICH.Servers.tagPage=(s)=>{const me=S().meId(),can=S().can(s.id,me,'manageServer'
   const cur=s.tag||'',n=cur?wearers(s.id):0,dis=!(can&&ok)?' disabled':'';
   const tv=TS.t!=null?TS.t:cur,look={t:tv||'TAG',e:TS.e,c:TS.c};
   return '<h2>Server Tag</h2><p class="muted">Give members a tag to show off next to their name: in chat, the member list and on their profile, in every server and DM. Members pick it in <b>Edit Profile → Server Tag</b>, or by clicking the tag anywhere.</p>'+
-    (ok?'':'<div class="st-lock">'+icon('boost',18)+'<div><b>Unlock Server Tags at Level 1</b><small>2 Boosts needed. This server has '+(s.boosts||0)+'.</small><div class="st-bar"><i style="width:'+Math.min(100,(s.boosts||0)/2*100)+'%"></i></div></div><button class="btn primary sm" data-act="go" data-to="nitro">Boost</button></div>')+
+    (ok?'':'<div class="st-lock">'+icon('boost',18)+'<div><b>Unlock Server Tags at Level 1</b><small>'+ICH.BOOST_LV[0]+' Boosts needed. This server has '+(s.boosts||0)+'.</small><div class="st-bar"><i style="width:'+Math.min(100,(s.boosts||0)/ICH.BOOST_LV[0]*100)+'%"></i></div></div><button class="btn primary sm" data-act="go" data-to="shop/server">Get Boosts</button></div>')+
     '<div class="st-grid"><div class="st-left">'+
       '<label class="lbl">Choose Name</label><input class="input" id="stTag" maxlength="4" value="'+esc(tv)+'" placeholder="GOND" autocomplete="off" spellcheck="false"'+dis+'><small class="muted">2-4 letters or numbers. Shown in capitals.</small>'+
       '<label class="lbl">Choose Badge</label><div class="st-badges">'+BADGES.map(b=>'<button class="st-b'+(b===TS.e?' sel':'')+'" data-act="stBadge" data-v="'+esc(b)+'"'+dis+' aria-label="Badge '+esc(b)+'">'+emo(b)+'</button>').join('')+'</div>'+
@@ -111,7 +111,7 @@ const releaseTag=async(sid,t)=>{if(ICH.MODE!=='online'||!t)return;try{if((await 
 /* offline (the demo): the same check against the servers this browser knows */
 const takenLocally=(sid,t)=>ICH.MODE!=='online'&&(S().servers?S().servers():[]).some(x=>x.id!==sid&&String(x.tag||'').toUpperCase()===t);
 A.stSave=async()=>{const sid=ICH.route.a,s=S().server(sid);if(!s)return;const t=String(($('#stTag')||{}).value||'').trim().toUpperCase();
-  if(!/^[A-Z0-9]{2,4}$/.test(t))return ICH.toast('A tag is 2-4 letters or numbers.','err');if(!freeTag(s)&&S().boostLevel(sid)<1)return ICH.toast('Server tags unlock at Level 1 (2 Boosts).','err');
+  if(!/^[A-Z0-9]{2,4}$/.test(t))return ICH.toast('A tag is 2-4 letters or numbers.','err');if(!freeTag(s)&&S().boostLevel(sid)<1)return ICH.toast('Server tags unlock at Level 1 ('+ICH.BOOST_LV[0]+' Boosts).','err');
   const old=String(s.tag||'').toUpperCase(),changed=old!==t;
   if(changed){if(takenLocally(sid,t))return ICH.toast('['+t+'] is already another server’s tag. Each tag belongs to one server: pick another.','err');
     const c=await claimTag(sid,t);if(!c.ok)return ICH.toast(c.taken?'['+t+'] is already another server’s tag. Each tag belongs to one server: pick another.':'Couldn’t claim ['+t+']. If this keeps happening, the site owner needs to publish the latest rules.','err')}
