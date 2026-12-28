@@ -1,0 +1,197 @@
+/* js/features/netcheck.js - v1.27.0: VPNs, emulators / spoofed devices, and new accounts on a banned person's computer can't chat in
+ * the ICH server until account 3000 allows the account (Owner Tools > Security > "VPNs & fake devices"). DMs and other servers: never affected.
+ *
+ *   The page checks itself and reports to sec/net/st/<id>; the database refuses ICH messages and reactions without a clean report from
+ *   the last 2 hours (tools/rules_v1240.js, part 14). Account 3000 is never checked. Everyone else is, mods too.
+ *   Network   who owns the address (IPLocate, then ipapi.is, then GeoJS: free, no key, one lookup per address). VPN, proxy, Tor and
+ *             server companies count. So do two weaker signs TOGETHER: calls leave through another network + the clock is in another
+ *             time zone. School web filters and iCloud Private Relay don't count.
+ *   Device    what the browser says about itself has to fit together: an "Android phone" with a PC's graphics card is an emulator.
+ *   Computer  h = a hash of this computer's hardware + its network. It stays the same in a private window, a guest profile or after
+ *             clearing everything. A punished account locks its h for up to 8 days, for accounts made in the last 3 days only: a school
+ *             full of the same Chromebooks on one network shares it, so older accounts there are never touched.
+ *   Can't do  a web page never sees a MAC address (so changing one does nothing here), and somebody who rewrites the page can send a
+ *             false report: there is no server to check it. */
+(function(){
+'use strict';
+const ICH=window.ICH;if(ICH.MODE!=='online'||!ICH.Guardian)return;
+const {esc}=ICH,icon=ICH.icon,S=()=>ICH.Store,R=ICH.Remote,A=ICH.actions,GD=ICH.Guardian;
+const SUPER=String(ICH.SUPER_ID||'3000'),OFF=()=>(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich',NT='sec/net/',SV={'.sv':'timestamp'};
+const FRESH=7200e3,YOUNG=259200e3,GRACE=1800e3,EVERY=600e3,HKMAX=6912e5-6e4;
+/* the tests' fake database only exists on localhost; there the answers can be put in by hand */
+const LAB=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!!window.__ICH_FAKE_FB;
+const now=()=>Date.now()+(+R.skew||0),myId=()=>String(S().meId()||'');
+const G={me:null,c:null,okAt:null,st:null,hk:null,hkFor:null,subs:[],started:false,reg:null,net:null,netAt:0,checking:null};
+async function hash(t){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').slice(0,22)}
+
+/* ---------------- the network ---------------- */
+const SCHOOL=/zscaler|netskope|iboss|umbrella|opendns|securly|lightspeed|goguardian|contentkeeper|linewize|forcepoint|menlo security|barracuda|school|\bk-?12\b|\bisd\b|\busd\b|district|universit|college|academy|educat|department of ed/i;
+const SERVERS=/\bm247\b|datacamp|cdn77|\bovh|digital ?ocean|linode|akamai|vultr|choopa|constant company|hetzner|leaseweb|amazon|\baws\b|google (llc|cloud)|microsoft|\boracle\b|cloudflare|fastly|tzulo|quadranet|performive|clouvider|xtom|hostroyale|packethub|worldstream|zenlayer|psychz|contabo|scaleway|alibaba|tencent|31173|mullvad|proton|nordvpn|tefincom|surfshark|expressvpn|private layer|private internet access|windscribe|hide\.?me|\bvpn\b|\bvps\b|hosting|data ?cent(er|re)|dedicated servers?|colocation|colo(cation)?crossing/i;
+const RELAYNET=/cloudflare|akamai|fastly/i;
+async function getJson(u){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6000);try{const r=await fetch(u,{cache:'no-store',signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'});return r.ok?await r.json():null}catch(_){return null}finally{clearTimeout(t)}}
+const nameOf=(...a)=>String(a.find(x=>typeof x==='string'&&x)||'').slice(0,80);
+const IPRE=/^[0-9a-fA-F:.]{3,45}$/;
+/* each answer becomes {ip, vpn, proxy, tor, relay, host, org, tz} */
+const SOURCES=[
+  async ip=>{const j=await getJson('https://iplocate.io/api/lookup/'+(ip||''));const p=j&&j.privacy;if(!p||typeof p.is_vpn!=='boolean')return null;
+    return {ip:j.ip,vpn:p.is_vpn,proxy:p.is_proxy===true,tor:p.is_tor===true,relay:p.is_icloud_relay===true,host:p.is_hosting===true||p.is_datacenter===true,org:nameOf(j.company&&j.company.name,j.asn&&j.asn.name),tz:j.time_zone}},
+  async ip=>{const j=await getJson('https://api.ipapi.is/'+(ip?'?q='+encodeURIComponent(ip):''));if(!j||typeof j.is_vpn!=='boolean')return null;
+    return {ip:j.ip,vpn:j.is_vpn,proxy:j.is_proxy===true,tor:j.is_tor===true,relay:false,host:j.is_datacenter===true,org:nameOf(j.company&&j.company.name,j.asn&&j.asn.org),tz:j.location&&j.location.timezone}},
+  async ip=>{const j=await getJson('https://get.geojs.io/v1/ip/geo'+(ip?'/'+encodeURIComponent(ip):'')+'.json');if(!j||!j.ip)return null;
+    return {ip:j.ip,vpn:false,proxy:false,tor:false,relay:false,host:false,org:nameOf(j.organization_name,j.organization),tz:j.timezone}}];
+async function lookup(ip){if(LAB)return window.__ICH_NET?window.__ICH_NET.look:null;for(const f of SOURCES){const v=await f(ip).catch(()=>null);if(v&&IPRE.test(String(v.ip||'')))return v}return null}
+/* the address calls leave from: most VPN add-ons for browsers don't cover it */
+function callIp(){if(LAB)return Promise.resolve(window.__ICH_NET&&window.__ICH_NET.rtc||null);
+  return new Promise(res=>{let pc=null;const end=v=>{if(!pc)return;const p=pc;pc=null;try{p.close()}catch(_){}res(v)};
+    try{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});pc.onicecandidate=e=>{if(!e.candidate)return end(null);const m=/ (\d{1,3}(?:\.\d{1,3}){3}) \d+ typ srflx/.exec(e.candidate.candidate||'');if(m)end(m[1])};
+      pc.createDataChannel('x');pc.createOffer().then(o=>pc&&pc.setLocalDescription(o)).catch(()=>end(null));setTimeout(()=>end(null),3500)}catch(_){if(pc)end(null);else res(null)}})}
+const offsetOf=(tz,t)=>{try{const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).forEach(x=>p[x.type]=+x.value);return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-t)/6e4)}catch(_){return null}};
+/* n = an answer from above, x = {rtc, off: this computer's minutes from UTC, apple} -> {v, w: [reasons], o} */
+function judgeNet(n,x){if(!n)return {v:2,w:['the check was blocked'],o:''};const org=n.org||'',w=[];x=x||{};
+  if(SCHOOL.test(org))return {v:0,w,o:org};
+  if(n.relay||(x.apple&&RELAYNET.test(org)&&!n.vpn))return {v:0,w:['iCloud Private Relay'],o:org};
+  if(n.tor)w.push('Tor');if(n.vpn)w.push('VPN');if(n.proxy)w.push('proxy');if(!w.length&&(n.host||SERVERS.test(org)))w.push('server / VPN company');
+  if(w.length)return {v:1,w,o:org};
+  const v4=/^\d+\.\d+\./,a=v4.exec(n.ip||''),b=v4.exec(x.rtc||''),t=n.tz?offsetOf(n.tz,Math.floor(Date.now()/6e4)*6e4):null;
+  const other=!!(a&&b&&a[0]!==b[0]),clock=t!=null&&typeof x.off==='number'&&Math.abs(t-x.off)>=120;
+  if(other&&clock)return {v:1,w:['calls use another network','time zone doesn’t match'],o:org};
+  return {v:0,w,o:org}}
+
+/* ---------------- the device ---------------- */
+const osOf=ua=>/Android/.test(ua)?'android':/CrOS/.test(ua)?'cros':/iPhone|iPad|iPod/.test(ua)?'ios':/Windows/.test(ua)?'win':/Macintosh|Mac OS X/.test(ua)?'mac':/Linux|X11/.test(ua)?'linux':'';
+const VM=/android emulator|sdk_gphone|google_sdk|bluestacks|\bnox\b|ldplayer|\bmemu\b|genymotion|virtualbox|vmware|svga3d|parallels|\bqemu\b|virgl|virtio/i;
+/* s = what sense() found. Returns the reasons (none = fine). Only things that can't be true on a real device; "request desktop site" on
+   phones and tablets, privacy browsers that hide the graphics card, and Chromebooks without graphics support all pass. */
+function judgeDev(s){const w=[],ua=String(s.ua||''),os=osOf(ua),gpu=String(s.gpu||''),pl=String(s.plat||''),mob=os==='android'||os==='ios';
+  if(s.auto)w.push('automated browser');
+  if(VM.test(ua+' '+gpu))w.push('emulator or virtual machine');
+  const d3d=/Direct3D/i.test(gpu),mesa=/\bMesa\b/i.test(gpu),metal=/Metal Renderer|Apple M\d|OpenGL Engine/i.test(gpu),soft=/swiftshader|llvmpipe/i.test(gpu),pc=/GeForce|Radeon|Quadro|Intel\(R\)|Intel Iris/i.test(gpu);
+  if((os==='android'&&(d3d||mesa||metal||soft||pc))||(os==='ios'&&(d3d||mesa||soft||pc))||((os==='cros'||os==='linux'||os==='mac')&&d3d)||((os==='cros'||os==='linux'||os==='win')&&metal)||(os==='mac'&&mesa))w.push('graphics card doesn’t fit the device');
+  if((os==='win'&&pl&&!/^Win/.test(pl))||(os&&os!=='win'&&/^Win/.test(pl))||((os==='android'||os==='cros'||os==='linux')&&/^Mac/.test(pl))||(os==='ios'&&/^(Mac|Linux)/.test(pl))||(os==='mac'&&/^Linux/.test(pl))||(os==='android'&&/x86|i[3-6]86/.test(pl)))w.push('system doesn’t match the browser');
+  if(mob&&s.touch===0)w.push('phone without a touch screen');
+  if(os==='ios'&&s.uad)w.push('not a real iPhone / iPad');
+  const u={windows:'win',macos:'mac',android:'android','chrome os':'cros','chromium os':'cros',linux:'linux'}[String(s.uad||'').toLowerCase()];
+  if(u&&os&&u!==os&&!(os==='linux'&&u==='android')&&os!=='ios')w.push('browser gives two different systems');
+  /* a changed browser name usually isn't changed everywhere. Desktop-site mode really does give a phone two names */
+  for(const o of [s.wua,s.fua])if(o&&o!==ua){const k=osOf(o);if(!((os==='linux'&&k==='android')||(os==='mac'&&k==='ios'))){w.push('changed browser name');break}}
+  if(s.faked)w.push('spoofing add-on');
+  return [...new Set(w)]}
+function workerUa(){return new Promise(res=>{let w=null,u=null;const end=v=>{if(u===0)return;try{w&&w.terminate()}catch(_){}try{u&&URL.revokeObjectURL(u)}catch(_){}u=0;res(v)};
+  try{u=URL.createObjectURL(new Blob(['postMessage(navigator.userAgent)'],{type:'text/javascript'}));w=new Worker(u);w.onmessage=e=>end(typeof e.data==='string'?e.data:null);w.onerror=()=>end(null);setTimeout(()=>end(null),3000)}catch(_){end(null)}})}
+function gpuOf(){try{const c=document.createElement('canvas'),g=c.getContext('webgl')||c.getContext('experimental-webgl');if(!g)return '';let r='';const x=g.getExtension('WEBGL_debug_renderer_info');r=x?g.getParameter(x.UNMASKED_VENDOR_WEBGL)+' | '+g.getParameter(x.UNMASKED_RENDERER_WEBGL):String(g.getParameter(g.RENDERER)||'');const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return r}catch(_){return ''}}
+let hw=null;
+async function sense(){const N=navigator;if(!hw)hw={gpu:gpuOf(),wua:await workerUa()};
+  const s={ua:N.userAgent,plat:N.platform,uad:N.userAgentData&&N.userAgentData.platform||'',touch:N.maxTouchPoints,auto:N.webdriver===true&&!LAB,gpu:hw.gpu,wua:hw.wua,fua:null,faked:false,hc:N.hardwareConcurrency,mem:N.deviceMemory,sw:Math.max(screen.width,screen.height),sh:Math.min(screen.width,screen.height),cd:screen.colorDepth};
+  let f=null;try{f=document.createElement('iframe');f.style.display='none';document.documentElement.appendChild(f);const W=f.contentWindow;s.fua=W.navigator.userAgent;
+    const say=W.Function.prototype.toString,real=fn=>typeof fn!=='function'||/\[native code\]/.test(say.call(fn)),P=Object.getPrototypeOf(N),get=k=>{const d=Object.getOwnPropertyDescriptor(P,k);return !d||!d.get||real(d.get)};
+    const own=Object.getOwnPropertyNames(N);s.faked=['userAgent','platform','hardwareConcurrency','userAgentData','deviceMemory'].some(k=>own.includes(k)||!get(k))||
+      ['WebGLRenderingContext','WebGL2RenderingContext'].some(k=>window[k]&&!real(window[k].prototype.getParameter))||!real(Function.prototype.toString)}catch(_){}finally{if(f)f.remove()}
+  return LAB&&window.__ICH_DEV?Object.assign(s,window.__ICH_DEV):s}
+
+/* ---------------- check + report ---------------- */
+async function look(force){const ip=LAB?(window.__ICH_NET&&window.__ICH_NET.look||{}).ip:await GD.myIp();
+  if(G.net&&G.net.j.v!==2&&(ip?ip===G.net.ip:Date.now()-G.netAt<36e5)&&!(force&&Date.now()-G.netAt>6e4))return G.net;
+  const [n,rtc]=await Promise.all([lookup(ip),callIp()]);const at=n&&n.ip||ip||'';
+  G.net={ip:at,j:judgeNet(n,{rtc,off:-new Date().getTimezoneOffset(),apple:/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&!/Chrome|Firefox/.test(navigator.userAgent)})};G.netAt=Date.now();return G.net}
+async function run(force){const me=G.me,[n,s]=await Promise.all([look(force),sense()]);if(!me||me!==G.me||me!==String(R.me))return;
+  const dw=judgeDev(s),ip=n.ip,part=ip.includes(':')?ip.split(':').slice(0,4).join(':'):ip;
+  const h=await hash('ich1|'+[s.gpu,s.hc,s.mem,s.sw,s.sh,s.cd,s.plat].join('|')+'|'+part);
+  const row={v:n.j.v,d:dw.length?1:0,h,at:SV,w:n.j.w.concat(dw).join(', ').slice(0,240),o:n.j.o};if(ip)row.n=await hash('ich2|'+ip);
+  const up=r=>R.update({[NT+'st/'+me]:r,[NT+'h/'+me+'/'+h]:SV});
+  try{await up(row)}catch(e){/* refused: this network was a VPN before, and an account doesn't get clean on the same one. Keep that, renew the rest */
+    const old=await R.get(NT+'st/'+me).catch(()=>null);if(!old||old.v!==1)throw e;await up(Object.assign({},row,{v:1,n:old.n,w:[old.w].concat(row.d?dw:[]).join(', ').slice(0,240),o:old.o||''}))}
+  G.st=await R.get(NT+'st/'+me).catch(()=>G.st);watchHk();
+  const l=GD.state&&GD.state.lk;if(GD.active(l)&&String(l.u)===me)lock(me,l.t).catch(()=>{})}
+function check(force){if(G.checking)return G.checking;return G.checking=run(force).catch(e=>console.warn('[netcheck]',e&&e.message)).finally(()=>{G.checking=null;queue();repaint()})}
+
+/* ---------------- may I chat in ICH? The same questions as the rules ---------------- */
+const on=k=>{const v=+(G.c&&G.c[k]);return v>0&&v<=now()};
+const young=()=>typeof G.reg==='number'&&now()-G.reg<YOUNG;
+const stale=()=>!G.st||!(+G.st.at>now()-FRESH);
+function reason(){if(!G.started||G.me===SUPER||G.me!==String(R.me)||G.okAt||!G.c||(!on('vpn')&&!on('dev'))||!G.st)return null;const s=G.st;
+  if(on('vpn')){if(s.v===1)return 'vpn';if(s.v===2&&(G.c.unk===2||(G.c.unk!==0&&young())))return 'unk'}
+  if(on('dev')){if(s.d===1)return 'dev';if(young()&&G.hk&&+G.hk.t>now()&&String(G.hk.u)!==G.me)return 'twin'}
+  return null}
+const END=' Suki can allow your account. DMs and other servers still work.';
+const TEXT={vpn:'You’re using a VPN or proxy, so you can’t chat in ICH. Turn it off and wait a moment, or stay on it and wait:'+END,
+  unk:'Your connection couldn’t be checked, so new accounts can’t chat in ICH from it yet. If you use an ad blocker, allow this site.'+END,
+  dev:'This looks like an emulator, a virtual machine or a changed device, so you can’t chat in ICH from it. Use a normal browser.'+END,
+  twin:'This device belongs to someone who was timed out or banned in ICH, so new accounts can’t chat in ICH from it.'+END};
+const why=()=>{const r=reason();return r?TEXT[r]:null};
+let qLast=null;function queue(){if(!G.started||G.me===SUPER)return;const w=!!reason();if(qLast===w||(qLast===null&&!w))return;qLast=w;R.update({[NT+'q/'+G.me]:w?SV:null}).catch(()=>{qLast=null})}
+let rpT=0,wasWhy=null;function repaint(){if(rpT)return;rpT=setTimeout(()=>{rpT=0;queue();const w=why();if(w===wasWhy)return;wasWhy=w;if(ICH.ready&&ICH.Chat&&ICH.Chat.recomposer)ICH.Chat.recomposer()},150)}
+
+if(ICH.Chat){const _g=ICH.Chat.gate;ICH.Chat.gate=function(ctx){const g=_g?_g.apply(this,arguments):null;if(g)return g;const c=ctx&&ctx.ch;return c&&c.serverId===OFF()?why():null}}
+{const St=S(),_send=St.sendMessage;St.sendMessage=function(ch){const c=St.channel?St.channel(ch):null;if(c&&c.serverId===OFF()){const w=why();if(w)return {ok:false,error:w}}return _send.apply(this,arguments)}}
+{const _w=GD.whyNot;GD.whyNot=function(){return _w.apply(this,arguments)||why()}}
+/* remote.js waits for Guard.ensure before it writes messages: renew a report that's too old first (a laptop that slept) */
+if(ICH.Guard){const _e=ICH.Guard.ensure;ICH.Guard.ensure=async function(){if(G.started&&G.me!==SUPER&&!G.okAt&&(on('vpn')||on('dev'))&&(!G.st||!(+G.st.at>now()-FRESH+6e4)))await Promise.race([check(false),new Promise(r=>setTimeout(r,8000))]);return _e.apply(this,arguments)}}
+/* a refused ICH message: the report was too old (a laptop that slept)? Check again and send it. Otherwise the usual explanations. */
+{const _d=R.onDenied,again=new Set(),KEY=/(?:^| )messages\/([^\/ ]+)\/([^\/ ]+)/;R.onDenied=function(patch){const self=this,args=arguments,pass=()=>_d&&_d.apply(self,args),m=KEY.exec(Object.keys(patch||{}).join(' '));
+  const c=m&&!/^g?dm_/.test(m[1])&&G.started&&G.me!==SUPER&&!G.okAt&&G.c&&(on('vpn')||on('dev'));if(!c||again.has(m[2]))return pass();again.add(m[2]);const old=stale();
+  check(false).then(()=>{const w=why();if(w)return ICH.toast(w,'err');if(!old||stale())return pass();const x=S().retryMessage(m[2]);if(x&&x.ok===false)pass()}).catch(pass)}}
+
+/* ---------------- start / stop with the account ---------------- */
+function listen(p,cb){try{const FB=R.FB;G.subs.push(FB.onValue(FB.ref(R.db,p),s=>cb(s.val()),()=>cb(null)))}catch(_){}}
+let hkOff=null;function watchHk(){const h=G.st&&G.st.h||null;if(h===G.hkFor)return;G.hkFor=h;if(hkOff){try{hkOff()}catch(_){}hkOff=null}G.hk=null;if(!h)return;const FB=R.FB;hkOff=FB.onValue(FB.ref(R.db,NT+'hk/'+h),s=>{G.hk=s.val();repaint()},()=>{})}
+function stop(){G.subs.forEach(f=>{try{f&&f()}catch(_){}});if(hkOff){try{hkOff()}catch(_){}hkOff=null}Object.assign(G,{subs:[],started:false,me:null,c:null,okAt:null,st:null,hk:null,hkFor:null,reg:null});qLast=null;wasWhy=null}
+function start(){const me=myId();if(!R.ready||!me||me!==String(R.me))return;G.started=true;G.me=me;let first=true;
+  listen(NT+'c',v=>{G.c=v&&typeof v==='object'?v:{};
+    /* switched on by itself half an hour after 3000 first opens this version, so everyone's page has time to update */
+    if(first&&me===SUPER&&G.c.vpn==null&&G.c.dev==null&&v===null)R.get(NT+'c').then(x=>{if(x==null)return R.update({[NT+'c/vpn']:Math.round(now()+GRACE),[NT+'c/dev']:Math.round(now()+GRACE)})}).catch(()=>{});
+    first=false;repaint()});
+  if(me===SUPER)return;
+  listen(NT+'ok/'+me,v=>{const was=G.okAt;G.okAt=v||null;if(v&&!was&&wasWhy)ICH.toast('Suki allowed your account. You can chat in ICH.','ok');repaint()});
+  listen(NT+'st/'+me,v=>{G.st=v;watchHk();repaint()});
+  R.get('sec/reg/'+R.uid+'/at').then(v=>{G.reg=typeof v==='number'?v:null;repaint()}).catch(()=>{});
+  setTimeout(()=>{if(G.me===me)check()},700)}
+setInterval(()=>{if(G.started&&(G.me!==String(R.me)||!R.ready))stop();if(!G.started&&ICH.ready&&R.ready)start()},500);
+let lastRun=Date.now();const tick=ms=>{if(!G.started||G.me===SUPER||Date.now()-lastRun<ms)return;lastRun=Date.now();check()};
+setInterval(()=>{const r=reason();tick(r==='vpn'||r==='dev'?45e3:EVERY);repaint()},LAB?3e3:30e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick(12e4)});
+let cT=0;const moved=()=>{clearTimeout(cT);cT=setTimeout(()=>tick(0),3000)};addEventListener('online',moved);try{navigator.connection&&navigator.connection.addEventListener('change',()=>{clearTimeout(cT);cT=setTimeout(()=>tick(3e4),3000)})}catch(_){}
+
+/* ---------------- a punished account's computers (guardian.js calls these with its browser locks) ---------------- */
+async function lock(uid,t){uid=String(uid);const v=uid===G.me&&!R.isModId(uid)&&!R.isAdminId(uid)&&G.st?{[G.st.h]:now()}:await R.get(NT+'h/'+uid).catch(()=>null);
+  const hs=Object.keys(v||{}).filter(k=>/^[A-Za-z0-9_-]{22}$/.test(k)).sort((a,b)=>v[b]-v[a]).slice(0,10),end=Math.round(Math.min(+t>0?+t:Infinity,now()+HKMAX));if(end<=now())return;
+  for(const h of hs)try{await R.update({[NT+'hk/'+h]:{u:Number(uid)||uid,t:end,at:SV}})}catch(_){}}
+async function unlock(uid){uid=String(uid);const v=await R.get(NT+'h/'+uid).catch(()=>null);
+  await Promise.all(Object.keys(v||{}).map(async h=>{const k=await R.get(NT+'hk/'+h).catch(()=>null);if(k&&String(k.u)===uid)await R.update({[NT+'hk/'+h]:null}).catch(()=>{})}))}
+
+/* ---------------- Owner Tools > Security: only account 3000 ---------------- */
+const P={at:0,busy:false,rows:null,ok:[],c:{},test:null};
+const isMe=()=>myId()===SUPER,rerender=()=>{if(ICH.route&&ICH.route.page==='settings')ICH.render()};
+const nm=id=>{const u=S().user(String(id));return (u?esc(S().displayName(String(id)))+' ':'')+'<small style="display:inline">#'+esc(id)+'</small>'};
+async function load(){if(P.busy)return;P.busy=true;P.at=Date.now();
+  try{const [c,q,ok]=await Promise.all(['c','q','ok'].map(k=>R.get(NT+k)));P.c=c||{};const list=v=>Object.entries(v||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]);
+    P.ok=list(ok).map(([id,at])=>({id,at}));const oks=new Set(P.ok.map(x=>x.id));
+    P.rows=await Promise.all(list(q).filter(([id])=>!oks.has(id)).slice(0,60).map(async([id,at])=>{const s=await R.get(NT+'st/'+id).catch(()=>null)||{},k=s.h?await R.get(NT+'hk/'+s.h).catch(()=>null):null;return {id,at,s,k:k&&+k.t>now()&&String(k.u)!==id?k:null}}));
+    P.rows.forEach(r=>{R.wantUser(r.id);if(r.k)R.wantUser(String(r.k.u))});P.ok.slice(0,60).forEach(r=>R.wantUser(r.id));P.err=false}
+  catch(_){P.err=true}finally{P.busy=false;rerender()}}
+const sw=(k,t,d)=>{const v=+P.c[k]||0,o=v>0;return '<div class="sc-row"><span><b>'+t+(o&&v>now()?' <span class="chip">starts in '+esc(GD.fmtLeft(v-now()))+'</span>':'')+'</b><small>'+d+'</small></span><button type="button" class="sc-sw'+(o?' on':'')+'" data-act="ncSw" data-k="'+k+'" aria-label="'+t+'" aria-pressed="'+o+'"><i></i></button></div>'};
+function card(){if(!isMe())return '';if(!P.at||Date.now()-P.at>20000)load();const unk=typeof P.c.unk==='number'?P.c.unk:1;
+  const row=r=>{const w=[r.s.w?esc(r.s.w):'',r.k?'same device as '+nm(r.k.u)+', who is locked':''].filter(Boolean).join(', ');return '<div class="ot-li"><span class="ot-who"><b>'+nm(r.id)+'</b><small>'+(w||'waiting')+(r.s.o?' · '+esc(r.s.o):'')+'</small></span><button class="btn primary sm" style="margin-left:auto" data-act="ncAllow" data-u="'+esc(r.id)+'">Allow</button></div>'};
+  return '<section class="sc"><div class="ot-card" id="ncCard"><h4>'+icon('shield',16)+' VPNs &amp; fake devices (ICH only)</h4>'+
+    '<div class="ot-note">'+icon('info',16)+' Anyone caught here can’t chat or react in ICH until you press Allow. Only you can allow people. DMs and other servers are never affected.</div>'+
+    (P.err?'<p class="muted pad">Couldn’t load this. Publish the new firebase/rules.json first.</p>':'')+
+    sw('vpn','Block VPNs and proxies','VPN, proxy, Tor and server networks. School web filters don’t count.')+
+    sw('dev','Block fake devices','Emulators, virtual machines, changed browser names, and accounts under 3 days old on a banned person’s device.')+
+    '<div class="sc-row"><span><b>When the VPN check is blocked</b><small>Some school networks and ad blockers stop the check.</small></span><select class="input sc-sel" data-act="ncUnk">'+[[1,'New accounts wait (default)'],[0,'Let everyone chat'],[2,'Everyone waits']].map(([v,t])=>'<option value="'+v+'"'+(v===unk?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
+    '<h4 style="margin-top:14px">Waiting for you'+(P.rows&&P.rows.length?' ('+P.rows.length+')':'')+' <button class="lnk" data-act="ncReload">Refresh</button></h4>'+
+    (P.rows&&P.rows.length?'<div class="ot-list">'+P.rows.map(row).join('')+'</div>':'<p class="muted pad">'+(P.rows?'Nobody is waiting.':'Loading…')+'</p>')+
+    '<h4 style="margin-top:14px">Allowed accounts'+(P.ok.length?' ('+P.ok.length+')':'')+'</h4>'+
+    '<div style="display:flex;gap:8px;margin:8px 0"><input class="input" id="ncName" placeholder="Username or account number" autocomplete="off" aria-label="Account to allow"><button class="btn primary" data-act="ncAdd">Allow</button></div>'+
+    (P.ok.length?'<div class="ot-list">'+P.ok.map(r=>'<div class="ot-li"><span class="ot-who"><b>'+nm(r.id)+'</b><small>since '+esc(new Date(r.at).toLocaleDateString())+'</small></span><button class="btn secondary sm" style="margin-left:auto" data-act="ncRemove" data-u="'+esc(r.id)+'">Remove</button></div>').join('')+'</div>':'')+
+    '<div class="sc-row" style="margin-top:14px"><span><b>Test it on yourself</b><small>'+(P.test?P.test:'Turn a VPN on, then press Test. You’re never blocked yourself.')+'</small></span><button class="btn secondary sm" data-act="ncTest">Test</button></div></div></section>'}
+const set=async(up,msg)=>{try{await R.update(up);ICH.toast(msg,'ok')}catch(_){ICH.toast('The database refused that. Publish the latest rules.','err')}P.at=0;await load()};
+const allow=id=>isMe()&&set({[NT+'ok/'+id]:SV,[NT+'q/'+id]:null},S().displayName(String(id))+' can chat in ICH');
+A.ncSw=el=>{if(!isMe())return;const k=el.dataset.k,o=+P.c[k]>0;return set({[NT+'c/'+k]:o?0:Math.round(now())},o?'Off':'On')};
+ICH.on(document,'change','[data-act="ncUnk"]',el=>{if(isMe())set({[NT+'c/unk']:+el.value},'Saved')});
+A.ncReload=()=>{P.at=0;load()};A.ncAllow=el=>allow(el.dataset.u);
+A.ncRemove=el=>isMe()&&set({[NT+'ok/'+el.dataset.u]:null},'Removed. The checks count for this account again.');
+A.ncAdd=async()=>{if(!isMe())return;const q=((document.getElementById('ncName')||{}).value||'').trim().replace(/^[@#]/,'');if(!q)return ICH.toast('Type a username or account number.','err');
+  let id=null;try{if(/^\d{1,9}$/.test(q)&&await R.get('idToUid/'+q))id=q;else id=await R.findLegacyName(q)}catch(_){}if(!id)return ICH.toast('No account called '+q,'err');R.wantUser(String(id));return allow(String(id))};
+A.ncTest=async()=>{P.test='Checking…';rerender();G.net=null;try{const [n,s]=await Promise.all([look(true),sense()]),d=judgeDev(s);
+    P.test='<b>Network:</b> '+['fine','would be blocked','couldn’t check'][n.j.v]+(n.j.w.length?' ('+esc(n.j.w.join(', '))+')':'')+(n.j.o?' · '+esc(n.j.o):'')+'<br><b>Device:</b> '+(d.length?'would be blocked ('+esc(d.join(', '))+')':'fine')}catch(_){P.test='The test didn’t work. Try again.'}rerender()};
+if(ICH.ownerParts){const _p=ICH.ownerParts.__guard;ICH.ownerParts.__guard=()=>card()+(_p?_p():'')}
+ICH.NetCheck={lock,unlock,check,why,judgeNet,judgeDev,state:G};
+})();

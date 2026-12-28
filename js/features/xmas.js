@@ -363,9 +363,9 @@ function prizeCard(tab,list,me){const P=(E.lbPrizes||{})[tab];if(!P||!P.length)r
 /* the Snowflakes for an opened Secret Santa gift count the Christmas boost (x15 on Christmas Day), like the reward itself */
 const santaSF=()=>E.santa.sf*BOOST();
 const santaFrom=g=>{const f=g&&g.from;const u=f&&f.id&&S().user(f.id);return (u&&u.username)||(f&&f.username)||'your Secret Santa'};
-/* v1.21.3 Winterfest settings: the Christmas music (js/holiday/music.js) and the holiday effects */
-function setTab(){const HM=ICH.HolidayMusic,a=(S().pref?S().pref('appearance',{}):{})||{};
-  return '<div class="xm-set">'+(HM?HM.panel():'')+
+/* Winterfest settings: the holiday effects (the Christmas music was removed in v1.27.1) */
+function setTab(){const a=(S().pref?S().pref('appearance',{}):{})||{};
+  return '<div class="xm-set">'+
     '<div class="xm-card-row"><span><b>Holiday effects</b><small>Snowfall over the chat, lights on the ICH icon and other Winterfest touches. Off in lite mode and with reduced motion.</small></span>'+ui().toggle(a.holiday!==false,'apSwitchDef','holiday')+'</div></div>'}
 function santaTab(){const s=XS.santa||{},t=now(),me=S().me();
   if(!s||s.signupEnd==null)return '<p class="muted pad">Loading…</p>';
@@ -400,15 +400,9 @@ function recap(v){const cl=v.cl||{},got=[];['f','g'].forEach(tr=>Object.keys(cl[
     (got.length?'<div class="xm-recap-items">'+got.map(i=>'<div class="xm-recap-it" data-act="xmPreview" data-item="'+i+'" role="button" tabindex="0">'+rewardIcon({i},52)+'<small>'+esc(X.ITEMS[i].name)+'</small></div>').join('')+'</div>':'')+
     (v.claimable?'<button class="btn primary" data-act="xmClaimAll">Claim what’s left ('+v.claimable+')</button>':'')+
     (fin.length?'<h3>Top of the event</h3><div class="xm-lb">'+fin.map((x,i)=>'<div class="xm-lb-r"><span class="xm-medal m'+i+'">'+(i+1)+'</span><span class="xm-lb-n"><b>'+esc(x.u||'someone')+'</b></span><span class="xm-lb-v">'+fmtN(x.n)+' '+SF+'</span></div>').join('')+'</div>':'')+'</div>'}
-/* v1.21.3: a music button in the header opens Winterfest -> Settings (the tab row scrolls on small screens) */
-function musicBtn(){const HM=ICH.HolidayMusic,H=ICH.Holidays;if(!HM||!H||!H.current())return '';const on=HM.prefs().on;
-  return '<div class="tb-right"><button class="hol-top-btn'+(on?' on':'')+'" data-act="xmTab" data-k="set" title="Christmas music" aria-label="Christmas music settings"><span class="hol-eq'+(HM.playing()&&!HM.held().length?' on':'')+'" aria-hidden="true"><i></i><i></i><i></i></span><span>'+(on?'Music':'Music off')+'</span></button></div>'}
-function musicTab(){const t=document.querySelector('.xm-tab[data-k="set"]'),HM=ICH.HolidayMusic;if(!HM)return;const live=HM.playing()&&!HM.held().length;if(t)t.classList.toggle('mus',live);
-  const b=document.querySelector('.hol-top-btn');if(b){b.classList.toggle('on',HM.prefs().on);const q=b.querySelector('.hol-eq');q&&q.classList.toggle('on',live);const l=b.querySelector('span:last-child');if(l)l.textContent=HM.prefs().on?'Music':'Music off'}}
-if(ICH.HolidayMusic)ICH.HolidayMusic.on(musicTab);
 ICH.pages.christmas={patch:true,get watch(){return XS.wheelSpinning?[]:['inventory','users','settings']},
   title:()=>(ICH.TREE_SVG||'')+' Winterfest',docTitle:()=>'Winterfest',
-  top:()=>'<div class="tb-left xmas-top">'+(ICH.TREE_SVG||'')+'<h1>Winterfest</h1>'+(phase()==='live'?'<span class="chip xmas-chip live">LIVE</span>':phase()==='recap'?'<span class="chip xmas-chip">ENDED</span>':'')+'</div>'+musicBtn(),
+  top:()=>'<div class="tb-left xmas-top">'+(ICH.TREE_SVG||'')+'<h1>Winterfest</h1>'+(phase()==='live'?'<span class="chip xmas-chip live">LIVE</span>':phase()==='recap'?'<span class="chip xmas-chip">ENDED</span>':'')+'</div>',
   main(){const ph=phase(),v=V();
     if(ph==='soon')return '<div class="xm">'+hero(v,ph)+'<p class="muted pad">Winterfest starts soon!</p></div>';
     if(ph==='over')return '<div class="xm"><div class="xm-recap"><div class="xm-recap-h">🎄<h2>Winterfest 2026 is over</h2><p>Thanks for celebrating with us!</p></div></div></div>';
@@ -421,8 +415,7 @@ ICH.pages.christmas={patch:true,get watch(){return XS.wheelSpinning?[]:['invento
   mount(){if(XS.tab==='pass'){const tr=$('#xmTrack'),cur=tr&&tr.querySelector('.xm-col.next')||tr&&tr.querySelector('.xm-col.got:last-of-type');if(tr&&cur&&!XS.centred){XS.centred=1;tr.scrollLeft=Math.max(0,cur.offsetLeft-tr.clientWidth/2)}}
     const r=$('#xmGiftAmt'),o=$('#xmGiftOut');if(r&&o)r.oninput=()=>{XS.santaAmt=+r.value;o.textContent=fmtN(+r.value);const b=document.querySelector('[data-act="xmSantaGift"]');if(b&&!b.disabled)b.textContent='Wrap and send '+fmtN(+r.value)+' Orbs';document.querySelectorAll('[data-act="xmSantaAmt"]').forEach(x=>x.classList.toggle('on',+x.dataset.v===+r.value))};
     if(Date.now()-XS.statusAt>60e3&&!XS.loading)status(true);
-    if(XS.tab==='lb'&&XS.top===null)loadTop();
-    if(XS.tab==='set'&&ICH.HolidayMusic)ICH.HolidayMusic.mount();musicTab()},
+    if(XS.tab==='lb'&&XS.top===null)loadTop();},
 };
 function doorReady(v){if(phase()!=='live')return false;const today=X.dayKey(now()),adv=v.adv||{};for(let n=1;n<=E.advent.doors;n++)if(!adv[n]&&X.doorOpen(n,today))return true;return false}
 async function loadTop(){if(!ONLINE){XS.top=Local.top();refresh();return}if(FBM()){XS.top=XS.top||null;try{XS.top=await ICH.XmasFB.top()}catch(_){XS.top={}}refresh();return}XS.top=XS.top||null;try{XS.top=(await R().get('xmas/pub/top'))||{}}catch(_){XS.top={}}refresh()}

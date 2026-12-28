@@ -131,10 +131,10 @@ ICH.Guardian=Object.assign(ICH.Guardian||{},{diagnose});
 
 /* ---------------- staff: lock / unlock every browser an account used ---------------- */
 async function devicesOf(uid){const v=await R.get(EV+'ud/'+uid).catch(()=>null);return Object.keys(v||{}).filter(k=>KEYRE.test(k))}
-async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;const ds=await devicesOf(uid);if(!ds.length)return 0;
+async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;if(ICH.NetCheck)await ICH.NetCheck.lock(uid,t).catch(()=>{});const ds=await devicesOf(uid);if(!ds.length)return 0;
   const row={u:Number(uid)||uid,t:Math.round(+t||0),at:SV};const up={};ds.forEach(d=>up[EV+'dk/'+d]=row);
   try{await R.update(up);return ds.length}catch(_){let n=0;for(const d of ds){try{await R.update({[EV+'dk/'+d]:row});n++}catch(__){}}return n}}
-async function unlockFor(uid){uid=String(uid);const ds=await devicesOf(uid);const up={};
+async function unlockFor(uid){uid=String(uid);if(ICH.NetCheck)await ICH.NetCheck.unlock(uid).catch(()=>{});const ds=await devicesOf(uid);const up={};
   await Promise.all(ds.map(async d=>{const c=await R.get(EV+'dk/'+d).catch(()=>null);if(c&&String(c.u)===uid)up[EV+'dk/'+d]=null}));
   if(Object.keys(up).length)await R.update(up).catch(()=>{});return Object.keys(up).length}
 /* still punished some other way? then keep their browsers locked */
@@ -248,5 +248,5 @@ ICH.ipNote=ipNote;
 async function ipOf(id){try{return await R.get('sec/ip/'+id)}catch(_){return null}}
 /* v1.20.3: just the browser lock (no new-account wait): used to stop reactions in ICH while locked */
 function lockWhy(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me))return null;if(G.c.dev!==false&&active(G.lk))return 'This browser is locked from chatting in Itsuki’s Chat Hub '+(+G.lk.t?'for '+fmtLeft(+G.lk.t-now()):'until staff lift it')+', so you can’t react there either.';return null}
-ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
+ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,myIp,fmtLeft,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();

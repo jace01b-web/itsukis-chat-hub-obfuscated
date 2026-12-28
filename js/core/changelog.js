@@ -1,6 +1,12 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.27.1',date:'December 27, 2026',title:'No more Christmas music',items:[
+    ['new','The Christmas music is gone, with its button and settings. Your own songs in My Music are still there.']]},
+  {v:'1.27.0',date:'December 27, 2026',title:'VPNs and fake devices',items:[
+    ['new','You can\'t chat or react in ICH on a VPN or proxy unless Suki allows your account. DMs and other servers still work.'],
+    ['new','Emulators, virtual machines and spoofed devices can\'t chat in ICH either.'],
+    ['fix','A new account in a private window or a fresh browser no longer gets around a timeout or ban.']]},
   {v:'1.26.2',date:'December 26, 2026',title:'Christmas fixes, faster loading, less lag',items:[
     ['fix','Advent doors 24 and 25 open again, with every kind of prize. They stay open until Winterfest ends, so nobody misses them.'],
     ['fix','Chat Hub loads much faster the first time and after updates, and opens on networks that block GitHub. It could load forever there.'],

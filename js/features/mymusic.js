@@ -3,8 +3,7 @@
  *   The songs are ordinary uploads (js/db/files.js: cut into pieces in the database, kept on this device after the first play),
  *   the list is ich2/prefs/<id>/music = {songs: [{id, n name, d seconds, s bytes}], vol, shuffle, rep}. Only you see the list.
  *   Limits: MAX_SONGS and MAX_MB below. Every upload counts towards the Firebase storage and download limits, so keep them small.
- *   It never starts by itself. The Christmas music steps aside while it plays (js/holiday/music.js sees any other sound), and it
- *   pauses while you're in a voice channel. */
+ *   It never starts by itself, and it pauses while you're in a voice channel. */
 (function(){
 'use strict';
 const ICH=window.ICH,{$,esc,icon}=ICH,S=()=>ICH.Store,A=ICH.actions,F=()=>ICH.Files;
