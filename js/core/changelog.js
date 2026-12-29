@@ -1,6 +1,9 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.30.1',date:'December 29, 2026',title:'Fewer wrong blocks',items:[
+    ['fix','Normal computers, phones and home connections no longer get blocked as a fake device or a VPN. If you were blocked by mistake, open the site again and it clears by itself.'],
+    ['new','If you do get blocked in ICH, the message says why.']]},
   {v:'1.30.0',date:'December 29, 2026',title:'Camera, and your suggestions',items:[
     ['new','Take a photo right in ICH: press + in the message box, then Take a Photo. Timer, filters and grid lines are built in. Nothing is saved on your device, and photos upload only when you send the message.'],
     ['new','Two new channels in ICH: #yt-videos and #anime.'],

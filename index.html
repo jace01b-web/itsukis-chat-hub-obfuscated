@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Itsuki's Chat Hub</title>
 <meta name="color-scheme" content="dark light">
-<meta name="ich-build" content="1.30.0+20261229.035104">
+<meta name="ich-build" content="1.30.1+20261229.191836">
 <!-- v1.10: scripts may only come from this page, Firebase and jsDelivr. (Inline scripts stay allowed: the loader below adds the site’s files that way.) -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.gstatic.com https://cdn.jsdelivr.net https://fastly.jsdelivr.net https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235865f2'/%3E%3Cpath d='M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' fill='white'/%3E%3C/svg%3E">
@@ -27,7 +27,7 @@
 <div id="boot"><div class="boot-spin"></div><p>Loading…</p></div>
 <div id="modalRoot"></div><div id="toasts" aria-live="polite"></div>
 <noscript>This app needs JavaScript.</noscript>
-<script data-ich="loader">window.ICH_FILES={"build":"1.30.0+20261229.035104","n":20261229035104,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","pack":["pack/ich-205b2e6f1c06e076.txt",2862448,"205b2e6f1c06e076ca183d900d379094f723603ea481c70c3bebb40641bb3adb"],"files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
+<script data-ich="loader">window.ICH_FILES={"build":"1.30.1+20261229.191836","n":20261229191836,"repo":"jace01b-web/itsukis-chat-hub-obfuscated","pack":["pack/ich-1f2cec2cb23f9452.txt",2868213,"1f2cec2cb23f9452abcc08f49187605edf7c4fb386fc1ca5be2c51ead285065e"],"files":[["css/tokens.css",4288,"da82c41fd31538e090a11dd38b62ea586165dd210bec53d17111e4ad0da7e598"],
 ["css/base.css",7994,"b368b6a403cd9f9c02a312abfd7aa8d2dc6fad34e21ae01d62723be901b0272a"],
 ["css/shell.css",16671,"6b10337d6407504adcd00c54e64c609ccc48e1bde2404269328ade57796c810a"],
 ["css/components.css",50431,"ca36a05de65926a004e57730429f94076567a1989001dd566835230b639e8f95"],
@@ -69,7 +69,7 @@
 ["css/camera.css",6467,"da418a51f426b98af935721b5536270cc6a2dbf0f4cf4ce6a51377930b434ce1"],
 ["css/v130.css",10493,"94b7e6413fa231514688c7d94cf8595f72f8877d39e130cefbbdcda7e1527bbb"],
 ["js/core/shield.js",6727,"92f1a9e383df6fddb6cc252e46779d5d5ccb51046023cc841aa06a24ba36aead"],
-["js/core/version.js",438,"c87b2294bf20cdcec22bad0de08f57760bb5030c36ecfa58291bb0475d2bb206"],
+["js/core/version.js",438,"1d675b9f9709696816a49969dc20a8033664084bdd4da0ba5526385595273f76"],
 ["js/core/config.js",4766,"de63a33e344587b8e90ce98639fd500fe7efb0721b8dc11219580c1fa2f41982"],
 ["js/core/filter-data.js",781,"e90a759d9e56f76afb794f10a027f160d8db30483f71304c8d42ad4a17d5d19b"],
 ["js/core/guard.js",19593,"39e4bbba2d881f11b6e8a66f021fb386806740f465ba5dc15ea30e92c8a37018"],
@@ -145,14 +145,14 @@
 ["js/features/xmas-fb.js",56004,"9d1fcb668b2cc792306c1ebbdca27a159bdc90f47147148e49d384f47ba8d79a"],
 ["js/features/xmas.js",110982,"ae126ee241686f09c3aaf64a7a2fe0ff9989a23668392ee5c701bd6559722131"],
 ["js/features/guardian.js",29567,"02d490463de05d2682da2b1a4385348f135c1646ce56bf9101ea44fbebab3907"],
-["js/features/netcheck.js",28237,"6303d81ea1efff6ef161fd0b7080bf3adda664868c99694aaaab4ec45d3e3875"],
+["js/features/netcheck.js",33672,"40fd4fdcc3acac6d75443547daaebb4a9dcf922338eaa885818a93696526b3d6"],
 ["js/features/supporters.js",9909,"19f38accb641087babb0bae2a8d45d38eda0b9a15d169c640c59acad5bc4ba9d"],
 ["js/features/gamenight.js",7834,"a85171a65265f34ebc83bf584f5af071e4fe8bacac8820e4c27d0fe1eab8d22f"],
 ["js/features/cursors.js",33284,"35ddbf89d64509820788519e711ce3c4e0be20c8ec9255254eb32d3701ecd410"],
 ["js/features/pet.js",11692,"a4e31ecca0668734ff79babbde0bec526dca34322b7e666ec1b16af9f3da2587"],
 ["js/features/ai.js",43765,"02d1dad14bb888174ce88695b266c48a88be92af390c7dc20a5f1a716aede56f"],
 ["js/features/stags.js",22958,"9c73bc33ce38a74e8e763cfd59943d32443ff3585a60ce90271a919735263bf6"],
-["js/core/changelog.js",40352,"e64d0970639fa480fdaa8dc297c3913acb1f75efbb7a17ab4269e20fa41eda53"],
+["js/core/changelog.js",40682,"955557aecc6562cb626ad3afaf72aaecb47d513e095fc72a4917c44903c72782"],
 ["js/features/v121.js",49819,"965477f8039dd8db24fb6d3227c30cc47986cff192fbb1814a82b1f323685d99"],
 ["js/features/v124.js",24655,"27e6e4bbea68b6e2daa8d99d7a9af89d7a387d8394690ad1f8bcf82f867ed42c"],
 ["js/features/mymusic.js",13004,"818cd5d93076ec5b4655ff849368827b90e5ef0b60a30afacf4e726d31231a90"],
