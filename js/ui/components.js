@@ -61,9 +61,12 @@ ui.srvIcon=(s,size)=>{const i=s&&s.icon||{},sz=size||48;
   if(!t||(!EMO1.test(t)&&(t.length>4||/\s/.test(t))))t=nm.replace(/['’]s\b/gi,'').split(/\s+/).filter(Boolean).map(w=>Array.from(w)[0]).join('').slice(0,5)||'?';
   const n=Array.from(t).length,f=EMO1.test(t)?.5:n<=2?.4:n===3?.33:n===4?.27:.22;
   return '<span class="sicon" style="--s:'+sz+'px;font-size:'+Math.round(sz*f)+'px;background:linear-gradient(135deg,'+(i.c1||'#5865f2')+','+(i.c2||'#7289da')+')">'+esc(t)+'</span>'};
-ui.activityText=u=>{const a=u&&u.activity;if(!a)return '';if(a.type==='playing')return a.name+(a.detail?' \u2022 '+a.detail:'');if(a.type==='listening')return 'Listening to '+a.name;return a.name};
+ui.activityText=u=>{const a=u&&u.activity;if(!a)return '';if(a.type==='playing')return a.name+(a.detail?' \u2022 '+a.detail:'');if(a.type==='listening')return 'Listening to HalcyonOS: '+a.name+(a.detail?' by '+a.detail:'');return a.name};
 ui.statusText=u=>{const s=ICH.Store.presence(u);return {online:'Online',idle:'Idle',dnd:'Do Not Disturb',offline:'Offline'}[s]};
-ui.sub=u=>{if(u.activity&&ICH.Store.presence(u)!=='offline')return (u.activity.type==='playing'?'<span class="ic-inline">'+ICH.icon('gamepad',14)+'</span>':u.activity.type==='listening'?'<span class="ic-inline">'+ICH.icon('music',14)+'</span>':'')+esc(ui.activityText(u));
+/* v1.29.0: the one-line "Listening to HalcyonOS" in lists; pointing at it names the song. Your own status goes first, like on Discord. */
+ui.lisLine=u=>'<span class="lis-ln" title="'+esc(u.activity.name+(u.activity.detail?' \u2013 '+u.activity.detail:''))+'"><span class="ic-inline">'+ICH.icon('music',14)+'</span>Listening to HalcyonOS</span>';
+ui.sub=u=>{if(u.activity&&u.activity.type==='listening'&&ICH.Store.presence(u)!=='offline')return u.customStatus?esc(u.customStatus)+' <span class="ic-inline lis-mk" title="'+esc(ui.activityText(u))+'">'+ICH.icon('music',14)+'</span>':ui.lisLine(u);
+  if(u.activity&&ICH.Store.presence(u)!=='offline')return (u.activity.type==='playing'?'<span class="ic-inline">'+ICH.icon('gamepad',14)+'</span>':u.activity.type==='listening'?'<span class="ic-inline">'+ICH.icon('music',14)+'</span>':'')+esc(ui.activityText(u));
   return esc(u.customStatus||ui.statusText(u))};
 ui.btn=(label,act,o)=>'<button class="btn '+(o&&o.cls||'')+'" data-act="'+act+'"'+(o&&o.id?' data-id="'+esc(o.id)+'"':'')+'>'+label+'</button>';
 ui.iconBtn=(ic,act,id,tip,extra)=>'<button class="ibtn" data-act="'+act+'" data-id="'+esc(id||'')+'" '+(tip?'data-tip="'+esc(tip)+'" ':'')+'aria-label="'+esc(tip||act)+'" '+(extra||'')+'>'+ICH.icon(ic,20)+'</button>';

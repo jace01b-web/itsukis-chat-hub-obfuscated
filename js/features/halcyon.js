@@ -12,6 +12,8 @@ try{for(let w=window,i=0;i<4&&w!==w.parent;i++){w=w.parent;void w.document.body;
   if(w.HalcyonVideo)os=w;else if(!os&&l&&l.os==='Halcyon')os=w}}catch(_){}   /* the auto-update page in between has the link too, but isn't Halcyon itself */
 const H=ICH.Halcyon={on:!!os,host,link:()=>host&&linkOf(host),
   logo:()=>'<span class="hal-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.5 8.4 10.1 6.7C11.2 4.7 13.2 3.5 15.5 3.5c3.3 0 5.9 2.6 5.9 5.9 0 5.5-4.7 8.7-9.6 11.3.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span>',
+  /* v1.29.0: what the Music app is doing (js/features/listening.js), or null */
+  music:()=>{try{const m=os&&os.HalcyonMusic;return m&&typeof m.getState==='function'?m.getState():null}catch(_){return null}},
   glass(){try{return localStorage.getItem(KEY)!=='0'}catch(_){return true}},
   setGlass(v){try{localStorage.setItem(KEY,v?'1':'0')}catch(_){}sync()}};
 if(!os)return;

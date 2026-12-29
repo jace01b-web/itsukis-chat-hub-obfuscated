@@ -55,7 +55,7 @@ const Store={
   hiddenKind(m){if(!m||m.authorId===Store.meId())return null;return Store.iBlocked(m.authorId)?'blocked':Store.isIgnored(m.authorId)?'ignored':null},
   /* profile as the viewer may see it. If THEY blocked me: banner, badges, about me (and effects) don't load. */
   profileView(u){u=typeof u==='string'?Store.user(u):u;if(!u||u.id===Store.meId()||!Store.blockedMe(u.id))return u;
-    return Object.assign({},u,{banner:{color:'#232428'},badges:[],bio:'',pbg:'none',effect:'none',frame:'none',nameplate:'none',connections:[],widgets:[],activity:null,customStatus:'',limited:true})},
+    return Object.assign({},u,{banner:{color:'#232428'},badges:[],bio:'',effect:'none',frame:'none',nameplate:'none',connections:[],widgets:[],activity:null,customStatus:'',limited:true})},
   unblock(b){return D().del('blocks',Store.meId()+'>'+b)},
   blockedList:()=>D().all('blocks').filter(x=>x.a===Store.meId()).map(x=>x.b),
   friendId:(a,b)=>[a,b].sort().join('|'),

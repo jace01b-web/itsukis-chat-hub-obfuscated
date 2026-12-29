@@ -1,0 +1,37 @@
+/* css/listening.css - v1.29.0: "Listening to HalcyonOS" (js/features/listening.js) */
+.lis-slot:empty{display:none}
+.pc-act.pc-lis,.pc-side .pc-act.pc-lis{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-radius:8px;background:var(--bg-card)}
+.pcard.themed .pc-act.pc-lis{background:rgba(0,0,0,.28)}
+.lis-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:16px;color:var(--text)}
+.lis-h .hal-logo{width:16px;height:16px}.ac-top .hal-logo{width:20px;height:20px}
+.lis-more{margin:-4px -4px -4px auto;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:4px;background:none;color:inherit;opacity:.8;cursor:pointer}.lis-more:hover,.lis-more:focus-visible{opacity:1;background:rgba(128,132,142,.24)}
+.lis-r{display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+.lis-art{position:relative;flex:none;width:60px;height:60px;border-radius:8px;overflow:hidden;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#43c6ff,#0b63c9 62%,#0a4fa8)}
+.lis-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lis-t{flex:1;min-width:0;line-height:1.3}
+.lis-t b,.lis-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lis-t b{font-size:14px;font-weight:600;color:var(--text)}.lis-t small{font-size:12px;color:var(--text-2,var(--text))}
+.lis-bar{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;line-height:14px;color:var(--text)}
+.lis-bar time{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,Menlo,monospace}
+.lis-bar i{flex:1;height:2px;border-radius:2px;background:rgba(128,132,142,.45);overflow:hidden}.lis-bar u{display:block;height:100%;border-radius:2px;background:currentColor}
+.themed .lis-h,.themed .lis-t b,.themed .lis-bar{color:#fff}.themed .lis-t small{color:rgba(255,255,255,.85)}
+.lis-ln .ic-inline,.lis-mk{display:inline-block;vertical-align:-2px;margin-right:4px;color:#3ba55d}.lis-mk{margin:0 0 0 2px}
+.mr-t small .lis-ln{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v1.29.1: an edge, so the card doesn't melt into dark themes */
+.pc-act.pc-lis{box-shadow:inset 0 0 0 1px rgba(128,132,142,.16)}
+.pcard.themed .pc-act.pc-lis{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)),rgba(0,0,0,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.lis-art{box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.pc-lis .lis-r{gap:12px}
+/* a long song name gets a second line on profiles, instead of "A Really Long Song Na..." */
+.pc-lis .lis-t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.25}
+/* the full profile has room: a bigger cover */
+.pc-full .pc-act.pc-lis{padding:12px 14px 14px;gap:10px}
+.pc-full .lis-art{width:80px;height:80px}.pc-full .lis-art .ic,.pc-full .lis-art>svg{width:34px;height:34px}
+.pc-full .lis-t b{font-size:16px}.pc-full .lis-t small{font-size:13px;margin-top:1px}.pc-full .lis-bar{margin-top:9px}.pc-full .lis-bar i{height:3px}
+/* dates and times on themed profiles: always light, like the rest of the card (they were dark on dark in light mode) */
+.pcard.themed:is(.pc-full,.pc-side) .pc-sec>div:not(.pc-lbl):not(.pc-bio):not(.notebox){color:rgba(255,255,255,.88)}
+.pcard.themed:is(.pc-full,.pc-side) .pc-sec>div:not(.pc-lbl):not(.pc-bio) :is(b,small,span){color:inherit}
+/* phones: the status bubble stays inside the full profile */
+@media (max-width:640px){.fullprofile .pc-full .bubble{max-width:calc(100vw - 210px)}}
+.fullprofile.fp-themed .fp-right{--text:#f4f5f8;--text-strong:#fff;color:#f4f5f8}.fullprofile.fp-themed .fp-right .frow-n{color:#f4f5f8}.fullprofile.fp-themed>.modal-x,.fullprofile.fp-themed .modal-x{color:#fff}
+.pcard.pc-side.themed .bubble,.pcard.pc-side.themed .pc-row{color:#f4f5f8}

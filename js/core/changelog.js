@@ -1,6 +1,11 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.29.1',date:'December 28, 2026',title:'Listening to HalcyonOS',items:[
+    ['new','Play a song in Halcyon\'s Music app and your profile shows it: the cover, the artist and how far in you are. Chat Hub has to be open in Halcyon.'],
+    ['new','Lists say who is listening, and Active Now shows your friends\' songs. Turn yours off in Settings → Activity Privacy.'],
+    ['fix','Switches in Settings that are on by default turn off with one click. They needed two.'],
+    ['fix','Profile backgrounds are gone. They were added by accident.']]},
   {v:'1.28.4',date:'December 27, 2026',title:'Petal, Blossom and Sakura Royalty, boost your server',items:[
     ['new','Shop → Roles: Petal, Blossom and Sakura Royalty. Each has its own look in chat and its own group in the member list.'],
     ['new','Sakura Royalty also comes with the Royal Sakura set: a tiara, a profile frame, a profile effect, a nameplate and a name style nobody else can get.'],

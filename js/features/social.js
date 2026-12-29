@@ -39,7 +39,7 @@ ICH.pages.friends={patch:true,
   },
   aside(R){
     const act=S().friendIds().map(S().user).filter(u=>u&&u.activity&&S().presence(u)!=='offline'&&!u.bot);
-    return '<h2 class="aside-h">Active Now</h2>'+(act.length?act.map(u=>{const a=u.activity,el=mmss(Date.now()-a.since);
+    return '<h2 class="aside-h">Active Now</h2>'+(act.length?act.map(u=>{if(u.activity.type==='listening'&&ICH.Listen)return ICH.Listen.active(u);const a=u.activity,el=mmss(Date.now()-a.since);
       return '<div class="actcard" data-ctx="user:'+u.id+'"><div class="ac-top" data-act="profile" data-id="'+u.id+'">'+ui.avatar(u,32,{status:true,lite:true})+'<div><b>'+esc(S().displayName(u.id))+'</b><small>'+esc(a.type==='listening'?'Listening to '+a.name:a.name+' \u2013 '+ICH.ago(a.since))+'</small></div><span class="ac-ic">'+icon(a.type==='listening'?'music':'gamepad',18)+'</span></div><div class="ac-body"><span class="ac-art" style="'+ui.coverStyle({a:'#1e3a8a',b:'#7c3aed',seed:a.name,glyph:'star',w:80,h:80,gs:.8,gx:10,gy:10,n:4})+'"></span><div><b>'+esc(a.detail||a.name)+'</b><small>'+esc(a.name)+'</small><small>'+el+' elapsed</small></div></div></div>'}).join(''):'<div class="aside-empty"><b>It\u2019s quiet for now...</b><p>When a friend starts an activity\u2014like playing a game or hanging out on voice\u2014we\u2019ll show it here!</p></div>');
   },
   mount(R,page){const i=$('#fsearch',page);if(i){i.value=query;i.oninput=()=>{query=i.value.toLowerCase();filter(page)};filter(page)}

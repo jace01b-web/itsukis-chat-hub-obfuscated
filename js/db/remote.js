@@ -93,7 +93,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={xboost:{},feat:{},rxh:{},contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={act:{},xboost:{},feat:{},rxh:{},contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>String(id)===String(ICH.SUPER_ID||'3000');/* v1.24.0: one owner. The owners/ and secretowner/ lists are gone (page and rules) */
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -113,6 +113,15 @@ const themeIn=v=>{const l=typeof v==='string'?v.split(','):strs(v);const c=l.map
 /* ...and a Winterfest theme is written as that string, so its owner can wear it without Nitro */
 const themeOut=v=>{const t=themeIn(v);if(!t)return null;return ICH.Art&&ICH.Art.isEventTheme&&ICH.Art.isEventTheme(t)?t[0].toLowerCase()+','+(t[1]||t[0]).toLowerCase():t};
 const strs=v=>(Array.isArray(v)?v:(isObj(v)?Object.values(v):[])).filter(c=>typeof c==='string');
+/* v1.29.0: activity/<id> = what somebody plays in Halcyon's Music app (written by js/features/listening.js). A row whose song is over
+   (its page died before it could take it away) doesn't count, and covers only load from Apple's and Tidal's picture servers. */
+const ART_OK=/^https:\/\/([a-z0-9-]+\.mzstatic\.com|resources\.tidal\.com\/images)\/[A-Za-z0-9._\/:%+~-]+$/;
+function actOf(id){const a=raw.act&&raw.act[id];if(!isObj(a)||a.kind!=='listening'||typeof a.name!=='string'||!a.name||typeof a.at!=='number')return null;
+  const t=Date.now()+SKEW,dur=typeof a.dur==='number'&&a.dur>0?a.dur:0;if(a.at>t+60e3||t>a.at+(dur?dur*1000+30e3:900e3))return null;
+  return {type:'listening',name:txt(a.name).slice(0,80),detail:txt(a.detail).slice(0,80),since:a.at-SKEW,dur,art:typeof a.art==='string'&&a.art.length<=300&&ART_OK.test(a.art)?a.art:''}}
+let actT=0,actLast=0;
+function actSync(){let hit=false;cache.users.forEach((r,id)=>{if(!r.activity&&!(raw.act&&raw.act[id]))return;const n=actOf(id);if(JSON.stringify(n)===JSON.stringify(r.activity))return;cache.users.set(id,Object.assign({},r,{activity:n}));hit=true});
+  if(!hit||actT)return;actT=setTimeout(()=>{actT=0;actLast=Date.now();emit('presence','sync');emit('members','sync')},Math.max(150,3000-(Date.now()-actLast)))}
 function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.style)?u.style:{},x=isObj(raw.extras[id])?raw.extras[id]:{},av=raw.avatars[id]||{},set=isObj(u.settings)?u.settings:{};
   const uname=u.deleted?'Deleted User':(txt(u.username)||('user'+id));
   const thc=themeIn(x.themeColors);
@@ -122,7 +131,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   const status=st.status==='invisible'?'invisible':(['online','idle','dnd'].includes(st.status)?st.status:'online');
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',streak:typeof x.streak==='string'&&/^\d{1,5},\d{1,6}$/.test(x.streak)?x.streak:'',
-    pbg:typeof x.pbg==='string'?x.pbg.slice(0,40):'none',deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:null,
+    deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:actOf(id),
     badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]).concat(typeof x.halcyon==='number'&&!arr(x.badges).includes('halcyon')?['halcyon']:[]),halcyonAt:typeof x.halcyon==='number'?x.halcyon:0,tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;cache.users.set(id,r);
   /* everybody is in the official server */
@@ -421,8 +430,8 @@ const MAP={
         if(!bi){out['avatars/'+id+'/b']='';delete bannerPending[id]}else if(/^data:image\/(jpeg|png|webp);base64,/.test(bi)&&bi.length<=150000){out['avatars/'+id+'/b']=bi;setTimeout(()=>{if(bannerPending[id]===bi)delete bannerPending[id]},4000)}
         else toJpeg(bi,1000,0.82,145000).then(j=>R.update({['avatars/'+id+'/b']:j}).then(()=>{if(bannerPending[id]!==bi)return;delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:j});refreshUser(id)}))
           .catch(e=>{if(bannerPending[id]===bi){delete bannerPending[id];raw.avatars[id]=Object.assign({},raw.avatars[id],{b:oldB});refreshUser(id)}ICH.toast&&ICH.toast('Couldn’t save the banner'+(/denied/i.test(e&&e.message||'')?' (the database refused it).':'.'),'err')})}
-      const x={pbg:r.pbg&&r.pbg!=='none'?r.pbg:null,nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null,stagC:r.stag&&r.stagC||null};
-      const px=p&&{pbg:p.pbg&&p.pbg!=='none'?p.pbg:null,tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,stagC:p.stag&&p.stagC||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
+      const x={nameFont:r.nameFont||null,nameEffect:r.nameEffect||null,nameColors:Array.isArray(r.nameColors)?r.nameColors.slice(0,2):null,statusEmoji:r.statusEmoji||null,deco:r.deco||'none',frame:r.frame||'none',effect:r.effect||'none',nameplate:r.nameplate||'none',nameStyle:r.nameStyle||'default',widgets:r.widgets||[],connections:r.connections||[],themeColors:themeOut(r.themeColors),bannerColor:r.banner&&r.banner.color||null,privacy:r.privacy||null,bubble:r.bubble&&r.bubble!=='none'?r.bubble:null,tz:r.tz||null,stag:r.stag||null,stagT:r.stag&&r.stagT||null,stagE:r.stag&&r.stagE||null,stagC:r.stag&&r.stagC||null};
+      const px=p&&{tz:p.tz||null,stag:p.stag||null,stagT:p.stag&&p.stagT||null,stagE:p.stag&&p.stagE||null,stagC:p.stag&&p.stagC||null,nameFont:p.nameFont||null,nameEffect:p.nameEffect||null,nameColors:Array.isArray(p.nameColors)?p.nameColors.slice(0,2):null,statusEmoji:p.statusEmoji||null,deco:p.deco||'none',frame:p.frame||'none',effect:p.effect||'none',nameplate:p.nameplate||'none',nameStyle:p.nameStyle||'default',widgets:p.widgets||[],connections:p.connections||[],themeColors:themeOut(p.themeColors),bannerColor:p.banner&&p.banner.color||null,privacy:p.privacy||null,bubble:p.bubble&&p.bubble!=='none'?p.bubble:null};
       Object.keys(x).forEach(k=>{if(!px||JSON.stringify(px[k])!==JSON.stringify(x[k]))out['ich2/users/'+id+'/'+k]=clean2(x[k])});
       return out}},
   friends:{write(r){const o=r.a===ME?r.b:r.a;return {['friends/'+ME+'/'+o]:true,['friends/'+o+'/'+ME]:true,['dmMembers/'+dmKey(ME,o)+'/'+ME]:true}},
@@ -905,6 +914,9 @@ R.start=async function(me,uid){ME=String(me);UID=uid;R.gen++;
   listenRaw('serverChannels/'+OFFICIAL,v=>{raw.chans[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL));purgeJunk()});
   listenRaw('serverCats/'+OFFICIAL,v=>{raw.cats[OFFICIAL]=v||{};setSeg('channels','ch:'+OFFICIAL,channelRows(OFFICIAL))});
   buildOfficial();
+  /* v1.29.0 what people listen to on Halcyon: only the row that changed is downloaded */
+  listenRaw('activity',(v,err)=>{if(err)return;raw.act=v&&typeof v==='object'?v:{};actSync()});
+  clearInterval(R._actT);R._actT=setInterval(()=>{if(ME)actSync()},10e3);
   /* presence, shared with the v54 site */
   /* v1.10 presence: one slot per open tab (sec/pres/<me>/<2 hex>), each removed by the server when that tab's connection drops.
      (v1.9 used one shared flag, so closing one of two tabs - or a ghost left by a dead connection - made people look offline/online wrongly.)
@@ -990,7 +1002,12 @@ R.mutualOf=function(uid){uid=String(uid);if(!FB||!ME||uid===String(ME))return nu
     try{window.dispatchEvent(new CustomEvent('ich-mutual',{detail:uid}))}catch(_){}});
   return c?c.ids:null};
 Object.defineProperty(R,'skew',{get:()=>SKEW});
-R.stop=function(){mine.clear();ownAsk.clear();try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
+/* my own row: taken away by the server when this page's connection drops. null = not listening any more. */
+R.actRow=()=>raw.act&&raw.act[ME]||null;
+R.setAct=async function(row){if(!FB||!db||!ME)return;const r=FB.ref(db,'activity/'+ME);
+  if(!row){R._act=null;try{FB.onDisconnect&&FB.onDisconnect(r).cancel().catch(()=>{})}catch(_){}return FB.remove(r)}
+  R._act=r;try{if(FB.onDisconnect)await FB.onDisconnect(r).remove()}catch(_){}return FB.set(r,row)};
+R.stop=function(){try{R._act&&FB.remove&&FB.remove(R._act).catch(()=>{})}catch(_){}R._act=null;clearInterval(R._actT);clearTimeout(actT);actT=0;raw.act={};mine.clear();ownAsk.clear();try{ICH.Guard&&ICH.Guard.stop()}catch(_){}clearTimeout(rpT);rpT=0;openKey=null;pendingMsgs.clear();boostSubs.clear();clearInterval(R._hb);clearInterval(R._presT);junkDone=false;dmRows.sig=null;emoAllAsked=false;Object.keys(emoAll).forEach(k=>delete emoAll[k]);emoSubs.clear();bannerWant.clear();gifWant.clear();msgLoaded.clear();Object.keys(msgLimit).forEach(k=>delete msgLimit[k]);try{R._pres&&FB.remove&&FB.remove(R._pres).catch(()=>{})}catch(_){};R._pres=null;unsubs.forEach(off=>{try{off()}catch(_){}});unsubs.clear();Object.keys(segs).forEach(k=>delete segs[k]);
   Object.keys(blk).forEach(k=>delete blk[k]);histBusy.clear();Object.keys(rxhRange).forEach(k=>delete rxhRange[k]);
   srvSubs.clear();msgSubs.clear();prevSubs.clear();pendingDm.clear();statWant.clear();Object.keys(stats).forEach(k=>delete stats[k]);userWant.clear();Object.keys(accessDone).forEach(k=>delete accessDone[k]);
   Object.keys(raw).forEach(k=>{raw[k]=raw[k] instanceof Set?new Set():{}});STORES.forEach(s=>{if(!LOCAL.has(s))cache[s].clear()});ME=null;UID=null;R.ready=false};
