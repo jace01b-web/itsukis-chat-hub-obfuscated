@@ -1,5 +1,7 @@
-/* js/features/v124.js - v1.24.0: style presets, profile stats, server milestone badges.
+/* js/features/v124.js - v1.24.0: profile backgrounds, style presets, profile stats, server milestone badges.
  *
+ *   Backgrounds   ich2/users/<id>/pbg = 'p:<preset>' or 'i:<time>'; an uploaded picture is in ich2/pbg/<id> (a JPEG) and is only
+ *                 downloaded when a profile that uses it is opened.
  *   Style presets your saved looks: ich2/prefs/<id>/stylePresets (10 at most), plus a few ready-made ones from free items.
  *   Stats         ich2/stats/<id>: t {m minutes, at}, f friends, mu {n timeouts, u}, hide. Time is counted 5 minutes at a time while
  *                 you're using the page; the database's clock limits it to real time. Everything counts from v1.24.0 on.
@@ -11,20 +13,61 @@ const ICH=window.ICH,{$,esc,icon}=ICH,S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,P=
 const ONLINE=ICH.MODE==='online',R=()=>ICH.Remote,SUPER=String(ICH.SUPER_ID||'3000'),OFF=(ICH.CONFIG&&ICH.CONFIG.OFFICIAL_SERVER)||'ich';
 const num=v=>typeof v==='number'&&isFinite(v)?v:0,isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(_){return null}};
 
+/* ================================ profile backgrounds ================================ */
+const BGS=[['aurora','Aurora','radial-gradient(120% 70% at 15% 10%,#19c39a 0,transparent 55%),radial-gradient(110% 80% at 90% 30%,#6d4bff 0,transparent 60%),linear-gradient(180deg,#071b2c,#0a0f22)'],
+  ['sunset','Sunset','radial-gradient(60% 30% at 50% 62%,#ffd27a 0,transparent 70%),linear-gradient(180deg,#3b1d5e 0,#a8355f 42%,#f07a4a 66%,#2b1230 67%,#160a1c)'],
+  ['ocean','Deep Ocean','radial-gradient(90% 45% at 50% 0,#4cc9f0 0,transparent 70%),linear-gradient(180deg,#0b5c8a,#062a4d 55%,#02101f)'],
+  ['galaxy','Galaxy','radial-gradient(1.5px 1.5px at 12% 18%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 78% 12%,#fff 99%,transparent),radial-gradient(1px 1px at 34% 44%,#cfe 99%,transparent),radial-gradient(1.5px 1.5px at 62% 58%,#fff 99%,transparent),radial-gradient(1px 1px at 88% 72%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 22% 82%,#fce 99%,transparent),radial-gradient(1px 1px at 50% 26%,#fff 99%,transparent),radial-gradient(80% 40% at 70% 40%,#7b2ff755 0,transparent 70%),radial-gradient(70% 40% at 20% 70%,#f1078755 0,transparent 70%),linear-gradient(160deg,#0b0b24,#150a2c)'],
+  ['sakura','Sakura','radial-gradient(70% 45% at 85% 8%,#ffd1e4 0,transparent 65%),radial-gradient(60% 40% at 10% 45%,#ff8fc0 0,transparent 70%),linear-gradient(180deg,#8a3b63,#3a1730)'],
+  ['forest','Forest','radial-gradient(80% 35% at 50% 5%,#d9f99d66 0,transparent 70%),linear-gradient(180deg,#2f6b45,#123322 60%,#07150e)'],
+  ['frost','Frost','radial-gradient(80% 45% at 20% 0,#e0f4ff 0,transparent 65%),radial-gradient(70% 50% at 100% 60%,#6fb7ff66 0,transparent 70%),linear-gradient(180deg,#4f86c6,#16304f)'],
+  ['lava','Lava','radial-gradient(60% 25% at 30% 90%,#ffb347 0,transparent 70%),radial-gradient(50% 25% at 80% 78%,#ff5b2e 0,transparent 70%),linear-gradient(180deg,#1a0a0a,#5c130c 70%,#8f240c)'],
+  ['neon','Neon Grid','repeating-linear-gradient(0deg,#ff2fd01f 0 1px,transparent 1px 26px),repeating-linear-gradient(90deg,#22e1ff1f 0 1px,transparent 1px 26px),radial-gradient(80% 40% at 50% 0,#ff2fd077 0,transparent 70%),linear-gradient(180deg,#1c0636,#07031a)'],
+  ['candy','Candy','repeating-linear-gradient(45deg,#ffffff14 0 14px,transparent 14px 28px),linear-gradient(160deg,#ff7eb3,#7b61ff)'],
+  ['lagoon','Lagoon','radial-gradient(80% 50% at 80% 0,#a7f3d0 0,transparent 65%),linear-gradient(170deg,#0f766e,#0b3b4a)'],
+  ['mono','Graphite','radial-gradient(90% 50% at 20% 0,#6b7280 0,transparent 70%),linear-gradient(180deg,#2b2d33,#0f1013)']];
+const BG=new Map(BGS.map(b=>[b[0],b])),pics=new Map();/* id|time -> object URL ('' = still loading) */
+const toBlobUrl=d=>{try{const i=d.indexOf(','),bin=atob(d.slice(i+1)),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);return URL.createObjectURL(new Blob([u],{type:(/^data:([^;,]+)/.exec(d)||[])[1]||'image/jpeg'}))}catch(_){return ''}};
+const okPic=d=>typeof d==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d);
+const PB=ICH.ProfileBg={LIST:BGS,
+  /* v1.30.0: Nitro only. Without Nitro a saved background isn't drawn (and comes back with it) */
+  can:id=>{try{return String(id)===SUPER||ICH.Entitlements.has(String(id),'profileBg')}catch(_){return false}},
+  /* the CSS image(s) for someone's background, or '' */
+  css(u){const v=u&&u.pbg;if(!v||v==='none')return '';if(v[0]==='p'){const b=BG.get(v.slice(2));return b?b[2]:''}
+    if(u.pbgImg)return 'url("'+u.pbgImg+'")';const k=u.id+'|'+v,c=pics.get(k);if(c)return 'url("'+c+'")';if(c===undefined)load(u.id,k);return ''},
+  on:u=>!!(u&&u.pbg&&u.pbg!=='none'&&(u.pbg[0]!=='p'||BG.has(u.pbg.slice(2)))),
+  async save(img){const me=String(S().meId()),v='i:'+Date.now();if(!okPic(img))throw new Error('bad picture');
+    if(ONLINE)await R().writeAny({['ich2/pbg/'+me]:img},30000);else ls('ich-pbg:'+me,img);pics.set(me+'|'+v,toBlobUrl(img));S().updateMe({pbg:v})},
+  clearPic(){const me=String(S().meId());if(ONLINE)R().update({['ich2/pbg/'+me]:null}).catch(()=>{});else ls('ich-pbg:'+me,'')}};
+async function load(id,k){pics.set(k,'');let d=null;try{d=ONLINE?await R().get('ich2/pbg/'+id):ls('ich-pbg:'+id)}catch(_){pics.delete(k);return}
+  if(!okPic(d))return;pics.set(k,toBlobUrl(d));document.querySelectorAll('.pcard.has-pbg[data-uid="'+id+'"]').forEach(el=>{const u=S().user(id),c=PB.css(u);if(c&&!el.classList.contains('preview'))el.style.setProperty('--pbg',c)})}
+/* picking a picture: kept in its own shape, at most 1000 px tall, saved as a JPEG */
+function pickPic(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;if(!/^image\//.test(f.type))return ICH.toast('Pick a picture.','err');if(f.size>25e6)return ICH.toast('That picture is too big (25 MB at most).','err');
+    const url=URL.createObjectURL(f);const im=new Image();im.onload=async()=>{try{const c=document.createElement('canvas'),s=Math.min(1,900/im.naturalWidth,1200/im.naturalHeight);c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const g=c.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+        let out=c.toDataURL('image/jpeg',.85);for(let q=.75;out.length>400000&&q>.3;q-=.1)out=c.toDataURL('image/jpeg',q);if(out.length>590000)throw new Error('big');
+        if(ICH.Safety){let v='c';try{v=await Promise.race([ICH.Safety.check(out),new Promise(r=>setTimeout(()=>r('c'),9000))])}catch(_){}if(v==='n')return ICH.toast('That picture looks like nudity or sexual content, so it can’t be a profile background.','err')}
+        const d=P.editor.draft;if(!d)return;d.pbg='i:0';d.pbgImg=out;tryOnly();P.editor.rerender()}catch(_){ICH.toast('Couldn’t use that picture.','err')}finally{URL.revokeObjectURL(url)}};im.onerror=()=>{URL.revokeObjectURL(url);ICH.toast('Not a valid image','err')};im.src=url};i.click()}
+const mayBg=()=>PB.can(S().meId()),tryOnly=()=>{if(!mayBg())ICH.toast('Profile backgrounds are a Nitro perk. Preview only.')};
+A.pbgPick=el=>{const d=P.editor.draft;if(!d)return;d.pbg=el.dataset.v||'none';d.pbgImg=null;if(d.pbg!=='none')tryOnly();P.editor.rerender()};
+A.pbgUpload=()=>pickPic();
+P.extra.bg=d=>'<div class="ed-imgrow"><button class="btn primary sm" data-act="pbgUpload">'+icon('image',14)+' '+((d.pbg||'')[0]==='i'?'Change Picture':'Upload a Picture')+'</button>'+(d.pbg&&d.pbg!=='none'?'<button class="btn ghost sm" data-act="pbgPick" data-v="none">Remove Background</button>':'')+'</div>'+
+  '<p class="ed-hint">Fills your whole profile card, behind everything. Tall pictures fit best.'+(mayBg()?'':' <span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span> You can try one here, but it only saves with Nitro.')+'</p><div class="sub-h">Ready-made</div><div class="pick-grid">'+[['none','None','']].concat(BGS).map(([k,n,css])=>{const v=k==='none'?'none':'p:'+k,sel=(d.pbg||'none')===v;
+    return '<button class="pick'+(sel?' sel':'')+'" data-act="pbgPick" data-v="'+v+'" aria-label="'+n+'" aria-pressed="'+sel+'"><div class="pick-prev"><div class="sw pbg-sw" style="'+(css?'background-image:'+css:'background:var(--bg-float)')+'"></div></div><span>'+n+'</span></button>'}).join('')+'</div>';
+
 /* ================================ style presets ================================ */
-const KEYS=['themeColors','deco','frame','effect','nameplate','nameStyle','nameFont','nameEffect','nameColors'],DEF={deco:'none',frame:'none',effect:'none',nameplate:'none',nameStyle:'default'},MAXP=10;
-const READY=[['Fresh Snow',{bannerColor:'#5b8def',deco:'ice',frame:'glass',effect:'snow',nameplate:'tide'}],['Night Sky',{bannerColor:'#2a1a5e',frame:'glass'}],['Cherry Blossom',{bannerColor:'#d6679a',deco:'vines'}],
-  ['Deep Sea',{bannerColor:'#0b5c8a',nameplate:'tide'}],['Arcade',{bannerColor:'#7a1fa2',nameStyle:'pixel'}],['Jungle',{bannerColor:'#2f6b45',deco:'vines'}],['Golden Hour',{bannerColor:'#f07a4a',frame:'glass'}],['Clean',{bannerColor:'#5865f2'}]];
+const KEYS=['themeColors','deco','frame','effect','nameplate','nameStyle','nameFont','nameEffect','nameColors','pbg'],DEF={deco:'none',frame:'none',effect:'none',nameplate:'none',nameStyle:'default',pbg:'none'},MAXP=10;
+const READY=[['Fresh Snow',{bannerColor:'#5b8def',pbg:'p:frost',deco:'ice',frame:'glass',effect:'snow',nameplate:'tide'}],['Night Sky',{bannerColor:'#2a1a5e',pbg:'p:galaxy',frame:'glass'}],['Cherry Blossom',{bannerColor:'#d6679a',pbg:'p:sakura',deco:'vines'}],
+  ['Deep Sea',{bannerColor:'#0b5c8a',pbg:'p:ocean',nameplate:'tide'}],['Arcade',{bannerColor:'#7a1fa2',pbg:'p:neon',nameStyle:'pixel'}],['Jungle',{bannerColor:'#2f6b45',pbg:'p:forest',deco:'vines'}],['Golden Hour',{bannerColor:'#f07a4a',pbg:'p:sunset',frame:'glass'}],['Clean',{bannerColor:'#5865f2'}]];
 const mine=()=>{const v=S().pref('stylePresets',[]);return (Array.isArray(v)?v:Object.values(v||{})).filter(x=>isObj(x)&&typeof x.n==='string')};
-const lookOf=d=>{const o={};KEYS.forEach(k=>{const v=d[k];if(v!=null&&v!==''&&v!==DEF[k])o[k]=v});const bc=(d.banner||{}).color;if(bc)o.bannerColor=bc;return JSON.parse(JSON.stringify(o))};
+const lookOf=d=>{const o={};KEYS.forEach(k=>{const v=d[k];if(v!=null&&v!==''&&v!==DEF[k])o[k]=v});if(o.pbg&&o.pbg[0]==='i')delete o.pbg;/* the picture itself isn't part of a preset */const bc=(d.banner||{}).color;if(bc)o.bannerColor=bc;return JSON.parse(JSON.stringify(o))};
 function applyLook(s){const d=P.editor.draft;if(!d)return;const ok=(t,k,v)=>P.owned(t,v)||v===S().me()[k],skipped=[];
   KEYS.forEach(k=>{let v=s[k]!=null?s[k]:(DEF[k]!=null?DEF[k]:null);if((k==='nameColors'||k==='themeColors')&&v&&!Array.isArray(v))v=typeof v==='string'?v.split(','):Object.values(v);
     const t={deco:'deco',frame:'fr',effect:'fx',nameplate:'np',nameStyle:'ns'}[k];if(t&&v!==DEF[k]&&!ok(t,k,v)){skipped.push(k);v=DEF[k]}d[k]=v});
-  if(s.bannerColor)d.banner=Object.assign({},d.banner,{color:s.bannerColor});if(d.banner)delete d.banner.grad;P.editor.rerender();
+  d.pbgImg=null;if(d.pbg!=='none'&&!mayBg())d.pbg='none';/* v1.30.0: backgrounds in presets need Nitro */if(s.bannerColor)d.banner=Object.assign({},d.banner,{color:s.bannerColor});if(d.banner)delete d.banner.grad;P.editor.rerender();
   ICH.toast(skipped.length?'Preset applied, without the items you don’t own. Press Save Changes to keep it.':'Preset applied. Press Save Changes to keep it.')}
-const swatch=s=>{const th=s.themeColors?(Array.isArray(s.themeColors)?s.themeColors:Object.values(s.themeColors)):null;const u=Object.assign({},S().me(),{deco:s.deco||'none'});
-  return '<span class="spr-card" style="'+(th?'background:linear-gradient(180deg,'+esc(th.join(','))+')':'')+'"><i class="spr-bn" style="background:'+esc(s.bannerColor||'#5865f2')+'"></i><span class="spr-av">'+ui.avatar(u,34,{})+'</span></span>'};
-P.extra.presets=d=>{const l=mine();return '<div class="ed-imgrow"><button class="btn primary sm" data-act="sprSave">'+icon('plus',14)+' Save This Look</button><small class="ed-hint">'+l.length+' / '+MAXP+'</small></div><p class="ed-hint">A preset keeps your theme, banner color, decoration, effect, frame, nameplate and name style. Your avatar, banner picture and text stay as they are.</p>'+
+const swatch=s=>{const css=s.pbg&&s.pbg[0]==='p'&&BG.get(s.pbg.slice(2));const th=s.themeColors?(Array.isArray(s.themeColors)?s.themeColors:Object.values(s.themeColors)):null;const u=Object.assign({},S().me(),{deco:s.deco||'none'});
+  return '<span class="spr-card" style="'+(css?'background-image:'+esc(css[2]):th?'background:linear-gradient(180deg,'+esc(th.join(','))+')':'')+'"><i class="spr-bn" style="background:'+esc(s.bannerColor||'#5865f2')+'"></i><span class="spr-av">'+ui.avatar(u,34,{})+'</span></span>'};
+P.extra.presets=d=>{const l=mine();return '<div class="ed-imgrow"><button class="btn primary sm" data-act="sprSave">'+icon('plus',14)+' Save This Look</button><small class="ed-hint">'+l.length+' / '+MAXP+'</small></div><p class="ed-hint">A preset keeps your theme, banner color, background, decoration, effect, frame, nameplate and name style. Your avatar, banner picture, uploaded background and text stay as they are.</p>'+
   '<div class="sub-h">Your presets</div>'+(l.length?'<div class="spr-grid">'+l.map((x,i)=>'<div class="spr"><button class="spr-b" data-act="sprUse" data-i="'+i+'">'+swatch(x.s||{})+'<b>'+esc(x.n)+'</b></button><span class="spr-x"><button class="ibtn sm" data-act="sprName" data-i="'+i+'" aria-label="Rename" data-tip="Rename">'+icon('edit',14)+'</button><button class="ibtn sm" data-act="sprDel" data-i="'+i+'" aria-label="Delete" data-tip="Delete">'+icon('trash',14)+'</button></span></div>').join('')+'</div>':'<p class="ed-hint">Nothing saved yet. Set up a look, then press Save This Look.</p>')+
   '<div class="sub-h">Ready-made</div><div class="spr-grid">'+READY.map((x,i)=>'<div class="spr"><button class="spr-b" data-act="sprReady" data-i="'+i+'">'+swatch(x[1])+'<b>'+x[0]+'</b></button></div>').join('')+'</div>'};
 A.sprUse=el=>{const x=mine()[+el.dataset.i];if(x)applyLook(x.s||{})};A.sprReady=el=>applyLook(READY[+el.dataset.i][1]);

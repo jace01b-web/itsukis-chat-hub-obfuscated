@@ -135,6 +135,8 @@ function note(ctx){const c=ctx.ch;if(!c||c.serverId!==OFF())return '';
   if(c.slow)return '<div class="cnote">'+icon('clock',14)+' Slowmode: 1 message every '+Math.round(c.slow/36e5)+' hours. '+esc(c.hint||'Make it count: your server, what it’s about, and the invite link.')+'</div>';
   if(c.gamenight)return ICH.GameNight?ICH.GameNight.card():'';
   if(c.art)return '<div class="cnote">'+icon('palette',14)+' Your own work only, and credit anyone who helped. Same rules as #general: no NSFW. Press + to attach a picture.</div>';
+  if(c.yt)return '<div class="cnote">'+icon('video',14)+' Paste a YouTube link and say why it’s worth watching. Nothing NSFW or gory. Same rules as #general.</div>';
+  if(c.anime)return '<div class="cnote">'+icon('sparkle',14)+' Anime and manga talk. Hide spoilers like ||this||, and no NSFW. Same rules as #general.</div>';
   if(c.music)return '<div class="cnote">'+icon('music',14)+' One song or playlist per message, with what you like about it. Same rules as #general.</div>';
   if(c.spam)return '<div class="cnote">'+icon('sparkle',14)+' Spam channel: post as much as you like, e.g. to unlock the Christmas Wheel. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';
   if(c.semi)return '<div class="cnote">'+icon('shield',14)+' Semi-moderated: looser rules here. Slurs, threats, NSFW, doxxing and raids are still not allowed.</div>';

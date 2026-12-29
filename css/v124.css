@@ -1,4 +1,4 @@
-/* css/v124.css - v1.24.0: bigger badges, style presets, stats, milestones, role pings, My Music */
+/* css/v124.css - v1.24.0: bigger badges, backgrounds, style presets, stats, milestones, role pings, My Music */
 /* badges on profiles (they were 14 px) */
 .pcard .bdgs{gap:4px;padding:3px 6px;border-radius:8px;vertical-align:middle}
 .pcard .bdg svg,.pcard .bdg .ic{width:20px;height:20px;display:block}
@@ -15,6 +15,10 @@
 .rp-pop{width:230px;padding:10px;background:var(--bg-float);border-radius:8px}
 .rp-h{display:flex;align-items:center;gap:8px;padding:2px 4px 8px}.rp-h i{width:12px;height:12px;border-radius:50%;flex:none}.rp-h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-h small{margin-left:auto;color:var(--text-muted);white-space:nowrap}
 .rp-l{max-height:280px;overflow-y:auto}.rp-r{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;min-width:0}.rp-r>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-r:hover{background:var(--bg-hover,rgba(255,255,255,.06))}
+/* profile backgrounds: on the card itself, so they stay put while the card scrolls */
+.pcard.has-pbg.has-pbg.has-pbg.has-pbg.has-pbg{background-color:#15161b!important;background-image:linear-gradient(180deg,rgba(8,9,14,.28),rgba(8,9,14,.6)),var(--pbg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+.pcard.has-pbg .pc-lbl,.pcard.has-pbg .pc-name,.pcard.has-pbg .pc-bio,.pcard.has-pbg .pc-user{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.pbg-sw{background-size:cover!important;background-position:center!important;width:100%;height:100%;border-radius:6px}
 /* style presets */
 .spr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:8px}
 .spr{position:relative}.spr-b{width:100%;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--bg-float);color:var(--text);font:inherit;cursor:pointer;text-align:left}
@@ -41,6 +45,8 @@
 .mm-bar{position:relative;display:flex;align-items:center;gap:1px;padding:5px 6px 5px 10px;border-bottom:1px solid var(--border);overflow:hidden}
 .mm-line{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--accent,#5865f2)}
 .mm-t{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}.mm-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-t .ic{flex:none;color:var(--text-muted)}
+/* no banner picture: the background fills the top as well */
+.pcard.has-pbg:not(.has-img) .pc-banner{background:transparent!important}
 /* v1.24.1: many badges: 7, then +X; opened, they wrap inside the card */
 .pcard .bdgs{max-width:100%;box-sizing:border-box;flex-wrap:wrap;align-items:center}
 .pcard .bdgs:not(.open) .bdg-x{display:none}

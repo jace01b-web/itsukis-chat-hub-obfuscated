@@ -311,7 +311,7 @@ A.createPoll=()=>{const c=ICH.Chat.ctxInfo(ICH.route);if(!c.id)return;
         ICH.toast('The question was posted but its answers couldn’t be attached. Check your connection; if it keeps happening, publish the latest database rules.','err')}}})};
 /* the + button: Upload a File / Create a Poll */
 /* v1.21.2: on phones the gift button lives in this menu (the message box had no room left for typing) */
-A.plusMenu=el=>ICH.menu.openFor(el,[{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll()}].concat(matchMedia('(max-width:600px)').matches&&A.giftHere&&document.querySelector('.cin .cgift')?[{label:'Send a Gift',icon:'gift',onClick:()=>A.giftHere()}]:[]),{up:true,cls:'plusmenu'});
+A.plusMenu=el=>ICH.menu.openFor(el,[{label:'Upload a File',icon:'upload',onClick:()=>A.attach()},ICH.Camera&&ICH.Camera.ok()&&{label:'Take a Photo',icon:'camera',onClick:()=>ICH.Camera.open()},{label:'Create Poll',icon:'chart',onClick:()=>A.createPoll()}].concat(matchMedia('(max-width:600px)').matches&&A.giftHere&&document.querySelector('.cin .cgift')?[{label:'Send a Gift',icon:'gift',onClick:()=>A.giftHere()}]:[]),{up:true,cls:'plusmenu'});
 /* ================= invite cards ================= */
 const INV_RX=/(?:https?:\/\/[^\s<]*?)?#\/invite\/([A-Za-z0-9_-]{4,40})/g;
 const invCache=new Map();

@@ -177,13 +177,14 @@ function blockedHelp(kind){const P=PERM[kind];
   return permModal({icon:P.icon,bad:true,title:(kind==='camera'?'Camera':'Microphone')+' blocked',text:'Your browser is blocking ICH from using your '+P.name+'. To fix it:',
     steps:['Click the icon at the left of the web address (a lock or sliders).','Set <b>'+(kind==='camera'?'Camera':'Microphone')+'</b> to <b>Allow</b>.','Press <b>Try Again</b> (or reload the page).'],
     note:'On a school Chromebook, your school may block it. Then only they can turn it on.',ok:'Try Again',cancel:'Close'})}
-async function ensurePerm(kind){const P=PERM[kind];if(policyBlocks(kind))return framedHelp(kind);
+/* o: other words for the window ({why, note}), e.g. the camera for photos (js/features/camera.js) */
+async function ensurePerm(kind,o){const P=Object.assign({},PERM[kind],o);if(policyBlocks(kind))return framedHelp(kind);
   let st='unknown';try{st=(await navigator.permissions.query({name:kind})).state}catch(_){}
   if(st==='granted')return true;
   if(st==='denied')return blockedHelp(kind);
   try{if(st==='unknown'&&localStorage.getItem('ich-perm-'+kind)==='1')return true}catch(_){}
-  return permModal({icon:P.icon,title:P.title,text:'ICH needs your '+P.name+' '+P.why+'. Your browser will ask next: choose <b>Allow</b>.',note:'Calls go straight between devices. Nothing is recorded.',ok:'Continue'})}
-Voice.ensurePerm=ensurePerm;
+  return permModal({icon:P.icon,title:P.title,text:'ICH needs your '+P.name+' '+P.why+'. Your browser will ask next: choose <b>Allow</b>.',note:P.note||'Calls go straight between devices. Nothing is recorded.',ok:'Continue'})}
+Voice.ensurePerm=ensurePerm;Voice.permOk=permOk;Voice.blockedHelp=blockedHelp;
 /* ---------------- relay (TURN) for networks that block direct calls ----------------
    voice/relay (set by 3000 in Settings -> Voice & Video): {api} a Metered "TURN credentials" address (free 20 GB a month), or
    {urls, username, credential} for any TURN server. Without one, people on school networks, hotspots or VPNs often can't

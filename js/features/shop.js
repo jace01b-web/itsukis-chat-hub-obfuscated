@@ -4,7 +4,7 @@
 const ICH=window.ICH,{$,$$,esc,icon}=Object.assign({},ICH,{icon:ICH.icon}),S=()=>ICH.Store,ui=ICH.ui,A=ICH.actions,C=ICH.Catalog;
 const Shop=ICH.Shop={};
 const PRICES={deco:[499,'Avatar Decoration','Avatar Decorations'],fr:[399,'Profile Frame','Profile Frames'],fx:[699,'Profile Effect','Profile Effects'],np:[399,'Nameplate','Nameplates'],ns:[299,'Display Name Style','Display Name Styles']};
-const COLL={deco:{'neon-ring':'Midnight Market',sakura:'Pale Reverie',flame:'Midnight Market',halo:'Pale Reverie',glitch:'Midnight Market',starfall:'Pale Reverie',ears:'Midnight Market',butterfly:'Midnight Market',crown:'Midnight Market',skulls:'Midnight Market',foxhood:'Pale Reverie',hearts:'Pale Reverie'},fr:{gold:'Pale Reverie',neon:'Midnight Market',thorn:'Midnight Market',ember:'Midnight Market',sakura:'Sakura Blossom'},fx:{moon:'Pale Reverie',sparkle:'Pale Reverie',petals:'Pale Reverie',fireflies:'Pale Reverie',embers:'Midnight Market',rain:'Midnight Market',shooting:'Midnight Market',bubbles:'Midnight Market'},np:{aurora:'Pale Reverie',ember:'Midnight Market',sakura:'Pale Reverie',void:'Midnight Market',circuit:'Midnight Market',galaxy:'Midnight Market',gold:'Pale Reverie'},ns:{neon:'Midnight Market',ice:'Pale Reverie',gold:'Pale Reverie',glitch:'Midnight Market',sakura:'Sakura Blossom'}};
+const COLL={deco:{'neon-ring':'Midnight Market',sakura:'Pale Reverie',flame:'Midnight Market',halo:'Pale Reverie',glitch:'Midnight Market',starfall:'Pale Reverie',ears:'Midnight Market',butterfly:'Midnight Market',crown:'Midnight Market',skulls:'Midnight Market',foxhood:'Pale Reverie',hearts:'Pale Reverie'},fr:{gold:'Pale Reverie',neon:'Midnight Market',thorn:'Midnight Market',ember:'Midnight Market',sakura:'Sakura Blossom',violet:'Midnight Market'},fx:{moon:'Pale Reverie',sparkle:'Pale Reverie',petals:'Pale Reverie',fireflies:'Pale Reverie',embers:'Midnight Market',rain:'Midnight Market',shooting:'Midnight Market',bubbles:'Midnight Market'},np:{aurora:'Pale Reverie',ember:'Midnight Market',sakura:'Pale Reverie',void:'Midnight Market',circuit:'Midnight Market',galaxy:'Midnight Market',gold:'Pale Reverie'},ns:{neon:'Midnight Market',ice:'Pale Reverie',gold:'Pale Reverie',glitch:'Midnight Market',sakura:'Sakura Blossom'}};
 const LISTS={deco:C.DECOS,fr:C.FRAMES,fx:C.EFFECTS,np:C.NAMEPLATES,ns:C.NAMESTYLES};
 const ITEMS=[];
 /* Orb prices (the Firebase rules enforce the same numbers: firebase/build_rules.py ORB_PRICES) */
@@ -38,8 +38,33 @@ function prevFor(i,big){
   if(i.type==='fx')return '<div class="fx-sample lg">'+ui.fxLayer(i.key)+'</div>';
   return '<div class="bundle-prev">'+i.includes.slice(0,3).map(x=>{const f=find(x);return '<div class="bp">'+prevFor(f,false)+'</div>'}).join('')+'</div>';
 }
+/* v1.30.0: pick several items and buy them in one go. Every item is still its own purchase in the database (its rules check one price at a
+   time), one after the other, so stopping halfway never takes Orbs for something you didn't get. */
+const PICK={on:false,ids:new Set(),busy:0};let ORB_ONLY=false;
+const canPick=i=>!have(i);
+/* what the picked items come to: bundles first, and nothing twice (an item that's in a picked bundle is free with it) */
+function pickPlan(){const l=[...PICK.ids].map(find).filter(i=>i&&!have(i)),b=l.filter(i=>i.type==='bundle'),inB=new Set([].concat(...b.map(i=>i.includes)));
+  const buy=b.concat(l.filter(i=>i.type!=='bundle'&&!inB.has(i.id)));return {buy,skipped:l.length-buy.length,total:buy.reduce((n,i)=>n+i.orbPrice,0)}}
+const pickMark=i=>PICK.on&&canPick(i)?'<span class="pk-box'+(PICK.ids.has(i.id)?' on':'')+'">'+(PICK.ids.has(i.id)?icon('check',14):'')+'</span>':'';
+const pickCls=i=>PICK.on?(canPick(i)?' pk'+(PICK.ids.has(i.id)?' pk-on':''):' pk-no'):'';
+const pickAttr=i=>PICK.on&&canPick(i)?' aria-pressed="'+PICK.ids.has(i.id)+'"':'';
+function pickBar(){if(!PICK.on)return '';const p=pickPlan(),bal=S().orbs(),short=p.total-bal,n=p.buy.length;
+  return '<div class="pk-bar" role="region" aria-label="Selected items"><div class="pk-t"><b>'+(PICK.busy?'Buying '+PICK.busy+' of '+PICK.n+'…':n?n+' item'+(n===1?'':'s')+' selected':'Pick what you want to buy')+'</b><small>'+(n&&short>0?'You need '+short.toLocaleString()+' more Orbs.':p.skipped?p.skipped+' come'+(p.skipped===1?'s':'')+' free with a bundle you picked.':n&&isFinite(bal)?(bal-p.total).toLocaleString()+' Orbs left after this.':'Tap items to add or remove them.')+'</small></div>'+
+    '<button class="btn ghost" data-act="pickStop"'+(PICK.busy?' disabled':'')+'>Cancel</button>'+(n&&short>0?'<button class="btn primary" data-act="buyOrbs">Get Orbs</button>':'<button class="btn primary" data-act="pickBuy"'+(!n||PICK.busy?' disabled':'')+'>Buy'+(n?' for '+ui.orb(p.total,14):'')+'</button>')+'</div>'}
+const pickBtn=()=>PICK.on?'':'<button class="btn secondary sm" data-act="pickStart">'+icon('check',14)+' Select Multiple</button>';
+A.pickStart=()=>{PICK.on=true;PICK.ids.clear();ICH.render()};A.pickStop=()=>{if(PICK.busy)return;PICK.on=false;PICK.ids.clear();ICH.render()};
+A.orbOnly=()=>{ORB_ONLY=!ORB_ONLY;ICH.render()};
+A.pickBuy=async()=>{if(PICK.busy)return;const p=pickPlan();if(!p.buy.length)return;
+  if(p.total>S().orbs())return ICH.toast('You need '+(p.total-S().orbs()).toLocaleString()+' more Orbs.','err');
+  if(!await ICH.modal.confirm({title:'Buy '+p.buy.length+' item'+(p.buy.length===1?'':'s')+'?',text:p.buy.map(i=>i.name).join(', ')+'. '+p.total.toLocaleString()+' Orbs in total.',ok:'Buy for '+p.total.toLocaleString()+' Orbs'}))return;
+  if(PICK.busy||!PICK.on)return;const got=new Set(),done=[];let err='';PICK.n=p.buy.length;
+  for(const i of p.buy){PICK.busy=done.length+1;ICH.render();
+    const r=await buy(i.includes?Object.assign({},i,{includes:i.includes.filter(x=>!got.has(x))}):i);if(!r.ok){err=i.name+': '+r.error;break}
+    done.push(i);got.add(i.id);(i.includes||[]).forEach(x=>got.add(x));PICK.ids.delete(i.id)}
+  PICK.busy=0;if(!err){PICK.on=false;PICK.ids.clear()}ICH.render();
+  ICH.toast(err?(done.length?'Bought '+done.length+' of '+p.buy.length+'. ':'')+err:'Bought '+done.length+' item'+(done.length===1?'':'s')+'. Put them on in Edit Profile.',err?'err':'ok')};
 function card(i,o){o=o||{};
-  return '<div class="pcard2" data-act="product" data-id="'+i.id+'" data-ctx="product:'+i.id+'" role="button" tabindex="0"><div class="pc2-art" style="'+artFor(i)+'">'+'<button class="fav'+(S().isFav(i.id)?' on':'')+'" data-act="fav" data-id="'+i.id+'" aria-label="Favorite" aria-pressed="'+S().isFav(i.id)+'">'+icon('heart',16)+'</button><div class="pc2-prev">'+prevFor(i)+'</div>'+(have(i)?'<span class="owned">'+icon('check',12)+' Owned</span>':'')+'</div><div class="pc2-b"><b>'+esc(i.name)+'</b><div class="pr"><span>'+ui.orb(i.orbPrice,14)+'</span></div>'+(have(i)?'':'<button class="btn primary pc2-buy" data-act="cardBuy" data-id="'+i.id+'">Buy for '+i.orbPrice.toLocaleString()+' Orbs</button>')+'</div></div>';
+  return '<div class="pcard2'+pickCls(i)+'"'+pickAttr(i)+' data-act="product" data-id="'+i.id+'" data-ctx="product:'+i.id+'" role="button" tabindex="0"><div class="pc2-art" style="'+artFor(i)+'">'+'<button class="fav'+(S().isFav(i.id)?' on':'')+'" data-act="fav" data-id="'+i.id+'" aria-label="Favorite" aria-pressed="'+S().isFav(i.id)+'">'+icon('heart',16)+'</button><div class="pc2-prev">'+prevFor(i)+'</div>'+pickMark(i)+(have(i)?'<span class="owned">'+icon('check',12)+' Owned</span>':'')+'</div><div class="pc2-b"><b>'+esc(i.name)+'</b><div class="pr"><span>'+ui.orb(i.orbPrice,14)+'</span></div>'+(have(i)||PICK.on?'':'<button class="btn primary pc2-buy" data-act="cardBuy" data-id="'+i.id+'">Buy for '+i.orbPrice.toLocaleString()+' Orbs</button>')+'</div></div>';
 }
 let tick=null;
 function saleLeft(){const end=ICH.IDB.meta.get('saleEnd',Date.now()+4*864e5);return Math.max(0,end-Date.now())}
@@ -48,7 +73,7 @@ const TABS=[['featured','Featured'],['roles','Roles'],['server','Boosts'],['brow
 ICH.pages.shop={patch:true,
   watch:['inventory','favorites','wallet','users'],title:()=>icon('shop',16)+' Shop',docTitle:()=>'Shop',
   top(R){const t=R.a||'featured';return '<div class="tb-left shop-tb">'+icon('shop',22)+'<span class="dotsep"></span><nav class="tabs">'+TABS.map(([k,l])=>'<button class="tab'+(t===k?' active':'')+'" data-act="go" data-to="shop/'+k+'">'+l+(k==='browse'||k==='games'?icon('down',12):'')+'</button>').join('')+'</nav></div><div class="tb-right"><div class="tsearch"><input id="shopQ" placeholder="Search the Shop" aria-label="Search the Shop">'+icon('search',16)+'</div><button class="ibtn" data-act="go" data-to="shop/favs" data-tip="Favorites" aria-label="Favorites">'+icon('heart',20)+'</button><button class="orbchip" data-act="go" data-to="shop/orbs">'+ui.orb(S().orbs(),18)+'</button></div>'},
-  main(R){S().track('shopVisit');const t=R.a||'featured';clearInterval(tick);
+  main(R){S().track('shopVisit');const t=R.a||'featured';clearInterval(tick);if(t!=='browse'&&t!=='orbs'&&!PICK.busy)PICK.on=false;
     if(t==='roles'&&ICH.Paid)return ICH.Paid.rolesPage();if(t==='server'&&ICH.Paid)return ICH.Paid.serverPage();
     if(t==='browse')return browse(R.b);
     if(t==='orbs')return orbsPage();
@@ -66,14 +91,14 @@ const BF={types:new Set(),only:new Set(),sort:'popular',cat:null};
 const TYPES=[['deco','Avatar Decorations'],['np','Nameplates'],['fx','Profile Effects'],['fr','Profile Frames'],['ns','Display Name Styles'],['bundle','Bundles']];
 function browse(cat){
   if(cat!==BF.cat){BF.cat=cat;BF.types=new Set();const m=TYPES.find(x=>x[1]===cat);if(m)BF.types.add(m[0])}
-  let list=ITEMS.filter(i=>(!BF.types.size||BF.types.has(i.type))&&(!BF.only.has('orbs')||i.orbPrice)&&(!BF.only.has('sale')||i.sale)&&(!BF.only.has('owned')||have(i)));
+  let list=ITEMS.filter(i=>(!BF.types.size||BF.types.has(i.type))&&(!BF.only.has('orbs')||i.orbPrice)&&(!BF.only.has('sale')||i.sale)&&(!BF.only.has('owned')||have(i))&&(!BF.only.has('unowned')||!have(i)));
   const sorts={popular:(a,b)=>0,low:(a,b)=>price(a)-price(b),high:(a,b)=>price(b)-price(a),name:(a,b)=>a.name.localeCompare(b.name)};list=list.slice().sort(sorts[BF.sort]);
   const cb=(grp,k,l)=>'<label class="fchk"><input type="checkbox" data-act="bfToggle" data-g="'+grp+'" data-k="'+k+'"'+(BF[grp].has(k)?' checked':'')+'><span>'+l+'</span></label>';
-  return '<div class="shop-browse"><div class="sb-main"><div class="sb-bar"><span class="muted">'+list.length+' item'+(list.length===1?'':'s')+'</span><label class="sortby">Sort by <select id="bfSort" class="input sm">'+[['popular','Popular'],['low','Price: Low to High'],['high','Price: High to Low'],['name','Name']].map(([k,l])=>'<option value="'+k+'"'+(BF.sort===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
-    (list.length?'<div class="pgrid" id="pgrid">'+list.map(card).join('')+'</div>':ui.empty('shop','Nothing matches','Try removing a filter.'))+'</div>'+
-    '<aside class="sb-filters"><h4>Item Type</h4>'+TYPES.map(([k,l])=>cb('types',k,l)).join('')+'<h4>Show Only</h4>'+cb('only','owned','Owned')+(BF.types.size||BF.only.size?'<button class="linkbtn" data-act="bfClear">Clear filters</button>':'')+'</aside></div>';
+  return '<div class="shop-browse"><div class="sb-main"><div class="sb-bar"><span class="muted">'+list.length+' item'+(list.length===1?'':'s')+'</span>'+pickBtn()+'<label class="sortby">Sort by <select id="bfSort" class="input sm">'+[['popular','Popular'],['low','Price: Low to High'],['high','Price: High to Low'],['name','Name']].map(([k,l])=>'<option value="'+k+'"'+(BF.sort===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
+    (list.length?'<div class="pgrid" id="pgrid">'+list.map(card).join('')+'</div>':ui.empty('shop','Nothing matches','Try removing a filter.'))+pickBar()+'</div>'+
+    '<aside class="sb-filters"><h4>Item Type</h4>'+TYPES.map(([k,l])=>cb('types',k,l)).join('')+'<h4>Show Only</h4>'+cb('only','unowned','Not owned yet')+cb('only','owned','Owned')+(BF.types.size||BF.only.size?'<button class="linkbtn" data-act="bfClear">Clear filters</button>':'')+'</aside></div>';
 }
-A.bfToggle=el=>{const g=BF[el.dataset.g],k=el.dataset.k;g.has(k)?g.delete(k):g.add(k);ICH.render()};
+A.bfToggle=el=>{const g=BF[el.dataset.g],k=el.dataset.k;if(g.has(k))g.delete(k);else{g.add(k);if(k==='owned')g.delete('unowned');if(k==='unowned')g.delete('owned')}ICH.render()};
 A.bfClear=()=>{BF.types.clear();BF.only.clear();ICH.render()};
 document.addEventListener('change',e=>{if(e.target.id==='bfSort'){BF.sort=e.target.value;ICH.render()}});
 function featured(){
@@ -86,8 +111,8 @@ function featured(){
   '<div class="coll-h"><h2>Pale Reverie</h2><button class="btn secondary" data-act="go" data-to="shop/browse">Shop All Pale Reverie</button></div><div class="prow-cards">'+rev.slice(0,5).map(card).join('')+'</div><div class="coll-h"><h2>Bundles</h2></div><div class="prow-cards">'+ITEMS.filter(i=>i.type==='bundle').map(card).join('')+'</div></div>';
 }
 function orbsPage(){
-  const rewards=ITEMS.filter(i=>i.orbPrice).sort((a,b)=>a.orbPrice-b.orbPrice);
-  return '<div class="shop-wrap"><div class="orbhero"><div>'+ui.orb(null,56)+'</div><div><small>Your balance</small><h1>'+S().orbs().toLocaleString()+' Orbs</h1><p>Spin the Daily Spin in Quests for 10 to 25 Orbs a day, then spend them below.</p></div><button class="btn primary" data-act="go" data-to="quests">Daily Spin</button></div><div class="orb-nitro orb-buy"><div class="on-ic">'+ui.orb(null,30)+'</div><div><b>'+ORB_PACK.orbs.toLocaleString()+' Orbs for $'+ORB_PACK.usd+'</b><small>One-time payment. DM Suki, and the Orbs are added to your account once it’s paid.</small></div><button class="btn primary" data-act="buyOrbs">Buy Orbs</button></div><div class="orb-nitro"><div class="on-ic">'+icon('nitro',30)+'</div><div><b>3 days of Nitro</b><small>Nitro badge, banner, profile themes and longer messages. Ends by itself.</small></div><button class="btn primary" data-act="orbNitro">'+ui.orb(1000,14)+'</button></div><h2 class="sec-h">Redeem with Orbs</h2><div class="pgrid">'+rewards.map(i=>'<div class="pcard2 orbcard" data-act="product" data-id="'+i.id+'"><div class="pc2-art" style="'+artFor(i)+'"><div class="pc2-prev">'+prevFor(i)+'</div>'+(have(i)?'<span class="owned">'+icon('check',12)+' Owned</span>':'')+'</div><div class="pc2-b"><b>'+esc(i.name)+'</b><div class="pr"><span>'+ui.orb(i.orbPrice,14)+'</span></div></div></div>').join('')+'</div></div>';
+  const all=ITEMS.filter(i=>i.orbPrice),rewards=all.filter(i=>!ORB_ONLY||!have(i)).sort((a,b)=>a.orbPrice-b.orbPrice);
+  return '<div class="shop-wrap"><div class="orbhero"><div>'+ui.orb(null,56)+'</div><div><small>Your balance</small><h1>'+S().orbs().toLocaleString()+' Orbs</h1><p>Spin the Daily Spin in Quests for 10 to 25 Orbs a spin, then spend them below.</p></div><button class="btn primary" data-act="go" data-to="quests">Daily Spin</button></div><div class="orb-nitro orb-buy"><div class="on-ic">'+ui.orb(null,30)+'</div><div><b>'+ORB_PACK.orbs.toLocaleString()+' Orbs for $'+ORB_PACK.usd+'</b><small>One-time payment. DM Suki, and the Orbs are added to your account once it’s paid.</small></div><button class="btn primary" data-act="buyOrbs">Buy Orbs</button></div><div class="orb-nitro"><div class="on-ic">'+icon('nitro',30)+'</div><div><b>3 days of Nitro</b><small>Nitro badge, banner, profile themes and longer messages. Ends by itself.</small></div><button class="btn primary" data-act="orbNitro">'+ui.orb(1000,14)+'</button></div><div class="orb-bar"><h2 class="sec-h">Redeem with Orbs</h2><span class="muted">'+all.filter(have).length+' of '+all.length+' owned</span><button class="fchip'+(ORB_ONLY?' on':'')+'" data-act="orbOnly" aria-pressed="'+ORB_ONLY+'">'+(ORB_ONLY?icon('check',14):'')+'Show only unowned</button>'+pickBtn()+'</div>'+(rewards.length?'':ui.empty('check','You own everything here','Nice collection.'))+'<div class="pgrid">'+rewards.map(i=>'<div class="pcard2 orbcard'+pickCls(i)+'"'+pickAttr(i)+' data-act="product" data-id="'+i.id+'"><div class="pc2-art" style="'+artFor(i)+'"><div class="pc2-prev">'+prevFor(i)+'</div>'+pickMark(i)+(have(i)?'<span class="owned">'+icon('check',12)+' Owned</span>':'')+'</div><div class="pc2-b"><b>'+esc(i.name)+'</b><div class="pr"><span>'+ui.orb(i.orbPrice,14)+'</span></div></div></div>').join('')+'</div>'+pickBar()+'</div>';
 }
 /* live preview: the viewer's own popout + a chat line wearing the item (Discord's product modal layout) */
 function livePreview(i){const me=S().me();const keys=i.type==='bundle'?i.includes.map(find):[i];const u=Object.assign({},me);
@@ -121,7 +146,9 @@ Shop.buyOrbs=function(){const s=S().seller&&S().seller(),name=s?S().displayName(
   ICH.modal.open({cls:'sm pay-modal',raw:true,html:'<div class="fp-body"><div class="fp-ic orbs-ic">'+ui.orb(null,52)+'</div><h2>Get Orbs</h2><div class="orb-pack"><b>'+ui.orb(ORB_PACK.orbs,18)+'</b><span>for <b>$'+ORB_PACK.usd+'</b></span></div><p>Orbs are how you buy cosmetics. To buy them, DM <b>'+esc(name)+'</b>: it’s a one-time payment, and the Orbs are added to your account once it’s paid. You also get 10–25 free Orbs from the Daily Spin every day.</p></div><div class="modal-foot"><button class="btn ghost" data-close>Not now</button><button class="btn secondary" data-close data-act="go" data-to="quests">Daily Spin</button><button class="btn primary" data-dm>Message '+esc(name)+'</button></div>',
     mount:(el,close)=>{el.querySelector('[data-dm]').onclick=()=>{close();ICH.dmSeller?ICH.dmSeller(ORB_PACK.orbs.toLocaleString()+' Orbs ($'+ORB_PACK.usd+')'):ICH.toast('Message Suki to buy Orbs.')}}})};
 A.buyOrbs=()=>Shop.buyOrbs();
-A.product=(el,e)=>{if(e.target.closest('.fav')||e.target.closest('.pc2-buy'))return;product(el.dataset.id)};Shop.product=id=>product(id);
+A.product=(el,e)=>{if(e.target.closest('.fav')||e.target.closest('.pc2-buy'))return;
+  if(PICK.on&&el.closest('.pgrid')){const i=find(el.dataset.id);if(!i||PICK.busy)return;if(!canPick(i))return ICH.toast('You already own '+i.name+'.');PICK.ids.has(i.id)?PICK.ids.delete(i.id):PICK.ids.add(i.id);return ICH.render()}
+  product(el.dataset.id)};Shop.product=id=>product(id);
 A.fav=(el,e)=>{e.stopPropagation();S().toggleFav(el.dataset.id)};
 A.rsNext=el=>{const r=el.parentElement.querySelector('.prow-cards');r.scrollBy({left:r.clientWidth*.8,behavior:ICH.appearance().reduceMotion?'auto':'smooth'})};
 ICH.ctx.product=(id,e)=>{const i=find(id);if(!i)return;ICH.menu.open([{label:'Preview',icon:'eye',onClick:()=>product(id)},{label:S().isFav(id)?'Remove Favorite':'Add to Favorites',icon:'heart',onClick:()=>S().toggleFav(id)},{label:'Copy Product ID',icon:'id',onClick:()=>ICH.copy(id)}],e.clientX,e.clientY)};

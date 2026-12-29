@@ -20,6 +20,9 @@ const PERKS={
   longMessages:   {label:'Longer messages (up to 4,000 characters)',   icon:'text',    live:true},
   profileThemes:  {label:'Profile themes (gradient colours)',          icon:'palette', live:true},
   profileBanner:  {label:'Custom profile banner image',                icon:'image',   live:true},
+  profileBg:      {label:'Profile backgrounds (ready-made or your own picture)',icon:'image',live:true},
+  longBio:        {label:'Longer About Me (up to 600 characters)',     icon:'text',    live:true},
+  extraSpin:      {label:'A second Daily Spin every day',              icon:'starf',   live:true},
   animatedAvatar: {label:'Animated avatar (GIF upload)',               icon:'image',   live:true},
   perServerProfiles:{label:'Different profile per server',             icon:'user',    live:false},
   superReactions: {label:'Unlimited Super Reactions',                  icon:'react',   live:false},
@@ -30,11 +33,11 @@ const PLANS={
   basic:{tier:'basic',legacy:'vip',name:'Nitro Basic',price:10,color:'#00b0f4',tagline:'The essentials, for less.',
     perks:['badge','uploads50','emojiAnywhere','stickersAnywhere']},
   nitro:{tier:'nitro',legacy:'mvp',name:'Nitro',price:30,color:'#ff73fa',tagline:'Everything in Basic, and then some.',
-    perks:['badge','emojiAnywhere','stickersAnywhere','uploads500','longMessages','profileThemes','profileBanner','animatedAvatar','perServerProfiles','superReactions','hdStreaming','serverBoosts']},
+    perks:['badge','emojiAnywhere','stickersAnywhere','uploads500','longMessages','profileThemes','profileBanner','profileBg','longBio','extraSpin','animatedAvatar','perServerProfiles','superReactions','hdStreaming','serverBoosts']},
 };
 /* numeric limits by tier ('free' = no plan) */
 /* v1.21.3: uploads 20 MB without a plan, 50 MB with Nitro Basic, 100 MB with Nitro (the rules allow Nitro 100 MB) */
-const LIMITS={uploadMB:{free:20,basic:50,nitro:100},msgLength:{free:2000,basic:2000,nitro:4000}};
+const LIMITS={uploadMB:{free:20,basic:50,nitro:100},msgLength:{free:2000,basic:2000,nitro:4000},bio:{free:190,basic:190,nitro:600}}/* the rules have the same About Me numbers (tools/rules_v1240.js, part 18) */;
 const LEGACY_TO_TIER={vip:'basic',mvp:'nitro'};
 const E=ICH.Entitlements={
   PERKS,PLANS,LIMITS,LEGACY_TO_TIER,

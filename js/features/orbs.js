@@ -10,6 +10,9 @@ const DAY=86400000,TRIAL_DAYS=3,NITRO_ORBS=1000;
 const PRICES={deco:1200,fx:900,np:700,fr:600,ns:450};
 const BUNDLES={bundle_midnight:3200,bundle_reverie:2500,bundle_sakura:3400};
 const WHEEL=[10,18,12,22,15,25,11,20,13,24,16,19,14,23,17,21];
+/* v1.30.0: a new spin every day at midnight Central (UTC-6 all year, as the event's quests and snowballs; the rules use the same moment),
+   and a second one each day for Nitro (ich2/spin2/<id>, R.spin2). To drop the second one, make bonus() return false. */
+const RESET=6*3600000,day0=t=>t-(((t-RESET)%DAY)+DAY)%DAY;
 /* v1.14: Winterfest makes the Daily Spin worth 5x (the rules allow it only between the event's start and end) */
 const MULT=()=>{try{const X=ICH.XMAS;if(!X)return 1;const lv=ICH.Xmas&&ICH.Xmas.live,t=Date.now()+(online()?(+R().skew||0):0),s=(lv&&lv.start)||X.EVENT.start,e=(lv&&lv.end)||X.EVENT.end;return t>=s&&t<=e?Math.max(X.EVENT.spinX||1,X.orbBoostAt?X.orbBoostAt(t):1):1}catch(_){return 1}};   /* v1.22.9: x5 all event, Christmas Day too (not on top of each other) */
 /* v1.16: spending reads the balance from the database right before writing. Working from the number on screen meant a stale
@@ -21,13 +24,18 @@ const O=ICH.Orbs={PRICES,BUNDLES,DAY,NITRO_ORBS,TRIAL_DAYS,WHEEL,spinning:false,
   now(){return Date.now()+(online()?(+R().skew||0):0)},
   wallet(){const me=S().meId();return (me&&ICH.IDB.get('wallet',me))||{id:me,orbs:0,spinAt:null}},
   balance(){if(ICH.isSuper&&ICH.isSuper(S().meId()))return Infinity;return Math.max(0,+O.wallet().orbs||0)},
-  nextSpin(){const w=O.wallet();return w.spinAt?w.spinAt+DAY:0},
-  canSpin(){return O.now()>=O.nextSpin()},
-  /* the amount is picked here; the rules only accept 10..25 once every 24 hours */
-  async spin(){if(!O.canSpin())throw new Error('You already spun today.');
-    const amt=(10+Math.floor(Math.random()*16))*MULT(),w=O.wallet(),me=S().meId(),n=Math.max(0,+w.orbs||0)+amt;
-    if(online()){await R().update({['ich2/orbs/'+me]:{n,spinAt:{'.sv':'timestamp'},last:'spin'}})}
-    ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:n,spinAt:O.now(),last:'spin',history:[{at:Date.now(),n:amt,why:'Daily spin'}].concat(w.history||[]).slice(0,50)}));
+  /* day: today's normal spin is there. bonus: Nitro's second one is (used after the first) */
+  day(){const w=O.wallet();return !w.spinAt||w.spinAt<day0(O.now())},
+  hasBonus(){const me=S().meId();if(online()&&R().spin2==null)return false;return (ICH.isSuper&&ICH.isSuper(me))||ICH.Entitlements.has(me,'extraSpin')},
+  bonus(){if(O.day()||!O.hasBonus())return false;const u=online()?R().spin2:O.wallet().spin2At;return !u||u<day0(O.now())},
+  nextSpin(){return O.day()||O.bonus()?0:day0(O.now())+DAY},
+  canSpin(){return O.day()||O.bonus()},
+  /* the amount is picked here; the rules only accept 10..25, once a day (twice with Nitro) */
+  async spin(){if(!O.canSpin())throw new Error('You already spun today.');const two=!O.day();
+    const me=S().meId(),w=O.wallet(),lw=two&&online()?await liveWallet(me):null;/* the second spin has to repeat the exact time of the first */
+    const amt=(10+Math.floor(Math.random()*16))*MULT(),n=(lw?lw.n:Math.max(0,+w.orbs||0))+amt;
+    if(online()){await R().update(two?{['ich2/orbs/'+me]:{n,spinAt:lw.spinAt,last:'spin2'},['ich2/spin2/'+me]:{'.sv':'timestamp'}}:{['ich2/orbs/'+me]:{n,spinAt:{'.sv':'timestamp'},last:'spin'}});if(two)R().spin2=O.now()}
+    ICH.IDB.put('wallet',Object.assign({},w,{id:me,orbs:n,last:two?'spin2':'spin'},two?{spin2At:O.now()}:{spinAt:O.now()},{history:[{at:Date.now(),n:amt,why:'Daily spin'}].concat(w.history||[]).slice(0,50)}));
     return amt},
   /* spend: one write that lowers the balance and adds the item(s) */
   async buy(item){const me=S().meId(),price=O.priceOf(item.id),w=O.wallet();
@@ -73,10 +81,12 @@ function wheelSvg(){const N=WHEEL.length,r=150,c=160,seg=360/N,m=MULT();let p=''
   for(let i=0;i<N;i++){const [x,y]=pt(i*seg,r+4);p+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="#fff" opacity=".85"/>'}
   return '<svg viewBox="0 0 320 320" class="wheel-svg" aria-hidden="true"><circle cx="160" cy="160" r="158" fill="#111214"/>'+p+'</svg>'}
 let rot=0;
-function spinCard(){const can=O.canSpin(),left=O.nextSpin()-O.now();
-  return '<div class="spin-card"><div class="spin-l"><span class="chip q-chip">'+icon('starf',12)+' DAILY</span><h2>Daily Spin'+(MULT()>1?' <span class="spin-x" data-tip="Winterfest bonus'+(MULT()>((ICH.XMAS&&ICH.XMAS.EVENT.spinX)||1)?' with the Christmas boost':'')+'">×'+MULT()+' Winterfest</span>':'')+'</h2><p>Spin once a day for <b>'+(10*MULT())+' to '+(25*MULT())+' Orbs</b>'+(MULT()>1?' (5 times the usual, while Winterfest runs)':'')+'. Orbs buy avatar decorations, nameplates, profile effects and even Nitro.</p>'+
-    '<div class="spin-state">'+(can?'<button class="btn primary big" id="spinBtn" data-act="orbSpin">'+icon('sparkle',18)+' Spin the wheel</button>':'<button class="btn secondary big" disabled>'+icon('clock',16)+' Next spin in <span id="spinLeft" data-at="'+O.nextSpin()+'">'+fmtLeft(left)+'</span></button>')+'</div>'+
-    '<div class="spin-odds">'+icon('info',14)+' Every number from '+(10*MULT())+' to '+(25*MULT())+' has the same chance. Resets 24 hours after your last spin.</div></div>'+
+/* the reset, in the viewer's own time */
+const resetAt=()=>new Date(day0(Date.now())+DAY).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function spinCard(){const can=O.canSpin(),left=O.nextSpin()-O.now(),two=O.bonus();
+  return '<div class="spin-card"><div class="spin-l"><span class="chip q-chip">'+icon('starf',12)+' DAILY</span><h2>Daily Spin'+(MULT()>1?' <span class="spin-x" data-tip="Winterfest bonus'+(MULT()>((ICH.XMAS&&ICH.XMAS.EVENT.spinX)||1)?' with the Christmas boost':'')+'">×'+MULT()+' Winterfest</span>':'')+'</h2><p>Spin '+(O.hasBonus()?'twice':'once')+' a day for <b>'+(10*MULT())+' to '+(25*MULT())+' Orbs</b>'+(MULT()>1?' (5 times the usual, while Winterfest runs)':'')+'. Orbs buy avatar decorations, nameplates, profile effects and even Nitro.</p>'+
+    '<div class="spin-state">'+(can?'<button class="btn primary big" id="spinBtn" data-act="orbSpin">'+icon('sparkle',18)+(two?' Spin again':' Spin the wheel')+'</button>'+(two?'<span class="chip nitro-chip spin-n">'+icon('nitro',10)+' NITRO SPIN</span>':''):'<button class="btn secondary big" disabled>'+icon('clock',16)+' Next spin in <span id="spinLeft" data-at="'+O.nextSpin()+'">'+fmtLeft(left)+'</span></button>')+'</div>'+
+    '<div class="spin-odds">'+icon('info',14)+'<span>Every number from '+(10*MULT())+' to '+(25*MULT())+' has the same chance. A new spin every day at '+esc(resetAt())+'.'+(O.hasBonus()||(online()&&R().spin2==null)?'':' <a class="lnk" data-act="go" data-to="nitro">Nitro</a> gets a second one.')+'</span></div></div>'+
     '<div class="spin-r"><div class="wheel-wrap"><div class="wheel-ptr"></div><div class="wheel" id="wheel" style="transform:rotate('+rot+'deg)">'+wheelSvg()+'</div><div class="wheel-hub">'+ui.orb(null,34)+'</div></div></div></div>'}
 function spendCard(){const E=ICH.Entitlements,me=S().meId(),r=E.row(me),trial=r&&r.source==='orbs';
   const tile=(ic,t,d,price,act,dis)=>'<div class="q-tile"><div class="q-ic">'+icon(ic,26)+'</div><div class="q-tt"><b>'+t+'</b><small>'+d+'</small></div><button class="btn sm '+(dis?'secondary':'primary')+'" '+act+(dis?' disabled':'')+'>'+ui.orb(price,14)+'</button></div>';
@@ -101,7 +111,7 @@ A.orbSpin=async el=>{if(O.spinning)return;O.spinning=true;el.disabled=true;let a
   rot=rot-(rot%360)+360*(reduce?1:6)+target;const w=$('#wheel');
   if(w){w.style.transition=reduce?'transform .3s':'transform 4.2s cubic-bezier(.12,.67,.12,1)';w.style.transform='rotate('+rot+'deg)'}
   setTimeout(()=>{O.spinning=false;ICH.render();ICH.fx&&ICH.fx.confetti&&ICH.fx.confetti();
-    ICH.modal.open({cls:'sm spin-win',raw:true,html:'<div class="fp-body"><div class="spin-win-orb">'+ui.orb(null,64)+'</div><h2>+'+amt+' Orbs</h2><p>You now have <b>'+O.balance().toLocaleString()+'</b> Orbs. Come back in 24 hours for another spin.</p></div><div class="modal-foot"><button class="btn ghost" data-close>Nice</button><button class="btn primary" data-close data-act="go" data-to="shop/orbs">Spend Orbs</button></div>'})},reduce?400:4400)};
+    ICH.modal.open({cls:'sm spin-win',raw:true,html:'<div class="fp-body"><div class="spin-win-orb">'+ui.orb(null,64)+'</div><h2>+'+amt+' Orbs</h2><p>You now have <b>'+O.balance().toLocaleString()+'</b> Orbs. '+(O.canSpin()?'You have one more spin today, with Nitro.':'Your next spin is at '+esc(resetAt())+'.')+'</p></div><div class="modal-foot"><button class="btn ghost" data-close>Nice</button><button class="btn primary" data-close data-act="go" data-to="shop/orbs">Spend Orbs</button></div>'})},reduce?400:4400)};
 A.orbNitro=async()=>{if(O.hasNitro())return ICH.toast('You already have Nitro.');
   if(O.balance()<NITRO_ORBS)return ICH.toast('You need '+NITRO_ORBS.toLocaleString()+' Orbs. You have '+O.balance().toLocaleString()+'.','err');
   if(!await ICH.modal.confirm({title:'3 days of Nitro',text:'Spend '+NITRO_ORBS.toLocaleString()+' Orbs on 3 days of Nitro? It ends by itself after 3 days.',ok:'Spend '+NITRO_ORBS.toLocaleString()+' Orbs'}))return;

@@ -1,6 +1,14 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.30.0',date:'December 29, 2026',title:'Camera, and your suggestions',items:[
+    ['new','Take a photo right in ICH: press + in the message box, then Take a Photo. Timer, filters and grid lines are built in. Nothing is saved on your device, and photos upload only when you send the message.'],
+    ['new','Two new channels in ICH: #yt-videos and #anime.'],
+    ['new','Profile backgrounds are back, now with Nitro. Pick a ready-made one or use your own picture in Edit Profile.'],
+    ['new','Nitro: About Me can be 600 characters long. Everyone else gets the full 190 (it was cut at 150).'],
+    ['new','The Daily Spin comes back at midnight Central (1 AM Eastern) for everyone, not 24 hours after your last one. Nitro gets a second spin every day.'],
+    ['new','Orbs Shop: show only what you don\'t own yet, and select several items to buy them together.'],
+    ['new','A dark purple profile frame: Violet Nightfall.']]},
   {v:'1.29.1',date:'December 28, 2026',title:'Listening to HalcyonOS',items:[
     ['new','Play a song in Halcyon\'s Music app and your profile shows it: the cover, the artist and how far in you are. Chat Hub has to be open in Halcyon.'],
     ['new','Lists say who is listening, and Active Now shows your friends\' songs. Turn yours off in Settings → Activity Privacy.'],
