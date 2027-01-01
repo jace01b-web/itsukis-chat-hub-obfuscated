@@ -43,12 +43,16 @@ async function deviceKey(){if(KEY)return KEY;let k=null;try{k=localStorage.getIt
   idbSet(k);return k}
 
 /* ---------------- what the database says about me ---------------- */
-const G={me:null,d:null,dv:null,lk:null,lkKey:null,c:{},reg:undefined,lockUntil:0,lockdown:false,subs:[],started:false};
+const G={me:null,d:null,dv:null,lk:null,lkKey:null,lkSeen:null,c:{},reg:undefined,lockUntil:0,lockdown:false,subs:[],started:false};
 const lockOn=()=>G.lockdown||G.lockUntil>now();
 const active=l=>!!(l&&typeof l==='object'&&(+l.t===0||+l.t>now()));
 function listen(path,cb){try{const FB=R.FB;const off=FB.onValue(FB.ref(R.db,path),s=>cb(s.val()),()=>cb(null));G.subs.push(off);return off}catch(_){return null}}
 let lkOff=null;
-function watchLock(d){if(G.lkKey===d)return;G.lkKey=d;if(lkOff){try{lkOff()}catch(_){}lkOff=null}G.lk=null;if(!d)return;lkOff=listen(EV+'dk/'+d,v=>{G.lk=v;repaint()})}
+function watchLock(d){if(G.lkKey===d)return;G.lkKey=d;G.lkSeen=null;if(lkOff){try{lkOff()}catch(_){}lkOff=null}G.lk=null;if(!d)return;lkOff=listen(EV+'dk/'+d,v=>{const was=active(G.lk);G.lk=v;G.lkSeen=d;if(was&&!active(v)&&G.d&&d!==G.d)again();repaint()})}
+/* the browser I was tied to was locked and isn't any more, or I'm tied to none: put this one on record. Only then, or two devices on one
+   account would keep taking it from each other */
+let agT=0;function again(){if(agT)return;agT=setTimeout(async()=>{agT=0;const me=G.me,ok=()=>G.started&&G.me===me&&me===String(R.me)&&G.d&&!(G.dv&&G.dv.d===G.d);if(!ok())return;
+  /* not onto a locked browser: whoever was in this account there doesn't get it back */const l=await R.get(EV+'dk/'+G.d).catch(()=>null);if(!active(l)&&ok())record(me)},1200)}
 let rpT=0;function repaint(){if(rpT)return;rpT=setTimeout(()=>{rpT=0;if(ICH.ready&&ICH.Chat&&ICH.Chat.recomposer)ICH.Chat.recomposer()},150)}
 
 /* record this browser for my account (every sign-in, also while suspended) */
@@ -78,16 +82,19 @@ async function start(){if(G.started||!R.ready)return;const me=String(S().meId()|
   listen(EV+'c',v=>{G.c=v&&typeof v==='object'?v:{};regCheck(me);repaint()});
   listen('sec/cfg/lockUntil',v=>{G.lockUntil=typeof v==='number'?v:0;repaint()});
   listen('sec/cfg/lockdown',v=>{G.lockdown=v===true;repaint()});
-  listen(EV+'dv/'+me,v=>{G.dv=v&&typeof v==='object'?v:null;watchLock(G.dv&&KEYRE.test(G.dv.d||'')?G.dv.d:null);repaint()});
+  listen(EV+'dv/'+me,v=>{G.dv=v&&typeof v==='object'?v:null;if(!G.dv&&G.d)again();watchLock(G.dv&&KEYRE.test(G.dv.d||'')?G.dv.d:null);repaint()});
   await record(me);await selfLock(me);setTimeout(()=>setFrom(me),4000);setTimeout(()=>ipNote(me,'l').catch(()=>{}),6000);
   if(isStaff(me))raidWatch(me)}
 /* (re)start whenever someone is signed in: also after logging out and into another account without reloading */
 function reset(){G.subs.forEach(off=>{try{off&&off()}catch(_){}});G.subs=[];if(lkOff){try{lkOff()}catch(_){}lkOff=null}
-  Object.assign(G,{started:false,me:null,dv:null,lk:null,lkKey:null,c:{},reg:undefined,lockUntil:0,lockdown:false})}
+  Object.assign(G,{started:false,me:null,dv:null,lk:null,lkKey:null,lkSeen:null,c:{},reg:undefined,lockUntil:0,lockdown:false})}
 setInterval(()=>{if(!ICH.ready||!R.ready)return;if(G.started&&G.me!==String(R.me))reset();if(!G.started)start()},500);
 /* suspended accounts never reach "ready": record + lock from the suspended screen */
 {const _s=ICH.onSuspended;ICH.onSuspended=function(me,sp){try{_s&&_s.apply(this,arguments)}catch(_){}
   const id=String(me&&me.id||S().meId()||'');if(id&&id===String(R.me))record(id).then(()=>selfLock(id)).catch(()=>{})}}
+
+/* the database answered and this browser isn't locked (any more): what ich111.js noted here about other accounts doesn't count then */
+const clear=()=>G.started&&G.me===String(R.me)&&!!G.dv&&(G.c.dev===false||G.lkSeen===G.dv.d&&!active(G.lk));
 
 /* ---------------- why I can't post in ICH (the composer bar and sending) ---------------- */
 const okd=()=>!!(ICH.NetCheck&&ICH.NetCheck.allowed());   /* v1.27.3: account 3000 pressed Allow */
@@ -133,12 +140,36 @@ ICH.Guardian=Object.assign(ICH.Guardian||{},{diagnose});
 
 /* ---------------- staff: lock / unlock every browser an account used ---------------- */
 async function devicesOf(uid){const v=await R.get(EV+'ud/'+uid).catch(()=>null);return Object.keys(v||{}).filter(k=>KEYRE.test(k))}
-async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;if(ICH.NetCheck)await ICH.NetCheck.lock(uid,t).catch(()=>{});const ds=await devicesOf(uid);if(!ds.length)return 0;
+async function lockFor(uid,t){uid=String(uid);if(isStaff(uid))return 0;if(ICH.NetCheck)await ICH.NetCheck.lock(uid,t).catch(()=>{});const fr=await R.get(EV+'free').catch(()=>null)||{},ds=(await devicesOf(uid)).filter(d=>!fr[d]||String(fr[d].u)===uid);if(!ds.length)return 0;
   const row={u:Number(uid)||uid,t:Math.round(+t||0),at:SV};const up={};ds.forEach(d=>up[EV+'dk/'+d]=row);
   try{await R.update(up);return ds.length}catch(_){let n=0;for(const d of ds){try{await R.update({[EV+'dk/'+d]:row});n++}catch(__){}}return n}}
-async function unlockFor(uid){uid=String(uid);if(ICH.NetCheck)await ICH.NetCheck.unlock(uid).catch(()=>{});const ds=await devicesOf(uid);const up={};
-  await Promise.all(ds.map(async d=>{const c=await R.get(EV+'dk/'+d).catch(()=>null);if(c&&String(c.u)===uid)up[EV+'dk/'+d]=null}));
-  if(Object.keys(up).length)await R.update(up).catch(()=>{});return Object.keys(up).length}
+/* lift every lock this account caused. Read from the locks themselves: an account can wipe its own list of browsers */
+async function unlockFor(uid){uid=String(uid);if(ICH.NetCheck)await ICH.NetCheck.unlock(uid).catch(()=>{});
+  const all=await R.get(EV+'dk').catch(()=>null)||{},up={};Object.keys(all).forEach(d=>{if(all[d]&&String(all[d].u)===uid)up[EV+'dk/'+d]=null});return wipe(up)}
+/* -> how many really went */
+async function wipe(up){const ks=Object.keys(up);if(!ks.length)return 0;try{await R.update(up);return ks.length}catch(_){let n=0;for(const k of ks)try{await R.update({[k]:null});n++}catch(__){}return n}}
+/* the browsers a punished account itself is on: where its account is tied to, and the last one it signed in on */
+async function homeOf(uid){const [dv,ud]=await Promise.all([R.get(EV+'dv/'+uid).catch(()=>null),R.get(EV+'ud/'+uid).catch(()=>null)]),l=Object.entries(ud||{}).sort((a,b)=>b[1]-a[1]);
+  return new Set([dv&&dv.d,l.length?l[0][0]:null].filter(Boolean))}
+/* what locks one person, whoever caused it: [{d, u: who caused it, mine: it's the browser this person is on, home: it's also the one the punished account is on}] */
+async function locksOn(uid){uid=String(uid);const dv=await R.get(EV+'dv/'+uid).catch(()=>null),cur=dv&&dv.d||null,ds=new Set(await devicesOf(uid));if(KEYRE.test(cur||''))ds.add(cur);const out=[],homes=new Map();
+  await Promise.all([...ds].map(async d=>{const l=await R.get(EV+'dk/'+d).catch(()=>null);if(active(l))out.push({d,u:String(l.u),t:+l.t||0,mine:d===cur})}));
+  for(const l of out){if(l.u===uid){l.home=false;continue}if(!homes.has(l.u))homes.set(l.u,await stillPunished(l.u)?await homeOf(l.u):new Set());l.home=homes.get(l.u).has(l.d)}
+  return out}
+/* give one person their browsers back. how: 'share' = they use the same browser as the punished account, unlock that too;
+   'moved' = that one isn't theirs (somebody was in their account): it stays locked and their account is cut loose from it */
+async function freePerson(uid,how,locks){uid=String(uid);locks=locks||await locksOn(uid);const sup=String(S().meId())===SUPER,up={},cut={},keep={};
+  for(const l of locks){if(l.home&&(how==='moved'||!l.mine)){if(how==='moved'&&sup){cut[EV+'ud/'+uid+'/'+l.d]=null;cut[EV+'dl/'+l.d+'/'+uid]=null;if(l.mine)cut[EV+'dv/'+uid]=null}continue}
+    up[EV+'dk/'+l.d]=null;if(sup)keep[EV+'free/'+l.d]={u:Number(uid)||uid,at:SV}}
+  const n=await wipe(up),m=Object.keys(cut).length?await wipe(cut):0;if(n&&sup)await R.update(keep).catch(()=>{});
+  /* the same for the computer lock (it only ever stops accounts under 3 days old) */
+  const st=sup?await R.get('sec/net/st/'+uid).catch(()=>null):null,hk=st&&st.h?await R.get('sec/net/hk/'+st.h).catch(()=>null):null;if(how!=='moved'&&hk&&String(hk.u)!==uid)await R.update({['sec/net/hk/'+st.h]:null}).catch(()=>{});
+  return {n,moved:m>0,want:Object.keys(up).length}}
+/* anything else that stops this person from chatting in ICH, in words ('' = nothing found) */
+async function otherWhy(uid){const g=p=>R.get(p).catch(()=>null),[b,ban,mu,ok,st,nc]=await Promise.all(['banned/'+uid,'ich2/bans/ich/'+uid,'muted/'+uid,'sec/net/ok/'+uid,'sec/net/st/'+uid,'sec/net/c'].map(g));
+  if(b===true)return 'their own account is suspended';if(ban!=null)return 'they’re banned from ICH chat themselves';if(typeof mu==='number'&&mu>now())return 'they’re timed out themselves for '+fmtLeft(mu-now());
+  const on=k=>{const v=+(nc&&nc[k]);return v>0&&v<=now()};
+  if(!ok&&st&&on('vpn')&&st.v===1)return 'the VPN check stops them (press Allow under VPNs & fake devices)';if(!ok&&st&&on('dev')&&st.d===1)return 'the fake device check stops them (press Allow under VPNs & fake devices)';return ''}
 /* still punished some other way? then keep their browsers locked */
 async function stillPunished(uid){try{const [b,ban,mu]=await Promise.all([R.get('banned/'+uid),R.get('ich2/bans/ich/'+uid),R.get('muted/'+uid)]);return b===true||ban!=null||(typeof mu==='number'&&mu>now())}catch(_){return true}}
 const later=(fn,ms)=>setTimeout(()=>{Promise.resolve().then(fn).catch(e=>console.warn('[guardian]',e))},ms||1500);
@@ -191,7 +222,7 @@ async function trigger(why){if(lockOn()||Date.now()-lastTrig<10*6e4)return;lastT
 
 
 /* ---------------- Owner Tools: "Ban evasion & raids" card + "Same browser" on each account ---------------- */
-const P={at:0,loading:false,locks:null,c:{},link:new Map(),busy:''};
+const P={at:0,loading:false,locks:null,c:{},link:new Map(),busy:'',inn:null,innAt:0,innBusy:false,q:''};
 const isOwnerMe=()=>{const me=String(S().meId());return me===SUPER||R.isOwnerId(me)};
 const nm=id=>{const u=S().user(String(id));return u?esc(S().displayName(String(id))):'#'+esc(id)};
 const rerender=()=>{if(ICH.route&&ICH.route.page==='settings')ICH.render()};
@@ -201,6 +232,24 @@ async function loadPanel(){if(P.loading)return;P.loading=true;P.at=Date.now();
     const by=new Map();P.locks.forEach(l=>{const k=String(l.u);const x=by.get(k)||{u:k,t:l.t,n:0,at:l.at};x.n++;if(+l.t===0||(+x.t!==0&&+l.t>+x.t))x.t=l.t;by.set(k,x)});
     P.byUser=[...by.values()].sort((a,b)=>(b.at||0)-(a.at||0));P.byUser.forEach(x=>R.wantUser(x.u))}
   finally{P.loading=false;rerender()}}
+/* people who can't chat only because of somebody else: on a locked browser right now, not punished themselves */
+async function pool(list,n,fn){const q=list.slice();await Promise.all(Array.from({length:n},async()=>{while(q.length){const x=q.shift();try{await fn(x)}catch(_){}}}))}
+async function findInnocent(){if(P.innBusy)return;P.innBusy=true;P.innAt=Date.now();rerender();
+  try{const dk=await R.get(EV+'dk')||{},locked=Object.entries(dk).filter(([,l])=>active(l)),who=new Map(),homes=new Map(),bad=new Map(),rows=[];
+    await pool(locked,8,async([d,l])=>{Object.keys(await R.get(EV+'dl/'+d)||{}).forEach(id=>{if(!isStaff(id))(who.get(id)||who.set(id,[]).get(id)).push([d,String(l.u)])})});
+    await pool([...new Set(locked.map(x=>String(x[1].u)))],6,async u=>{const p=await stillPunished(u);bad.set(u,p);homes.set(u,p?await homeOf(u):new Set())});
+    await pool([...who.keys()],8,async id=>{const dv=await R.get(EV+'dv/'+id),x=dv&&who.get(id).find(e=>e[0]===dv.d);if(!x)return;
+      if(bad.has(id)?bad.get(id):await stillPunished(id))return;if(await R.get('users/'+id+'/deleted').catch(()=>null)===true)return;if(String(S().meId())===SUPER&&await R.get('sec/net/ok/'+id).catch(()=>null))return;
+      rows.push({id,u:x[1],at:+dv.at||0,home:x[1]!==id&&homes.get(x[1]).has(x[0])})});
+    rows.sort((a,b)=>a.home-b.home||b.at-a.at);rows.forEach(r=>{R.wantUser(r.id);R.wantUser(r.u)});P.inn=rows}
+  catch(e){console.warn('[guardian]',e&&e.message);P.inn=P.inn||[];ICH.toast('Couldn’t read the locks. Try again.','err')}finally{P.innBusy=false;rerender()}}
+function innHtml(){if(!P.innAt)setTimeout(findInnocent,0);const l=P.inn||[],easy=l.filter(r=>!r.home).length;
+  return '<h4 style="margin-top:14px">'+icon('lock',16)+' Locked, but not punished'+(l.length?' ('+l.length+')':'')+' <button class="lnk" data-act="gdFind">Refresh</button></h4>'+
+    '<p class="muted" style="margin:0 0 8px">People who can’t chat in ICH only because someone else was punished on their browser. The punished account stays punished.</p>'+
+    '<div style="display:flex;gap:8px;margin:0 0 8px"><input class="input" id="gdName" placeholder="Username to unlock" value="'+esc(P.q)+'" autocomplete="off" aria-label="Account to unlock"><button class="btn primary" data-act="gdName">Unlock</button></div>'+
+    (l.length?(easy>1?'<button class="btn primary sm" style="margin:0 0 8px" data-act="gdFreeAll">Unlock all '+easy+'</button>':'')+
+      '<div class="ot-list" id="gdInn">'+l.slice(0,200).map(r=>'<div class="ot-li"><span class="ot-who" style="flex:1;min-width:0;max-width:none"><b>'+nm(r.id)+'</b><small>'+(r.u===r.id?'an old lock of their own':'because of '+nm(r.u)+(r.home?' · <b style="color:#f0b232">same browser as the punished account</b>':''))+'</small></span><button class="btn secondary sm" data-act="gdFree" data-u="'+esc(r.id)+'">Unlock</button></div>').join('')+'</div>'
+      :'<p class="muted pad">'+(P.innBusy||!P.inn?'Checking…':'Nobody is locked because of someone else.')+'</p>')}
 const AGES=[[0,'Off'],[600000,'10 minutes (default)'],[1800000,'30 minutes'],[3600000,'1 hour'],[21600000,'6 hours'],[86400000,'1 day'],[259200000,'3 days']];
 function panelHtml(){if(!isStaff(S().meId()))return '';if(!P.locks||Date.now()-P.at>20000)loadPanel();
   const own=isOwnerMe(),on=lockOn(),devOn=P.c.dev!==false,age=typeof P.c.age==='number'?P.c.age:AGE_DEF;
@@ -212,7 +261,7 @@ function panelHtml(){if(!isStaff(S().meId()))return '';if(!P.locks||Date.now()-P
     '<div class="sc-row'+(own?'':' dis')+'"><span><b>New accounts in ICH</b><small>How old an account must be before it can chat in ICH (6 hours during a lockdown). Accounts made before v1.16'+(+P.c.from>0?' (numbers below '+esc(String(P.c.from))+')':'')+' aren’t affected. Owners only.</small></span><select class="input sc-sel" '+(own?'':'disabled ')+'data-act="gdAge">'+AGES.map(([v,l])=>'<option value="'+v+'"'+(v===age?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
     '<h4 style="margin-top:14px">'+icon('lock',16)+' Locked browsers <button class="lnk" data-act="gdReload">Refresh</button></h4>'+
     (P.byUser&&P.byUser.length?'<div class="ot-list">'+P.byUser.map(x=>'<div class="ot-li"><span class="ot-who"><b>'+nm(x.u)+'</b><small>'+x.n+' browser'+(x.n>1?'s':'')+' · '+(+x.t?'ends in '+fmtLeft(x.t-now()):'until lifted')+'</small></span><button class="btn secondary sm" data-act="gdLift" data-u="'+esc(x.u)+'">Lift</button></div>').join('')+'</div>'
-      :'<p class="muted pad">'+(P.byUser?'No browsers are locked.':'Loading…')+'</p>')+'</div></section>';
+      :'<p class="muted pad">'+(P.byUser?'No browsers are locked.':'Loading…')+'</p>')+innHtml()+'</div></section>';
   return h}
 function cardHtml(id){id=String(id);if(!isStaff(S().meId())||isStaff(id))return '';const L=P.link.get(id);
   if(!L||Date.now()-L.at>30000){P.link.set(id,Object.assign({},L||{},{at:Date.now()}));linked(id).then(r=>{P.link.set(id,Object.assign(r,{at:Date.now()}));r.accounts.forEach(a=>R.wantUser(a.id));rerender()},()=>{})}
@@ -224,7 +273,35 @@ A.gdDev=async()=>{if(!isOwnerMe())return;const off=P.c.dev!==false;try{await R.u
 ICH.on(document,'change','[data-act="gdAge"]',async el=>{if(!isOwnerMe())return;const v=+el.value;try{await R.update({[EV+'c/age']:v===AGE_DEF?null:v});P.c.age=v===AGE_DEF?undefined:v;ICH.toast('Saved','ok')}catch(e){ICH.toast('The database refused that.','err')}});
 A.gdReload=()=>{P.at=0;loadPanel()};
 A.otPick=el=>{if(ICH.ownerLookup)ICH.ownerLookup(el.dataset.id)};
-A.gdLift=async el=>{const u=el.dataset.u;const n=await unlockFor(u);ICH.toast(n?'Lifted ('+n+' browser'+(n>1?'s':'')+')':'Nothing to lift','ok');P.link.delete(u);P.at=0;loadPanel()};
+const many=n=>n+' browser'+(n===1?'':'s');
+const fresh=u=>{if(u)P.link.delete(String(u));P.at=0;loadPanel();findInnocent()};
+/* the list of punished accounts: everything that account locked */
+A.gdLift=async el=>{const u=el.dataset.u,n=await unlockFor(u);if(n){/* somebody else's lock on them as well? */if(!(await stillPunished(u))&&(await locksOn(u)).length)return A.gdFree(el);ICH.toast('Lifted ('+many(n)+')','ok');return fresh(u)}return A.gdFree(el)};
+/* one person, whoever caused the lock */
+A.gdFree=async el=>{const u=String(el.dataset.u),name=S().displayName(u);if(P.busy)return;P.busy=u;
+  try{const locks=await locksOn(u),own=locks.some(l=>l.u===u)&&await stillPunished(u);
+    if(own){ICH.toast(name+' is locked because of their own punishment: '+(await otherWhy(u)||'lift that first')+'.','err');return}
+    const h=locks.find(l=>l.home&&l.mine);let how='share';
+    if(h){how=await askHow(u,h.u);if(!how)return}
+    const r=await freePerson(u,how,locks),w=await otherWhy(u);
+    if(r.n<r.want)ICH.toast('The database refused to unlock '+(r.want-r.n===r.want?'it':'some of them')+'.','err');
+    else if(w)ICH.toast((r.n||r.moved?'Unlocked, but ':'No browser lock on '+name+', but ')+w+'.','err');
+    else ICH.toast(r.n||r.moved?name+' can chat in ICH again'+(r.n?' ('+many(r.n)+' unlocked)':''):'Nothing is stopping '+name+' from chatting in ICH. Ask them to reload the page.','ok');
+    fresh(u)}
+  catch(e){ICH.toast('That didn’t work. Try again.','err')}finally{P.busy=''}};
+function askHow(u,by){return new Promise(res=>{let out=null;const sup=String(S().meId())===SUPER,a=esc(S().displayName(u)),b=esc(S().displayName(by));
+  const m=ICH.modal.open({title:'Is this '+S().displayName(u)+'’s browser?',cls:'sm',html:'<p class="md-p"><b>'+a+'</b> was last signed in on the browser that <b>'+b+'</b> uses, and '+b+' is punished.</p>'+
+      (sup?'<button class="btn primary" style="width:100%;margin-top:8px" data-how="moved">No, '+a+' was hacked</button><p class="muted" style="margin:6px 0 12px">Frees '+a+'’s account. '+b+'’s browser stays locked. '+a+' should change their password.</p>':'')+
+      '<button class="btn secondary" style="width:100%" data-how="share">Yes, they share it</button><p class="muted" style="margin:6px 0 0">Unlocks that browser. '+b+' could use another account on it.</p>',
+    footer:'<button class="btn ghost" data-close>Cancel</button>',mount:(el,close)=>{el.querySelectorAll('[data-how]').forEach(x=>x.onclick=()=>{out=x.dataset.how;close()})},onClose:()=>res(out)});return m})}
+A.gdFreeAll=async()=>{const l=(P.inn||[]).filter(r=>!r.home);if(!l.length||P.busy)return;
+  if(!await ICH.modal.confirm({title:'Unlock '+l.length+' people?',text:'They aren’t punished themselves. One of them could still be a second account of somebody who is, so look through the list first. People on the same browser as the punished account aren’t included.',ok:'Unlock all'}))return;
+  P.busy='all';let n=0;try{await pool(l,4,async r=>{const x=await freePerson(r.id,'share');if(x.n>=x.want)n++})}finally{P.busy=''}ICH.toast('Unlocked '+n+' of '+l.length+' people',n===l.length?'ok':'err');P.link.clear();fresh()};
+A.gdFind=()=>findInnocent();
+A.gdName=async()=>{const q=((document.getElementById('gdName')||{}).value||'').trim();if(!q)return ICH.toast('Type a username.','err');const id=await ICH.findAccount(q);
+  if(!id)return ICH.toast('No account called '+q+'. Use their @username.','err');if(isStaff(id))return ICH.toast('Staff are never locked.','ok');P.q='';const f=document.getElementById('gdName');if(f)f.value='';R.wantUser(String(id));for(let i=0;i<20&&!S().user(String(id));i++)await new Promise(r=>setTimeout(r,100));return A.gdFree({dataset:{u:String(id)}})};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='gdName')P.q=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='gdName'){e.preventDefault();A.gdName()}});
 A.gdUnlock=A.gdLift;
 A.gdLock=async el=>{const u=el.dataset.u;if(!await ICH.modal.confirm({title:'Lock '+S().displayName(u)+'’s browsers?',text:'Every account on the browsers this account used can’t chat in ICH until you lift it. DMs and other servers keep working.',ok:'Lock',danger:true}))return;
   const n=await lockFor(u,0);ICH.toast(n?'Locked '+n+' browser'+(n>1?'s':''):'Couldn’t lock (no browsers on record, or the database refused).',n?'ok':'err');P.link.delete(u);P.at=0;rerender()};
@@ -250,5 +327,5 @@ ICH.ipNote=ipNote;
 async function ipOf(id){try{return await R.get('sec/ip/'+id)}catch(_){return null}}
 /* v1.20.3: just the browser lock (no new-account wait): used to stop reactions in ICH while locked */
 function lockWhy(){const me=String(S().meId()||'');if(!me||isStaff(me)||me!==String(R.me)||okd())return null;if(G.c.dev!==false&&active(G.lk))return 'This browser is locked from chatting in Itsuki’s Chat Hub '+(+G.lk.t?'for '+fmtLeft(+G.lk.t-now()):'until staff lift it')+', so you can’t react there either.';return null}
-ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,myIp,fmtLeft,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
+ICH.Guardian=Object.assign(ICH.Guardian||{},{ipOf,myIp,fmtLeft,lockWhy,cardHtml,panelHtml,deviceKey,lockFor,unlockFor,locksOn,freePerson,clear,linked,lockdown,whyNot,state:G,active,lockOn,diagnose});
 })();

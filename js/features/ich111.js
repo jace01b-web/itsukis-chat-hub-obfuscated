@@ -93,8 +93,8 @@ const writeLocks=o=>{try{localStorage.setItem(LK,JSON.stringify(o))}catch(_){}};
 function noteLock(id,k,until){if(!id)return;const o=readLocks(),key=id+':'+k,cur=o[key];until=Math.round(+until||0);if(cur&&cur.until===until)return;
   o[key]={id:String(id),k,until,at:Date.now(),name:String(S().displayName?S().displayName(id):id).slice(0,40)};writeLocks(o);softRefresh()}
 function clearLock(id,k){const o=readLocks(),key=id+':'+k;if(!o[key])return;delete o[key];writeLocks(o);softRefresh()}
-function activeLock(){const o=readLocks(),t=Date.now();let best=null,dirty=false;const mine=ICH.NetCheck&&ICH.NetCheck.allowed()?String(S().meId()):null;/* v1.27.3: allowed by 3000: only my own punishment counts */
-  Object.entries(o).forEach(([key,l])=>{if(!l||typeof l!=='object'||(l.until&&l.until<=t)){delete o[key];dirty=true;return}if(mine&&String(l.id)!==mine)return;if(!best||!l.until||(best.until&&l.until>best.until))best=l});
+function activeLock(){const o=readLocks(),t=Date.now();let best=null,dirty=false;/* the database decides about this browser once it has answered; the notes only fill the seconds before that */const mine=(ICH.NetCheck&&ICH.NetCheck.allowed())||(ICH.Guardian&&ICH.Guardian.clear&&ICH.Guardian.clear())?String(S().meId()):null;/* v1.27.3: allowed by 3000: only my own punishment counts */
+  Object.entries(o).forEach(([key,l])=>{if(!l||typeof l!=='object'||(l.until&&l.until<=t)){delete o[key];dirty=true;return}if(mine&&l.k!=='net'&&String(l.id)!==mine)return;if(!best||!l.until||(best.until&&l.until>best.until))best=l});
   if(dirty)writeLocks(o);return best}
 ICH.chatLock=activeLock;ICH.noteLock=noteLock;
 const LOCK_WHY={mute:'is timed out',ban:'is banned from chatting in ICH',susp:'is suspended',net:'was punished on this network'};
