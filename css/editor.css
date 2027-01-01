@@ -22,7 +22,7 @@
 .ed2-scroll .pick-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .ed2-scroll .np-grid-wrap .pick-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .ed2-scroll .pick{min-width:0}
-.ed2-scroll .pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed2-scroll .pick>span,.ed2-scroll .pick-prev>.nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed2-scroll .np-grid-wrap .np-sample{min-width:0;width:100%}
 /* previews */
 .ed2-prev{flex:1;min-width:0;overflow-y:auto;padding:16px 24px 90px}

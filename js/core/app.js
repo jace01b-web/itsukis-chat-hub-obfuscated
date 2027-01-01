@@ -68,16 +68,19 @@ actions.go=el=>ICH.go(el.dataset.to);
   const sigOf=n=>n.nodeType===1?(n.__sig!=null?n.__sig:(n.__sig=n.outerHTML)):n.nodeType===3?n.nodeValue:'#o';
   function stamp(el,pieces,d){/* after a plain innerHTML: remember each child's piece (a few levels down) */const kids=el.childNodes;if(kids.length!==pieces.length)return;d=d||0;
     for(let i=0;i<kids.length;i++){const k=kids[i],p=pieces[i];if(k.nodeType===1&&p.el){k.__sig=p.s;k.__st=p.st;k.__in=p.inner;if(d<3&&p.inner&&k.firstChild){const sub=splitTop(p.inner);if(sub)stamp(k,sub,d+1)}}}}
+  /* v1.30.2: the inside of a drawing is never patched piece by piece: a piece of svg read on its own becomes an unknown html tag that
+     paints nothing. Your panel's avatar decoration lost its gold and its jewel that way at the first redraw. A changed svg is made new. */
+  const isSvg=p=>/^<svg[\s>]/i.test(p.st||'');
   function syncStr(a,pieces){const olds=[...a.childNodes],pool=new Map(),used=new Set();
     olds.forEach(n=>{const k=sigOf(n);let l=pool.get(k);if(!l)pool.set(k,l=[]);l.push(n)});
     let ref=a.firstChild;
     for(const p of pieces){let use=null;const key=p.el?p.s:p.c?'#o':p.s;
       const l=pool.get(key);while(l&&l.length&&!use){const c=l.shift();if(!used.has(c))use=c}
-      if(!use&&p.el&&p.inner){/* same opening tag: update inside */for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.__st===p.st&&o.__in!=null){const sub=splitTop(p.inner);if(!sub)break;syncStr(o,sub);o.__sig=p.s;o.__in=p.inner;use=o;break}}}
+      if(!use&&p.el&&p.inner&&!isSvg(p)){/* same opening tag: update inside */for(const o of olds){if(!used.has(o)&&o.nodeType===1&&o.__st===p.st&&o.__in!=null){const sub=splitTop(p.inner);if(!sub)break;syncStr(o,sub);o.__sig=p.s;o.__in=p.inner;use=o;break}}}
       /* v1.21.9: the same row (same tag and data-id) whose classes changed, e.g. a DM row when someone comes online: update its
          attributes and its inside instead of throwing it away and drawing it again (that redrew every avatar, nameplate and
          emoji picture in it, so busy lists flashed) */
-      if(!use&&p.el&&p.inner){const k=idKey(p.st);if(k)for(const o of olds){if(used.has(o)||o.nodeType!==1||o.__in==null||!o.__st||idKey(o.__st)!==k)continue;
+      if(!use&&p.el&&p.inner&&!isSvg(p)){const k=idKey(p.st);if(k)for(const o of olds){if(used.has(o)||o.nodeType!==1||o.__in==null||!o.__st||idKey(o.__st)!==k)continue;
         const sub=splitTop(p.inner),t=sub&&one(p.st+'</'+o.tagName.toLowerCase()+'>');if(!sub||!t||t.nodeType!==1)break;
         [...o.attributes].forEach(x=>{if(!t.hasAttribute(x.name))o.removeAttribute(x.name)});[...t.attributes].forEach(x=>{if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value)});
         syncStr(o,sub);o.__sig=p.s;o.__st=p.st;o.__in=p.inner;use=o;break}}

@@ -157,8 +157,8 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 .dmrow.np,.frow.np,.mrow.np{background:none}
 .dmrow.np:hover .npbg,.frow.np:hover .npbg,.mrow.np:hover .npbg{filter:brightness(1.12)}
 .dmrow.np.active{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.mrow.np{border-radius:var(--r-sm);overflow:hidden}
-.frow.np{border-radius:8px;overflow:hidden;padding-left:10px;padding-right:10px}
+.mrow.np{border-radius:var(--r-sm)}
+.frow.np{border-radius:8px;padding-left:10px;padding-right:10px}
 .userpanel.np .ibtn{color:#fff;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}.userpanel.np .ibtn.off{color:#ff8a8d}
 .pc-np{position:absolute;left:0;right:0;top:0;height:76px;pointer-events:none;-webkit-mask:linear-gradient(180deg,#000 30%,transparent);mask:linear-gradient(180deg,#000 30%,transparent);opacity:.85;z-index:0}.pc-body{position:relative}.pc-body>*:not(.pc-np){position:relative;z-index:1}
 .pc-np .npbg::after{background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 70%)}
@@ -181,7 +181,7 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 .av .deco-halo{inset:auto calc(var(--s)*.08) auto calc(var(--s)*.08);top:calc(var(--s)*-.16);height:calc(var(--s)*.3);border-width:max(2px,calc(var(--s)*.05))}
 .av .deco-ice,.av .deco-vines{border-width:max(2px,calc(var(--s)*.05));inset:calc(var(--s)*-.08)}
 .av .deco-glitch{inset:calc(var(--s)*-.06)}
-.mrow,.frow,.dmrow{overflow:visible}.dmrow.np,.frow.np,.mrow.np{overflow:hidden}
+.mrow,.frow,.dmrow{overflow:visible}/* v1.30.2: the nameplate cuts itself (.npbg), the row doesn't: it cut the avatar decoration too */
 
 /* ===== v1.3 avatar decorations: original SVG artwork sized 1.2x the avatar (like Discord), crisp on 24-120px ===== */
 .av .deco{inset:calc(var(--s)*-.1)!important;background:none;border:0!important;box-shadow:none!important;-webkit-mask:none!important;mask:none!important;filter:none!important;animation:none;border-radius:0!important;height:auto!important;top:auto}
@@ -245,4 +245,4 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 /* v1.18.6: an emoji picker opened from a window (custom status, Edit Profile) shows above that window, not behind it */
 .popout.expop{z-index:calc(var(--z-modal) + 20)}
 /* v1.20: decorations in lists are one picture (js/ui/components.js); hovering the row swaps the animated one in */
-.av .deco.svgd>img.deco-i{display:block;width:100%;height:100%;border-radius:0;object-fit:contain;background:none!important;position:static;pointer-events:none}
+.av .deco.svgd>.deco-i{pointer-events:none}

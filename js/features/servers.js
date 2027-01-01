@@ -35,21 +35,48 @@ ICH.pages.server={patch:R=>!!(R.b&&R.b[0]==='@'),
     if((ch.has('bans')||ch.has('servers')||ch.has('members'))&&srvSig(R.a)!==srvDrawn)return false;
     const r=ICH.Chat.channelPage.update(R,ch);if(ch.has('members')||ch.has('roles')||ch.has('mutes')){const a=$('#aside');if(a){try{const h=this.aside(R);if(a.__h!==h){const k=a.scrollTop;ICH.patchHTML?ICH.patchHTML(a,h):a.innerHTML=h;a.__h=h;a.hidden=!h;if(a.scrollTop!==k)a.scrollTop=k}}catch(e){console.error('[ich] side panel',e)}}}return r}
 };
+/* v1.30.2: like Discord. Everybody is counted, each group goes by name (signs, 0-9, a-z), and the offline group scrolls through everyone:
+   only the rows on screen exist (VW = which ones), the rest is empty space of the right height. */
+const ROW=42;let VW={sid:'',a:0,n:40},vT=0,wT=0,vNew=[];
+const isICH=sid=>ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.roster&&sid===ICH.Remote.OFFICIAL;
+const nmKey=n=>String(n||'').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/,'').toLowerCase();
+/* everyone in a server: [{id,m,u,name}], sorted by name */
+V.everyone=function(sid){const RM=ICH.Remote,D=ICH.IDB;
+  if(isICH(sid)){RM.wantOnline();return RM.roster().map(x=>({id:x.id,name:x.name,m:D.get('members',sid+':'+x.id)||{userId:x.id,roles:[],nick:''},u:D.get('users',x.id)||null}))}
+  return S().membersOf(sid).map(m=>{const u=S().user(m.userId);return {id:m.userId,m,u,name:u?m.nick||S().displayName(m.userId):''}}).filter(x=>x.u).map(x=>(x.k=nmKey(x.name),x)).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:String(a.id)<String(b.id)?-1:1)};
+/* how many members, or null while the list is still loading */
+V.total=sid=>isICH(sid)?(l=>ICH.Remote.rosterReady()?l.length:null)(ICH.Remote.roster()):S().membersOf(sid).length;
 V.memberList=function(sid){
-  const me=S().meId(),ms=S().membersOf(sid).map(m=>({m,u:S().user(m.userId)})).filter(x=>x.u);
-  const hoist=S().roles(sid).filter(r=>r.pos>0&&r.hoist),groups=[],used=new Set();
-  hoist.forEach(r=>{const l=ms.filter(x=>!used.has(x.u.id)&&(x.m.roles||[]).includes(r.id)&&S().presence(x.u)!=='offline');l.forEach(x=>used.add(x.u.id));if(l.length)groups.push([r.name+' \u2014 '+l.length,l,r.color,r])});
-  const on=ms.filter(x=>!used.has(x.u.id)&&S().presence(x.u)!=='offline'),off=ms.filter(x=>S().presence(x.u)==='offline');
-  if(on.length)groups.push(['Online \u2014 '+on.length,on]);if(off.length)groups.push(['Offline \u2014 '+off.length,off]);
+  const ms=V.everyone(sid),groups=[],used=new Set(),on=[],off=[],owner=(S().server(sid)||{}).ownerId;
+  if(VW.sid!==sid)VW={sid,a:0,n:40};
+  ms.forEach(x=>(x.u&&S().presence(x.u)!=='offline'?on:off).push(x));
+  S().roles(sid).filter(r=>r.pos>0&&r.hoist).forEach(r=>{const l=on.filter(x=>!used.has(x.id)&&(x.m.roles||[]).includes(r.id));l.forEach(x=>used.add(x.id));if(l.length)groups.push([r.name+' \u2014 '+l.length,l,r.color,r])});
+  const rest=on.filter(x=>!used.has(x.id));if(rest.length)groups.push(['Online \u2014 '+rest.length,rest]);
   const row0=x=>{const tr=S().memberRoles(sid,x.u.id).filter(r=>r.color)[0],col=(tr||{}).color,muted=S().isMuted(sid,x.u.id);
-    const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true,lite:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.roleName(x.u,{nick:x.m.nick},tr)+ui.tag(x.u)+(x.u.bot?'<span class="botTag">BOT</span>':'')+(S().server(sid).ownerId===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+(x.u.activity.type==='listening'?ui.lisLine(x.u):esc(x.u.activity.name))+'</small>':'')+'</div></div>'};
+    const np=x.u.nameplate&&x.u.nameplate!=='none'&&S().presence(x.u)!=='offline';return '<div class="mrow'+(S().presence(x.u)==='offline'?' off':'')+(np?' np np-'+x.u.nameplate:'')+'" data-act="profile" data-id="'+x.u.id+'" data-sid="'+sid+'" data-ctx="member:'+sid+':'+x.u.id+'">'+(np?ui.nameplateBg(x.u.nameplate):'')+ui.avatar(x.u,32,{status:true,lite:true})+'<div class="mr-t"><span class="mr-n" style="'+(col?'color:'+col:'')+'">'+ui.roleName(x.u,{nick:x.m.nick},tr)+ui.tag(x.u)+(x.u.bot?'<span class="botTag">BOT</span>':'')+(owner===x.u.id?'<span class="crown" data-tip="Server Owner">'+icon('crown',14)+'</span>':'')+(muted?'<span class="mutedic" data-tip="Muted in this server">'+icon('micoff',13)+'</span>':'')+'</span>'+(x.u.activity&&S().presence(x.u)!=='offline'?'<small>'+(x.u.activity.type==='listening'?ui.lisLine(x.u):esc(x.u.activity.name))+'</small>':'')+'</div></div>'};
   /* v1.18.10: one member that can't be drawn gets a plain row instead of taking the whole list down */
   const row=x=>{try{return row0(x)}catch(e){console.error('[ich] member row',x&&x.u&&x.u.id,e);const id=esc(String(x.u.id));
     return '<div class="mrow" data-act="profile" data-id="'+id+'" data-sid="'+esc(sid)+'"><span class="av" style="--s:32px"></span><div class="mr-t"><span class="mr-n">'+esc(String(x.u.username||('user'+x.u.id)))+'</span></div></div>'}};
   /* v1.10: a big server has thousands of members; drawing them all froze weak laptops. Show the first rows of each group. */
-  const cap=g=>/^Offline/.test(g[0])?40:150;
-  return '<div class="members" data-keep="members">'+groups.map(g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+(g[3]&&ui.roleFx?ui.roleFx('<span>'+esc(g[0])+'</span>',g[3]):esc(g[0]))+'</div>'+g[1].slice(0,cap(g)).map(row).join('')+(g[1].length>cap(g)?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap(g))+' more\u2026</div>':'')).join('')+'</div>';
+  const cap=150,head=g=>'<div class="mg-h" style="'+(g[2]?'color:'+g[2]:'')+'">'+(g[3]&&ui.roleFx?ui.roleFx('<span>'+esc(g[0])+'</span>',g[3]):esc(g[0]))+'</div>';
+  let h=groups.map(g=>head(g)+g[1].slice(0,cap).map(row).join('')+(g[1].length>cap?'<div class="mg-more muted" style="padding:4px 16px;font-size:12px">and '+(g[1].length-cap)+' more\u2026</div>':'')).join('');
+  if(off.length){const a=Math.max(0,Math.min(VW.a,off.length-1)),l=off.slice(a,a+VW.n);
+    vNew=l.filter(x=>!x.u).map(x=>x.id);
+    h+=head(['Offline'+(isICH(sid)&&!ICH.Remote.rosterReady()?'':' \u2014 '+off.length)])+'<div class="mg-virt" data-id="mgOff" data-n="'+off.length+'" style="height:'+off.length*ROW+'px;padding-top:'+a*ROW+'px">'+
+      l.map(x=>row(x.u?x:Object.assign({},x,{u:ICH.Remote.stubUser(x.id,x.name),m:Object.assign({},x.m,{nick:x.name})}))).join('')+'</div>'}
+  if(!vT)vT=requestAnimationFrame(vCheck);
+  return '<div class="members" data-keep="members">'+h+'</div>';
 };
+/* after a scroll or a redraw: are the offline rows on screen the ones that exist? */
+function vCheck(){vT=0;const as=$('#aside'),el=as&&as.querySelector('.mg-virt');if(!el||as.hidden)return;
+  const N=+el.dataset.n,r=el.getBoundingClientRect(),v=as.getBoundingClientRect(),rh=r.height/N;if(!rh||!v.height)return;
+  const a=Math.max(0,Math.min(N,Math.floor((v.top-r.top)/rh))),z=Math.max(0,Math.min(N,Math.ceil((v.bottom-r.top)/rh)));
+  if(z>a&&(a<VW.a||z>VW.a+VW.n)){VW={sid:VW.sid,a:Math.max(0,a-15),n:z-a+30};
+    const pg=ICH.pages.server,R=ICH.route;if(ICH.currentPage===pg)try{const h=pg.aside(R),m=as.querySelector('.members'),t=m.scrollTop;if(as.__h!==h){ICH.patchHTML(as,h);as.__h=h;if(m.isConnected&&m.scrollTop!==t)m.scrollTop=t}}catch(e){console.error('[ich] member list',e)}}
+  /* stopped here: load the profiles of the people you're looking at */
+  clearTimeout(wT);if(vNew.length&&z>a)wT=setTimeout(()=>{if($('#aside .mg-virt'))vNew.forEach(id=>ICH.Remote.wantUser(id))},200)}
+document.addEventListener('scroll',e=>{const t=e.target;if(!vT&&t&&t.nodeType===1&&(t.id==='aside'||t.classList.contains('members')))vT=requestAnimationFrame(vCheck)},{capture:true,passive:true});
+window.addEventListener('resize',()=>{if(!vT)vT=requestAnimationFrame(vCheck)},{passive:true});
 ICH.ctx.member=(arg,e)=>{
   const [sid,uid]=arg.split(':'),me=S().meId(),u=S().user(uid);if(!u)return memberMenu(sid,uid,e);memberMenu(sid,uid,e)};
 V.memberMenu=(sid,uid,e)=>memberMenu(sid,uid,e);
@@ -206,7 +233,7 @@ overview(s){const me=S().meId(),can=S().can(s.id,me,'manageServer');return '<h2>
   (s.id!=='ich'?'<div class="hr"></div><h3>Privacy</h3><p class="muted sm">Who can join this server.</p><div class="opts">'+[['pub','Public','Anyone can join from the server’s tag, Discover (if it’s listed) or an invite link.'],['priv','Private','Invite links only. It’s taken out of Discover, and its tag card has no Join button.']].map(([k,l,d])=>'<button class="opt'+((s.priv?'priv':'pub')===k?' sel':'')+'" data-act="srvPrivacy" data-v="'+k+'"'+(can?'':' disabled')+'><span>'+icon(k==='priv'?'lock':'globe',18)+'<b>'+l+'</b><small>'+d+'</small></span><i class="radio"></i></button>').join('')+'</div>':'')+
   '<div class="hr"></div><h3>Default Notification Settings</h3><p class="muted sm">What members get notified about unless they change it themselves.</p><div class="opts">'+[['all','All Messages'],['mentions','Only @mentions']].map(([k,l])=>'<button class="opt'+((s.defNotif||'all')===k?' sel':'')+'" data-act="srvDefNotif" data-v="'+k+'"'+(can?'':' disabled')+'><span><b>'+l+'</b></span><i class="radio"></i></button>').join('')+'</div>'+
   '<div class="hr"></div><h3>Server Tag</h3><p class="muted sm">'+(s.tag?'This server’s tag: '+(ui.stagChip?ui.stagChip({t:s.tag,e:s.tagE,c:s.tagC}):esc(s.tag))+' ':'A short clan tag members can wear next to their name. ')+'<button class="lnk" data-act="go" data-to="serversettings/'+s.id+'/tag">Open Server Tag settings</button></p>'+
-  '<div class="hr"></div><dl class="facts"><dt>Owner</dt><dd>'+esc(S().displayName(s.ownerId))+'</dd><dt>Members</dt><dd>'+S().membersOf(s.id).length+'</dd><dt>Created</dt><dd>'+ICH.dateLong(s.createdAt)+'</dd><dt>Template</dt><dd>'+esc(s.template||'Custom')+'</dd><dt>Server ID</dt><dd><code>'+s.id+'</code></dd></dl>'},
+  '<div class="hr"></div><dl class="facts"><dt>Owner</dt><dd>'+esc(S().displayName(s.ownerId))+'</dd><dt>Members</dt><dd>'+(V.total(s.id)==null?'\u2026':V.total(s.id))+'</dd><dt>Created</dt><dd>'+ICH.dateLong(s.createdAt)+'</dd><dt>Template</dt><dd>'+esc(s.template||'Custom')+'</dd><dt>Server ID</dt><dd><code>'+s.id+'</code></dd></dl>'},
 roles(s){
   const me=S().meId(),rs=S().roles(s.id),can=S().can(s.id,me,'manageRoles');if(!roleSel||!S().role(roleSel)||S().role(roleSel).serverId!==s.id)roleSel=(rs[0]||{}).id;
   const r=S().role(roleSel),mine=S().topPos(s.id,me),locked=!can||(s.ownerId!==me&&r.pos>0&&r.pos>=mine);

@@ -32,7 +32,7 @@ const isMem=sid=>{const me=S().meId();return sid===OFFICIAL||S().isMember(sid,me
 function popHtml(sid,info,u){const me=S().me(),l0=S().server(sid),live0=l0&&l0.name&&l0.name!=='?'?l0:null,s=info&&!live0?info:live0||info||{},x=u?live(u):null,t=(x&&x.t)||s.tag||'',
     look={t:t||'TAG',e:(x?x.e:s.tagE)||'',c:(x?x.c:s.tagC)||''},wearing=me&&me.stag===sid,mem=isMem(sid),c=okC(look.c)?look.c:'#5865f2';
   if(!info&&!live0)return '<div class="tagpop loading"><div class="tp-bn"></div><div class="tp-load"><span class="spin"></span> Loading server…</div></div>';
-  const ms=live0&&mem?S().membersOf(sid):null,members=ms?ms.length:(s.memberCount||0),online=ms?ms.filter(m=>{const v=S().user(m.userId);return v&&S().presence(v)!=='offline'}).length:0;
+  const off=sid===OFFICIAL&&ICH.MODE==='online'&&R()&&R().srvStats?R().srvStats(sid):null,ms=off?[]:live0&&mem?S().membersOf(sid):null,members=off?off.members:ms?ms.length:(s.memberCount||0),online=off?off.online:ms?ms.filter(m=>{const v=S().user(m.userId);return v&&S().presence(v)!=='offline'}).length:0;
   const est=s.createdAt?new Date(s.createdAt).toLocaleDateString([],{month:'short',year:'numeric'}):'';
   const desc=String(s.desc||(sid===OFFICIAL?'The official server of Itsuki’s Chat Hub. Hang out, chat and make friends.':'')).trim();
   const btns=[];

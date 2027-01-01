@@ -108,7 +108,7 @@ const dSee='IntersectionObserver' in window?new IntersectionObserver(es=>{let on
 const dStill=(sp,o)=>{if(document.hidden||ICH.away||!o.see||H.classList.contains('anim-still')||H.classList.contains('reduce-motion')||sp.closest('.mo-hold'))return true;const r=sp.closest(ROW);return !!r&&!r.matches(':hover')};
 function dDrop(sp){deco.delete(sp);if(dSee)dSee.unobserve(sp)}
 function dCollect(){if(!H.classList.contains('mo-smooth')){dRelease();return}let n=0;
-  document.querySelectorAll('.deco.svgd>svg').forEach(sv=>{const sp=sv.parentNode,o=deco.get(sp);if(o&&o.sv===sv)return;
+  document.querySelectorAll('.deco.svgd>svg:not(.deco-i)').forEach(sv=>{const sp=sv.parentNode,o=deco.get(sp);if(o&&o.sv===sv)return;
     let an=[];try{an=sv.getAnimations?sv.getAnimations({subtree:true}):[]}catch(_){}if(!an.length)return;
     an.forEach(a=>{try{a.pause()}catch(_){}});deco.set(sp,{sv,an,see:!dSee});n++;if(dSee)dSee.observe(sp)});
   if(n)dGo(0)}

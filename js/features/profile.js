@@ -149,7 +149,7 @@ let draft=null,sec=null,eroot=null,lockedPicked={};
 /* v1.18.6: did you change the banner image / avatar in this editor? If not, saving keeps whatever is on your profile NOW.
    (Banners and animated avatars load on demand: one that arrived after the editor opened used to be wiped on save.) */
 let touched={banner:false,avatar:false};
-const SECTIONS=[['presets','Style Presets','sparkle','Save looks and switch between them.'],['bg','Profile Background','image','A picture or pattern behind your whole profile.'],['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar','image','Your picture and the decoration around it.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
+const SECTIONS=[['presets','Style Presets','sparkle','Save looks and switch between them.'],['bg','Profile Background','image','A picture or pattern behind your whole profile.'],['about','Profile','user','Your names, pronouns, about me and status.'],['avatar','Avatar Decoration','image','To change your picture, click it on your profile.'],['ns','Name Style','text','How your display name looks everywhere it shows.'],
   ['theme','Banner & Theme','palette','The top of your profile and the colours of the card.'],['fxfr','Effect & Frame','sparkle','A moving effect over your profile and a frame around it.'],['np','Nameplate','layout','The background behind your name in member lists.']];
 function syncLazy(){if(!draft)return;const me=S().me()||{};if(!touched.banner){const b=Object.assign({},draft.banner),mi=(me.banner||{}).img;if(mi)b.img=mi;else delete b.img;draft.banner=b}
   if(!touched.avatar){draft.avatarImg=me.avatarImg||null;draft.avatarGif=me.avatarGif||null}}
@@ -196,10 +196,8 @@ function editorLeft(){
       '<div class="sub-h">Colors '+nch+'</div><div class="nf-colors"><label class="nf-col"><span>Primary</span><input type="color" id="nfC1" value="'+esc(cs[0]||'#ffffff')+'"></label><label class="nf-col'+(['gradient','neon','toon','pop'].includes(draft.nameEffect)?'':' dim')+'"><span>Secondary</span><input type="color" id="nfC2" value="'+esc(cs[1]||cs[0]||'#5865f2')+'"></label><button class="btn ghost sm" data-act="nfReset">Reset style</button></div>'+
       '<div class="colors">'+NF.SWATCHES.map(c=>'<button class="colordot'+(cs[0]===c?' sel':'')+'" style="background:'+c+'" data-act="nfSwatch" data-c="'+c+'" aria-label="'+c+'"></button>').join('')+'</div>'+
       '<div class="sub-h">Shop name styles</div><p class="ed-hint">Used when you haven’t picked a font, effect or colour above.</p>'+pickItem('ns',C.NAMESTYLES,'nameStyle')}
-  /* v1.20.3: one way to change your picture: the Select an Image window (upload, a GIF, your recent avatars), here or by clicking
-     your avatar in the preview. The old preset faces / Upload image / Remove image row is gone. */
-  if(sec==='avatar'){const hasImg=!!(draft.avatarImg||draft.avatarGif);h+='<div class="ed-imgrow"><button class="btn primary sm" data-act="edPickImg" data-k="avatar">'+icon('image',14)+' Change Avatar</button>'+(hasImg?'<button class="btn ghost sm" data-act="edRmImg" data-k="avatar">Remove Avatar</button>':'')+'</div>'+
-    '<p class="ed-hint">You can also click your avatar in the preview. '+(S().hasPerk('animatedAvatar')?'Nitro: GIFs play on your profile.':'Animated GIF avatars are a Nitro perk.')+'</p><div class="sub-h">Avatar Decoration</div>'+pickItem('deco',C.DECOS,'deco')}
+  /* v1.30.2: only the decoration is picked here. Your picture is changed by clicking it on the card (avMenu: change, remove). */
+  if(sec==='avatar')h+=pickItem('deco',C.DECOS,'deco');
   if(sec==='theme'){const nT=S().hasPerk('profileThemes'),nB=S().hasPerk('profileBanner'),bn=draft.banner||{},nch='<span class="chip nitro-chip">'+icon('nitro',10)+' NITRO</span>';
     h+='<div class="sub-h">Banner Color</div><p class="ed-hint">Shown when you don’t have a banner image. Free for everyone.</p><div class="colors">'+C.BANNER_COLORS.map(c=>'<button class="colordot'+(bn.color===c?' sel':'')+'" style="background:'+c+'" data-act="pickBanner" data-c="'+c+'" aria-label="Color '+c+'"></button>').join('')+'<label class="colordot custom" data-tip="Custom color"><input type="color" id="bnColor" value="'+esc(/^#[0-9a-f]{6}$/i.test(bn.color||'')?bn.color:'#000000')+'" aria-label="Custom banner color"></label></div>'+
     '<div class="sub-h">Banner Image '+(nB?'':nch)+'</div><p class="ed-hint">Recommended 680×240 (17:6). You can also click the banner in the preview. '+(nB?'':'Nitro members only: you can try one here, but it won’t be saved.')+'</p><div class="ed-imgrow"><button class="btn '+(nB?'primary':'secondary')+' sm" data-act="edPickImg" data-k="banner">'+icon('image',14)+' '+(bn.img?'Change Banner':'Choose a Banner')+'</button>'+(bn.img?'<button class="btn ghost sm" data-act="edRmImg" data-k="banner">Remove Banner</button>':'')+'</div>'+
@@ -264,7 +262,7 @@ function tilesHtml(){const u=previewUser(),th=draft.themeColors,plus='<span clas
   const t=(id,inner,o)=>'<button class="ed3-tile'+((o&&o.cls)?' '+o.cls:'')+'" data-act="eSec" data-id="'+id+'"'+((o&&o.scroll)?' data-scroll="'+esc(o.scroll)+'"':'')+' aria-label="'+esc((o&&o.label)||id)+'">'+inner+'</button>';
   return '<button class="ed3-about" data-act="eSec" data-id="about"><span>'+icon('user',16)+'<b>Names &amp; About Me</b></span>'+icon('right',16)+'</button><button class="ed3-about" data-act="eSec" data-id="presets"><span>'+icon('sparkle',16)+'<b>Style Presets</b></span>'+icon('right',16)+'</button>'+
     '<div class="ed3-grp">'+TILE_GH('Nameplate')+t('np',hasNp?ui.npSample(u,u.nameplate):'<span class="ed3-empty">'+plus+'</span>',{cls:'wide np',label:'Nameplate'})+'</div>'+
-    '<div class="ed3-grp">'+TILE_GH('Avatar & Decoration')+'<div class="ed3-row">'+t('avatar',ui.avatar(Object.assign({},u,{deco:'none'}),64,{deco:false}),{label:'Avatar'})+t('avatar',hasDeco?ui.avatar(u,56,{}):plus,{scroll:'Avatar Decoration',label:'Avatar decoration'})+'</div></div>'+
+    '<div class="ed3-grp">'+TILE_GH('Avatar Decoration')+t('avatar',hasDeco?ui.avatar(u,56,{}):plus,{cls:'deco1',label:'Avatar decoration'})+'</div>'+
     '<div class="ed3-grp">'+TILE_GH('Display Name Style',true)+t('ns','<span class="ed3-name">'+ui.name(u)+'</span>',{cls:'wide',label:'Display name style'})+'</div>'+
     '<div class="ed3-grp">'+TILE_GH('Theme & Banner',true)+'<div class="ed3-row">'+t('theme',th?'<span class="ed3-sw" style="background:linear-gradient(180deg,'+esc(th[0])+','+esc(th[1]||th[0])+')"></span>':plus,{scroll:'Profile Theme',label:'Profile theme'})+
       t('theme','<span class="ed3-sw" style="'+esc(bannerStyle(u))+'"></span>',{scroll:'Banner',label:'Banner'})+'</div></div>'+
@@ -324,7 +322,7 @@ P.openEditor=function(){
   try{if(ICH.MODE==='online'&&ICH.Remote&&ICH.Remote.wantBanner)ICH.Remote.wantBanner(me.id)}catch(_){}
   ICH.popout.close();
   ICH.modal.open({raw:true,cls:'editor ed2 ed3',dismissable:false,html:'<button class="modal-x ed3-x" data-act="editorClose" aria-label="Close">'+icon('x',18)+'</button>'+
-    '<div class="ed3-side" id="eLeft"></div><div class="ed3-main"><div id="ePrev" class="ed3-cardwrap"></div><p class="ed3-tip">'+icon('edit',12)+' Click your name, pronouns or About Me on the card to change them.</p></div>'+
+    '<div class="ed3-side" id="eLeft"></div><div class="ed3-main"><div id="ePrev" class="ed3-cardwrap"></div><p class="ed3-tip">'+icon('edit',12)+' Click your avatar, name, pronouns or About Me on the card to change them.</p></div>'+
     '<div class="ed-save" id="eSave"><span>Careful — you have unsaved changes!</span><button class="btn ghost" data-act="editorReset">Reset</button><button class="btn success" data-act="editorSave">Save Changes</button></div>',
     mount:el=>{eroot=el;rerender();
       el.addEventListener('click',e=>{const m=e.target.closest('.ed3-main');if(!m||e.target.closest('.ed2-inline,.bdg-more'))return;
@@ -341,7 +339,7 @@ P.openEditor=function(){
 A.edPickImg=el=>selectImage(el.dataset.k==='banner'?'banner':'avatar');
 A.edRmImg=el=>{if(el.dataset.k==='banner'){draft.banner=Object.assign({},draft.banner);delete draft.banner.img;touched.banner=true}else{draft.avatarImg=null;draft.avatarGif=null;touched.avatar=true}rerender()};
 function avMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed-menu'});const u=previewUser(),hasImg=!!(draft.avatarImg||draft.avatarGif),hasDeco=draft.deco&&draft.deco!=='none';
-  at([{label:'Change Avatar',onClick:()=>selectImage('avatar')},{label:'Change Avatar Decoration',onClick:()=>openSec('avatar','Avatar Decoration')},
+  at([{label:'Change Avatar',onClick:()=>selectImage('avatar')},{label:'Change Avatar Decoration',onClick:()=>openSec('avatar')},
     hasImg&&{label:'Remove Avatar',danger:true,onClick:()=>{draft.avatarImg=null;draft.avatarGif=null;touched.avatar=true;rerender()}},
     hasDeco&&{label:'Remove Avatar Decoration',danger:true,onClick:()=>{draft.deco='none';rerender()}}].filter(Boolean))}
 function bnMenu(anchor,e){const at=items=>ICH.menu.openFor(anchor,items,{cls:'ed-menu',align:'right'});const bn=draft.banner||{},hasFx=draft.effect&&draft.effect!=='none';

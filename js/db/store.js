@@ -190,7 +190,12 @@ const Store={
   canPingRole:(sid,u,r)=>!!r&&(!!r.mentionable||Store.everyoneOk(sid,u)),
   pingsMyRole(m,sid){const t=m&&m.text;if(!t||t.indexOf('<@&')<0||!sid)return false;const me=Store.meId(),mem=Store.member(sid,me);if(!mem)return false;const mine=mem.roles||[];
     return String(t).replace(/```[\s\S]*?```|`[^`\n]+`/g,'').split('<@&').slice(1).some(x=>{const k=/^([A-Za-z0-9_-]{1,40})>/.exec(x),r=k&&Store.roleByKey(sid,k[1]);return !!r&&mine.includes(r.id)&&Store.canPingRole(sid,m.authorId,r)})},
-  repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return !!r&&r.authorId===Store.meId()},
+  /* v1.30.2: what you're replying to, remembered when you press Reply. Sending from an older part of the chat goes back to the newest messages
+     first, which drops the old ones; the reply then went out as a plain message. */
+  replySrc:null,
+  setReplySrc(id){const r=D().get('messages',id);if(r)Store.replySrc={id:r.id,authorId:r.authorId,text:r.text||''};return !!r},
+  replyRow:id=>D().get('messages',id)||(Store.replySrc&&Store.replySrc.id===id?Store.replySrc:null),
+  repliesToMe(m){if(!m||!m.replyTo||m.authorId===Store.meId()||m.mentionReply===false)return false;const r=D().get('messages',m.replyTo);return r?r.authorId===Store.meId():!!m.replyPv&&String(m.replyPv.a)===String(Store.meId())},
   channelServerId(chId){const c=D().get('channels',chId);return c?c.serverId:null},
   sendMessage(chId,{text,replyTo,attach,mentionReply,scan}){
     const me=Store.meId();text=(text||'').trim();if(ICH.Mentions)text=ICH.Mentions.encode(text,Store.channelServerId(chId)).trim();/* v1.15.3: pings -> <@id> */if(!text&&!(attach&&attach.length))return fail('Empty message');
@@ -214,7 +219,7 @@ const Store={
           D().put('messages',fm);Store.systemNotice(chId,Store.UNDELIVERABLE);
           return Object.assign(fail(Store.UNDELIVERABLE),{undeliverable:true,message:fm})}}
     }else return fail('Unknown channel');
-    const m={id:msgId(),chId,authorId:me,at:msgNow(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
+    const m={id:msgId(),chId,authorId:me,at:msgNow(),text,replyTo:replyTo||null,attach:attach||[],reactions:{}};{const q=replyTo?Store.replyRow(replyTo):null;if(q)m.replyPv={a:String(q.authorId),t:ICH.cut(q.text||'',200)}}if(mentionReply===false)m.mentionReply=false;if(typeof scan==='string')m.scan=scan;
     D().put('messages',m);if(dm)D().put('dms',Object.assign({},dm,{lastAt:m.at}));
     Store.markRead(chId);Store.track('message');
     return ok({message:m});

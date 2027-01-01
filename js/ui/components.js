@@ -10,18 +10,23 @@ ui.avatar=(u,size,o)=>{o=o||{};if(!u)return '<span class="av" style="--s:'+(size
   /* v1.20: in lists (messages, member list, DMs, friends) a decoration is ONE picture instead of ~60 svg pieces: a busy
      channel had 5,000+ of them, all restyled on every update. Hovering the row swaps the live, animated one in (like
      Discord, they only move on hover there anyway). */
-  const deco=!dk?'':o.lite&&ui.decoUri(dk)?'<span class="deco svgd deco-'+dk+'" data-dk="'+esc(dk)+'"><img class="deco-i" src="'+ui.decoUri(dk)+'" alt="" draggable="false"></span>':(d=>d?'<span class="deco svgd deco-'+dk+'">'+d+'</span>':'')(ICH.Decos.svg(dk));
+  const deco=!dk?'':o.lite&&ui.decoUri(dk)?'<span class="deco svgd deco-'+dk+'" data-dk="'+esc(dk)+'">'+decoStill(dk)+'</span>':(d=>d?'<span class="deco svgd deco-'+dk+'">'+d+'</span>':'')(ICH.Decos.svg(dk));
   /* v1.15: a Nitro animated avatar plays only where the caller asks (profile cards); everywhere else shows its first frame */
   const gif=o.anim&&typeof u.avatarGif==='string'&&/^data:image\/gif;base64,/.test(u.avatarGif)&&(o.anim==='force'||(ICH.Entitlements&&ICH.Entitlements.has(u.id,'animatedAvatar')))?u.avatarGif:'';
   return '<span class="av'+(o.cls?' '+o.cls:'')+(gif?' av-anim':'')+'" style="--s:'+(size||40)+'px"><img src="'+(gif||ICH.Art.avatarUri(u))+'" alt="" draggable="false">'+deco+st+'</span>'};
 const decoUris={};
+/* v1.30.2: a picture is cut off at its edge, and ears, crowns and petals stick out of the 120x120 drawing (live svg shows them). So the
+   picture has 30 more on every side and decoStill draws it that much bigger. */
+/* the still picture sits in an svg of the same size as the live one: what sticks out is painted but doesn't count as page height. As a bigger
+   <img> it made the chat taller, and pointing at the newest message (live drawing = smaller) moved the whole chat. */
+const decoStill=id=>'<svg class="deco-i" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><image href="'+ui.decoUri(id)+'" x="-30" y="-30" width="180" height="180"/></svg>';
 ui.decoUri=id=>{if(id in decoUris)return decoUris[id];const sv=ICH.Decos&&ICH.Decos.svg(id);let u='';
   /* a short blob: address (made once per decoration) keeps the page's html small; data: as a fallback */
-  try{if(sv){const x=sv.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');try{u=URL.createObjectURL(new Blob([x],{type:'image/svg+xml'}))}catch(_){u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)}}}catch(_){u=''}return decoUris[id]=u};
+  try{if(sv){const x=sv.replace('<svg viewBox="0 0 120 120"','<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 180 180"');try{u=URL.createObjectURL(new Blob([x],{type:'image/svg+xml'}))}catch(_){u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)}}}catch(_){u=''}return decoUris[id]=u};
 /* hover a row: its decorations come alive (inline svg); leave it: back to the picture */
 (function(){const ROW='.msg,.mrow,.dmrow,.frow,.userpanel,.chrow,.fr,.dmi,.av';let cur=null;
-  const live=r=>{r.querySelectorAll('.deco[data-dk]>img.deco-i').forEach(i=>{const sp=i.parentNode,sv=ICH.Decos&&ICH.Decos.svg(sp.dataset.dk);if(sv){sp.innerHTML=sv;sp.__live=1}})};
-  const rest=r=>{r.querySelectorAll('.deco[data-dk]').forEach(sp=>{if(!sp.__live)return;sp.__live=0;const u=ui.decoUri(sp.dataset.dk);if(u)sp.innerHTML='<img class="deco-i" src="'+u+'" alt="" draggable="false">'})};
+  const live=r=>{r.querySelectorAll('.deco[data-dk]>.deco-i').forEach(i=>{const sp=i.parentNode,sv=ICH.Decos&&ICH.Decos.svg(sp.dataset.dk);if(sv){sp.innerHTML=sv;sp.__live=1}})};
+  const rest=r=>{r.querySelectorAll('.deco[data-dk]').forEach(sp=>{if(!sp.__live)return;sp.__live=0;if(ui.decoUri(sp.dataset.dk))sp.innerHTML=decoStill(sp.dataset.dk)})};
   document.addEventListener('mouseover',e=>{const t=e.target;if(!t||!t.closest)return;const r=t.closest(ROW);if(r===cur)return;if(r&&r.closest('.mo-scroll'))return;/* v1.21.2: not while that list is scrolling */if(cur&&!(r&&cur.contains(r)))rest(cur);cur=r;if(r&&!ICH.away&&r.querySelector('.deco[data-dk]'))live(r)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(cur){rest(cur);cur=null}});})();
 /* v1.15 Profile Frames: a layer drawn just inside the edge of whatever wraps the profile (css/frames.css) */

@@ -211,7 +211,7 @@ function composerHtml(ctx){
   const dis=composerState(ctx),ph=ctx.dm?'Message '+(ctx.dm.type==='dm'?'@'+S().displayName(S().dmOther(ctx.dm)):S().dmTitle(ctx.dm)):'Message #'+ctx.ch.name;
   const draft=ICH.IDB.get('drafts',S().meId()+':'+ctx.id);
   let h='';
-  if(st.replyTo){const r=ICH.IDB.get('messages',st.replyTo);if(r){const self=r.authorId===S().meId();h+='<div class="replybar"><span>Replying to <b>'+(self?'':'@')+esc(S().displayName(r.authorId))+'</b></span>'+(self?'':'<button class="mtoggle'+(st.replyMention?' on':'')+'" data-act="toggleReplyMention" aria-pressed="'+st.replyMention+'" data-tip="'+(st.replyMention?'Click to disable pinging the original author.':'Click to enable pinging the original author.')+'">'+icon('at',14)+(st.replyMention?'ON':'OFF')+'</button>')+'<span class="rb-sep"></span><button class="rb-x" data-act="cancelReply" aria-label="Cancel reply">'+icon('x',16)+'</button></div>'}}
+  if(st.replyTo){const r=S().replyRow(st.replyTo);if(r){const self=r.authorId===S().meId();h+='<div class="replybar"><span>Replying to <b>'+(self?'':'@')+esc(S().displayName(r.authorId))+'</b></span>'+(self?'':'<button class="mtoggle'+(st.replyMention?' on':'')+'" data-act="toggleReplyMention" aria-pressed="'+st.replyMention+'" data-tip="'+(st.replyMention?'Click to disable pinging the original author.':'Click to enable pinging the original author.')+'">'+icon('at',14)+(st.replyMention?'ON':'OFF')+'</button>')+'<span class="rb-sep"></span><button class="rb-x" data-act="cancelReply" aria-label="Cancel reply">'+icon('x',16)+'</button></div>'}}
   h+=pendHtml();
   if(dis&&dis.blocked)return '<div class="composer blockedbar"><div class="cin"><span class="bb-t">You cannot send messages to a user you have blocked.</span><button class="btn secondary sm" data-act="unblockUser" data-id="'+dis.blocked+'">Unblock</button></div></div>';
   if(dis&&dis.custom)return '<div class="composer special">'+h+dis.custom+'</div>';
@@ -494,7 +494,12 @@ A.rmPending=el=>{const a=st.pending.splice(+el.dataset.id,1)[0];dropPreview(a);r
 A.viewPending=el=>{const i=+el.dataset.id,imgs=st.pending.map((a,j)=>({a,j})).filter(o=>o.a.type==='image'&&(o.a.preview||o.a.src));if(!imgs.length)return;
   const at=Math.max(0,imgs.findIndex(o=>o.j===i));const list=imgs.map(o=>({src:o.a.preview||o.a.src,kind:'image',name:o.a.name||''}));
   ICH.Viewer.open({src:list[at].src,kind:'image',name:list[at].name,list,index:at})};
-A.replyMsg=el=>{st.replyTo=el.dataset.id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
+A.replyMsg=async el=>{const id=el.dataset.id;
+  /* not loaded (any more): read that one message */
+  if(!S().setReplySrc(id)){const c=ctxInfo(ICH.route),RM=RMo();let x=null;if(RM&&c&&c.id)try{x=await RM.getT('messages/'+c.id+'/'+id,8000)}catch(_){}
+    const r=x&&x.senderId!=null&&RM.rowOf?RM.rowOf(c.id,id,x):null,n=ctxInfo(ICH.route);if(!r)return ICH.toast('Couldn\u2019t load that message to reply to it.','err');if(!n||n.id!==c.id)return;
+    S().replySrc={id,authorId:r.authorId,text:r.text||''}}
+  st.replyTo=id;st.replyMention=true;recomposer();const t=$('#composer');t&&t.focus()};
 A.toggleReplyMention=()=>{st.replyMention=!st.replyMention;recomposer();const t=$('#composer');t&&t.focus()};
 A.cancelReply=()=>{st.replyTo=null;recomposer()};
 /* v1.21: GIFs, stickers and voice messages sent while replying go out as replies (peek = read without clearing) */

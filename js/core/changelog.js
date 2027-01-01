@@ -1,6 +1,15 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.30.2',date:'December 30, 2026',title:'The member list, like Discord',items:[
+    ['fix','ICH\'s Offline count is everybody now, and the same on every device. It only counted the people your browser had loaded.'],
+    ['new','The member list goes by name: signs like ! first, then numbers, then A to Z. That goes for every group, in every server.'],
+    ['new','You can scroll through everyone who is offline. It used to stop after 40.'],
+    ['fix','Avatar decorations show in full in chat, the member list and DMs. Ears, crowns and flowers were cut off until you pointed at them.'],
+    ['fix','Your avatar decoration in the bottom left keeps all its parts and colors. Some went missing until you pointed at it.'],
+    ['fix','Replying to an older message sends a real reply. It went out as a normal message.'],
+    ['fix','Decorations sit right on your avatar in Edit Profile. They were cut off and too far to the left.'],
+    ['new','Edit Profile: change your avatar by clicking it on your profile. The side panel is only for decorations now.']]},
   {v:'1.30.1',date:'December 29, 2026',title:'Fewer wrong blocks',items:[
     ['fix','Normal computers, phones and home connections no longer get blocked as a fake device or a VPN. If you were blocked by mistake, open the site again and it clears by itself.'],
     ['new','If you do get blocked in ICH, the message says why.']]},
