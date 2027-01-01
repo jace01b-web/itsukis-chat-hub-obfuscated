@@ -36,7 +36,10 @@ const BDG_MAX=7;
 function badgeRow(u){const h=ui.badges(u);if(!h)return h;const t=document.createElement('template');t.innerHTML=h;const box=t.content.querySelector('.bdgs');if(!box||box.children.length<=BDG_MAX+1)return h;
   const n=box.children.length-BDG_MAX;[...box.children].slice(BDG_MAX).forEach(x=>x.classList.add('bdg-x'));
   box.insertAdjacentHTML('beforeend','<button class="bdg-more" type="button" data-act="bdgMore" data-n="'+n+'" aria-expanded="false" aria-label="Show '+n+' more badges">+'+n+'</button>');return t.innerHTML}
-A.bdgMore=el=>{const box=el.closest('.bdgs'),on=box.classList.toggle('open');el.textContent=on?'Less':'+'+el.dataset.n;el.setAttribute('aria-expanded',String(on));el.setAttribute('aria-label',on?'Show fewer badges':'Show '+el.dataset.n+' more badges')};
+/* v1.30.6: "+X" opens the full profile on its Badges tab (js/features/badge-case.js). In the editor's preview it still just unfolds. */
+A.bdgMore=el=>{const pc=el.closest('.pcard'),fp=el.closest('.fullprofile'),pick=!!(fp||pc)&&!el.closest('.preview,.ed3-main')&&ICH.BadgeCase;
+  if(pick){const t=fp&&fp.querySelector('.fp-tabs [data-t="badges"]');if(t){t.click();t.scrollIntoView({block:'nearest'});return}const id=pc.dataset.uid;if(fp)ICH.modal.closeAll();P.openFull(id,'badges');return}
+  const box=el.closest('.bdgs'),on=box.classList.toggle('open');el.textContent=on?'Less':'+'+el.dataset.n;el.setAttribute('aria-expanded',String(on));el.setAttribute('aria-label',on?'Show fewer badges':'Show '+el.dataset.n+' more badges')};
 function card(u,o){
   o=o||{};u=S().profileView(u);const me=S().meId(),isMe=u.id===me,sid=o.sid;if(!o.preview&&ICH.wantBanner)try{ICH.wantBanner(u.id)}catch(_){}
   const ms=isMe?[]:S().mutualServers(me,u.id),mf=isMe?[]:S().mutualFriends(me,u.id);
@@ -98,18 +101,20 @@ function srvRow(sv){let n=0;try{n=(S().membersOf(sv.id)||[]).length}catch(_){}re
 function fpEmpty(ic,t,p){return '<div class="fp-empty"><span class="fp-empty-ic">'+icon(ic,28)+'</span><b>'+esc(t)+'</b>'+(p?'<p>'+esc(p)+'</p>':'')+'</div>'}
 P.openFull=function(u,startTab){
   u=typeof u==='string'?S().user(u):u;if(!u)return;u=S().profileView(u);const me=S().meId(),isMe=u.id===me;ICH.popout.close();
+  const nB=ICH.BadgeCase?ICH.BadgeCase.count(u):0,solo=isMe&&!(startTab==='badges'&&nB);/* v1.30.6: your own is just the card, unless you open your badges */
   const ms=()=>isMe?[]:S().mutualServers(me,u.id),mf=()=>isMe?[]:S().mutualFriends(me,u.id).map(i=>S().user(i)).filter(Boolean);
-  const tabsOf=()=>{const f=mf().length,v=ms().length;return [['friends',f?f+' Mutual Friend'+(f===1?'':'s'):'Mutual Friends'],['servers',v?v+' Mutual Server'+(v===1?'':'s'):'Mutual Servers']]};
-  let tab=startTab==='servers'||startTab==='friends'?startTab:(mf().length||!ms().length?'friends':'servers');
-  const body=()=>{if(tab==='friends'){const l=mf();return l.length?l.map(mutualRow).join(''):fpEmpty('friends','No mutual friends','You and '+u.display+' don\u2019t have any friends in common yet.')}
+  const tabsOf=()=>{const f=mf().length,v=ms().length;const bt=nB?[['badges',nB+' Badge'+(nB===1?'':'s')]]:[];return isMe?bt:[['friends',f?f+' Mutual Friend'+(f===1?'':'s'):'Mutual Friends'],['servers',v?v+' Mutual Server'+(v===1?'':'s'):'Mutual Servers']].concat(bt)};
+  let tab=startTab==='badges'&&nB?'badges':startTab==='servers'||startTab==='friends'?startTab:(mf().length||!ms().length?'friends':'servers');
+  const body=()=>{if(tab==='badges')return ICH.BadgeCase.html(u,0);if(tab==='friends'){const l=mf();return l.length?l.map(mutualRow).join(''):fpEmpty('friends','No mutual friends','You and '+u.display+' don\u2019t have any friends in common yet.')}
     const l=ms();return l.length?l.map(srvRow).join(''):fpEmpty('compass','No mutual servers','You and '+u.display+' aren\u2019t in any of the same servers.')};
   const look=ICH.Art.profileLook(u,false);
-  const right=isMe?'':'<div class="fp-right"><nav class="tabs fp-tabs" role="tablist">'+tabsOf().map(([k,l])=>'<button class="tab'+(k===tab?' active':'')+'" role="tab" aria-selected="'+(k===tab)+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>';
-  const m=ICH.modal.open({raw:true,cls:'fullprofile fp2'+(isMe?' fp-solo':'')+(look.themed?' fp-themed':''),html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+'</div>'+right,
+  const right=solo?'':'<div class="fp-right"><nav class="tabs fp-tabs" role="tablist">'+tabsOf().map(([k,l])=>'<button class="tab'+(k===tab?' active':'')+'" role="tab" aria-selected="'+(k===tab)+'" data-t="'+k+'">'+esc(l)+'</button>').join('')+'</nav><div class="fp-body" id="fpBody">'+body()+'</div></div>';
+  const m=ICH.modal.open({raw:true,cls:'fullprofile fp2'+(solo?' fp-solo':'')+(look.themed?' fp-themed':''),html:'<button class="modal-x" data-close aria-label="Close">'+icon('x',18)+'</button><div class="fp-left">'+card(u,{full:true,noBubble:false,noActions:true,noActivity:true,frameOuter:true})+'</div>'+right,
     mount:(el,close)=>{ICH.on(el,'click','.fp-tabs .tab',t=>{tab=t.dataset.t;$$('.fp-tabs .tab',el).forEach(x=>{x.classList.toggle('active',x===t);x.setAttribute('aria-selected',String(x===t))});$('#fpBody',el).innerHTML=body()});
+      ICH.on(el,'click','.bc-tile',t=>ICH.BadgeCase.pick($('#fpBody',el),u,+t.dataset.bc));if(tab==='badges'&&innerWidth<=760)setTimeout(()=>{const r=$('.fp-right',el);if(r)r.scrollIntoView()},80);
       ICH.on(el,'click','[data-act]',t=>{if(['profile','msgUser','openServerFrom'].includes(t.dataset.act))close()});
       /* mutual friends arrive from the database: refresh the tab names and the list */
-      const onMut=e=>{if(String(e.detail)!==String(u.id)||!document.body.contains(el))return;const t=tabsOf();$$('.fp-tabs .tab',el).forEach((x,i)=>{x.textContent=t[i][1]});const b=$('#fpBody',el);if(b)b.innerHTML=body()};
+      const onMut=e=>{if(String(e.detail)!==String(u.id)||!document.body.contains(el))return;const t=tabsOf();$$('.fp-tabs .tab',el).forEach((x,i)=>{x.textContent=t[i][1]});const b=$('#fpBody',el);if(b&&tab!=='badges')b.innerHTML=body()};
       window.addEventListener('ich-mutual',onMut);const mo=new MutationObserver(()=>{if(!document.body.contains(el)){window.removeEventListener('ich-mutual',onMut);mo.disconnect()}});mo.observe(document.body,{childList:true,subtree:false})}});
   {const box=m.el&&(m.el.classList.contains('fullprofile')?m.el:m.el.querySelector('.fullprofile'));ui.frameOn(box,ui.frameId(u));if(box&&look.themed){box.style.setProperty('--th-a',look.a);box.style.setProperty('--th-b',look.b)}}
   if(!isMe){const row=document.createElement('div');row.className='fp-actions';row.dataset.uid=u.id;row.innerHTML=fpActs(u.id);const nm=$('.pc-user',m.el);nm&&nm.after(row)}

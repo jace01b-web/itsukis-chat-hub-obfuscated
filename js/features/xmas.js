@@ -324,7 +324,7 @@ function wheelWin(j){const p=j.prize||{},dup=!!p.dup,me=S().me(),base=X.WHEEL_PR
 const W0=()=>E.wheel;
 addEventListener('ich-wheel',e=>{const d=e.detail||{};
   if(d.ready&&phase()==='live')ICH.toast((ART().emoji?'':'🎡 ')+'The Christmas Wheel is unlocked! Spin it on the Winterfest page.','ok');
-  if(d.badges&&d.badges.length)d.badges.forEach(k=>{const it=X.ITEMS['bd_'+k];if(it)ICH.toast('New badge: '+it.name+'!','ok')});
+  if(d.badges&&d.badges.length){const n=d.badges.map(k=>(X.ITEMS['bd_'+k]||{}).name).filter(Boolean);/* v1.30.6: several at once = one line */if(n.length)ICH.toast(n.length>2?n.length+' new badges! They’re on your profile.':'New badge'+(n.length>1?'s':'')+': '+n.join(' and ')+'!','ok')}
   refresh()});
 function questsTab(v){const st=v.streak||{n:0,fz:0},q=v.quests||[],w=v.weekly||[];
   const row=(x,sf)=>'<div class="xm-q'+(x.done?' done':'')+'"><div class="xm-q-ic">'+(x.done?icon('check',16):SNOW_SVG)+'</div><div class="xm-q-b"><b>'+esc(x.t)+'</b>'+bar(x.have,x.n)+'<small>'+x.have+' / '+x.n+(x.noSf?' · done, but another account on your network earned today':'')+'</small></div><span class="xm-q-r">+'+sf+' '+SF+'</span></div>';
