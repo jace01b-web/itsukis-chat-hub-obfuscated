@@ -360,7 +360,7 @@ async function trialSweep(){if(!ONLINE||!ICH.ready||!R()||!R().getT)return;const
   if(typeof tv!=='number'||tv>Date.now()+skew())return;/* never had the 3-day Nitro (or it's still running): leave it */
   const done='ich-trial-swept:'+me+':'+tv;if(lsGet(done,''))return;
   const p={};if(hasB)p['avatars/'+me+'/b']='';if(hasG)p['avatars/'+me+'/g']='';
-  try{await R().update(p);lsSet(done,'1');ICH.toast('Your 3 days of Nitro ended, so your banner image'+(hasG&&hasB?' and animated avatar were':hasG?' was kept and your animated avatar was':' was')+' taken off. Get Nitro again to put '+(hasB&&hasG?'them':'it')+' back.')}catch(_){}}
+  try{await R().update(p);lsSet(done,'1');ICH.toast('Your free Nitro ended, so your banner image'+(hasG&&hasB?' and animated avatar were':hasG?' was kept and your animated avatar was':' was')+' taken off. Get Nitro again to put '+(hasB&&hasG?'them':'it')+' back.')}catch(_){}}
 setInterval(trialSweep,60e3);{const t=setInterval(()=>{if(!ICH.ready)return;clearInterval(t);setTimeout(trialSweep,9000)},700)}
 /* when the 3 days run out while ICH is open, redraw so the Nitro look goes away (the plan check reads the end time) */
 setInterval(()=>{try{if(!ONLINE||!R()||!R().trialOf)return;const me=S().meId(),u=R().trialOf(me);if(u&&u-Date.now()<61e3)setTimeout(()=>ICH.refresh&&ICH.refresh(['entitlements','users']),Math.max(0,u-Date.now())+500)}catch(_){}},60e3);

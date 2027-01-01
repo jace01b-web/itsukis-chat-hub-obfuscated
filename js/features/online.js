@@ -467,7 +467,7 @@ A.otGiftOnline=async()=>{if(!superOnly())return;const amt=Math.round(+(($('#otGi
 {const SEEN='ich-lb-prizes';ICH.IDB.onChange(st=>{if(st!=='wallet')return;const w=ICH.IDB.get('wallet',St.meId());const m=w&&/^lb:(w\d+|e):(h?)(\d+):(\d+):([0-9a-z]+)$/.exec(w.last||'');if(!m)return;
   let seen=[];try{seen=JSON.parse(localStorage.getItem(SEEN)||'[]')}catch(_){}const k=m[1]+m[5];if(seen.includes(k))return;seen=seen.concat(k).slice(-20);try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(_){}
   if(Date.now()-parseInt(m[5],36)>7*864e5)return;const board=m[1]==='e'?(m[2]?'the Snowball MVP board':'the Winterfest leaderboard'):'the Winterfest leaderboard for week '+m[1].slice(1);
-  ICH.toast('🏆 You placed #'+m[3]+' on '+board+': +'+(+m[4]).toLocaleString()+' Orbs'+((m[1]==='e'&&!m[2]?+m[3]<=10:m[3]==='1')?' and a badge':'')+'!','ok')})}
+  ICH.toast('🏆 You placed #'+m[3]+' on '+board+': +'+(+m[4]).toLocaleString()+' Orbs'+(m[1]==='e'&&!m[2]&&+m[3]<=10?', badges, the Winterfest 2026 Top 10 role and 2 weeks of Nitro':m[3]==='1'?' and a badge':'')+'!','ok')})}
 const otId=el=>(el&&el.dataset&&el.dataset.id)||OT.uid;
 /* v1.11: Orbs, Nitro, staff roles, owners, cosmetics and clean-up are the site owner's (3000) alone. The rules say the same. */
 const superOnly=()=>{if(St.meId()===SUPER)return true;ICH.toast('Only the site owner (account 3000) can do that.','err');return false};

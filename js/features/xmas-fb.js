@@ -57,14 +57,14 @@ async function seedTable(){if(meId()!==String(ICH.SUPER_ID||'3000'))return;const
     Object.entries(X.ITEMS).forEach(([id,it])=>{if(!inv[id])up['ich2/inventory/'+me+'/'+id]={at:Date.now(),type:it.type,ev:E.id,src:'owner'}});
     /* v1.18: every Winterfest badge on 3000's profile too (not only in the inventory), except the top-3 medals, which are earned by rank */
     {const have=(await R().getT('ich2/users/'+me+'/badges',8000))||{};
-      Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
+      Object.values(X.ITEMS).filter(it=>it.type==='bd'&&!/^wf26(gold|silver|bronze|top10|week|mvp)$/.test(it.key)).forEach(it=>{if(!Object.values(have).includes(it.key)&&have[it.key]!==it.key)up['ich2/users/'+me+'/badges/'+it.key]=it.key})}
     if(Object.keys(up).length)await R().update(up);
     /* v1.18.8: 3000's emoji list (ich2/wfe/3000) waits for this: the rules only take emoji that are really in the inventory */
     FB.ownerReady=true;setTimeout(()=>{try{ICH.wfeSync&&ICH.wfeSync()}catch(_){}},300)}catch(e){console.warn('[xmas] owner items',e)}
   /* v1.18.2: the site owner has every ICH role: the winter roles, the Daily Spin flairs and every custom role (staff roles
      come from owners/admin/mods and 3000 is already the owner) */
   try{const me=meId(),up={},g=async q=>{try{return await R().getT(q,10000)}catch(_){return null}};
-    const xr=(await g('xmas/role/'+me))||{};Object.keys(X.ROLES||{}).forEach(k=>{if(xr[k]!==true)up['xmas/role/'+me+'/'+k]=true});
+    const xr=(await g('xmas/role/'+me))||{};Object.keys(X.ROLES||{}).forEach(k=>{if(!X.ROLES[k].rank&&xr[k]!==true)up['xmas/role/'+me+'/'+k]=true});
     const lr=(await g('roles/'+me))||{};['confetti','gold','rainbow','crown','neon','lucky','ice','fire'].forEach(k=>{if(lr[k]!==true)up['roles/'+me+'/'+k]=true});
     const cr=(await g('customroles'))||{};Object.entries(cr).forEach(([k,v])=>{if(!v||typeof v!=='object'||/[.#$\[\]\/]/.test(k))return;const m=v.members||{};
       if(m[me]!==1&&m[me]!==true)up['customroles/'+k+'/members/'+me]=1;if(v.expires&&v.expires[me]!=null)up['customroles/'+k+'/expires/'+me]=null});
@@ -377,20 +377,25 @@ async function wheelClaim(){const me=meId(),t=now(),u=roll(base(),t);if(!u.kt||u
 FB.wheelSpin=wheelSpin;FB.wheelClaim=wheelClaim;
 /* limited-time badges: Christmas Eve / Day / New Year (on the day) and spin counts. Claimed automatically. */
 function badgesDue(u,t){const out=[];if(!E.dateBadges)return out;Object.keys(E.dateBadges).forEach(k=>{if(X.dateBadgeNow(k,t))out.push([k,'date'])});
-  (E.wheel.spinBadges||[]).forEach(([n,k])=>{if(num(u.kz)>=n)out.push([k,'spin'])});return out}
+  (E.wheel.spinBadges||[]).forEach(([n,k])=>{if(num(u.kz)>=n)out.push([k,'spin'])});
+  /* v1.30.5: Snowflakes earned, as the database has them (not the ones still on their way) */(E.marks||[]).forEach(([n,k])=>{if(num(FB.raw&&FB.raw.sf)>=n)out.push([k,'mark'])});return out}
+const bdNo={};/* refused: try again in 10 minutes */
 async function claimBadges(){if(!FB.raw)return [];const me=meId(),t=now(),u=base(),got=[];if(FB.removed&&FB.removed.event)return got;
-  for(const [k,src] of badgesDue(u,t)){if(FB.badges[k])continue;let have=null;try{have=await R().getT('ich2/inventory/'+me+'/bd_'+k,8000)}catch(_){continue}
+  for(const [k,src] of badgesDue(u,t)){if(FB.badges[k]||bdNo[k]>Date.now())continue;let have=null;try{have=await R().getT('ich2/inventory/'+me+'/bd_'+k,8000)}catch(_){continue}
     if(have){FB.badges[k]=1;continue}
-    try{await R().update({['ich2/users/'+me+'/badges/'+k]:k,['ich2/inventory/'+me+'/bd_'+k]:{at:Date.now(),type:'bd',ev:E.id,src}});FB.badges[k]=1;got.push(k)}catch(e){console.warn('[xmas] badge',k,e&&e.message)}}
+    const up={['ich2/users/'+me+'/badges/'+k]:k,['ich2/inventory/'+me+'/bd_'+k]:{at:Date.now(),type:'bd',ev:E.id,src}};
+    try{try{await R().update(Object.assign({['ich2/users/'+me+'/bdAt/'+k]:SV},up))}catch(e){/* rules from before v1.30.5, or the badge was already on the profile: without the date */await R().update(up)}FB.badges[k]=1;got.push(k)}catch(e){bdNo[k]=Date.now()+6e5;console.warn('[xmas] badge',k,e&&e.message)}}
   if(got.length)try{window.dispatchEvent(new CustomEvent('ich-wheel',{detail:{badges:got}}))}catch(_){}
   return got}
 FB.badges={};FB.claimBadges=claimBadges;
+/* a mark can be passed while just chatting: look every half minute */
+setInterval(()=>{if(FB.started&&FB.raw&&badgesDue(base(),now()).some(([k])=>!FB.badges[k]))claimBadges().catch(()=>{})},30e3);
 
 /* ---------------- leaderboards (read straight from the database) ---------------- */
 function staffish(id){const St=S();if(String(id)===String(ICH.SUPER_ID||'3000'))return true;try{return !!(St.isOwner&&St.isOwner(id))||!!(St.isIchStaff&&St.isIchStaff(id))}catch(_){return false}}
 async function top(){const r=R(),w=weekN(now());const q=async p=>{try{return (await r.getT(p,10000))||{}}catch(_){return {}}};
-  const [all,wk,hits,hide,rem]=await Promise.all([q('xmas/lb'),q('xmas/lbw/'+w),q('xmas/lbs'),q('xmas/lbh'),q('xmas/removed')]);
-  const keep=id=>!hide[id]&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
+  const [all,wk,hits,hide,rem,ban]=await Promise.all([q('xmas/lb'),q('xmas/lbw/'+w),q('xmas/lbs'),q('xmas/lbh'),q('xmas/removed'),q('banned')]);
+  const keep=id=>!hide[id]&&ban[id]!==true&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
   const list=o=>Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n).slice(0,E.lb.size);
   const out={wk:list(wk),all:list(all),hits:list(hits)};list(all).slice(0,40).forEach(x=>{if(!S().user(x.id)&&r.wantUser)r.wantUser(x.id)});return out}
 FB.top=top;
@@ -431,8 +436,8 @@ async function owner(a,b){const r=R(),sup=meId()===String(ICH.SUPER_ID||'3000');
    write any of these (the root rule), so nothing new is needed in the rules. */
 const prizeOf=(tab,rank)=>{for(const [a,b,o,i] of ((E.lbPrizes||{})[tab]||[]))if(rank>=a&&rank<=b)return {o:num(o),i:i||null};return null};
 async function ranked(path){const r=R();const q=async p=>{try{return (await r.getT(p,10000))||{}}catch(_){return {}}};
-  const [o,hide,rem]=await Promise.all([q(path),q('xmas/lbh'),q('xmas/removed')]);
-  const keep=id=>!hide[id]&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
+  const [o,hide,rem,ban]=await Promise.all([q(path),q('xmas/lbh'),q('xmas/removed'),q('banned')]);
+  const keep=id=>!hide[id]&&ban[id]!==true/* v1.30.5: a suspended account wins nothing */&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
   return Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n).slice(0,E.lb.size)}
 /* adds the prizes of one board to a payout: pay[id] = {o, items, best:[rank,tab]} */
 function addPrizes(pay,list,tab){list.forEach((x,k)=>{const p=prizeOf(tab,k+1);if(!p)return;const e=pay[x.id]||(pay[x.id]={o:0,items:[],rank:0,tab:''});
@@ -454,13 +459,40 @@ const isSuper=()=>meId()===String(ICH.SUPER_ID||'3000');
 async function finalize(){if(!isSuper()||phase()!=='recap')return;const r=R();let f=null;try{f=await r.getT('xmas/final',8000)}catch(_){return}if(!unpaid(f))return;
   const [all,hits]=await Promise.all([ranked('xmas/lb'),ranked('xmas/lbs')]),pay={};addPrizes(pay,hits,'hits');addPrizes(pay,all,'all');
   try{await payout(pay,{'xmas/final':{at:SV,top:all.slice(0,10)}},'e','top')}catch(e){console.warn('[xmas] finalize',e)}}
+/* v1.30.5 the top 10's honours, once, right after finalize() paid the Orbs: every badge from their place down, the top 10 role, Nitro, and
+   xmas/pod (who placed where, and when) for the badges' text. Goes by the top 10 that was PAID (xmas/final), so nobody can slip in later.
+   Its own mark (xmas/honors): also catches up when an older version of the page did the paying. Only 3000 can write any of this. */
+const SV_DAY=864e5;
+async function honors(){if(!isSuper()||phase()!=='recap'||!E.honors)return;const r=R(),H=E.honors,get=async p=>r.getT(p,10000);let f,m;
+  try{f=await get('xmas/final');m=await get('xmas/honors')}catch(_){return}if(!f||!f.paid||!unpaid(m))return;
+  const tok=Math.random().toString(36).slice(2,12);await r.update({'xmas/honors':{claim:tok,cat:Date.now()}});await new Promise(res=>setTimeout(res,1500));
+  const back=await get('xmas/honors').catch(()=>null);if(!back||back.claim!==tok)return;
+  const ten=Object.values(f.top||{}).slice(0,10).map(x=>({id:String(x.id),n:num(x.n)})),at=num(f.at)||Math.round(now()),t=Math.round(now()),pod={at,r:{},hits:{},wk:{}},up={};
+  const wp=await get('xmas/wpay'),all=await ranked('xmas/lb'),hits=await ranked('xmas/lbs'),first=weekN(live().start);
+  ten.forEach((x,i)=>{pod.r[x.id]={p:i+1,n:x.n}});let p=10;all.forEach(x=>{if(!pod.r[x.id]&&p<E.lb.size)pod.r[x.id]={p:++p,n:x.n}});
+  hits.slice(0,10).forEach((x,i)=>{pod.hits[x.id]={p:i+1,n:x.n}});
+  Object.entries(wp||{}).forEach(([w,v])=>{const a=v&&v.paid&&Object.values(v.top||{})[0];if(a&&a.id!=null){const e=pod.wk[a.id]||(pod.wk[a.id]={w:'',at:0});e.w+=(e.w?',':'')+(w-first+1);e.at=Math.max(e.at,num(v.at))}});
+  for(const [i,x] of ten.entries()){const rank=i+1,have=(await get('ich2/users/'+x.id+'/badges'))||{};
+    H.badges.forEach(([to,k])=>{if(rank>to||have[k]===k)return;up['ich2/users/'+x.id+'/badges/'+k]=k;up['ich2/inventory/'+x.id+'/bd_'+k]={at,type:'bd',ev:E.id,src:'top'}});
+    up['xmas/role/'+x.id+'/'+H.role]=true;
+    /* added to what's left of a Nitro they bought with Orbs */
+    if(rank<=H.nitroTop){const u=Math.max(t,num(await get('ich2/nitroTrial/'+x.id)))+H.nitroDays*SV_DAY;up['ich2/nitroTrial/'+x.id]=u;pod.r[x.id].nt=u}}
+  up['xmas/pod']=pod;up['xmas/honors']={claim:tok,cat:back.cat,at:SV,paid:true};
+  try{await r.update(up);ICH.toast('Winterfest prizes: the top 10 have their badges, role and Nitro.','ok')}catch(e){console.warn('[xmas] honors',e);ICH.toast('The database refused the top 10 prizes. Publish the latest rules, then reload.','err')}}
+/* the Snowflake badges of people who didn't open the site after passing a mark. Once; safe to run again. */
+async function marksAll(){if(!isSuper()||phase()!=='recap'||!E.marks)return;const r=R();if(await r.getT('xmas/marksDone',8000))return;
+  const lb=(await r.getT('xmas/lb',15000))||{},rem=(await r.getT('xmas/removed',8000))||{},ids=Object.keys(lb).filter(id=>num(lb[id])>=E.marks[0][0]&&!(rem[id]&&rem[id].event));
+  for(let i=0;i<ids.length;i+=20){const up={},dates={};await Promise.all(ids.slice(i,i+20).map(async id=>{const have=(await r.getT('ich2/users/'+id+'/badges',10000))||{};
+      E.marks.forEach(([n,k])=>{if(num(lb[id])<n||have[k]===k)return;up['ich2/users/'+id+'/badges/'+k]=k;up['ich2/inventory/'+id+'/bd_'+k]={at:Date.now(),type:'bd',ev:E.id,src:'mark'};dates['ich2/users/'+id+'/bdAt/'+k]=SV})}));
+    if(Object.keys(up).length)try{await r.update(Object.assign({},up,dates))}catch(_){await r.update(up)}}
+  await r.update({'xmas/marksDone':SV})}
 /* every finished week of the event (the last one once the event is over), oldest first, each paid once */
 async function payWeeks(){if(!isSuper())return;const r=R(),t=now(),first=weekN(live().start),endW=weekN(live().end||E.end),curW=weekN(t);
   const last=t>(live().end||E.end)?endW:Math.min(endW,curW-1);if(last<first)return;
   let paid={};try{paid=(await r.getT('xmas/wpay',8000))||{}}catch(_){return}
   for(let w=first;w<=last;w++){if(!unpaid(paid[w]))continue;const list=await ranked('xmas/lbw/'+w),pay={};addPrizes(pay,list,'wk');
     try{await payout(pay,{['xmas/wpay/'+w]:{at:SV,top:list.slice(0,10)}},'w'+(w-first+1),'week')}catch(e){console.warn('[xmas] week prizes',w,e);return}}}
-FB.prizeOf=prizeOf;FB._prizes={payWeeks:()=>payWeeks(),finalize:()=>finalize(),ranked};   /* tests */
+FB.prizeOf=prizeOf;FB._prizes={payWeeks:()=>payWeeks(),finalize:()=>finalize(),honors:()=>honors(),marksAll:()=>marksAll(),ranked};   /* tests */
 
 /* ---------------- the page's calls ---------------- */
 function view(extra){const r=rich(),t=now(),w=weekN(t),gold=goldHere();
@@ -514,7 +546,7 @@ FB.start=function(onChange){if(FB.started||!FB.on()||!meId()||!R()||!R().listenR
   r.listenRaw('xmas/rw/v',v=>{FB.rwLive=v||null});
   seedTable().catch(()=>{});setTimeout(()=>{santaPair().catch(()=>{})},4000);
   /* prizes wait for staff roles to load (staff are never ranked), then check again every hour */
-  setTimeout(()=>{const go=()=>r.gen!==gen||!r.me?0:payWeeks().catch(()=>{}).then(()=>finalize()).catch(()=>{});go();setInterval(go,3600e3)},20000);   /* weeks first: the end-of-event notice is the last word */
+  setTimeout(()=>{const go=()=>r.gen!==gen||!r.me?0:payWeeks().catch(()=>{}).then(()=>finalize()).then(()=>honors()).then(()=>marksAll()).catch(e=>console.warn('[xmas] prizes',e&&e.message));go();setInterval(go,3600e3)},20000);   /* weeks first: the end-of-event notice is the last word */
   return true};
 FB.reset=()=>{Object.assign(FB,{started:false,raw:null,gold:false,cfgo:{},hits:{},lbh:false,removed:null,roles:{},mt:{},santa:null,rwLive:null,ownerReady:false,queue:Promise.resolve()})};
 /* things the daily quests count, recorded as they happen */

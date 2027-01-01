@@ -98,7 +98,7 @@ const LSK='ich-online:';
 function lsLoad(s){try{const a=JSON.parse(localStorage.getItem(LSK+s)||'[]');a.forEach(r=>cache[s].set(r[kp(s)],r))}catch(_){}}
 const lsTimers={};function lsPersist(s){clearTimeout(lsTimers[s]);lsTimers[s]=setTimeout(()=>{try{localStorage.setItem(LSK+s,JSON.stringify([...cache[s].values()]))}catch(_){}},150)}
 /* ---------- raw state that several stores are built from ---------- */
-const raw={act:{},xboost:{},feat:{},rxh:{},contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
+const raw={pod:null,act:{},xboost:{},feat:{},rxh:{},contrib:{},banned:{},flags:{},boosts:{},slots:{},croles:{},lroles:{},flair:{},xroles:{},users:{},extras:{},avatars:{},admin:{},mods:{},vip:{},mvp:{},discovery:{},mySrv:{},srv:{},chans:{},cats:{},ichBans:{},muted:{},dmm:{},dmReq:{},urooms:{},rooms:{},rmem:{},supp:{},msgs:{},rx:{},online:new Set(),names:{},trial:{},polls:{},emoji:{},lastRead:null};
 const isOwnerId=id=>String(id)===String(ICH.SUPER_ID||'3000');/* v1.24.0: one owner. The owners/ and secretowner/ lists are gone (page and rules) */
 const isAdminId=id=>raw.admin[id]===1||raw.admin[id]===true;
 const isModId=id=>raw.mods[id]===1||raw.mods[id]===true;
@@ -137,7 +137,7 @@ function userRow(id){const u=raw.users[id];if(!u)return null;const st=isObj(u.st
   return {id,username:uname,display:u.deleted?'Deleted User':(txt(st.displayName)||uname),pronouns:txt(st.pronouns),bio:txt(st.description),avatar:Object.assign({glyph:null},colors(uname)),avatarImg:aimg||null,avatarGif:agif,banner,
     nameFont:txt(x.nameFont)||null,nameEffect:txt(x.nameEffect)||null,nameColors:(x.nameColors!=null&&strs(x.nameColors).length)?strs(x.nameColors):null,statusEmoji:typeof x.statusEmoji==='string'?ICH.wf(x.statusEmoji):'',streak:typeof x.streak==='string'&&/^\d{1,5},\d{1,6}$/.test(x.streak)?x.streak:'',
     pbg:typeof x.pbg==='string'?x.pbg.slice(0,40):'none',deco:txt(x.deco)||'none',frame:txt(x.frame)||'none',effect:txt(x.effect)||'none',nameplate:txt(x.nameplate)||'none',nameStyle:txt(x.nameStyle)||'default',bubble:typeof x.bubble==='string'?x.bubble:'none',status,customStatus:txt(st.customStatus),activity:actOf(id),
-    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]).concat(typeof x.halcyon==='number'&&!arr(x.badges).includes('halcyon')?['halcyon']:[]),halcyonAt:typeof x.halcyon==='number'?x.halcyon:0,tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
+    badges:arr(x.badges).concat(isObj(raw.contrib&&raw.contrib[id])&&!arr(x.badges).includes('contributor')?['contributor']:[]).concat(typeof x.halcyon==='number'&&!arr(x.badges).includes('halcyon')?['halcyon']:[]),halcyonAt:typeof x.halcyon==='number'?x.halcyon:0,badgeAt:isObj(x.bdAt)?x.bdAt:null,tz:typeof x.tz==='string'?x.tz.slice(0,40):'',stag:typeof x.stag==='string'?x.stag.slice(0,40):'',stagT:typeof x.stagT==='string'&&/^[A-Za-z0-9]{2,4}$/.test(x.stagT)?x.stagT.toUpperCase():'',stagE:typeof x.stagE==='string'?ICH.cut(x.stagE,16):'',stagC:typeof x.stagC==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.stagC)?x.stagC:'',connections:arr(x.connections),widgets:arr(x.widgets),themeColors:thc||LEGACY_THEMES[st.theme]||null,privacy:x.privacy||null,memberSince:N(u.createdAt)||0,deleted:!!u.deleted,legacy:{style:st}}}
 function refreshUser(id){const r=userRow(id);if(!r)return;{const o=cache.users.get(id);if(!o||o.display!==r.display||o.deleted!==r.deleted)ro.list=null}cache.users.set(id,r);
   /* everybody is in the official server */
   const roles=ichRolesOf(id);
@@ -233,7 +233,7 @@ function ichRolesOf(id){const out=[];if(isOwnerId(id))out.push(santaFor(id)?'ich
   /* v1.19 Supporter (supporters/<id>, set by 3000 only) */if(isObj(raw.supp[id]))out.push('ich_supporter');
   /* v1.20 Contributor (contributors/<id>, set by 3000 only) */if(isObj(raw.contrib[id]))out.push('ich_contributor');
   return out}
-const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color]):[];
+const WINTER=()=>ICH.XMAS&&ICH.XMAS.ROLES?Object.entries(ICH.XMAS.ROLES).map(([k,r])=>[k,r.name,r.color,r]):[];
 function buildOfficial(){const sid=OFFICIAL;
   setSeg('servers','ich:server',[{id:sid,name:'Itsuki’s Chat Hub',ownerId:String(ICH.SUPER_ID||'3000'),official:true,open:true,community:true,createdAt:0,desc:'The official server.',icon:{c1:'#7f1d1d',c2:'#ef4444',text:'ICH'},boosts:boostCount(OFFICIAL),memberCount:ro.ready?roster().length:undefined,
     /* v1.20.1: ICH's own tag is [SUKI] with a blossom until an owner changes it */
@@ -254,7 +254,7 @@ function buildOfficial(){const sid=OFFICIAL;
     {id:'ich_supporter',serverId:sid,name:'Supporter',color:'#f5c542',pos:950,hoist:true,perms:{},supporter:true},
     {id:'ich_contributor',serverId:sid,name:'Contributor',color:'#3fd0c9',pos:945,hoist:true,perms:{},contributor:true},
   ].concat(['r3','r2','r1'].filter(tierLook).map((k,i)=>Object.assign({},tierLook(k),{id:'ich_pd_'+k,serverId:sid,pos:954-i/* over the Supporter role their owners also have */,hoist:true,perms:{}})),crList().filter(r=>!r.shop).map((r,i)=>({id:'ich_cr_'+r.id.replace(/\s+/g,'_'),serverId:sid,name:r.name,color:r.color,pos:900-i,hoist:true,perms:{}})),
-    WINTER().map(([k,n,c],i)=>({id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:k==='special'?610:600-i,hoist:true,perms:{},winter:true}))/* v1.20.1: Special Snowflake is the top Christmas role */,
+    WINTER().map(([k,n,c,r],i)=>Object.assign({},r.look,{id:'ich_wr_'+k,serverId:sid,name:n,color:c,pos:r.rank?951/* under the bought roles, over Supporter */:k==='special'?610:600-i,hoist:true,perms:{},winter:true}))/* v1.20.1: Special Snowflake is the top Christmas role */,
     FLAIRS.map(([k,n,c],i)=>({id:'ich_fl_'+k,serverId:sid,name:n,color:c,pos:500-i,hoist:true,perms:{}}))));
   Object.keys(raw.users).forEach(refreshUser)}
 /* ---------- v1.11 server boosts: Nitro includes 2. ich2/boostSlots/<me>/<0|1> = server, ich2/boosts/<server>/<me>_<slot> = true.
@@ -933,6 +933,7 @@ R.start=async function(me,uid){ME=String(me);UID=uid;R.gen++;
   /* v1.19 Supporter role */listenRaw('supporters',(v,err)=>{if(err)return;raw.supp=isObj(v)?v:{};buildOfficial()});
   /* v1.20.1 the official server's tag */listenRaw('ich2/ichTag',(v,err)=>{if(err)return;raw.ichTag=isObj(v)?v:null;buildOfficial()});
   /* v1.20 Contributor role (+ badge) */listenRaw('contributors',(v,err)=>{if(err)return;const was=raw.contrib;raw.contrib=isObj(v)?v:{};buildOfficial();new Set(Object.keys(was||{}).concat(Object.keys(raw.contrib))).forEach(id=>{if(raw.users[id])refreshUser(id)})});
+  /* v1.30.5 who placed where in Winterfest (xmas/pod, 3000 only writes it): the badges' text */listenRaw('xmas/pod',(v,err)=>{if(err)return;raw.pod=isObj(v)?v:null;entRows();emit('presence','names')});
   /* v1.18 winter roles (the Christmas Wheel) */listenRaw('xmas/role',(v,err)=>{if(err)return;raw.xroles=isObj(v)?v:{};buildOfficial()});
   raw.names=raw.names||{};
   listenRaw('ich2/users',v=>{v=v||{};const prev=raw.extras||{};raw.extras=v;
@@ -1011,11 +1012,14 @@ R.start=async function(me,uid){ME=String(me);UID=uid;R.gen++;
 };
 function discRows(){setSeg('servers','disc',Object.entries(raw.discovery).filter(([sid,x])=>isObj(x)&&!srvSubs.has(sid)).map(([sid,x])=>({id:sid,name:String(x.name||'Server'),desc:String(x.desc||''),ownerId:'',createdAt:N(x.at)||0,community:true,discoverOnly:true,memberCount:N(x.members)||0,tags:String(x.tags||''),category:String(x.cat||''),
   icon:Object.assign({text:typeof x.icon==='string'&&x.icon?x.icon:String(x.name||'S').slice(0,2).toUpperCase()},colors(x.name),typeof x.img==='string'&&x.img?{img:x.img}:{})})))}
+/* this Nitro is the top 10 prize (not the 3 days bought with Orbs) */
+const podNitro=(id,u)=>{const p=raw.pod&&isObj(raw.pod.r)&&raw.pod.r[id];return !!p&&p.nt===u};
 function entRows(){const rows=[];new Set(Object.keys(raw.vip).concat(Object.keys(raw.mvp))).forEach(id=>{if(mvpOn(id))rows.push({id,tier:'nitro',legacy:'mvp',since:typeof raw.mvp[id]==='number'?raw.mvp[id]:0,source:'v54'});else if(vipOn(id))rows.push({id,tier:'basic',legacy:'vip',since:0,source:'v54'})});
   const t=Date.now()+SKEW,have=new Set(rows.filter(r=>r.tier==='nitro').map(r=>r.id));
-  Object.entries(raw.trial).forEach(([id,u])=>{if(typeof u!=='number'||u<=t||have.has(id))return;const i=rows.findIndex(r=>r.id===id);if(i>=0)rows.splice(i,1);rows.push({id,tier:'nitro',legacy:'trial',since:u-259200000-SKEW,until:u-SKEW,source:'orbs'})});
+  Object.entries(raw.trial).forEach(([id,u])=>{if(typeof u!=='number'||u<=t||have.has(id))return;const i=rows.findIndex(r=>r.id===id);if(i>=0)rows.splice(i,1);rows.push({id,tier:'nitro',legacy:'trial',since:podNitro(id,u)?raw.pod.at-SKEW:u-259200000-SKEW,until:u-SKEW,source:podNitro(id,u)?'prize':'orbs'})});
   setSeg('entitlements','ent',rows)}
 R.online=new Set();
+R.pod=()=>raw.pod||null;
 /* v1.30.2: ICH's member list (js/features/servers.js) */
 Object.assign(R,{roster,wantOnline,stubUser,rosterReady:()=>ro.ready});
 /* v1.19: the Supporter role. Only the site owner (3000) can change it; the database refuses anyone else. */

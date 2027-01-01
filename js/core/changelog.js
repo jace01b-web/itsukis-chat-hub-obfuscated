@@ -1,6 +1,12 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.30.5',date:'January 1, 2027',title:'Winterfest prizes',items:[
+    ['new','The top 10 of Winterfest also get the Winterfest 2026 Top 10 role and 2 weeks of Nitro when the event ends.'],
+    ['new','You get every badge from your place down: #1 gets Gold, Silver, Bronze and Top 10, #2 gets Silver, Bronze and Top 10, and so on.'],
+    ['new','Badges say what they’re for: your place, the year and the day you got it. Point at one to see.'],
+    ['new','Snowflake badges for earning 5,000, 10,000, 25,000, 50,000, 75,000 and 100,000 Snowflakes. Your progress is under Leaderboard > All event.'],
+    ['new','Every profile badge has been redrawn.']]},
   {v:'1.30.4',date:'January 1, 2027',title:'#staff-announcements',items:[
     ['new','#staff-announcements: news from the staff, right under #announcements. Everyone can read and react.'],
     ['new','Mods, admins and Sakura Royalty can post there. Staff news no longer has to go in #shitpost.']]},

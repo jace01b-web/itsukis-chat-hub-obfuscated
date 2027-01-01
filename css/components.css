@@ -32,6 +32,7 @@
 .frame-gold{box-shadow:0 0 0 2px #d4a017,0 0 14px rgba(212,160,23,.5)!important}.frame-neon{box-shadow:0 0 0 2px #ff2bd6,0 0 18px rgba(255,43,214,.55),inset 0 0 18px rgba(0,255,255,.12)!important}
 .frame-glass{box-shadow:0 0 0 1px rgba(255,255,255,.45),inset 0 0 30px rgba(255,255,255,.08)!important}.frame-thorn{box-shadow:0 0 0 2px #3f7d2a,0 0 0 5px rgba(63,125,42,.35)!important}.frame-ember{box-shadow:0 0 0 2px #ff6a00,0 0 16px rgba(255,106,0,.5)!important}
 .fr-sample,.fx-sample{width:64px;height:48px;border-radius:8px;background:var(--bg-card);position:relative;border:1px solid var(--border)}.fr-sample.lg,.fx-sample.lg{width:120px;height:80px}.sw{width:56px;height:56px;border-radius:8px}
+.bdg-i{display:block;object-fit:contain;-webkit-user-drag:none}
 .bdgs{display:inline-flex;gap:2px;background:rgba(0,0,0,.25);padding:1px 4px;border-radius:var(--r-sm);vertical-align:middle;margin-left:6px}.bdg{display:inline-grid}
 .crown{color:var(--yellow);margin-left:4px;display:inline-grid;vertical-align:middle}.mutedic{color:var(--red);margin-left:4px;display:inline-grid;vertical-align:middle}
 .rolechip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:var(--r-sm);background:var(--bg-hover);font-size:var(--fs-sm)}.rolechip i{width:12px;height:12px;border-radius:50%}.rolechip button{display:grid;color:var(--text-muted)}.rdot{width:12px;height:12px;border-radius:50%;flex:none}
@@ -131,7 +132,7 @@ html.ich-away *,html.ich-away *::before,html.ich-away *::after,html.ich-away.ich
 .msep{margin:4px 0}
 .modal{background:var(--bg-modal);border:0;border-radius:var(--r-md);box-shadow:var(--shadow-lg)}.modal-head h2{font-size:var(--fs-xl);font-weight:700}.modal-foot{background:var(--bg-modal-foot);padding:16px}
 .popout{background:var(--bg-float);border:0;border-radius:var(--r-md);box-shadow:var(--shadow),0 0 0 1px var(--border)}
-.tip{background:var(--bg-float);color:var(--text-2);font-size:var(--fs-md);font-weight:600;padding:8px 12px;border-radius:5px;box-shadow:var(--shadow)}
+.tip{white-space:pre;line-height:1.4;background:var(--bg-float);color:var(--text-2);font-size:var(--fs-md);font-weight:600;padding:8px 12px;border-radius:5px;box-shadow:var(--shadow)}
 .toast{background:var(--bg-float);border:0;box-shadow:var(--shadow);border-radius:var(--r-sm)}
 .opt{background:var(--bg-card);border-radius:var(--r-sm)}.opt:hover{background:var(--bg-card-hover)}
 .chip.offer{background:var(--accent)}

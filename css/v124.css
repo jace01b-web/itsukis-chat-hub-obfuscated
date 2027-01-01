@@ -1,11 +1,11 @@
 /* css/v124.css - v1.24.0: bigger badges, backgrounds, style presets, stats, milestones, role pings, My Music */
 /* badges on profiles (they were 14 px) */
 .pcard .bdgs{gap:4px;padding:3px 6px;border-radius:8px;vertical-align:middle}
-.pcard .bdg svg,.pcard .bdg .ic{width:20px;height:20px;display:block}
-.pcard.pc-full .bdg svg,.pcard.pc-full .bdg .ic{width:24px;height:24px}
+.pcard .bdg :is(svg,.bdg-i),.pcard .bdg .ic{width:20px;height:20px;display:block}
+.pcard.pc-full .bdg :is(svg,.bdg-i),.pcard.pc-full .bdg .ic{width:24px;height:24px}
 .pcard .pc-user{row-gap:6px}
-.sd-badge-row svg,.sd-pmeta .bdg svg{width:20px;height:20px}
-.ot-card .bdg svg{width:18px;height:18px}
+.sd-badge-row svg,.sd-pmeta .bdg :is(svg,.bdg-i){width:20px;height:20px}
+.ot-card .bdg :is(svg,.bdg-i){width:18px;height:18px}
 .srv-ms{display:inline-grid;margin-left:6px;flex:none}.srv-ms svg{width:18px;height:18px;display:block}
 /* role pings */
 .role-mention{cursor:pointer}
@@ -53,5 +53,5 @@
 .bdg-more{border:0;border-radius:6px;padding:0 6px;height:20px;background:rgba(255,255,255,.14);color:var(--text);font:700 12px/20px "Noto Sans",system-ui,sans-serif;cursor:pointer}
 .themed .bdg-more{color:#fff}.bdg-more:hover,.bdg-more:focus-visible{background:rgba(255,255,255,.26)}
 /* rows in the friends list: small badges, at most 7 (all of them are on the profile) */
-.frow .bdg svg{width:16px;height:16px;display:block}.frow .bdgs .bdg:nth-child(n+8){display:none}
+.frow .bdg :is(svg,.bdg-i){width:16px;height:16px;display:block}.frow .bdgs .bdg:nth-child(n+8){display:none}
 .sc-row>.sc-two{display:flex;flex:none;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}

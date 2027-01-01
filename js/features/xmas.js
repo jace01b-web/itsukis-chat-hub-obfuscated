@@ -348,9 +348,12 @@ function lbTab(){const top=XS.top||{},me=meId(),L={wk:['This week',top.wk],all:[
   const v=V();
   return '<div class="xm-pills">'+Object.entries(L).map(([k,[l]])=>'<button class="xm-pill'+(XS.lb===k?' on':'')+'" data-act="xmLb" data-k="'+k+'">'+l+'</button>').join('')+'</div>'+
     '<div class="xm-lb">'+(XS.top===null?'<p class="muted pad">Loading…</p>':rows||'<p class="muted pad">Nobody here yet. Be the first!</p>')+'</div>'+
-    prizeCard(XS.lb,list,me)+
+    prizeCard(XS.lb,list,me)+(XS.lb==='all'?marksCard():'')+
     '<p class="muted sm">Top 50. ICH staff aren’t ranked. '+(XS.lb==='srv'?'Servers: the most active public (Discover) servers this week.':'Prizes are added to your Orbs automatically.')+'</p>'+
     '<div class="xm-card-row"><span><b>Hide me from leaderboards</b><small>You still earn everything.</small></span>'+ui().toggle(!!v.hide,'xmHide','')+'</div>'}
+/* v1.30.5 badges for Snowflakes earned in the whole event */
+function marksCard(){if(!E.marks||!ART().badgeSvg)return '';const n=num(V().sf);return '<div class="xm-sec-h"><h3>Snowflake badges</h3><span class="muted">You’ve earned '+fmtN(n)+'. Spending doesn’t lower it.</span></div><div class="xm-marks">'+
+  E.marks.map(([m,k])=>{const on=n>=m;return '<div class="xm-mark'+(on?' on':'')+'">'+ART().badgeSvg(k,44)+'<b>'+fmtN(m)+'</b>'+(on?'<small class="ok">Yours</small>':'<small>'+Math.floor(n/m*100)+'%</small>')+'</div>'}).join('')+'</div>'}
 /* v1.21.3 what each board pays (E.lbPrizes), and what you'd win where you are now */
 function prizeCard(tab,list,me){const P=(E.lbPrizes||{})[tab];if(!P||!P.length)return '';
   const rk=a=>a[0]===a[1]?'#'+a[0]:'#'+a[0]+'–'+a[1];
@@ -358,8 +361,9 @@ function prizeCard(tab,list,me){const P=(E.lbPrizes||{})[tab];if(!P||!P.length)r
   const mine=list.findIndex(x=>String(x.id)===String(me)),pz=mine<0?null:P.find(a=>mine+1>=a[0]&&mine+1<=a[1]);
   const flake=k=>(ICH.Catalog&&ICH.Catalog.BADGES&&ICH.Catalog.BADGES[k]&&ICH.Catalog.BADGES[k].svg)||'';
   return '<div class="xm-prizes"><div class="xm-prizes-h">'+icon('trophy',16)+'<b>Prizes</b><small>'+when+'</small></div><div class="xm-prizes-l">'+
-    P.map(a=>{const it=a[3]&&X.ITEMS[a[3]];return '<div class="xm-prize'+(a[0]===1?' first':'')+'"><span class="xm-prize-r">'+rk(a)+'</span><span class="xm-prize-o">'+ORB_SVG+fmtN(a[2])+'</span>'+(it?'<span class="xm-prize-b" title="'+esc(it.desc||'')+'">'+flake(it.key)+esc(it.name)+'</span>':'')+'</div>'}).join('')+'</div>'+
-    (pz?'<div class="xm-prize-you">You’re <b>#'+(mine+1)+'</b> right now: that’s '+fmtN(pz[2])+' Orbs'+(pz[3]&&X.ITEMS[pz[3]]?' and the '+esc(X.ITEMS[pz[3]].name)+' badge':'')+' if it holds.</div>':'')+'</div>'}
+    P.map(a=>{const it=a[3]&&X.ITEMS[a[3]],H=tab==='all'&&a[0]<=10?E.honors:null,bs=H?H.badges.filter(([to])=>a[0]<=to).map(b=>b[1]):[];if(H)return '<div class="xm-prize'+(a[0]===1?' first':'')+'"><span class="xm-prize-r">'+rk(a)+'</span><span class="xm-prize-o">'+ORB_SVG+fmtN(a[2])+'</span><span class="xm-prize-b" title="'+esc(bs.map(k=>X.ITEMS['bd_'+k].name).join(', '))+'">'+bs.map(flake).join('')+(bs.length>1?'':esc(it.name))+'</span></div>';return '<div class="xm-prize'+(a[0]===1?' first':'')+'"><span class="xm-prize-r">'+rk(a)+'</span><span class="xm-prize-o">'+ORB_SVG+fmtN(a[2])+'</span>'+(it?'<span class="xm-prize-b" title="'+esc(it.desc||'')+'">'+flake(it.key)+esc(it.name)+'</span>':'')+'</div>'}).join('')+'</div>'+
+    (tab==='all'&&E.honors?'<div class="xm-prize-ten"><b>Top 10 also get</b><span class="xm-role">'+ui().roleFx('<b style="color:'+X.ROLES.top10.color+'">'+esc(X.ROLES.top10.name)+'</b>',Object.assign({color:X.ROLES.top10.color},X.ROLES.top10.look),true)+'</span><span>role</span><span class="xm-prize-n">'+icon('nitro',16)+(E.honors.nitroDays/7)+' weeks of Nitro</span></div>':'')+
+    (pz?'<div class="xm-prize-you">You’re <b>#'+(mine+1)+'</b> right now: that’s '+fmtN(pz[2])+' Orbs'+(pz[3]&&X.ITEMS[pz[3]]?(tab==='all'&&mine<10&&E.honors?', your badges, the Top 10 role and Nitro':' and the '+esc(X.ITEMS[pz[3]].name)+' badge'):'')+' if it holds.</div>':'')+'</div>'}
 /* the Snowflakes for an opened Secret Santa gift count the Christmas boost (x15 on Christmas Day), like the reward itself */
 const santaSF=()=>E.santa.sf*BOOST();
 const santaFrom=g=>{const f=g&&g.from;const u=f&&f.id&&S().user(f.id);return (u&&u.username)||(f&&f.username)||'your Secret Santa'};

@@ -90,6 +90,12 @@ const EVENT = {
     wk: [[1, 1, 3000, 'bd_wf26week'], [2, 2, 2000, null], [3, 3, 1500, null], [4, 10, 750, null], [11, 25, 300, null]],
     hits: [[1, 1, 5000, 'bd_wf26mvp'], [2, 2, 3000, null], [3, 3, 2000, null], [4, 10, 750, null]],
   },
+  /* v1.30.5 what the top 10 of the whole event also get, once, from 3000's page (honors() in xmas-fb.js): every badge from their own place
+     down (#1 has all four), the top 10 role, and free Nitro. nitroTop = how many places get it. */
+  honors: { badges: [[1, 'wf26gold'], [2, 'wf26silver'], [3, 'wf26bronze'], [10, 'wf26top10']], role: 'top10', nitroTop: 10, nitroDays: 14 },
+  /* badges for Snowflakes earned in the whole event (spending doesn't lower it). The same numbers are fixed in the database rules
+     (tools/rules_v1240.js, part 22): change them in both places. */
+  marks: [[5000, 'wf26s5k'], [10000, 'wf26s10k'], [25000, 'wf26s25k'], [50000, 'wf26s50k'], [75000, 'wf26s75k'], [100000, 'wf26s100k']],
   /* ---- anti-cheat ---- */
   cheat: { onePerNetwork: true, capStreakDays: 5, repeatFlag: 10 },
   /* ---- backend pacing ---- */
@@ -228,6 +234,12 @@ const ITEMS = {
   bd_wf26top10:   { type: 'bd', key: 'wf26top10', name: 'Top 10 Snowflake', desc: 'Top 10 of Winterfest 2026.' },
   bd_wf26week:    { type: 'bd', key: 'wf26week', name: 'Weekly Champion', desc: '#1 of a Winterfest 2026 week.' },
   bd_wf26mvp:     { type: 'bd', key: 'wf26mvp', name: 'Snowball MVP', desc: 'The most snowball hits of Winterfest 2026.' },
+  bd_wf26s5k: { type: 'bd', key: 'wf26s5k', name: '5,000 Snowflakes', desc: 'Earned 5,000 Snowflakes in Winterfest 2026.' },
+  bd_wf26s10k: { type: 'bd', key: 'wf26s10k', name: '10,000 Snowflakes', desc: 'Earned 10,000 Snowflakes in Winterfest 2026.' },
+  bd_wf26s25k: { type: 'bd', key: 'wf26s25k', name: '25,000 Snowflakes', desc: 'Earned 25,000 Snowflakes in Winterfest 2026.' },
+  bd_wf26s50k: { type: 'bd', key: 'wf26s50k', name: '50,000 Snowflakes', desc: 'Earned 50,000 Snowflakes in Winterfest 2026.' },
+  bd_wf26s75k: { type: 'bd', key: 'wf26s75k', name: '75,000 Snowflakes', desc: 'Earned 75,000 Snowflakes in Winterfest 2026.' },
+  bd_wf26s100k: { type: 'bd', key: 'wf26s100k', name: '100,000 Snowflakes', desc: 'Earned 100,000 Snowflakes in Winterfest 2026.' },
   /* v1.18 limited-time badges: the Christmas Wheel, spinning it, and being here on the holidays */
   bd_wf26lucky:   { type: 'bd', key: 'wf26lucky', name: 'Lucky Spinner', desc: 'Hit the rarest badge on the Christmas Wheel (Winterfest 2026).' },
   bd_wf26bell:    { type: 'bd', key: 'wf26bell', name: 'Jingle Bell', desc: 'Won on the Christmas Wheel (Winterfest 2026).' },
@@ -397,6 +409,8 @@ const ROLES = {
   special:   { name: 'Special Snowflake', color: '#8fd8ff', until: ct(2026, 12, 26, 0, 0) },
   /* v1.21: the Snowflake Shop's Hot Chocolate role */
   cocoa:     { name: 'Hot Chocolate', color: '#b5713f' },
+  /* v1.30.5: only for the top 10 of the event, given by honors(). Not on the wheel, not in the shop. */
+  top10:     { name: 'Winterfest 2026 Top 10', color: '#8fd8ff', rank: true, look: { c2: '#ffffff', c3: '#b9a2ff', fx: 'shine', ic: '❄️' } },
 };
 /* prizes: o = Orbs, s = Snowflakes, r = a winter role, i = an item (b = the badge key when the item is a badge) */
 const WHEEL_PRIZES = {

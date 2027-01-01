@@ -434,3 +434,12 @@ html.xm-xday .xm-snowlayer i:nth-child(3n){background:#ffe58a;opacity:.55;box-sh
 .xm-santa-row input[type=range]{--accent:var(--xm-gold,#e6b422)}.xm-santa-row input[type=range]:disabled{opacity:.5;cursor:not-allowed}
 .xm-santa-row b{font-variant-numeric:tabular-nums}
 .xm-set{display:flex;flex-direction:column;gap:12px}
+
+/* v1.30.5 the top 10's extras, Snowflake badges, the new badge pictures */
+.xm-prize-ten{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(143,216,255,.1);font-size:13px}
+.xm-prize-n{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#f47fff;margin-left:4px}
+.xm-prize-b .bdg-i{width:22px;height:22px;flex:none}
+.xm-marks{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+.xm-mark{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border)}
+.xm-mark .bdg-i{width:44px;height:44px}.xm-mark:not(.on) .bdg-i{filter:grayscale(.9) opacity(.5)}.xm-mark b{font-size:14px}.xm-mark small{font-size:12px;color:var(--text-muted);font-weight:700}.xm-mark small.ok{color:#4fd18b}
+@media(max-width:700px){.xm-marks{grid-template-columns:repeat(3,1fr)}}
