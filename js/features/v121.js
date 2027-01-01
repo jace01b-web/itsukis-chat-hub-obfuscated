@@ -372,7 +372,8 @@ if(ICH.settingsSections){ICH.settingsSections.whatsnew=function(){const L=ICH.UP
       (e.items||[]).map(([k,t])=>'<li class="wn-'+esc(k)+'"><span class="wn-tag">'+(k==='fix'?'Fixed':k==='chg'?'Changed':'New')+'</span><span>'+esc(t)+'</span></li>').join('')+'</ul></div>').join('')}}
 /* v1.21.1: after an update, Settings opens on What's New until you've looked at it. "Seen" is saved to your account
    (pref seenVer = ich2/prefs/<you>/seenVer), so it follows you to other devices and browsers. */
-const VER=String(ICH.VERSION||'');let verReady=false;
+/* v1.30.4: it goes by the newest entry in the log, number for number: 1.30.4 is not 1.30.3. A version without an entry says nothing. */
+const VER=String((ICH.UPDATE_LOG&&ICH.UPDATE_LOG[0]||{}).v||ICH.VERSION||'');let verReady=false;
 const unseen=()=>{if(!verReady||!S().meId())return false;const v=S().pref('seenVer',null);return v!==VER};
 ICH.defaultSettingsSec=()=>unseen()?'whatsnew':null;
 function markSeen(){if(!verReady||!unseen())return;try{S().setPref('seenVer',VER)}catch(_){}lsSet('ich-seen-ver',VER);setTimeout(()=>ICH.Shell&&ICH.Shell.renderChrome&&ICH.Shell.renderChrome(),50)}

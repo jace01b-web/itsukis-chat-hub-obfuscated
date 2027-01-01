@@ -1,6 +1,9 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.30.4',date:'January 1, 2027',title:'#staff-announcements',items:[
+    ['new','#staff-announcements: news from the staff, right under #announcements. Everyone can read and react.'],
+    ['new','Mods, admins and Sakura Royalty can post there. Staff news no longer has to go in #shitpost.']]},
   {v:'1.30.2',date:'December 30, 2026',title:'The member list, like Discord',items:[
     ['fix','ICH\'s Offline count is everybody now, and the same on every device. It only counted the people your browser had loaded.'],
     ['new','The member list goes by name: signs like ! first, then numbers, then A to Z. That goes for every group, in every server.'],

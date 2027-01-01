@@ -42,6 +42,8 @@ const OFFICIAL='ich';
 const ICH_CHANNELS=[
   {id:'global',cid:'general',name:'general',cat:'text',type:'text',pos:0,topic:'The main chat. Everyone is here.'},
   {id:'announcements',cid:'announcements',name:'announcements',cat:'text',type:'announce',pos:1,topic:'Updates from the owners.',locked:true,gate:'owner'},
+  /* v1.30.4: #staff-announcements: everyone reads, mods and up and Sakura Royalty post (the rules check it) */
+  {id:'staffann',cid:'staff-announcements',name:'staff-announcements',cat:'text',type:'announce',pos:1.5,topic:'News from the staff and Sakura Royalty. Everyone reads and reacts.',locked:true,royal:true},
   /* v1.21.2: #reports, in its own Support category: bugs, problems with the site and rule-breakers. 1 message every 6 hours,
      like #suggestions (the rules keep the timer in ich2/slow/reports). Reporting someone privately is still Report on a message. */
   {id:'reports',cid:'reports',name:'reports',cat:'support',type:'text',pos:0,topic:'Report bugs, problems with the site and rule-breakers. Slowmode: 1 message every 6 hours.',slow:21600000,hint:'One report per message: what happened, where, and who (a screenshot helps). To report someone privately, use Report on their message instead.'},
@@ -70,7 +72,7 @@ const ICH_CHANNELS=[
   {id:'anime',cid:'anime',name:'anime',cat:'community',type:'text',pos:3.9,topic:'Anime and manga: what you’re watching, recommendations, fan art. Put spoilers in ||spoiler tags||.',anime:true},
   {id:'ich_voice',cid:'voice',name:'General Voice',cat:'voice',type:'voice',pos:0,topic:'Talk with everyone.'}];
 const ICH_CATS=[['text','Text Channels',0],['community','Community',1],['support','Support',2],['voice','Voice Channels',3]];   /* v1.21.2: Support (#reports) */
-const ICH_TEXT_KEYS=['global','announcements','shitpost','chill','spam','polls','gamenight','promote','suggestions','reports','staffpolls','winter','music','art','memes','ytvids','anime'];
+const ICH_TEXT_KEYS=['global','announcements','staffann','shitpost','chill','spam','polls','gamenight','promote','suggestions','reports','staffpolls','winter','music','art','memes','ytvids','anime'];
 const SLOW_KEYS=new Set(['promote','suggestions','reports']);/* channels with a 6-hour slowmode (timer: ich2/slow/<key>/<id>) */
 /* is #winter-chat open? (Winterfest is live; the live dates come from xmas/pub/live via R.setXmasLive) */
 const winterOn=()=>{const X=ICH.XMAS;return !!(X&&X.phase(Date.now()+SKEW,R.xmasLive)==='live')};
@@ -238,7 +240,7 @@ function buildOfficial(){const sid=OFFICIAL;
     tag:raw.ichTag&&typeof raw.ichTag.t==='string'&&/^[A-Za-z0-9]{2,4}$/.test(raw.ichTag.t)?raw.ichTag.t.toUpperCase():(raw.ichTag&&raw.ichTag.t===''?'':'SUKI'),tagE:raw.ichTag&&typeof raw.ichTag.e==='string'?ICH.cut(raw.ichTag.e,16):(raw.ichTag&&raw.ichTag.t?'':'🌸'),tagC:raw.ichTag&&typeof raw.ichTag.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(raw.ichTag.c)?raw.ichTag.c:(raw.ichTag&&raw.ichTag.t?'':'#ff8fc8')}]);
   const me=ME,can=g=>g==='vip'?(isOwnerId(me)||vipOn(me)||mvpOn(me)):g==='mvp'?(isOwnerId(me)||mvpOn(me)):g==='mod'?modUp(me):true;
   const rows=[];ICH_CATS.forEach(([c,n,p])=>rows.push({id:catId(sid,c),catId:c,serverId:sid,name:n,type:'category',pos:p,parent:null,builtin:true}));
-  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,staffPolls:!!c.staffPolls,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes,yt:!!c.yt,anime:!!c.anime})});
+  ICH_CHANNELS.forEach(c=>{if(c.gate&&!can(c.gate))return;if(c.event&&!winterOn())return;rows.push({id:c.id,cid:c.cid,serverId:sid,name:c.name,type:c.type,pos:c.pos,parent:catId(sid,c.cat),topic:c.topic,locked:!!c.locked,royal:!!c.royal,gate:c.gate||null,builtin:true,pollsOnly:!!c.pollsOnly,staffPolls:!!c.staffPolls,slow:c.slow||0,hint:c.hint||'',semi:!!c.semi,spam:!!c.spam,gamenight:!!c.gamenight,art:!!c.art,music:!!c.music,memes:!!c.memes,yt:!!c.yt,anime:!!c.anime})});
   setSeg('channels','ich:builtin',rows);
   const R0={viewChannels:true,sendMessages:true,readHistory:true,addReactions:true,attachFiles:true,embedLinks:true,connect:true,speak:true,video:true/* v1.21.5: camera + screen share in ICH voice */,changeNickname:false,createInvite:false};
   setSeg('roles','ich:roles',[{id:'r_everyone_'+sid,serverId:sid,name:'@everyone',color:'',pos:0,perms:R0},

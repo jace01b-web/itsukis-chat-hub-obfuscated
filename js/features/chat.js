@@ -170,11 +170,12 @@ function intro(ctx){
   return '<div class="intro"><div class="gicon big">'+icon(ctx.ch.type==='announce'?'mega':'hash',40)+'</div><h2>Welcome to #'+esc(ctx.ch.name)+'!</h2><p>This is the start of the #'+esc(ctx.ch.name)+' channel.</p></div>';
 }
 /* ---------- composer ---------- */
+const royalty=id=>{const R=ICH.MODE==='online'&&ICH.Remote,r=R&&R.shopRole?R.shopRole(id):null;return !!r&&r.pk==='r3'};
 function composerState(ctx){
   const me=S().meId();
   if(ctx.ch){const sid=ctx.ch.serverId;
     if(S().isBanned(sid,me))return 'You are banned from chatting in this server.';
-    if(ctx.ch.locked&&!S().can(sid,me,'manageMessages'))return 'Only staff can post in this channel.';
+    if(ctx.ch.locked&&!S().can(sid,me,'manageMessages')&&!(ctx.ch.royal&&royalty(me)))return ctx.ch.royal?'Only staff and Sakura Royalty can post here. You can still react.':'Only staff can post in this channel.';
     if(S().isMuted(sid,me)){const m=S().mute(sid,me);return 'You are muted in this server'+(m.until?' until '+ICH.time(m.until):'')+'. You can still use DMs and other servers.'}
     if(!S().can(sid,me,'sendMessages'))return 'You do not have permission to send messages in this channel.';
     if(Chat.gate){const g=Chat.gate(ctx);if(g)return g}}
