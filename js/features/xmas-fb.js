@@ -393,10 +393,13 @@ setInterval(()=>{if(FB.started&&FB.raw&&badgesDue(base(),now()).some(([k])=>!FB.
 
 /* ---------------- leaderboards (read straight from the database) ---------------- */
 function staffish(id){const St=S();if(String(id)===String(ICH.SUPER_ID||'3000'))return true;try{return !!(St.isOwner&&St.isOwner(id))||!!(St.isIchStaff&&St.isIchStaff(id))}catch(_){return false}}
+/* v1.30.7 ties: the same number = the same place, and the next place counts everybody above it (1, 1, 3). Each row gets p; a tie at the very
+   end of the board stays together, so a board can be a little longer than E.lb.size. */
+const placed=l=>{let p=0;l.forEach((x,i)=>{if(!i||x.n!==l[i-1].n)p=i+1;x.p=p});return l.filter(x=>x.p<=E.lb.size)};
 async function top(){const r=R(),w=weekN(now());const q=async p=>{try{return (await r.getT(p,10000))||{}}catch(_){return {}}};
   const [all,wk,hits,hide,rem,ban]=await Promise.all([q('xmas/lb'),q('xmas/lbw/'+w),q('xmas/lbs'),q('xmas/lbh'),q('xmas/removed'),q('banned')]);
   const keep=id=>!hide[id]&&ban[id]!==true&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
-  const list=o=>Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n).slice(0,E.lb.size);
+  const list=o=>placed(Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n));
   const out={wk:list(wk),all:list(all),hits:list(hits)};list(all).slice(0,40).forEach(x=>{if(!S().user(x.id)&&r.wantUser)r.wantUser(x.id)});return out}
 FB.top=top;
 
@@ -438,10 +441,10 @@ const prizeOf=(tab,rank)=>{for(const [a,b,o,i] of ((E.lbPrizes||{})[tab]||[]))if
 async function ranked(path){const r=R();const q=async p=>{try{return (await r.getT(p,10000))||{}}catch(_){return {}}};
   const [o,hide,rem,ban]=await Promise.all([q(path),q('xmas/lbh'),q('xmas/removed'),q('banned')]);
   const keep=id=>!hide[id]&&ban[id]!==true/* v1.30.5: a suspended account wins nothing */&&!(rem[id]&&(rem[id].lb||rem[id].event))&&!staffish(id);
-  return Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n).slice(0,E.lb.size)}
+  return placed(Object.entries(o).filter(([id,n])=>keep(id)&&num(n)>0).map(([id,n])=>({id,n:num(n)})).sort((a,b)=>b.n-a.n))}
 /* adds the prizes of one board to a payout: pay[id] = {o, items, best:[rank,tab]} */
-function addPrizes(pay,list,tab){list.forEach((x,k)=>{const p=prizeOf(tab,k+1);if(!p)return;const e=pay[x.id]||(pay[x.id]={o:0,items:[],rank:0,tab:''});
-  e.o+=p.o;if(p.i)e.items.push(p.i);if(!e.rank||tab!=='hits'){e.rank=k+1;e.tab=tab}})}
+function addPrizes(pay,list,tab){list.forEach(x=>{const p=prizeOf(tab,x.p);if(!p)return;const e=pay[x.id]||(pay[x.id]={o:0,items:[],rank:0,tab:''});
+  e.o+=p.o;if(p.i)e.items.push(p.i);if(!e.rank||tab!=='hits'){e.rank=x.p;e.tab=tab}})}
 /* one write: badges + inventory rows + each winner's Orbs (read fresh, added, capped like every grant) */
 /* claims the mark first (with a random token) and pays only if that claim survived: 3000 in two tabs can't pay twice.
    A claim that never got paid (the tab closed mid-way) is retried after 10 minutes. */
@@ -458,7 +461,7 @@ async function payout(pay,mark,code,src){const r=R(),key=Object.keys(mark)[0],to
 const isSuper=()=>meId()===String(ICH.SUPER_ID||'3000');
 async function finalize(){if(!isSuper()||phase()!=='recap')return;const r=R();let f=null;try{f=await r.getT('xmas/final',8000)}catch(_){return}if(!unpaid(f))return;
   const [all,hits]=await Promise.all([ranked('xmas/lb'),ranked('xmas/lbs')]),pay={};addPrizes(pay,hits,'hits');addPrizes(pay,all,'all');
-  try{await payout(pay,{'xmas/final':{at:SV,top:all.slice(0,10)}},'e','top')}catch(e){console.warn('[xmas] finalize',e)}}
+  try{await payout(pay,{'xmas/final':{at:SV,top:all.filter(x=>x.p<=10)}},'e','top')}catch(e){console.warn('[xmas] finalize',e)}}
 /* v1.30.5 the top 10's honours, once, right after finalize() paid the Orbs: every badge from their place down, the top 10 role, Nitro, and
    xmas/pod (who placed where, and when) for the badges' text. Goes by the top 10 that was PAID (xmas/final), so nobody can slip in later.
    Its own mark (xmas/honors): also catches up when an older version of the page did the paying. Only 3000 can write any of this. */
@@ -467,12 +470,12 @@ async function honors(){if(!isSuper()||phase()!=='recap'||!E.honors)return;const
   try{f=await get('xmas/final');m=await get('xmas/honors')}catch(_){return}if(!f||!f.paid||!unpaid(m))return;
   const tok=Math.random().toString(36).slice(2,12);await r.update({'xmas/honors':{claim:tok,cat:Date.now()}});await new Promise(res=>setTimeout(res,1500));
   const back=await get('xmas/honors').catch(()=>null);if(!back||back.claim!==tok)return;
-  const ten=Object.values(f.top||{}).slice(0,10).map(x=>({id:String(x.id),n:num(x.n)})),at=num(f.at)||Math.round(now()),t=Math.round(now()),pod={at,r:{},hits:{},wk:{}},up={};
+  const ten=placed(Object.values(f.top||{}).map(x=>({id:String(x.id),n:num(x.n)})))/* more than ten if 10th place is a tie */,at=num(f.at)||Math.round(now()),t=Math.round(now()),pod={at,r:{},hits:{},wk:{}},up={};
   const wp=await get('xmas/wpay'),all=await ranked('xmas/lb'),hits=await ranked('xmas/lbs'),first=weekN(live().start);
-  ten.forEach((x,i)=>{pod.r[x.id]={p:i+1,n:x.n}});let p=10;all.forEach(x=>{if(!pod.r[x.id]&&p<E.lb.size)pod.r[x.id]={p:++p,n:x.n}});
-  hits.slice(0,10).forEach((x,i)=>{pod.hits[x.id]={p:i+1,n:x.n}});
-  Object.entries(wp||{}).forEach(([w,v])=>{const a=v&&v.paid&&Object.values(v.top||{})[0];if(a&&a.id!=null){const e=pod.wk[a.id]||(pod.wk[a.id]={w:'',at:0});e.w+=(e.w?',':'')+(w-first+1);e.at=Math.max(e.at,num(v.at))}});
-  for(const [i,x] of ten.entries()){const rank=i+1,have=(await get('ich2/users/'+x.id+'/badges'))||{};
+  ten.forEach(x=>{pod.r[x.id]={p:x.p,n:x.n}});all.forEach(x=>{if(!pod.r[x.id])pod.r[x.id]={p:Math.max(x.p,11),n:x.n}});
+  hits.filter(x=>x.p<=10).forEach(x=>{pod.hits[x.id]={p:x.p,n:x.n}});
+  Object.entries(wp||{}).forEach(([w,v])=>{if(!v||!v.paid)return;/* weeks paid before v1.30.7 have no p: one winner */Object.values(v.top||{}).filter((a,i)=>a&&a.id!=null&&(a.p?a.p===1:!i)).forEach(a=>{const e=pod.wk[a.id]||(pod.wk[a.id]={w:'',at:0});e.w+=(e.w?',':'')+(w-first+1);e.at=Math.max(e.at,num(v.at))})});
+  for(const x of ten){const rank=x.p,have=(await get('ich2/users/'+x.id+'/badges'))||{};
     H.badges.forEach(([to,k])=>{if(rank>to||have[k]===k)return;up['ich2/users/'+x.id+'/badges/'+k]=k;up['ich2/inventory/'+x.id+'/bd_'+k]={at,type:'bd',ev:E.id,src:'top'}});
     up['xmas/role/'+x.id+'/'+H.role]=true;
     /* added to what's left of a Nitro they bought with Orbs */
@@ -491,7 +494,7 @@ async function payWeeks(){if(!isSuper())return;const r=R(),t=now(),first=weekN(l
   const last=t>(live().end||E.end)?endW:Math.min(endW,curW-1);if(last<first)return;
   let paid={};try{paid=(await r.getT('xmas/wpay',8000))||{}}catch(_){return}
   for(let w=first;w<=last;w++){if(!unpaid(paid[w]))continue;const list=await ranked('xmas/lbw/'+w),pay={};addPrizes(pay,list,'wk');
-    try{await payout(pay,{['xmas/wpay/'+w]:{at:SV,top:list.slice(0,10)}},'w'+(w-first+1),'week')}catch(e){console.warn('[xmas] week prizes',w,e);return}}}
+    try{await payout(pay,{['xmas/wpay/'+w]:{at:SV,top:list.filter(x=>x.p<=10)}},'w'+(w-first+1),'week')}catch(e){console.warn('[xmas] week prizes',w,e);return}}}
 FB.prizeOf=prizeOf;FB._prizes={payWeeks:()=>payWeeks(),finalize:()=>finalize(),honors:()=>honors(),marksAll:()=>marksAll(),ranked};   /* tests */
 
 /* ---------------- the page's calls ---------------- */

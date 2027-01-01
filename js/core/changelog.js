@@ -1,6 +1,9 @@
 /* js/core/changelog.js - the update log shown in Settings > What's New (newest first). Add an entry on every release. */
 window.ICH=window.ICH||{};
 window.ICH.UPDATE_LOG=[
+  {v:'1.30.7',date:'January 1, 2027',title:'Fair ties',items:[
+    ['new','Everyone’s badges can be opened now, even if they only have a few: press All next to them.'],
+    ['fixed','Ties on the Winterfest leaderboards: everyone with the same score shares the place and gets its full prize. Two people tied for the most snowball hits are both Snowball MVP.']]},
   {v:'1.30.6',date:'January 1, 2027',title:'Bigger badges',items:[
     ['new','Press +X next to somebody’s badges to open their full profile with all of their badges. Pick one to see it up close, with what it’s for and when they got it.'],
     ['improved','Badges are bigger on profiles and in your friends list.']]},
